@@ -1,4 +1,5 @@
 using LightSide;
+using MPUIKIT;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -9,8 +10,15 @@ public class FailWindow : MonoBehaviour
 	[SerializeField] private Button _quitButton;
 	[SerializeField] private Canvas _canvas;
 	[SerializeField] private UniText _scoreText;
+	[SerializeField, Tooltip("Rounded panel that becomes frosted glass like the pause menu. Empty: the child named \"Panel\".")]
+	private MPImage _glassPanel;
+	private FrostGlassPanel _frost;
+
 	public void Awake()
 	{
+		if (_glassPanel == null)
+			_glassPanel = FindPanel(transform);
+		_frost = FrostGlassPanel.Attach(_glassPanel);
 		_quitButton.onClick.AddListener(OnPressQuit);
 		_restartButton.onClick.AddListener(OnPressRestart);
 	}
@@ -34,14 +42,27 @@ public class FailWindow : MonoBehaviour
 		SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().buildIndex);
 	}
 
-	public void Show(int score = 0)
+	/// <param name="details">Extra lines under the kill count (survival: time + best result). Empty = none.</param>
+	public void Show(int score = 0, string details = null)
 	{
 		gameObject.SetActive(true);
 		_canvas.enabled = true;
 		// Draw the window above the fail sequence's red veil (its Canvas has sortingOrder 1000).
 		_canvas.overrideSorting = true;
 		_canvas.sortingOrder = 1001;
-		_scoreText.gameObject.SetActive(score > 0);
-		_scoreText.Text = $"Total: {score} kills";
+		// Frosted glass: the canvas stays hidden until the end of the frame, then shows over a blurred snapshot.
+		if (_frost != null)
+			_frost.Open(_canvas);
+		bool hasDetails = !string.IsNullOrEmpty(details);
+		_scoreText.gameObject.SetActive(score > 0 || hasDetails);
+		_scoreText.Text = hasDetails ? $"Убийств: {score}\n{details}" : $"Убийств: {score}";
+	}
+
+	private static MPImage FindPanel(Transform root)
+	{
+		foreach (var image in root.GetComponentsInChildren<MPImage>(true))
+			if (image.name == "Panel")
+				return image;
+		return null;
 	}
 }

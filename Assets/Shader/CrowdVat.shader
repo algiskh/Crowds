@@ -74,6 +74,7 @@ Shader "Crowds/CrowdVat"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _SHADOWS_SOFT
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
@@ -93,6 +94,7 @@ Shader "Crowds/CrowdVat"
                 float3 normalWS    : TEXCOORD1;
                 float3 positionWS  : TEXCOORD2;
                 float4 color       : TEXCOORD3;
+                float  fogFactor   : TEXCOORD4;   // scene fog (the main menu backdrop; levels run without fog)
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -115,6 +117,7 @@ Shader "Crowds/CrowdVat"
                 OUT.normalWS = normalize(TransformObjectToWorldNormal(nrmOS));
                 OUT.uv = TRANSFORM_TEX(IN.uv, _BaseMap);
                 OUT.color = UNITY_ACCESS_INSTANCED_PROP(Props, _InstColor);
+                OUT.fogFactor = ComputeFogFactor(OUT.positionHCS.z);
                 return OUT;
             }
 
@@ -133,6 +136,7 @@ Shader "Crowds/CrowdVat"
                 float3 ambient = SampleSH(normalWS);
 
                 float3 color = albedo.rgb * (diffuse + ambient);
+                color = MixFog(color, IN.fogFactor);
                 return half4(color, albedo.a);
             }
             ENDHLSL

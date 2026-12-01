@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>UI-кит стиля A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&amp;family=Rubik:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8F03C}a:hover{color:#E2FF7A}
+</style>
+</head>
+<body>
+<div style="width: 1600px; height: 900px; background: #0E1214; font-family: Rubik, sans-serif; color: #E8ECEA; box-sizing: border-box; padding: 56px 64px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px">
+
+  <!-- column 1: tokens -->
+  <div style="display: flex; flex-direction: column; gap: 28px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; letter-spacing: 3px; color: #9AA5A8; font-weight: 700">ЦВЕТА</span>
+      <span style="font-size: 13px; color: #9AA5A8">MPImage.color · Outline.color</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div style="display: flex; gap: 12px; align-items: center"><div style="width: 44px; height: 44px; background: #0E1214; border: 2px solid #2A3236; border-radius: 3px 12px 3px 12px"></div><span style="font-size: 14px">Фон<br><span style="color: #9AA5A8">#0E1214</span></span></div>
+      <div style="display: flex; gap: 12px; align-items: center"><div style="width: 44px; height: 44px; background: #161C1F; border-radius: 3px 12px 3px 12px"></div><span style="font-size: 14px">Поверхность<br><span style="color: #9AA5A8">#161C1F</span></span></div>
+      <div style="display: flex; gap: 12px; align-items: center"><div style="width: 44px; height: 44px; background: #2A3236; border-radius: 3px 12px 3px 12px"></div><span style="font-size: 14px">Обводка<br><span style="color: #9AA5A8">#2A3236</span></span></div>
+      <div style="display: flex; gap: 12px; align-items: center"><div style="width: 44px; height: 44px; background: #C8F03C; border-radius: 3px 12px 3px 12px"></div><span style="font-size: 14px">Акцент<br><span style="color: #9AA5A8">#C8F03C</span></span></div>
+      <div style="display: flex; gap: 12px; align-items: center"><div style="width: 44px; height: 44px; background: #FF6B3D; border-radius: 3px 12px 3px 12px"></div><span style="font-size: 14px">Опасность<br><span style="color: #9AA5A8">#FF6B3D</span></span></div>
+      <div style="display: flex; gap: 12px; align-items: center"><div style="width: 44px; height: 44px; background: #F5B83D; border-radius: 3px 12px 3px 12px"></div><span style="font-size: 14px">Патроны<br><span style="color: #9AA5A8">#F5B83D</span></span></div>
+      <div style="display: flex; gap: 12px; align-items: center"><div style="width: 44px; height: 44px; background: #4FB3E0; border-radius: 3px 12px 3px 12px"></div><span style="font-size: 14px">Щит<br><span style="color: #9AA5A8">#4FB3E0</span></span></div>
+      <div style="display: flex; gap: 12px; align-items: center"><div style="width: 44px; height: 44px; background: #E8ECEA; border-radius: 3px 12px 3px 12px"></div><span style="font-size: 14px">Текст<br><span style="color: #9AA5A8">#E8ECEA</span></span></div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 13px; letter-spacing: 3px; color: #9AA5A8; font-weight: 700">ФОРМА — ГЛАВНЫЙ ПРИЁМ</span>
+      <span style="font-size: 13px; color: #9AA5A8; line-height: 1.5">MPImage · Rectangle · CornerRadius (TL, TR, BR, BL) = (4, R, 4, R). Один и тот же срез на всех размерах: R = 22 кнопка, 24 окно, 12 плитка, 8 чип.</span>
+    </div>
+    <div style="display: flex; gap: 16px; align-items: flex-end">
+      <div style="width: 120px; height: 80px; border: 2px dashed #3A4448; border-radius: 4px 24px 4px 24px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #9AA5A8">R 24</div>
+      <div style="width: 90px; height: 60px; border: 2px dashed #3A4448; border-radius: 4px 18px 4px 18px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #9AA5A8">R 18</div>
+      <div style="width: 60px; height: 44px; border: 2px dashed #3A4448; border-radius: 3px 12px 3px 12px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #9AA5A8">R 12</div>
+      <div style="width: 44px; height: 28px; border: 2px dashed #3A4448; border-radius: 2px 8px 2px 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #9AA5A8">8</div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 13px; letter-spacing: 3px; color: #9AA5A8; font-weight: 700">ШРИФТЫ (UniText)</span>
+      <span style="font-family: 'Russo One', sans-serif; font-size: 40px">Russo One — заголовки</span>
+      <span style="font-size: 18px">Rubik 400/500/700 — текст и цифры HUD</span>
+    </div>
+  </div>
+
+  <!-- column 2: controls -->
+  <div style="display: flex; flex-direction: column; gap: 22px">
+    <span style="font-size: 13px; letter-spacing: 3px; color: #9AA5A8; font-weight: 700">КНОПКИ — СОСТОЯНИЯ Selectable</span>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <button style="height: 60px; border: 2px solid #2A3236; background: #161C1F; color: #E8ECEA; border-radius: 4px 20px 4px 20px; font-family: Rubik, sans-serif; font-size: 17px; font-weight: 500; cursor: pointer">Normal</button>
+      <button style="height: 60px; border: 2px solid #C8F03C; background: #1C2A14; color: #E8ECEA; border-radius: 4px 20px 4px 20px; font-family: Rubik, sans-serif; font-size: 17px; font-weight: 500; cursor: pointer">Highlighted / Selected</button>
+      <button style="height: 60px; border: none; background: #C8F03C; color: #0E1214; border-radius: 4px 20px 4px 20px; font-family: Rubik, sans-serif; font-size: 17px; font-weight: 700; cursor: pointer">Primary</button>
+      <button disabled style="height: 60px; border: 2px solid #22292C; background: #121719; color: #6B7579; border-radius: 4px 20px 4px 20px; font-family: Rubik, sans-serif; font-size: 17px; font-weight: 500">Disabled</button>
+    </div>
+    <span style="font-size: 13px; color: #9AA5A8; line-height: 1.5">Фокус с геймпада = Selected: лаймовая обводка (Outline 2 px), а не только смена цвета — читается и на светлой сцене.</span>
+
+    <span style="font-size: 13px; letter-spacing: 3px; color: #9AA5A8; font-weight: 700; margin-top: 6px">НАСТРОЙКИ</span>
+    <div style="background: #161C1F; border-radius: 4px 20px 4px 20px; padding: 18px 20px; display: flex; flex-direction: column; gap: 18px">
+      <label style="display: flex; align-items: center; justify-content: space-between; font-size: 16px">
+        Тряска камеры
+        <span style="width: 56px; height: 30px; border-radius: 3px 12px 3px 12px; background: #C8F03C; position: relative; display: block"><span style="position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border-radius: 2px 9px 2px 9px; background: #0E1214"></span></span>
+      </label>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; font-size: 16px"><span>Громкость музыки</span><span style="color: #9AA5A8">70%</span></div>
+        <div style="height: 8px; background: #22292C; border-radius: 2px 4px 2px 4px; position: relative"><div style="width: 70%; height: 8px; background: #C8F03C; border-radius: 2px 4px 2px 4px"></div><div style="position: absolute; left: 68%; top: -7px; width: 14px; height: 22px; border-radius: 2px 6px 2px 6px; background: #E8ECEA"></div></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 16px">
+        <span style="flex: 1">Граната</span>
+        <span style="min-width: 44px; text-align: center; border: 2px solid #3A4448; border-radius: 3px 10px 3px 10px; padding: 6px 10px; font-weight: 500">G</span>
+        <span style="min-width: 44px; text-align: center; border: 2px solid #3A4448; border-radius: 3px 10px 3px 10px; padding: 6px 10px; font-weight: 500; color: #9AA5A8">LB</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- column 3: HUD and windows -->
+  <div style="display: flex; flex-direction: column; gap: 22px">
+    <span style="font-size: 13px; letter-spacing: 3px; color: #9AA5A8; font-weight: 700">HUD (ValueBar, AmmoCounter, ObjectiveBanner)</span>
+    <div style="background: #1A2124; border-radius: 4px 20px 4px 20px; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 34px; font-size: 13px; color: #9AA5A8; font-weight: 700">HP</span>
+        <div style="flex: 1; height: 14px; background: #0E1214; border-radius: 2px 7px 2px 7px; overflow: hidden"><div style="width: 64%; height: 14px; background: #FF6B3D"></div></div>
+        <span style="font-size: 15px; font-weight: 700; width: 40px; text-align: right">64</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 34px; font-size: 13px; color: #9AA5A8; font-weight: 700">ЩИТ</span>
+        <div style="flex: 1; height: 10px; background: #0E1214; border-radius: 2px 5px 2px 5px; overflow: hidden"><div style="width: 40%; height: 10px; background: #4FB3E0"></div></div>
+        <span style="font-size: 15px; font-weight: 700; width: 40px; text-align: right; color: #4FB3E0">6 с</span>
+      </div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-between">
+        <div style="display: flex; align-items: baseline; gap: 6px">
+          <span style="font-family: 'Russo One', sans-serif; font-size: 44px; color: #F5B83D">24</span>
+          <span style="font-size: 18px; color: #9AA5A8">/ 120</span>
+        </div>
+        <span style="font-size: 13px; padding: 5px 10px; border-radius: 2px 8px 2px 8px; background: #2E2416; color: #F5C66A">5.56 · AR</span>
+      </div>
+    </div>
+    <div style="background: rgba(10,13,15,0.9); border: 2px solid #C8F03C; border-radius: 4px 20px 4px 20px; padding: 14px 18px; display: flex; align-items: center; gap: 14px">
+      <div style="width: 10px; height: 10px; background: #C8F03C; border-radius: 2px 5px 2px 5px"></div>
+      <span style="font-size: 16px">Найдите ключ и откройте ворота</span>
+    </div>
+
+    <span style="font-size: 13px; letter-spacing: 3px; color: #9AA5A8; font-weight: 700; margin-top: 6px">ОКНО (пауза / победа / поражение)</span>
+    <div style="background: rgba(16,21,23,0.92); border: 2px solid #2A3236; border-radius: 4px 24px 4px 24px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+      <div style="font-family: 'Russo One', sans-serif; font-size: 30px; color: #FF6B3D">ВЫ ПОГИБЛИ</div>
+      <div style="font-size: 14px; color: #9AA5A8">FrostGlass под окном, обводка 2 px, тот же срез углов.</div>
+      <div style="display: flex; gap: 10px">
+        <button style="flex: 1; height: 52px; border: none; background: #C8F03C; color: #0E1214; border-radius: 4px 18px 4px 18px; font-family: Rubik, sans-serif; font-size: 16px; font-weight: 700; cursor: pointer">Заново</button>
+        <button style="flex: 1; height: 52px; border: 2px solid #2A3236; background: #161C1F; color: #E8ECEA; border-radius: 4px 18px 4px 18px; font-family: Rubik, sans-serif; font-size: 16px; font-weight: 500; cursor: pointer">В меню</button>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

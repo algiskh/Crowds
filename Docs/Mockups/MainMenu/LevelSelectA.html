@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Выбор уровня — стиль A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&amp;family=Rubik:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C8F03C}a:hover{color:#E2FF7A}
+</style>
+</head>
+<body>
+<div style="width: 1600px; height: 900px; position: relative; overflow: hidden; background: #0E1214; font-family: Rubik, sans-serif; color: #E8ECEA">
+
+  <!-- scene: camera has flown to the selected level's diorama (ice rink) -->
+  <svg width="1600" height="900" viewBox="0 0 1600 900" style="position: absolute; left: 0; top: 0" aria-hidden="true">
+    <rect x="0" y="0" width="1600" height="900" fill="#0F1517"></rect>
+    <rect x="560" y="120" width="980" height="660" rx="150" fill="#1F2A2E" stroke="#3A4448" stroke-width="14"></rect>
+    <rect x="584" y="144" width="932" height="612" rx="130" fill="#2C3B40"></rect>
+    <line x1="1050" y1="144" x2="1050" y2="756" stroke="#7A2A2E" stroke-width="10"></line>
+    <line x1="840" y1="144" x2="840" y2="756" stroke="#2C4E6B" stroke-width="10"></line>
+    <line x1="1260" y1="144" x2="1260" y2="756" stroke="#2C4E6B" stroke-width="10"></line>
+    <circle cx="1050" cy="450" r="90" fill="none" stroke="#2C4E6B" stroke-width="6"></circle>
+    <rect x="1000" y="30" width="100" height="70" rx="8" fill="#161C1F" stroke="#3A4448" stroke-width="4"></rect>
+    <text x="1050" y="76" text-anchor="middle" font-family="Russo One, sans-serif" font-size="30" fill="#FF6B3D">0:0</text>
+    <circle cx="1050" cy="450" r="16" fill="#E8ECEA"></circle>
+    <circle cx="1380" cy="300" r="12" fill="#283034"></circle><circle cx="1410" cy="330" r="12" fill="#283034"></circle>
+    <circle cx="1360" cy="350" r="12" fill="#283034"></circle><circle cx="1430" cy="600" r="12" fill="#4C6B1E"></circle>
+    <circle cx="1400" cy="630" r="12" fill="#283034"></circle><circle cx="700" cy="620" r="12" fill="#283034"></circle>
+  </svg>
+
+  <!-- left: level list (ScrollRect + VerticalLayoutGroup of LevelSelectButton) -->
+  <div style="position: absolute; left: 0; top: 0; width: 560px; height: 900px; background: rgba(10,13,15,0.82); border-right: 2px solid #2A3236; box-sizing: border-box; padding: 56px 40px 40px 64px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; align-items: center; gap: 16px">
+      <button aria-label="Назад" style="width: 48px; height: 48px; border: 2px solid #2A3236; background: #161C1F; border-radius: 4px 14px 4px 14px; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8ECEA" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
+      </button>
+      <h1 style="margin: 0; font-family: 'Russo One', sans-serif; font-size: 44px; letter-spacing: 1px">КАМПАНИЯ</h1>
+      <span style="margin-left: auto; font-size: 15px; color: #9AA5A8">[3] / 9</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      
+        <button style="width:456px;height:68px;display:flex;align-items:center;gap:16px;padding:0 18px 0 10px;box-sizing:border-box;font-family:Rubik,sans-serif;color:#E8ECEA;text-align:left;cursor:pointer;border-radius:4px 18px 4px 18px;background:#161C1F;border:2px solid #2A3236;">
+          <span style="width:48px;height:48px;flex:none;border-radius:3px 12px 3px 12px;display:flex;align-items:center;justify-content:center;font-family:Russo One,sans-serif;font-size:20px;background:#2B4A55;color:#E8ECEA;">1</span>
+          <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-width: 0">
+            <span style="font-size: 18px; font-weight: 500">Учебный тоннель</span>
+            <span style="font-size: 13px; color: #9AA5A8">[N] убийств · [м:сс] · [оружие]</span>
+          </span>
+          <span style="font-size: 13px; color: #9AA5A8; font-weight: 700; letter-spacing: 1px">ПРОЙДЕН</span>
+        </button>
+      
+        <button style="width:456px;height:68px;display:flex;align-items:center;gap:16px;padding:0 18px 0 10px;box-sizing:border-box;font-family:Rubik,sans-serif;color:#E8ECEA;text-align:left;cursor:pointer;border-radius:4px 18px 4px 18px;background:#161C1F;border:2px solid #2A3236;">
+          <span style="width:48px;height:48px;flex:none;border-radius:3px 12px 3px 12px;display:flex;align-items:center;justify-content:center;font-family:Russo One,sans-serif;font-size:20px;background:#2B4A55;color:#E8ECEA;">2</span>
+          <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-width: 0">
+            <span style="font-size: 18px; font-weight: 500">Запертая дверь</span>
+            <span style="font-size: 13px; color: #9AA5A8">[N] убийств · [м:сс] · [оружие]</span>
+          </span>
+          <span style="font-size: 13px; color: #9AA5A8; font-weight: 700; letter-spacing: 1px">ПРОЙДЕН</span>
+        </button>
+      
+        <button style="width:456px;height:68px;display:flex;align-items:center;gap:16px;padding:0 18px 0 10px;box-sizing:border-box;font-family:Rubik,sans-serif;color:#E8ECEA;text-align:left;cursor:pointer;border-radius:4px 18px 4px 18px;background:#1C2A14;border:2px solid #C8F03C;">
+          <span style="width:48px;height:48px;flex:none;border-radius:3px 12px 3px 12px;display:flex;align-items:center;justify-content:center;font-family:Russo One,sans-serif;font-size:20px;background:#2B4A55;color:#E8ECEA;">3</span>
+          <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-width: 0">
+            <span style="font-size: 18px; font-weight: 500">Ледовая арена</span>
+            <span style="font-size: 13px; color: #C8F03C">Выбран</span>
+          </span>
+          <span style="font-size: 13px; color: #C8F03C; font-weight: 700; letter-spacing: 1px">▶</span>
+        </button>
+      
+        <button style="width:456px;height:68px;display:flex;align-items:center;gap:16px;padding:0 18px 0 10px;box-sizing:border-box;font-family:Rubik,sans-serif;color:#E8ECEA;text-align:left;cursor:pointer;border-radius:4px 18px 4px 18px;background:#161C1F;border:2px solid #2A3236;">
+          <span style="width:48px;height:48px;flex:none;border-radius:3px 12px 3px 12px;display:flex;align-items:center;justify-content:center;font-family:Russo One,sans-serif;font-size:20px;background:#22292C;color:#9AA5A8;">4</span>
+          <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-width: 0">
+            <span style="font-size: 18px; font-weight: 500">Тупик Мейпл-Корт</span>
+            <span style="font-size: 13px; color: #9AA5A8">Не пройден</span>
+          </span>
+          <span style="font-size: 13px; color: #9AA5A8; font-weight: 700; letter-spacing: 1px"></span>
+        </button>
+      
+        <button style="width:456px;height:68px;display:flex;align-items:center;gap:16px;padding:0 18px 0 10px;box-sizing:border-box;font-family:Rubik,sans-serif;color:#E8ECEA;text-align:left;cursor:pointer;border-radius:4px 18px 4px 18px;background:#161C1F;border:2px solid #2A3236;">
+          <span style="width:48px;height:48px;flex:none;border-radius:3px 12px 3px 12px;display:flex;align-items:center;justify-content:center;font-family:Russo One,sans-serif;font-size:20px;background:#22292C;color:#9AA5A8;">5</span>
+          <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-width: 0">
+            <span style="font-size: 18px; font-weight: 500">Задние дворы</span>
+            <span style="font-size: 13px; color: #9AA5A8">Не пройден</span>
+          </span>
+          <span style="font-size: 13px; color: #9AA5A8; font-weight: 700; letter-spacing: 1px"></span>
+        </button>
+      
+        <button style="width:456px;height:68px;display:flex;align-items:center;gap:16px;padding:0 18px 0 10px;box-sizing:border-box;font-family:Rubik,sans-serif;color:#E8ECEA;text-align:left;cursor:pointer;border-radius:4px 18px 4px 18px;background:#161C1F;border:2px solid #2A3236;">
+          <span style="width:48px;height:48px;flex:none;border-radius:3px 12px 3px 12px;display:flex;align-items:center;justify-content:center;font-family:Russo One,sans-serif;font-size:20px;background:#22292C;color:#9AA5A8;">6</span>
+          <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-width: 0">
+            <span style="font-size: 18px; font-weight: 500">Бейсбольное поле</span>
+            <span style="font-size: 13px; color: #9AA5A8">Не пройден</span>
+          </span>
+          <span style="font-size: 13px; color: #9AA5A8; font-weight: 700; letter-spacing: 1px"></span>
+        </button>
+      
+        <button style="width:456px;height:68px;display:flex;align-items:center;gap:16px;padding:0 18px 0 10px;box-sizing:border-box;font-family:Rubik,sans-serif;color:#E8ECEA;text-align:left;cursor:pointer;border-radius:4px 18px 4px 18px;background:#161C1F;border:2px solid #2A3236;">
+          <span style="width:48px;height:48px;flex:none;border-radius:3px 12px 3px 12px;display:flex;align-items:center;justify-content:center;font-family:Russo One,sans-serif;font-size:20px;background:#22292C;color:#9AA5A8;">7</span>
+          <span style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-width: 0">
+            <span style="font-size: 18px; font-weight: 500">Склад-магазин</span>
+            <span style="font-size: 13px; color: #9AA5A8">Не пройден</span>
+          </span>
+          <span style="font-size: 13px; color: #9AA5A8; font-weight: 700; letter-spacing: 1px"></span>
+        </button>
+      
+    </div>
+  </div>
+
+  <!-- right: details card -->
+  <div style="position: absolute; right: 56px; bottom: 56px; width: 420px; background: rgba(10,13,15,0.86); border: 2px solid #2A3236; border-radius: 4px 24px 4px 24px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+    <div style="font-size: 13px; letter-spacing: 3px; color: #9AA5A8; font-weight: 700">УРОВЕНЬ 3</div>
+    <div style="font-family: 'Russo One', sans-serif; font-size: 38px; line-height: 1.05">Ледовая арена</div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <div style="background: #161C1F; border-radius: 3px 12px 3px 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; color: #9AA5A8">Убийства</span><span style="font-size: 22px; font-weight: 700">[—]</span>
+      </div>
+      <div style="background: #161C1F; border-radius: 3px 12px 3px 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; color: #9AA5A8">Время</span><span style="font-size: 22px; font-weight: 700">[—:—]</span>
+      </div>
+      <div style="background: #161C1F; border-radius: 3px 12px 3px 12px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; color: #9AA5A8">Оружие</span><span style="font-size: 22px; font-weight: 700">[—]</span>
+      </div>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <span style="font-size: 13px; padding: 5px 10px; border-radius: 2px 8px 2px 8px; background: #1B2C33; color: #9FD3E6">Лёд: скольжение</span>
+      <span style="font-size: 13px; padding: 5px 10px; border-radius: 2px 8px 2px 8px; background: #2E2416; color: #F5C66A">Волны с квотой</span>
+      <span style="font-size: 13px; padding: 5px 10px; border-radius: 2px 8px 2px 8px; background: #22301A; color: #C8F03C">Коньки</span>
+    </div>
+    <button style="height: 72px; border: none; background: #C8F03C; color: #0E1214; border-radius: 4px 22px 4px 22px; font-family: Rubik, sans-serif; font-size: 24px; font-weight: 700; letter-spacing: 2px; cursor: pointer">ИГРАТЬ</button>
+  </div>
+</div>
+</body>
+</html>

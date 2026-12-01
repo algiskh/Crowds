@@ -41,8 +41,9 @@ public sealed class ObjectiveBanner
 
 		var panelGo = new GameObject("Panel");
 		panelGo.transform.SetParent(_root.transform, false);
-		var background = panelGo.AddComponent<Image>();
-		background.color = new Color(0f, 0f, 0f, 0.45f);
+		// "Diner neon" pill (NeonPalette): dark violet glass, 2 px outline, cyan-pale text.
+		var background = panelGo.AddComponent<MPUIKIT.MPImage>();
+		NeonUi.StylePanel(background, 42f, 0.85f);
 		background.raycastTarget = false;
 		_panel = background.rectTransform;
 		_panel.anchorMin = _panel.anchorMax = new Vector2(0.5f, 1f);
@@ -53,16 +54,17 @@ public sealed class ObjectiveBanner
 		var labelGo = new GameObject("Label");
 		labelGo.transform.SetParent(panelGo.transform, false);
 		_label = labelGo.AddComponent<UniText>();
-		AssignFontFromScene(_label);
-		_label.FontSize = 34f;
+		if (!NeonTheme.Apply(_label, NeonFont.Text))
+			AssignFontFromScene(_label);
+		_label.FontSize = 32f;
 		_label.HorizontalAlignment = HorizontalAlignment.Center;
 		_label.VerticalAlignment = VerticalAlignment.Middle;
-		_label.color = new Color(1f, 0.93f, 0.75f, 1f);
+		_label.color = NeonPalette.Text;
 		var labelRect = _label.rectTransform;
 		labelRect.anchorMin = Vector2.zero;
 		labelRect.anchorMax = Vector2.one;
-		labelRect.offsetMin = new Vector2(16f, 4f);
-		labelRect.offsetMax = new Vector2(-16f, -4f);
+		labelRect.offsetMin = new Vector2(36f, 4f);
+		labelRect.offsetMax = new Vector2(-36f, -4f);
 	}
 
 	/// <summary>Shows <paramref name="text"/> (null/empty hides the banner). Same text again = no re-pop.</summary>

@@ -1,0 +1,214 @@
+using LightSide;
+using MPUIKIT;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+/// <summary>
+/// Pill button of the "Diner neon" style. Layout: the button root (Button, no graphic of its own) → <c>Glow</c>
+/// (soft MPImage halo, ignores layout) → <c>Body</c> (MPImage pill, 2 px outline, the Button's target graphic) →
+/// label. The state colours come from <see cref="Variant"/>; hover and selection (mouse / gamepad focus) light the
+/// outline and the halo — focus is never shown by a colour change alone. The pill radius follows the height.
+/// Built by <see cref="NeonUi.Button"/> at runtime or converted from an existing button by the editor restyler.
+/// </summary>
+[RequireComponent(typeof(Button))]
+public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler,
+	IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
+{
+	public enum Variant
+	{
+		/// <summary>Solid cyan (Play, Continue).</summary>
+		Primary,
+		/// <summary>Dark surface + violet outline (regular menu items).</summary>
+		Secondary,
+		/// <summary>Pink outline + pink glow (the highlighted mode, Survival).</summary>
+		Accent,
+		/// <summary>Transparent + pink outline, pink text (leave: main menu, exit).</summary>
+		Danger,
+		/// <summary>Transparent + violet outline, muted text (Quit, Back).</summary>
+		Ghost,
+	}
+
+	private struct Style
+	{
+		public Color Fill, FillFocus, Stroke, StrokeFocus, Text, TextFocus, Glow;
+		public float GlowIdle, GlowFocus;
+	}
+
+	public const float StrokeWidth = 2f;
+	public const float GlowSpread = 18f;
+
+	[SerializeField] private Variant _variant = Variant.Secondary;
+	[SerializeField] private MPImage _body;
+	[SerializeField] private MPImage _glow;
+	[SerializeField] private UniText _label;
+	[SerializeField, Tooltip("Corner radius = half the height (pill). Off: keep the body's radius.")]
+	private bool _pill = true;
+
+	private Button _button;
+	private bool _hover, _selected, _pressed;
+	private float _lastHeight = -1f;
+	private bool _lastInteractable = true;
+
+	public Variant Kind => _variant;
+	public Button Button => _button != null ? _button : _button = GetComponent<Button>();
+	public UniText Label => _label;
+
+	public void Setup(Variant variant, MPImage body, MPImage glow, UniText label, bool pill = true)
+	{
+		_variant = variant;
+		_body = body;
+		_glow = glow;
+		_label = label;
+		_pill = pill;
+		var button = Button;
+		button.transition = Selectable.Transition.None;
+		if (body != null)
+			button.targetGraphic = body;
+		_lastHeight = -1f;
+		Apply();
+	}
+
+	public void SetVariant(Variant variant)
+	{
+		_variant = variant;
+		Apply();
+	}
+
+	private void OnEnable()
+	{
+		_hover = _pressed = false;
+		_selected = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
+		_lastHeight = -1f;
+		Apply();
+	}
+
+	private void Update()
+	{
+		// Interactable has no change event; poll it (cheap) so a disabled button dims.
+		bool interactable = Button.IsInteractable();
+		if (interactable != _lastInteractable)
+		{
+			_lastInteractable = interactable;
+			Apply();
+		}
+	}
+
+	private void OnRectTransformDimensionsChange()
+	{
+		if (isActiveAndEnabled)
+			UpdateShape();
+	}
+
+	public void OnSelect(BaseEventData eventData) { _selected = true; Apply(); }
+	public void OnDeselect(BaseEventData eventData) { _selected = false; _pressed = false; Apply(); }
+	public void OnPointerEnter(PointerEventData eventData) { _hover = true; Apply(); }
+	public void OnPointerExit(PointerEventData eventData) { _hover = false; _pressed = false; Apply(); }
+	public void OnPointerDown(PointerEventData eventData) { _pressed = true; Apply(); }
+	public void OnPointerUp(PointerEventData eventData) { _pressed = false; Apply(); }
+
+	private void Apply()
+	{
+		UpdateShape();
+		var style = GetStyle(_variant);
+		bool interactable = Button.IsInteractable();
+		bool focus = interactable && (_hover || _selected);
+		float dim = interactable ? 1f : 0.45f;
+
+		if (_body != null)
+		{
+			Color fill = focus ? style.FillFocus : style.Fill;
+			if (_pressed && interactable)
+				fill = Color.Lerp(fill, NeonPalette.Background, 0.25f);
+			fill.a *= dim;
+			Color stroke = focus ? style.StrokeFocus : style.Stroke;
+			stroke.a *= dim;
+			if (fill.a < 0.05f)
+			{
+				// MPImage multiplies the outline by the fill alpha: a transparent pill is drawn as a stroke-only shape.
+				_body.OutlineWidth = 0f;
+				_body.StrokeWidth = StrokeWidth;
+				_body.color = stroke;
+			}
+			else
+			{
+				_body.StrokeWidth = 0f;
+				_body.OutlineWidth = StrokeWidth;
+				_body.OutlineColor = stroke;
+				_body.color = fill;
+			}
+		}
+		if (_glow != null)
+		{
+			float alpha = interactable ? (focus ? style.GlowFocus : style.GlowIdle) : 0f;
+			_glow.color = NeonPalette.WithAlpha(style.Glow, alpha);
+			_glow.enabled = alpha > 0.001f;
+		}
+		if (_label != null)
+		{
+			Color text = focus ? style.TextFocus : style.Text;
+			text.a *= interactable ? 1f : 0.6f;
+			_label.color = text;
+		}
+	}
+
+	private void UpdateShape()
+	{
+		if (!_pill || _body == null)
+			return;
+		float height = ((RectTransform)transform).rect.height;
+		if (Mathf.Approximately(height, _lastHeight) || height <= 0f)
+			return;
+		_lastHeight = height;
+		NeonUi.SetRadius(_body, height * 0.5f);
+		if (_glow != null)
+			NeonUi.SetRadius(_glow, height * 0.5f + GlowSpread);
+	}
+
+	private static Style GetStyle(Variant variant)
+	{
+		switch (variant)
+		{
+			case Variant.Primary:
+				return new Style
+				{
+					Fill = NeonPalette.Cyan, FillFocus = NeonPalette.CyanLight,
+					Stroke = NeonPalette.Cyan, StrokeFocus = Color.white,
+					Text = NeonPalette.Background, TextFocus = NeonPalette.Background,
+					Glow = NeonPalette.Cyan, GlowIdle = 0.45f, GlowFocus = 0.85f,
+				};
+			case Variant.Accent:
+				return new Style
+				{
+					Fill = NeonPalette.PinkDeep, FillFocus = NeonPalette.PinkDeepHover,
+					Stroke = NeonPalette.Pink, StrokeFocus = NeonPalette.PinkLight,
+					Text = NeonPalette.Text, TextFocus = Color.white,
+					Glow = NeonPalette.Pink, GlowIdle = 0.35f, GlowFocus = 0.7f,
+				};
+			case Variant.Danger:
+				return new Style
+				{
+					Fill = NeonPalette.WithAlpha(NeonPalette.PinkDeep, 0f), FillFocus = NeonPalette.PinkDeep,
+					Stroke = NeonPalette.Pink, StrokeFocus = NeonPalette.PinkLight,
+					Text = NeonPalette.PinkLight, TextFocus = NeonPalette.PinkPale,
+					Glow = NeonPalette.Pink, GlowIdle = 0f, GlowFocus = 0.55f,
+				};
+			case Variant.Ghost:
+				return new Style
+				{
+					Fill = NeonPalette.WithAlpha(NeonPalette.Surface, 0f), FillFocus = NeonPalette.Surface,
+					Stroke = NeonPalette.Stroke, StrokeFocus = NeonPalette.Cyan,
+					Text = NeonPalette.Muted, TextFocus = NeonPalette.Text,
+					Glow = NeonPalette.Cyan, GlowIdle = 0f, GlowFocus = 0.4f,
+				};
+			default:
+				return new Style
+				{
+					Fill = NeonPalette.Surface, FillFocus = NeonPalette.SurfaceHover,
+					Stroke = NeonPalette.Stroke, StrokeFocus = NeonPalette.Cyan,
+					Text = NeonPalette.Text, TextFocus = Color.white,
+					Glow = NeonPalette.Cyan, GlowIdle = 0f, GlowFocus = 0.45f,
+				};
+		}
+	}
+}

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22fd7356ca9f2c84ba4b909e43e08bd1, type: 3}
+  m_Name: NeonTheme
+  m_EditorClassIdentifier: Assembly-CSharp::NeonTheme
+  _display: {fileID: 11400000, guid: 0ad80a97c3a9e1f49a971dd6a0ebffbb, type: 2}
+  _numbers: {fileID: 11400000, guid: 228944b2a7be50c40a509c8631317a4a, type: 2}
+  _text: {fileID: 11400000, guid: 34a9e6c339ff6cc4281f6c9be2f7d054, type: 2}
+  _textStrong: {fileID: 11400000, guid: 02c2a3c7763a3f2478a0d5829b61d599, type: 2}
+  _textRegular: {fileID: 11400000, guid: b3e8e9a2abf72384ba24007205701595, type: 2}
+  _appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}

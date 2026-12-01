@@ -24,6 +24,8 @@ public sealed class LoadingScreen : MonoBehaviour
     // If the sprite isn't found — draw the built-in circle with a rotating "gap".
     private const string SpinnerResourcePath = "UI/LoadingSpinner";
 
+    private const string LabelText = "ЗАГРУЗКА";
+
     public static LoadingScreen Instance { get; private set; }
 
     private CanvasGroup _group;
@@ -73,7 +75,9 @@ public sealed class LoadingScreen : MonoBehaviour
         _group.blocksRaycasts = true; // don't let clicks through to the menu/game under the curtain
 
         // Background.
-        var bg = CreateImage("Background", transform, new Color(0.04f, 0.04f, 0.05f, 1f));
+        // "Diner neon" palette (NeonPalette): night violet curtain, cyan spinner/bar, display font.
+        NeonUi.Scaler(gameObject);
+        var bg = CreateImage("Background", transform, NeonPalette.Background);
         Stretch(bg.rectTransform);
         bg.raycastTarget = true;
 
@@ -90,7 +94,7 @@ public sealed class LoadingScreen : MonoBehaviour
         else
         {
             spinner.sprite = Resources.GetBuiltinResource<Sprite>("UI/Skin/Knob.psd");
-            spinner.color = new Color(0.9f, 0.9f, 0.95f, 1f);
+            spinner.color = NeonPalette.Cyan;
             spinner.type = Image.Type.Filled;
             spinner.fillMethod = Image.FillMethod.Radial360;
             spinner.fillClockwise = true;
@@ -110,12 +114,13 @@ public sealed class LoadingScreen : MonoBehaviour
         // under #if UNITY_EDITOR and is absent in player builds (otherwise CS0117 when compiling). So we
         // "borrow" the font and style from a UniText already present in the loaded scene —
         // both the menu and the gameplay scene always contain text labels with the default font.
-        AssignFontFromSceneTemplate();
-        _label.FontSize = 48f;
+        if (!NeonTheme.Apply(_label, NeonFont.Display))
+            AssignFontFromSceneTemplate();
+        _label.FontSize = 40f;
         _label.HorizontalAlignment = HorizontalAlignment.Center;
         _label.VerticalAlignment = VerticalAlignment.Middle;
-        _label.color = Color.white;
-        _label.Text = "LOADING";
+        _label.color = NeonPalette.CyanLight;
+        _label.Text = LabelText;
         var labelRect = _label.rectTransform;
         labelRect.anchorMin = labelRect.anchorMax = new Vector2(0.5f, 0.5f);
         labelRect.sizeDelta = new Vector2(600f, 80f);
@@ -123,18 +128,20 @@ public sealed class LoadingScreen : MonoBehaviour
 
         // Progress bar: background + fill (grows left to right via sizeDelta.x).
         _barWidth = 400f;
-        var barBack = CreateImage("BarBackground", transform, new Color(1f, 1f, 1f, 0.15f));
+        var barBack = NeonUi.Shape("BarBackground", transform, NeonPalette.Shade, 7f, NeonUi.StrokeWidth, NeonPalette.Stroke);
+        barBack.raycastTarget = false;
         var barBackRect = barBack.rectTransform;
         barBackRect.anchorMin = barBackRect.anchorMax = new Vector2(0.5f, 0.5f);
-        barBackRect.sizeDelta = new Vector2(_barWidth, 8f);
+        barBackRect.sizeDelta = new Vector2(_barWidth, 14f);
         barBackRect.anchoredPosition = new Vector2(0f, -70f);
 
-        var barFill = CreateImage("BarFill", barBack.transform, new Color(0.9f, 0.9f, 0.95f, 1f));
+        var barFill = NeonUi.Shape("BarFill", barBack.transform, NeonPalette.Cyan, 5f);
+        barFill.raycastTarget = false;
         _barFillRect = barFill.rectTransform;
         _barFillRect.anchorMin = new Vector2(0f, 0f);
         _barFillRect.anchorMax = new Vector2(0f, 1f);
         _barFillRect.pivot = new Vector2(0f, 0.5f);
-        _barFillRect.anchoredPosition = Vector2.zero;
+        _barFillRect.anchoredPosition = new Vector2(2f, 0f);
         ApplyProgress(0f);
     }
 
@@ -196,7 +203,7 @@ public sealed class LoadingScreen : MonoBehaviour
     private void ApplyProgress(float value)
     {
         if (_barFillRect != null)
-            _barFillRect.sizeDelta = new Vector2(_barWidth * Mathf.Clamp01(value), 0f);
+            _barFillRect.sizeDelta = new Vector2((_barWidth - 4f) * Mathf.Clamp01(value), -4f);
     }
 
     private void Update()
@@ -215,7 +222,7 @@ public sealed class LoadingScreen : MonoBehaviour
         {
             _dotsTimer += dt;
             int dots = (int)(_dotsTimer * 2f) % 4;
-            _label.Text = "LOADING" + new string('.', dots);
+            _label.Text = LabelText + new string('.', dots);
         }
     }
 

@@ -1,12 +1,17 @@
 using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using LightSide;
+using MPUIKIT;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Main menu with several pages.
-// Start page: Campaign / Survival / Settings / Exit.
+// Main menu with several pages ("Diner neon" style, Docs/NeonUiFeature.md; layout built by
+// Tools ▸ Crowds ▸ Neon UI ▸ Build Main Menu over the endless 3D backdrop, MenuBackdrop).
+// Start page: Play (next unfinished campaign level) / Campaign / Survival / Settings / Exit + best survival run ticket.
 // Campaign and Survival open the same page with a scroll list of level previews
 // (LevelSelectButton in the ScrollRect's Content), but fill it from their own LevelLibrary.
 // On click, the level and mode are remembered in GameSession, after which the gameplay
@@ -33,10 +38,23 @@ public class MainMenuController : MonoBehaviour
 	[SerializeField, BoxGroup("Pages")] private GameObject _settingsPage;
 
 	[Title("Main page")]
+	[SerializeField, BoxGroup("Main page"),
+		Tooltip("Starts the first campaign level not completed yet (the last one when all are done).")]
+	private Button _playButton;
 	[SerializeField, BoxGroup("Main page")] private Button _campaignButton;
 	[SerializeField, BoxGroup("Main page")] private Button _survivalButton;
 	[SerializeField, BoxGroup("Main page")] private Button _settingsButton;
 	[SerializeField, BoxGroup("Main page")] private Button _exitButton;
+	[SerializeField, BoxGroup("Main page"), Tooltip("Best survival run ticket (hidden while there's no record).")]
+	private GameObject _bestRunTicket;
+	[SerializeField, BoxGroup("Main page")] private UniText _bestRunCaption;
+	[SerializeField, BoxGroup("Main page")] private UniText _bestRunValue;
+	[SerializeField, BoxGroup("Main page")] private UniText _versionText;
+
+	[Title("Look")]
+	[SerializeField, BoxGroup("Look"),
+		Tooltip("Panels shown as live frosted glass over the moving 3D backdrop (FrostGlassFeed on the camera).")]
+	private MPImage[] _liveGlassPanels = Array.Empty<MPImage>();
 
 	[Title("Level list page")]
 	[SerializeField, BoxGroup("Level list page")] private UniText _levelListTitle;
@@ -56,9 +74,15 @@ public class MainMenuController : MonoBehaviour
 	#endregion
 
 	private GameMode _currentMode;
+	private readonly List<LevelSelectButton> _buttons = new();
+	private readonly List<string> _levelIds = new();
 
 	private void Start()
 	{
+		foreach (var panel in _liveGlassPanels)
+			FrostGlassPanel.Attach(panel, live: true);
+
+		Wire(_playButton, PlayNextCampaignLevel);
 		Wire(_campaignButton, () => OpenLevelList(GameMode.Campaign));
 		Wire(_survivalButton, () => OpenLevelList(GameMode.Survival));
 		Wire(_settingsButton, OpenSettings);
@@ -66,6 +90,9 @@ public class MainMenuController : MonoBehaviour
 		Wire(_levelListBackButton, ShowMainPage);
 		Wire(_settingsBackButton, ShowMainPage);
 
+		if (_versionText != null)
+			_versionText.Text = $"v{Application.version}";
+		RefreshBestRun();
 		ShowMainPage();
 	}
 
@@ -79,7 +106,18 @@ public class MainMenuController : MonoBehaviour
 	}
 
 	#region NAVIGATION
-	private void ShowMainPage() => ShowPage(_mainPage);
+	private void ShowMainPage()
+	{
+		ShowPage(_mainPage);
+		Focus(_playButton != null ? _playButton : _campaignButton);
+	}
+
+	// Gamepad: something must be selected for navigation to start.
+	private static void Focus(Selectable selectable)
+	{
+		if (selectable != null && EventSystem.current != null && selectable.gameObject.activeInHierarchy)
+			EventSystem.current.SetSelectedGameObject(selectable.gameObject);
+	}
 
 	private void OpenSettings()
 	{
@@ -90,6 +128,7 @@ public class MainMenuController : MonoBehaviour
 		}
 
 		ShowPage(_settingsPage);
+		Focus(_settingsBackButton);
 	}
 
 	private void OpenLevelList(GameMode mode)
@@ -107,6 +146,8 @@ public class MainMenuController : MonoBehaviour
 		// Scroll the list to the top on every open.
 		if (_levelScroll != null)
 			_levelScroll.verticalNormalizedPosition = 1f;
+		if (_buttons.Count > 0)
+			Focus(_buttons[0].GetComponent<Selectable>());
 	}
 
 	private void ShowPage(GameObject page)
@@ -136,15 +177,37 @@ public class MainMenuController : MonoBehaviour
 		// Clear previously created buttons (the list is rebuilt for the selected mode).
 		for (int i = container.childCount - 1; i >= 0; i--)
 			Destroy(container.GetChild(i).gameObject);
+		_buttons.Clear();
+		_levelIds.Clear();
 
+		// Campaign: completed levels in colour + their stats (LevelProgress); survival: colour icons + the best run.
+		bool progress = _currentMode == GameMode.Campaign;
+		bool survival = _currentMode == GameMode.Survival;
 		foreach (var level in library.Levels)
 		{
 			if (level == null)
 				continue;
 
 			var button = Instantiate(_buttonPrefab, container);
-			button.Setup(level, Play);
+			button.Setup(level, Play, progress, survival);
+			_buttons.Add(button);
+			_levelIds.Add(level.Id);
 		}
+
+		if (progress)
+			SyncProgressAsync().Forget();
+	}
+
+	// Pulls the level stats from the remote (LevelProgress.SetRemote; none yet → returns at once) and refreshes.
+	private async UniTaskVoid SyncProgressAsync()
+	{
+		var ids = new List<string>(_levelIds);
+		bool changed = await LevelProgress.SyncAsync(ids);
+		if (!changed || this == null || _currentMode != GameMode.Campaign)
+			return;
+		foreach (var button in _buttons)
+			if (button != null)
+				button.Refresh();
 	}
 
 	/// <summary>
@@ -173,6 +236,58 @@ public class MainMenuController : MonoBehaviour
 			fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 			fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
 		}
+	}
+
+	// "Play": the first campaign level without a win; all done → the last one.
+	private void PlayNextCampaignLevel()
+	{
+		LevelDefinition next = null;
+		if (_campaignLibrary != null)
+		{
+			foreach (var level in _campaignLibrary.Levels)
+			{
+				if (level == null)
+					continue;
+				next = level;
+				if (!LevelProgress.IsCompleted(level.Id))
+					break;
+			}
+		}
+		_currentMode = GameMode.Campaign;
+		Play(next);
+	}
+
+	// Best survival run over all survival levels (longest time, kills break ties) for the ticket.
+	private void RefreshBestRun()
+	{
+		if (_bestRunTicket == null)
+			return;
+		LevelDefinition bestLevel = null;
+		LevelStats best = null;
+		if (_survivalLibrary != null)
+		{
+			foreach (var level in _survivalLibrary.Levels)
+			{
+				if (level == null)
+					continue;
+				var stats = LevelProgress.GetSurvivalBest(level.Id);
+				if (stats == null || !stats.Completed)
+					continue;
+				if (best == null || stats.TimeSeconds > best.TimeSeconds ||
+				    (Mathf.Approximately(stats.TimeSeconds, best.TimeSeconds) && stats.Kills > best.Kills))
+				{
+					best = stats;
+					bestLevel = level;
+				}
+			}
+		}
+		_bestRunTicket.SetActive(best != null);
+		if (best == null)
+			return;
+		if (_bestRunCaption != null)
+			_bestRunCaption.Text = $"ЛУЧШИЙ ЗАБЕГ · {bestLevel.DisplayName.ToUpperInvariant()}";
+		if (_bestRunValue != null)
+			_bestRunValue.Text = $"{LevelProgress.FormatTime(best.TimeSeconds)} · {best.Kills} убийств";
 	}
 
 	private void Play(LevelDefinition level)

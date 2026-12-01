@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Crowds — макеты главного меню</title>
+<style>
+body{margin:0;background:#0B0E10;color:#E8ECEA;font-family:system-ui,sans-serif;padding:40px}
+h1{margin:0 0 8px;font-size:28px}
+h2{margin:40px 0 16px;font-size:20px;color:#9AA5A8;font-weight:600}
+p{color:#9AA5A8;margin:0 0 24px}
+.row{display:flex;flex-wrap:wrap;gap:32px}
+figure{margin:0}
+.frame{width:640px;height:360px;overflow:hidden;border:2px solid #2A3236;border-radius:4px 18px 4px 18px}
+.frame iframe{width:1600px;height:900px;border:0;transform:scale(.4);transform-origin:0 0;pointer-events:none}
+figcaption{margin-top:10px;font-size:15px}
+a{color:#C8F03C}
+</style>
+</head>
+<body>
+<h1>Crowds — макеты главного меню</h1>
+<p>1600×900. Клик по подписи открывает макет в полный размер. Описание стилей и параметры MPUIKit — в README.md рядом.</p>
+
+<h2>Стиль A — «Полевой планшет»</h2>
+<div class="row">
+  <figure><div class="frame"><iframe src="Main.html" title="A · Главное меню"></iframe></div><figcaption><a href="Main.html">A · Главное меню</a></figcaption></figure>
+  <figure><div class="frame"><iframe src="LevelSelectA.html" title="A · Выбор уровня"></iframe></div><figcaption><a href="LevelSelectA.html">A · Выбор уровня</a></figcaption></figure>
+  <figure><div class="frame"><iframe src="UiKitA.html" title="A · UI-кит и HUD"></iframe></div><figcaption><a href="UiKitA.html">A · UI-кит (MPUIKit) и HUD</a></figcaption></figure>
+</div>
+
+<h2>Стиль B — «Неон дайнера»</h2>
+<div class="row">
+  <figure><div class="frame"><iframe src="MainB.html" title="B · Главное меню"></iframe></div><figcaption><a href="MainB.html">B · Главное меню</a></figcaption></figure>
+  <figure><div class="frame"><iframe src="PauseB.html" title="B · Пауза и HUD"></iframe></div><figcaption><a href="PauseB.html">B · Пауза / HUD</a></figcaption></figure>
+</div>
+</body>
+</html>

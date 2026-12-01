@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Пауза и HUD — стиль B</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&amp;family=Manrope:wght@500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#3FE0D0}a:hover{color:#8FF3EA}
+</style>
+</head>
+<body>
+<div style="width: 1600px; height: 900px; position: relative; overflow: hidden; background: #18132A; font-family: Manrope, sans-serif; color: #F2EEFA">
+
+  <!-- gameplay behind, dimmed (FrostGlass snapshot) -->
+  <svg width="1600" height="900" viewBox="0 0 1600 900" style="position: absolute; left: 0; top: 0" aria-hidden="true">
+    <rect x="0" y="0" width="1600" height="900" fill="#1C1730"></rect>
+    <rect x="300" y="180" width="1000" height="560" rx="40" fill="#231D3A"></rect>
+    <circle cx="800" cy="460" r="18" fill="#F2EEFA"></circle>
+    <circle cx="1040" cy="380" r="14" fill="#3A3354"></circle><circle cx="1080" cy="420" r="14" fill="#3A3354"></circle>
+    <circle cx="560" cy="560" r="14" fill="#3A3354"></circle><circle cx="610" cy="300" r="14" fill="#3A3354"></circle>
+    <rect x="0" y="0" width="1600" height="900" fill="#0C0916" opacity="0.55"></rect>
+  </svg>
+
+  <!-- HUD top-left -->
+  <div style="position: absolute; left: 40px; top: 36px; display: flex; flex-direction: column; gap: 10px; width: 340px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="flex: 1; height: 16px; background: #120E1F; border: 2px solid #3A2F57; border-radius: 10px; overflow: hidden; box-sizing: border-box"><div style="width: 64%; height: 12px; background: #FF4F9A; border-radius: 8px"></div></div>
+      <span style="font-weight: 800; width: 36px; text-align: right">64</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div style="flex: 1; height: 12px; background: #120E1F; border: 2px solid #3A2F57; border-radius: 8px; overflow: hidden; box-sizing: border-box"><div style="width: 40%; height: 8px; background: #3FE0D0; border-radius: 6px"></div></div>
+      <span style="font-weight: 800; width: 36px; text-align: right; color: #3FE0D0">6 с</span>
+    </div>
+  </div>
+
+  <!-- HUD top-center: timer -->
+  <div style="position: absolute; left: 700px; top: 32px; width: 200px; height: 56px; border-radius: 28px; background: rgba(18,14,31,0.85); border: 2px solid #3A2F57; display: flex; align-items: center; justify-content: center; font-family: Unbounded, sans-serif; font-size: 24px">04:12</div>
+
+  <!-- HUD bottom-right: ammo -->
+  <div style="position: absolute; right: 40px; bottom: 36px; display: flex; align-items: center; gap: 16px; background: rgba(18,14,31,0.85); border: 2px solid #3A2F57; border-radius: 30px; padding: 10px 24px">
+    <span style="font-family: Unbounded, sans-serif; font-size: 38px; color: #FFD166">24</span>
+    <span style="font-size: 18px; color: #A9A0C2">/ 120</span>
+    <span style="font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 14px; background: #2E2416; color: #FFD166">5.56</span>
+  </div>
+
+  <!-- pause card -->
+  <div style="position: absolute; left: 580px; top: 230px; width: 440px; background: rgba(23,18,40,0.94); border: 2px solid #3A2F57; border-radius: 36px; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 0 6px rgba(63,224,208,0.08)">
+    <div style="font-family: Unbounded, sans-serif; font-weight: 800; font-size: 34px; text-align: center; color: #8FF3EA; text-shadow: 0 0 14px rgba(63,224,208,0.6)">ПАУЗА</div>
+    <div style="text-align: center; font-size: 15px; color: #A9A0C2">Dinery · выживание</div>
+    <button style="margin-top: 12px; height: 62px; border: none; background: #3FE0D0; color: #120E1F; border-radius: 31px; font-family: Unbounded, sans-serif; font-size: 18px; font-weight: 800; letter-spacing: 1px; cursor: pointer">ПРОДОЛЖИТЬ</button>
+    <button style="height: 56px; border: 2px solid #3A2F57; background: #1D1730; color: #F2EEFA; border-radius: 28px; font-family: Manrope, sans-serif; font-size: 17px; font-weight: 700; cursor: pointer">Настройки</button>
+    <button style="height: 56px; border: 2px solid #FF4F9A; background: transparent; color: #FFB3D3; border-radius: 28px; font-family: Manrope, sans-serif; font-size: 17px; font-weight: 700; cursor: pointer">Главное меню</button>
+  </div>
+
+  <!-- spec strip -->
+  <div style="position: absolute; left: 40px; bottom: 36px; width: 640px; font-size: 13px; color: #A9A0C2; line-height: 1.55">MPImage: Rectangle, радиус = половина высоты (пилюля), Outline 2 px. Неоновое свечение — вторая MPImage позади с тем же радиусом, Blur/Falloff ≈ 16, альфа 0.4. Без градиентов: свет только у акцентов.</div>
+</div>
+</body>
+</html>

@@ -22,3 +22,14 @@ The pause menu pause (`PauseStateComponent.PreviousSource == SignalSource.UI`) f
 every playing `Animator` (except the player body — `PlayerAnimator` pauses itself) to speed 0 and pauses playing
 `ParticleSystem`s, restoring exactly those on resume. Win/fail pauses (`SignalSource.EndGame`) don't freeze: mobs
 finish switching to Idle there. Trails still fade during the freeze (their age is wall-clock).
+
+## Shared frosted glass
+
+The capture + blur lives in `_Scripts/UI/FrostGlass.cs` (`FrostGlass.CaptureBlurred` / `ScreenUv` / `Release`, `DefaultTint`), used
+by `PauseMenu` and by `FrostGlassPanel` (`_Scripts/UI/FrostGlassPanel.cs`), which the **win/fail windows** attach in `Awake` to their
+rounded `Panel` (`_glassPanel` field, empty → the child named "Panel"): the panel's MPImage turns into a shape-only `Mask`, children
+`FrostGlass` (RawImage) + `FrostTint` go first, `FrostFrame` (stroke = the panel's old outline, `maskable = false`) last, all with
+`LayoutElement.ignoreLayout` (the panel has a VerticalLayoutGroup). `Show()` → `FrostGlassPanel.Open(canvas)`: the window canvas is
+hidden until the end of the frame, the snapshot is taken (with the fail veil in it), then the window appears. Win/fail don't freeze the
+world, so whatever moves behind the panel isn't followed by the (static) glass.
+

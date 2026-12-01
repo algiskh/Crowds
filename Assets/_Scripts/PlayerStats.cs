@@ -52,7 +52,7 @@ public class PlayerStats : MonoBehaviour
 
 		var gradient = new Gradient();
 		gradient.SetKeys(
-			new[] { new GradientColorKey(new Color(0.75f, 0.1f, 0.05f), 0f), new GradientColorKey(new Color(1f, 0.45f, 0.1f), 1f) },
+			new[] { new GradientColorKey(Color.Lerp(NeonPalette.Ammo, NeonPalette.AmmoDeep, 0.35f), 0f), new GradientColorKey(NeonPalette.Ammo, 1f) },
 			new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
 		bar.SetGradient(gradient);
 		return bar;
@@ -94,7 +94,7 @@ public class PlayerStats : MonoBehaviour
 			return;
 
 		bar.ApplyValue(fraction)
-		   .SetText(secondsLeft > 0f ? Mathf.CeilToInt(secondsLeft).ToString() : string.Empty);
+		   .SetText(secondsLeft > 0f ? SecondsText(Mathf.CeilToInt(secondsLeft)) : string.Empty);
 	}
 
 	/// <summary>The bonus ended — hide the bar and the caption.</summary>
@@ -115,5 +115,15 @@ public class PlayerStats : MonoBehaviour
 	public void SetFragCount(int count)
 	{
 		_killsText.Text = $"Kills: {count}";
+	}
+
+	// Bonus countdown captions: cached per whole second (it used to allocate a string every frame).
+	private static readonly string[] SecondsCache = new string[121];
+
+	private static string SecondsText(int seconds)
+	{
+		if (seconds < 0 || seconds >= SecondsCache.Length)
+			return seconds.ToString();
+		return SecondsCache[seconds] ??= seconds.ToString();
 	}
 }

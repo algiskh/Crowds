@@ -1,4 +1,5 @@
 using LightSide;
+using MPUIKIT;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -9,8 +10,15 @@ public class WinWindow : MonoBehaviour
 	[SerializeField] private Button _quitButton;
 	[SerializeField] private Canvas _canvas;
 	[SerializeField] private UniText _scoreText;
+	[SerializeField, Tooltip("Rounded panel that becomes frosted glass like the pause menu. Empty: the child named \"Panel\".")]
+	private MPImage _glassPanel;
+	private FrostGlassPanel _frost;
+
 	public void Awake()
 	{
+		if (_glassPanel == null)
+			_glassPanel = FindPanel(transform);
+		_frost = FrostGlassPanel.Attach(_glassPanel);
 		_quitButton.onClick.AddListener(OnPressQuit);
 		_restartButton.onClick.AddListener(OnPressRestart);
 	}
@@ -35,7 +43,18 @@ public class WinWindow : MonoBehaviour
 	{
 		gameObject.SetActive(true);
 		_canvas.enabled = true;
+		// Frosted glass: the canvas stays hidden until the end of the frame, then shows over a blurred snapshot.
+		if (_frost != null)
+			_frost.Open(_canvas);
 		_scoreText.gameObject.SetActive(score > 0);
-		_scoreText.Text = $"Total: {score} kills";
+		_scoreText.Text = $"Убийств: {score}";
+	}
+
+	private static MPImage FindPanel(Transform root)
+	{
+		foreach (var image in root.GetComponentsInChildren<MPImage>(true))
+			if (image.name == "Panel")
+				return image;
+		return null;
 	}
 }

@@ -29,17 +29,25 @@ namespace Scene.UI
 				}
 		};
 		private float _max;
+		private string _lastText;
 
 		public Transform Transform => transform;
 
 		public IValueBar ApplyValue(float value)
 		{
 			float fill = value / _max;
-			_bar.fillAmount = fill;
+			// Called every frame by health/bonus bars: writing the same fill/colour still dirties the Image and
+			// rebuilds its canvas, so only touch it when the value really changes.
+			if (fill != _lastFill)
+			{
+				_lastFill = fill;
+				_bar.fillAmount = fill;
+				_bar.color = _gradient.Evaluate(fill);
+			}
 
-			_bar.color = _gradient.Evaluate(fill);
-
-			gameObject.SetActive(fill > 0f);
+			bool active = fill > 0f;
+			if (gameObject.activeSelf != active)
+				gameObject.SetActive(active);
 			return this;
 		}
 
@@ -47,8 +55,13 @@ namespace Scene.UI
 		public void SetGradient(Gradient gradient)
 		{
 			if (gradient != null)
+			{
 				_gradient = gradient;
+				_lastFill = float.NaN; // re-evaluate the colour on the next ApplyValue
+			}
 		}
+
+		private float _lastFill = float.NaN;
 
 		public IValueBar SetMaxValue(float value)
 		{
@@ -58,7 +71,8 @@ namespace Scene.UI
 
 		public IValueBar SetVisible(bool visible)
 		{
-			gameObject.SetActive(visible);
+			if (gameObject.activeSelf != visible)
+				gameObject.SetActive(visible);
 			return this;
 		}
 
@@ -71,8 +85,11 @@ namespace Scene.UI
 			bool show = !string.IsNullOrEmpty(text);
 			if (_valueText.gameObject.activeSelf != show)
 				_valueText.gameObject.SetActive(show);
-			if (show)
+			if (show && text != _lastText)
+			{
+				_lastText = text;
 				_valueText.Text = text;
+			}
 			return this;
 		}
 	}
