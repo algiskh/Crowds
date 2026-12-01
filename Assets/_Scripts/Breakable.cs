@@ -27,6 +27,13 @@ public class Breakable : MonoBehaviour
 	[SerializeField, BoxGroup("Loot override"), ShowIf(nameof(_overrideLoot))] private PossibleLoot[] _lootTable;
 	[SerializeField, BoxGroup("Loot override"), ShowIf(nameof(_overrideLoot)), MinValue(0)] private int _lootCount = 1;
 
+	// Hit wobble (driven by BreakableSystem): squash/stretch + a tilt away from the hit, damped.
+	private const float HitSquash = 0.06f;
+	private const float HitTiltDegrees = 5f;
+	private Vector3 _baseScale;
+	private Quaternion _baseRotation;
+	private bool _poseCached;
+
 	public BreakableConfig Config => _config;
 	public Collider Collider => _collider;
 
@@ -54,6 +61,7 @@ public class Breakable : MonoBehaviour
 	/// </summary>
 	public void ResetForSpawn()
 	{
+		ResetHitPose();
 		if (_intactVisual != null)
 			_intactVisual.SetActive(true);
 		if (_debrisVisual != null)
@@ -79,6 +87,7 @@ public class Breakable : MonoBehaviour
 	/// <summary>Debris outcome: swap to the debris visual, stop taking hits, optionally keep carving the NavMesh.</summary>
 	public void ShowDebris(bool keepObstacle)
 	{
+		ResetHitPose();
 		if (_intactVisual != null)
 			_intactVisual.SetActive(false);
 		if (_debrisVisual != null)
@@ -92,10 +101,51 @@ public class Breakable : MonoBehaviour
 	/// <summary>Vanish outcome: remove the obstacle (frees the NavMesh) and deactivate the whole object.</summary>
 	public void Vanish()
 	{
+		ResetHitPose();
 		if (_obstacle != null)
 			_obstacle.enabled = false;
 		if (_collider != null)
 			_collider.enabled = false;
 		gameObject.SetActive(false);
+	}
+
+	/// <summary>
+	/// Hit reaction pose at <paramref name="t"/> (0 = the hit, 1 = settled) on the intact visual: an instant punch that
+	/// rings down (squash/stretch + a tilt away along <paramref name="worldDirection"/>; zero = squash only).
+	/// </summary>
+	public void ApplyHitPose(float t, Vector3 worldDirection)
+	{
+		if (_intactVisual == null)
+			return;
+		var tr = _intactVisual.transform;
+		if (!_poseCached)
+		{
+			_baseScale = tr.localScale;
+			_baseRotation = tr.localRotation;
+			_poseCached = true;
+		}
+		float k = (1f - t) * (1f - t) * Mathf.Cos(t * Mathf.PI * 3f);
+		tr.localScale = Vector3.Scale(_baseScale, new Vector3(1f + HitSquash * k, 1f - HitSquash * k, 1f + HitSquash * k));
+		worldDirection.y = 0f;
+		if (worldDirection.sqrMagnitude > 1e-4f)
+		{
+			// Tilt in world space (away from the shooter), expressed in the parent's frame.
+			var tilt = Quaternion.AngleAxis(HitTiltDegrees * k, Vector3.Cross(Vector3.up, worldDirection.normalized));
+			var parent = tr.parent != null ? tr.parent.rotation : Quaternion.identity;
+			tr.localRotation = Quaternion.Inverse(parent) * tilt * parent * _baseRotation;
+		}
+		else
+		{
+			tr.localRotation = _baseRotation;
+		}
+	}
+
+	/// <summary>Back to the rest pose (end of the wobble, destruction, pool reuse).</summary>
+	public void ResetHitPose()
+	{
+		if (!_poseCached || _intactVisual == null)
+			return;
+		_intactVisual.transform.localScale = _baseScale;
+		_intactVisual.transform.localRotation = _baseRotation;
 	}
 }

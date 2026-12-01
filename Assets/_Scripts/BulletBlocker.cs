@@ -30,6 +30,35 @@ public sealed class BulletBlocker : MonoBehaviour
 
 	private void OnDisable() => ActiveList.Remove(this);
 
+	// Per-frame cache (every bullet is tested against every blocker): world→local matrix + world AABB of the box.
+	// Refreshed on the first test of a frame, so moving gates / recycled sectors are picked up next frame.
+	private int _cacheFrame = -1;
+	private Matrix4x4 _worldToLocal;
+	private Vector3 _worldMin, _worldMax;
+
+	private void RefreshCache()
+	{
+#if UNITY_EDITOR
+		if (!Application.isPlaying)
+			_cacheFrame = -1;
+#endif
+		int frame = Time.frameCount;
+		if (_cacheFrame == frame)
+			return;
+		_cacheFrame = frame;
+		var t = transform;
+		_worldToLocal = t.worldToLocalMatrix;
+		var m = t.localToWorldMatrix;
+		Vector3 c = m.MultiplyPoint3x4(_center);
+		Vector3 h = _size * 0.5f;
+		var e = new Vector3(
+			Mathf.Abs(m.m00) * h.x + Mathf.Abs(m.m01) * h.y + Mathf.Abs(m.m02) * h.z,
+			Mathf.Abs(m.m10) * h.x + Mathf.Abs(m.m11) * h.y + Mathf.Abs(m.m12) * h.z,
+			Mathf.Abs(m.m20) * h.x + Mathf.Abs(m.m21) * h.y + Mathf.Abs(m.m22) * h.z);
+		_worldMin = c - e;
+		_worldMax = c + e;
+	}
+
 	/// <summary>
 	/// Segment <paramref name="from"/>→<paramref name="to"/> (world) vs the box. Returns true and the world hit point
 	/// of the first entry; a segment that starts inside the box hits at its start.
@@ -37,9 +66,14 @@ public sealed class BulletBlocker : MonoBehaviour
 	public bool Intersects(Vector3 from, Vector3 to, out Vector3 hitPoint)
 	{
 		hitPoint = default;
-		var t = transform;
-		Vector3 a = t.InverseTransformPoint(from) - _center;
-		Vector3 b = t.InverseTransformPoint(to) - _center;
+		RefreshCache();
+		// Broad phase: the segment's AABB vs the box's world AABB (most bullet × wall pairs end here).
+		if (Mathf.Max(from.x, to.x) < _worldMin.x || Mathf.Min(from.x, to.x) > _worldMax.x ||
+		    Mathf.Max(from.z, to.z) < _worldMin.z || Mathf.Min(from.z, to.z) > _worldMax.z ||
+		    Mathf.Max(from.y, to.y) < _worldMin.y || Mathf.Min(from.y, to.y) > _worldMax.y)
+			return false;
+		Vector3 a = _worldToLocal.MultiplyPoint3x4(from) - _center;
+		Vector3 b = _worldToLocal.MultiplyPoint3x4(to) - _center;
 		Vector3 half = _size * 0.5f;
 		Vector3 d = b - a;
 

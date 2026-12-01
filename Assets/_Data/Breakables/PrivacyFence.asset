@@ -16,6 +16,8 @@ MonoBehaviour:
   _prefab: {fileID: 7820394632489462778, guid: 57f70587f09dcfc4884ae02687c970ed, type: 3}
   _maxHealth: 80
   _damageableBy: 7
+  _hitEffectId: box_hit
+  _hitEffectHeight: 0.6
   _destructionEffects:
   - EffectId: box_break
     Delay: 0

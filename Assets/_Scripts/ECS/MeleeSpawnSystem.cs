@@ -119,6 +119,12 @@ namespace ECS
 						Target = world.PackEntity(breakableEntity),
 						Damage = strikeDamage
 					};
+					// Hit feedback (BreakableSystem): the prop wobbles away from the strike.
+					var away = breakable.Value.transform.position - spawnRequest.Position;
+					away.y = 0f;
+					breakable.HasHitPoint = true;
+					breakable.HitPoint = spawnRequest.Position;
+					breakable.HitDirection = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.forward;
 				}
 				meleeSpawnPool.Del(entity);
 			}

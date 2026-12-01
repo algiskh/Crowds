@@ -52,6 +52,11 @@ public class BreakableConfig : ScriptableObject
 	[SerializeField, BoxGroup("Health")] private BreakableDamageSources _damageableBy =
 		BreakableDamageSources.Bullet | BreakableDamageSources.Explosion;
 
+	[Tooltip("Small VFX on every hit that doesn't destroy the object (throttled per object). Empty = wobble only.")]
+	[SerializeField, BoxGroup("Hit feedback"), ValueDropdown(nameof(GetEffectIds))] private string _hitEffectId;
+	[Tooltip("Height above the object's root where the hit VFX plays (the hit point's XZ is kept).")]
+	[SerializeField, BoxGroup("Hit feedback"), MinValue(0f)] private float _hitEffectHeight = 0.6f;
+
 	[Tooltip("Effects spawned on destruction, each at a mesh point with its own delay.")]
 	[SerializeField, BoxGroup("Destruction")] private DestructionEffect[] _destructionEffects;
 
@@ -88,6 +93,8 @@ public class BreakableConfig : ScriptableObject
 	public string Id => _id;
 	public Breakable Prefab => _prefab;
 	public float MaxHealth => _maxHealth;
+	public string HitEffectId => _hitEffectId;
+	public float HitEffectHeight => _hitEffectHeight;
 	public DestructionEffect[] DestructionEffects => _destructionEffects;
 	public bool DamageOnDestruction => _damageOnDestruction;
 	public float DamageRadius => _damageRadius;

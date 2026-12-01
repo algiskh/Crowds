@@ -20,6 +20,8 @@ namespace ECS
 		private const float CONTACT_COOLDOWN = 0.5f;   // seconds between contact-damage ticks per object
 		private const float REPATH_RADIUS = 8f;        // radius in which mobs get a force-repath on destruction
 		private const float GOLDEN_ANGLE = 2.399963f;  // radians (~137.5°) — even loot spread
+		private const float HIT_DURATION = 0.25f;      // wobble of the intact visual after a hit
+		private const float HIT_FX_INTERVAL = 0.08f;   // min seconds between hit VFX per object (SMG/shotgun spam)
 
 		private readonly Collider[] _contactBuffer = new Collider[CONTACT_BUFFER];
 		private readonly Dictionary<Collider, int> _mobColliderMap = new Dictionary<Collider, int>(64);
@@ -46,6 +48,7 @@ namespace ECS
 				mobMask = mainHolder.Value.MobLayerMask.value;
 
 			HandleMobContact(world, filter, breakablePool, mobPool, colliderPool, mobMask);
+			UpdateHitFeedback(world, filter, breakablePool, healthPool);
 
 			// Destruction: deleting the entity during filter iteration is fine in this EcsLite version
 			// (same pattern as in DamageSystem "Handling zombie health").
@@ -112,6 +115,54 @@ namespace ECS
 
 					breakable.ContactCooldown = CONTACT_COOLDOWN;
 					break;
+				}
+			}
+		}
+
+		// Any damage source (bullet, melee, blast, mob contact) shows the same way: a health drop since last frame
+		// starts a short damped wobble of the intact visual (transform only — no material changes, batching intact)
+		// and a throttled hit VFX (BreakableConfig.HitEffectId) at the hit point or the object's centre.
+		private static void UpdateHitFeedback(EcsWorld world, EcsFilter filter, EcsPool<BreakableComponent> breakablePool,
+			EcsPool<HealthComponent> healthPool)
+		{
+			float dt = world.GameDeltaTime();
+			foreach (var entity in filter)
+			{
+				ref var breakable = ref breakablePool.Get(entity);
+				float hp = healthPool.Get(entity).CurrentHealth;
+				if (breakable.LastHealth <= 0f)
+					breakable.LastHealth = hp;
+				if (breakable.HitFxCooldown > 0f)
+					breakable.HitFxCooldown -= dt;
+
+				var view = breakable.Value;
+				if (hp < breakable.LastHealth - 0.001f && hp > 0f && view != null)
+				{
+					breakable.HitTimer = HIT_DURATION;
+					if (!breakable.HasHitPoint)
+						breakable.HitDirection = Vector3.zero;
+					var config = breakable.Config;
+					if (breakable.HitFxCooldown <= 0f && config != null && !string.IsNullOrEmpty(config.HitEffectId))
+					{
+						var basePos = view.transform.position;
+						var pos = breakable.HasHitPoint ? breakable.HitPoint : basePos;
+						pos.y = basePos.y + config.HitEffectHeight;
+						ref var fx = ref world.CreateSimpleEntity<RequestEffectComponent>();
+						fx.EffectId = config.HitEffectId;
+						fx.Position = pos;
+						breakable.HitFxCooldown = HIT_FX_INTERVAL;
+					}
+				}
+				breakable.LastHealth = hp;
+				breakable.HasHitPoint = false;
+
+				if (breakable.HitTimer > 0f && view != null)
+				{
+					breakable.HitTimer -= dt;
+					if (breakable.HitTimer > 0f)
+						view.ApplyHitPose(1f - breakable.HitTimer / HIT_DURATION, breakable.HitDirection);
+					else
+						view.ResetHitPose();
 				}
 			}
 		}

@@ -67,14 +67,42 @@ breakable's `CanBeDamagedBy(source)` before raising the request:
 
 | Source flag | Site | Notes |
 |---|---|---|
-| `Bullet` | `CollisionSystem` (`BulletVsBreakable`) | Bullet is **blocked & consumed** on hit (`IsDisposed = true`) — the prop acts as cover. Hits recorded by `BulletOverlapSystem.BreakableHits`. |
+| `Bullet` | `CollisionSystem` (`BulletVsBreakable`) | Bullet is **blocked & consumed** on hit (`IsDisposed = true`) — the prop acts as cover. **Piercing rounds** (`BulletComponent.MaxPierce > 1`) go through instead: the prop takes damage once (its entity goes into `PiercedTargets`, sharing the pierce budget with mobs) and the bullet flies on. Hits recorded by `BulletOverlapSystem.BreakableHits` (+ `BreakableHitPoint`, the entry point of the nearest one). |
 | `Explosion` | `ExplosionSystem` | Radial damage with the same center→edge lerp used for mobs. |
 | `Melee` | `MeleeSpawnSystem` | Any melee attack (`RequestMeleeComponent`) whose radius covers the prop. Breakables have no `MoveComponent`, so they're checked in a dedicated loop by transform distance. |
 | `MobContact` | `BreakableSystem` | Mobs bashing the prop. `OverlapSphereNonAlloc` on the mob mask (only for opted-in breakables), throttled by `ContactCooldown` (0.5 s); damage = the touching mob's `Config.Damage`. |
 
+**Bullets test box breakables by footprint.** Bullets fly at the raised height of the visible gun's muzzle
+(`WeaponFireSystem.GetBulletOrigin`, up to +1 m over the gameplay muzzle), so a physics query at the bullet missed
+low props (the 1.3 m pallets): the bullet passed over them although from the top-down camera it visibly hits.
+`BulletOverlapSystem` therefore takes every breakable whose `ColliderComponent` is a `BoxCollider` out of the physics
+path and slab-tests this frame's bullet segment against the box's local X/Z extents (+ bullet radius), height
+ignored (props stand upright, yaw only). A cheap XZ distance reject against the bounds comes first. Non-box
+colliders still go through the physics query.
+
 Bullet/explosion overlap queries widen their layer mask to `MainHolder.DamageableLayerMask`
 (`MobLayerMask | BreakableLayerMask`) so breakable colliders are returned. **Breakables must be on a layer
 included in `MainHolder._breakableLayerMask`** or they won't be hit.
+
+## Hit feedback
+
+Every hit that doesn't destroy the prop, from any source, is shown by `BreakableSystem.UpdateHitFeedback`, which
+compares `HealthComponent.CurrentHealth` with `BreakableComponent.LastHealth`. On a drop:
+- **Wobble.** `HitTimer` (0.25 s) drives `Breakable.ApplyHitPose(t, dir)` on the intact visual: an instant punch
+  that rings down (`(1-t)²·cos(3πt)`) as ±6 % squash/stretch plus a 5° tilt away along `HitDirection`. It is
+  transform only, with no material change, so batching is kept. `ResetHitPose` runs at the end of the wobble and
+  on debris, vanish and pool reuse.
+- **VFX.** `BreakableConfig.HitEffectId` plays at the hit point's XZ, `HitEffectHeight` (0.6 m) above the root. It is
+  throttled per object by `HitFxCooldown` (0.08 s) against SMG and shotgun spam.
+
+The hit point and direction are set by the damage site: `CollisionSystem` uses the bullet entry point and
+direction, and `MeleeSpawnSystem` uses the strike centre with the direction away from it. Without them (blast, mob
+contact) the VFX plays at the centre and the wobble is a plain pulse.
+
+The VFX asset is built by **Tools ▸ Crowds ▸ Build Breakable Hit Feedback** (`BreakableFeedbackBuilder`):
+- `_Prefabs/Effects/BoxHit.prefab`, FxHolder id `box_hit`, made from the `box_break` wood giblets at 0.4 scale
+  with bursts at 25 % and floor-plane collision;
+- the builder assigns `box_hit` to every config in `_Data/Breakables` that has no hit VFX.
 
 ## Destruction sequence (`BreakableSystem.Destroy`)
 

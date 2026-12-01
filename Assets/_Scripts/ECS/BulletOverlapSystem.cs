@@ -20,6 +20,17 @@ namespace ECS
 		private readonly Dictionary<Collider, int> _mobColliderMap = new Dictionary<Collider, int>(64);
 		// collider → breakable entity id (destructible environment).
 		private readonly Dictionary<Collider, int> _breakableColliderMap = new Dictionary<Collider, int>(32);
+		// Box-collider breakables are tested by footprint (XZ only, any height), not by physics: bullets fly at the
+		// raised gun-muzzle height and would pass over low props (pallets) that read as cover from the top-down camera.
+		private readonly List<BoxTarget> _breakableBoxes = new List<BoxTarget>(32);
+
+		private struct BoxTarget
+		{
+			public int Entity;
+			public BoxCollider Box;
+			public Vector2 CenterXZ;   // world bounds centre, for a cheap distance reject
+			public float RadiusXZ;
+		}
 
 		public void Run(IEcsSystems systems)
 		{
@@ -58,12 +69,30 @@ namespace ECS
 
 			// --- And the map of breakable environment objects (same pattern).
 			_breakableColliderMap.Clear();
+			_breakableBoxes.Clear();
 			var breakableFilter = world.Filter<BreakableComponent>().Inc<ColliderComponent>().End();
 			foreach (var breakableEntity in breakableFilter)
 			{
 				ref var col = ref colliderPool.Get(breakableEntity);
-				if (col.CollisionType == CollisionType.Breakable && col.Value != null)
+				if (col.CollisionType != CollisionType.Breakable || col.Value == null)
+					continue;
+				if (col.Value is BoxCollider box)
+				{
+					if (!box.enabled || !box.gameObject.activeInHierarchy)
+						continue;
+					var b = box.bounds;
+					_breakableBoxes.Add(new BoxTarget
+					{
+						Entity = breakableEntity,
+						Box = box,
+						CenterXZ = new Vector2(b.center.x, b.center.z),
+						RadiusXZ = new Vector2(b.extents.x, b.extents.z).magnitude,
+					});
+				}
+				else
+				{
 					_breakableColliderMap[col.Value] = breakableEntity;
+				}
 			}
 
 			foreach (var bulletEntity in bulletFilter)
@@ -120,6 +149,30 @@ namespace ECS
 				bool playerHit = false;
 				Unity.Collections.FixedList128Bytes<int> mobHits = default;
 				Unity.Collections.FixedList128Bytes<int> breakableHits = default;
+				Vector3 breakableHitPoint = position;
+
+				// Box breakables by footprint along this frame's path, nearest first (the hit VFX goes to the entry point).
+				if (_breakableBoxes.Count > 0)
+				{
+					var from = position - move.Direction * (move.Speed * dt);
+					float bestT = float.MaxValue;
+					for (int b = 0; b < _breakableBoxes.Count; b++)
+					{
+						var target = _breakableBoxes[b];
+						if (!SegmentNearXZ(from, position, target.CenterXZ, target.RadiusXZ + bullet.Radius))
+							continue;
+						if (!SegmentHitsFootprint(target.Box, from, position, bullet.Radius, out float t))
+							continue;
+						if (breakableHits.Length < breakableHits.Capacity)
+							breakableHits.Add(target.Entity);
+						hasAnyBreakableHit = true;
+						if (t < bestT)
+						{
+							bestT = t;
+							breakableHitPoint = Vector3.Lerp(from, position, t);
+						}
+					}
+				}
 
 				for (int i = 0; i < hitCount; i++)
 				{
@@ -170,6 +223,7 @@ namespace ECS
 						: ref overlapPool.Add(bulletEntity);
 					overlap.MobHits = mobHits;
 					overlap.BreakableHits = breakableHits;
+					overlap.BreakableHitPoint = breakableHitPoint;
 					overlap.PlayerHit = playerHit;
 				}
 				else if (overlapPool.Has(bulletEntity))
@@ -177,6 +231,43 @@ namespace ECS
 					overlapPool.Del(bulletEntity);
 				}
 			}
+		}
+
+		// Cheap reject: does the XZ segment a→b pass within r of c?
+		private static bool SegmentNearXZ(Vector3 a, Vector3 b, Vector2 c, float r)
+		{
+			var a2 = new Vector2(a.x, a.z);
+			var ab = new Vector2(b.x, b.z) - a2;
+			float lenSqr = ab.sqrMagnitude;
+			float t = lenSqr > 1e-8f ? Mathf.Clamp01(Vector2.Dot(c - a2, ab) / lenSqr) : 0f;
+			return (a2 + ab * t - c).sqrMagnitude <= r * r;
+		}
+
+		// Slab test of the segment a→b against the box's local X/Z extents (inflated by the bullet radius); local Y —
+		// height — is ignored. t = entry along the segment (0 if a starts inside). Props stand upright (yaw only).
+		private static bool SegmentHitsFootprint(BoxCollider box, Vector3 a, Vector3 b, float radius, out float t)
+		{
+			t = 0f;
+			var tr = box.transform;
+			var la = tr.InverseTransformPoint(a) - box.center;
+			var lb = tr.InverseTransformPoint(b) - box.center;
+			var scale = tr.lossyScale;
+			float hx = box.size.x * 0.5f + radius / Mathf.Max(1e-4f, Mathf.Abs(scale.x));
+			float hz = box.size.z * 0.5f + radius / Mathf.Max(1e-4f, Mathf.Abs(scale.z));
+			float t0 = 0f, t1 = 1f;
+			return Slab(la.x, lb.x - la.x, hx, ref t0, ref t1) && Slab(la.z, lb.z - la.z, hz, ref t0, ref t1) && (t = t0) >= 0f;
+		}
+
+		private static bool Slab(float p, float d, float h, ref float t0, ref float t1)
+		{
+			if (Mathf.Abs(d) < 1e-8f)
+				return p >= -h && p <= h;
+			float ta = (-h - p) / d, tb = (h - p) / d;
+			if (ta > tb)
+				(ta, tb) = (tb, ta);
+			t0 = Mathf.Max(t0, ta);
+			t1 = Mathf.Min(t1, tb);
+			return t0 <= t1;
 		}
 
 		// Nearest blocker hit along from→to (by distance from 'from').

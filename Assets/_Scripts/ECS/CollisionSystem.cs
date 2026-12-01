@@ -125,6 +125,7 @@ namespace ECS
 				if (hitsLen == 0) continue;
 
 				ref var bulletComponent = ref bulletPool.Get(bulletEntity);
+				ref var bulletMove = ref movePool.Get(bulletEntity);
 
 				for (int i = 0; i < hitsLen; i++)
 				{
@@ -135,11 +136,29 @@ namespace ECS
 					if (breakable.Config == null || !breakable.Config.CanBeDamagedBy(BreakableDamageSources.Bullet))
 						continue;
 
+					// Piercing rounds (MaxPierce > 1) go through the prop like through a mob: damage it once, spend
+					// one pierce, fly on. Otherwise the prop is cover — the bullet stops on it.
+					int maxPierce = bulletComponent.MaxPierce;
+					bool passedThrough = false;
+					if (maxPierce > 1 && bulletComponent.PiercedTargets.Length < maxPierce - 1)
+					{
+						if (bulletComponent.PiercedTargets.ContainsFixed(breakableEntity))
+							continue;
+						bulletComponent.PiercedTargets.Add(breakableEntity);
+						passedThrough = true;
+					}
+
 					ref var damage = ref world.CreateSimpleEntity<RequestDamageComponent>();
 					damage.Target = world.PackEntity(breakableEntity);
 					damage.Damage = bulletComponent.Damage;
 
-					// Solid prop — the bullet stops on it.
+					// Hit feedback point for BreakableSystem (wobble direction + VFX position).
+					breakable.HasHitPoint = true;
+					breakable.HitPoint = overlap.BreakableHitPoint;
+					breakable.HitDirection = bulletMove.Direction;
+
+					if (passedThrough)
+						continue;
 					disposed.IsDisposed = true;
 					break;
 				}

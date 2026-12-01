@@ -14,6 +14,17 @@ namespace ECS
 		private readonly EcsCustomInject<EffectsHolder> _effectsHolder = default;
 		private readonly EcsCustomInject<EffectPool> _effectPool = default;
 
+		// Unknown effect ids already reported (one warning per id per session).
+		private readonly System.Collections.Generic.HashSet<string> _missingWarned = new();
+
+		// Burst cap for free-standing effects (no parent, no modifier link): a shotgun / MG volley into a crowd asked
+		// for a "blood" burst per pellet, each one a pooled particle system activated the same frame. Requests of
+		// the same id closer than MergeRadius to one already spawned this frame are dropped (they would overlap
+		// anyway), and at most MaxSameIdPerFrame of one id spawn per frame.
+		private const float MergeRadius = 0.6f;
+		private const int MaxSameIdPerFrame = 10;
+		private readonly System.Collections.Generic.List<(string Id, Vector3 Position)> _spawnedThisFrame = new(32);
+
 		public void Run(IEcsSystems systems)
 		{
 			var world = _world.Value;
@@ -76,6 +87,7 @@ namespace ECS
 
 			#region CreatingEffects
 			var requestFilter = _requests.Value;
+			_spawnedThisFrame.Clear();
 			foreach (var entity in requestFilter)
 			{
 				ref var request = ref requetEffectsPool.Get(entity);
@@ -91,11 +103,23 @@ namespace ECS
 
 				if (wrapper == null)
 				{
-					Debug.Log($"Setting effect: Couldn't find effect {request.EffectId} in EffectsHolder.");
+					// Delete the request: left in place it would log and be retried every frame forever.
+					if (_missingWarned.Add(request.EffectId ?? string.Empty))
+						Debug.LogWarning($"Couldn't find effect {request.EffectId} in EffectsHolder.");
+					world.DelEntity(entity);
+					continue;
+				}
+
+				bool freeStanding = request.Parent == null && !request.HasModifierLink;
+				if (freeStanding && IsRedundant(request.EffectId, request.Position))
+				{
+					world.DelEntity(entity);
 					continue;
 				}
 
 				var effect = SpawnEffect(effectMainPool, wrapper, request.Rotation);
+				if (effect != null && freeStanding)
+					_spawnedThisFrame.Add((request.EffectId, request.Position));
 
 				if (effect != null)
 				{
@@ -127,6 +151,20 @@ namespace ECS
 				world.DelEntity(entity);
 			}
 			#endregion
+		}
+
+		private bool IsRedundant(string id, Vector3 position)
+		{
+			int same = 0;
+			for (int i = 0; i < _spawnedThisFrame.Count; i++)
+			{
+				var spawned = _spawnedThisFrame[i];
+				if (spawned.Id != id)
+					continue;
+				if (++same >= MaxSameIdPerFrame || (spawned.Position - position).sqrMagnitude < MergeRadius * MergeRadius)
+					return true;
+			}
+			return false;
 		}
 
 		/// <summary>

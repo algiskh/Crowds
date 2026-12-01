@@ -103,3 +103,8 @@ MonoBehaviour:
     HasDuration: 1
     Duration: 2
     IsChild: 0
+  - Id: box_hit
+    Prefab: {fileID: 3294115023851670646, guid: cbba738486cb5864cb482b20adf77dfd, type: 3}
+    HasDuration: 1
+    Duration: 1.2
+    IsChild: 0
