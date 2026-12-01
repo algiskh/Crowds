@@ -119,11 +119,13 @@ Shader "Crowds/Lit See-Through"
 
             // -------------------------------------
             // Shader Stages
-            #pragma vertex LitPassVertex
+            #pragma vertex SeeThroughLitPassVertex
             #pragma fragment SeeThroughLitPassFragment
 
             // -------------------------------------
             // Material Keywords
+            // Crowds: world-space box-projected UVs (level surfaces, CrowdsLevelSurface.hlsl)
+            #pragma shader_feature_local_vertex _CROWDS_WORLD_UV
             #pragma shader_feature_local _NORMALMAP
             #pragma shader_feature_local _PARALLAXMAP
             #pragma shader_feature_local _RECEIVE_SHADOWS_OFF
@@ -183,6 +185,16 @@ Shader "Crowds/Lit See-Through"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
             #include "CrowdsSeeThrough.hlsl"
+            #include "CrowdsLevelSurface.hlsl"
+            Varyings SeeThroughLitPassVertex(Attributes input)
+            {
+                Varyings output = LitPassVertex(input);
+            #if defined(_CROWDS_WORLD_UV)
+                output.uv = TRANSFORM_TEX(CrowdsWorldUV(TransformObjectToWorld(input.positionOS.xyz),
+                    TransformObjectToWorldNormal(input.normalOS)), _BaseMap);
+            #endif
+                return output;
+            }
             void SeeThroughLitPassFragment(
                 Varyings input
                 , out half4 outColor : SV_Target0
@@ -197,6 +209,7 @@ Shader "Crowds/Lit See-Through"
                     , outRenderingLayers
             #endif
                 );
+                outColor.rgb = CrowdsApplyVoid(outColor.rgb, input.positionCS);
             }
             ENDHLSL
         }

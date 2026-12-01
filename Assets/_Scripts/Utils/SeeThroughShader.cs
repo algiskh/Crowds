@@ -11,6 +11,7 @@ public static class SeeThroughShader
 	public static readonly int CenterId = Shader.PropertyToID("_CrowdsSeeThrough");
 	public static readonly int ParamsId = Shader.PropertyToID("_CrowdsSeeThroughParams");
 	public static readonly int HeightId = Shader.PropertyToID("_CrowdsSeeThroughHeight");
+	public static readonly int OccluderId = Shader.PropertyToID("_CrowdsSeeThroughOccluder");
 
 	public static Shader FindLit() => Shader.Find(ShaderName) ?? Shader.Find("Universal Render Pipeline/Lit");
 

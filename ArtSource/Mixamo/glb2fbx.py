@@ -1,0 +1,74 @@
+# Blender (4.5) batch script: unrigged GLB -> FBX ready for Mixamo auto-rigging.
+# Usage: blender -b --python glb2fbx.py -- <src.glb> <dst.fbx> <preview.png>
+# Rotates the model so it faces -Y (Mixamo front), scales it to 1.8 m, feet at origin,
+# embeds textures in the FBX and renders front/side previews.
+import bpy, sys, math, mathutils
+
+src, dst, png = sys.argv[sys.argv.index("--") + 1:]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
+mesh = [o for o in bpy.context.scene.objects if o.type == 'MESH'][0]
+bpy.context.view_layer.objects.active = mesh
+for o in bpy.context.scene.objects:
+    o.select_set(o == mesh)
+bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+for o in list(bpy.context.scene.objects):
+    if o != mesh:
+        bpy.data.objects.remove(o)
+
+vs = [v.co.copy() for v in mesh.data.vertices]
+ext = [max(v[i] for v in vs) - min(v[i] for v in vs) for i in range(3)]
+print("EXTENTS", ext)
+# Height = Z (glTF Y-up is imported as Z-up). Depth axis = the thinner horizontal one.
+depth = 0 if ext[0] < ext[1] else 1
+zmin = min(v.z for v in vs)
+h = max(v.z for v in vs) - zmin
+
+
+def protrusion(lo, hi):
+    sl = [v for v in vs if zmin + lo * h <= v.z <= zmin + hi * h]
+    c = sum(v[depth] for v in sl) / len(sl)
+    return max(v[depth] for v in sl) - c, c - min(v[depth] for v in sl)
+
+
+# Toes and nose stick out forward.
+feet = protrusion(0.0, 0.05)
+head = protrusion(0.86, 0.94)
+print("DEPTH AXIS", "XY"[depth], "feet +/-", feet, "head +/-", head)
+score = (feet[0] - feet[1]) + (head[0] - head[1])
+facing = mathutils.Vector((0, 0, 0))
+facing[depth] = 1 if score > 0 else -1
+print("FACING", tuple(facing))
+
+ang = math.atan2(facing.x, -facing.y)
+mesh.data.transform(mathutils.Matrix.Rotation(ang, 4, 'Z'))
+vs = [v.co for v in mesh.data.vertices]
+cx = (max(v.x for v in vs) + min(v.x for v in vs)) / 2
+cy = (max(v.y for v in vs) + min(v.y for v in vs)) / 2
+mesh.data.transform(mathutils.Matrix.Scale(1.8 / h, 4) @ mathutils.Matrix.Translation((-cx, -cy, -zmin)))
+mesh.data.update()
+mesh.name = mesh.data.name = bpy.path.display_name_from_filepath(dst)
+for m in mesh.data.materials:
+    m.name = mesh.name + "_material"
+print("TRIS", sum(len(p.vertices) - 2 for p in mesh.data.polygons), "VERTS", len(mesh.data.vertices))
+
+bpy.ops.export_scene.fbx(filepath=dst, use_selection=True, apply_scale_options='FBX_SCALE_ALL',
+                         path_mode='COPY', embed_textures=True, object_types={'MESH'},
+                         mesh_smooth_type='FACE', add_leaf_bones=False)
+
+cam_data = bpy.data.cameras.new("c")
+cam_data.type = 'ORTHO'
+cam_data.ortho_scale = 2.2
+cam = bpy.data.objects.new("c", cam_data)
+bpy.context.scene.collection.objects.link(cam)
+sc = bpy.context.scene
+sc.camera = cam
+sc.render.engine = 'BLENDER_WORKBENCH'
+sc.display.shading.color_type = 'TEXTURE'
+sc.render.resolution_x = sc.render.resolution_y = 512
+for name, loc, r in [("front", (0, -5, 0.9), (90, 0, 0)), ("side", (5, 0, 0.9), (90, 0, 90))]:
+    cam.location = loc
+    cam.rotation_euler = [math.radians(a) for a in r]
+    sc.render.filepath = png.replace(".png", "_" + name + ".png")
+    bpy.ops.render.render(write_still=True)

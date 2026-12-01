@@ -12,9 +12,14 @@
 //                         player before the cut starts), z = depth fade length (world units), w = strength 0..1
 // _CrowdsSeeThroughHeight x = world Y where the cut starts (player feet + offset), y = height fade length
 //                         — keeps the floor in front of the player intact, so floors may share the shader.
+// _CrowdsSeeThroughOccluder x = world Y an occluder's top must reach to be cut (feet + share of the player height),
+//                         y = fade length above it, z = per-frame noise offset (0 without TAA, so the rim stays still)
+//                         — low occluders (crates, kerbs, low fences) don't hide the player's upper body, so they
+//                         keep their pixels; the top is the renderer's world bounds (unity_RendererBounds_Max).
 float4 _CrowdsSeeThrough;
 float4 _CrowdsSeeThroughParams;
 float4 _CrowdsSeeThroughHeight;
+float4 _CrowdsSeeThroughOccluder;
 
 float CrowdsEyeDepth(float deviceDepth)
 {
@@ -27,12 +32,20 @@ float CrowdsEyeDepth(float deviceDepth)
 }
 
 // Discards the fragment if it lies inside the circle around the player, is closer to the camera than the player
-// and is above the player's feet. The rim is dithered (interleaved gradient noise in screen pixels), which reads
+// is above the player's feet and belongs to an occluder tall enough to hide the player's upper body. The rim is dithered (interleaved gradient noise in screen pixels), which reads
 // as a soft round edge while the surface stays opaque.
 void CrowdsSeeThroughClip(float4 positionCS)
 {
     float strength = _CrowdsSeeThroughParams.w;
     if (strength <= 0.0)
+        return;
+
+    // Bounds not provided (min == max) → treat the occluder as tall rather than never cutting it.
+    bool hasBounds = any(unity_RendererBounds_Max.xyz != unity_RendererBounds_Min.xyz);
+    float tallFade = hasBounds
+        ? saturate((unity_RendererBounds_Max.y - _CrowdsSeeThroughOccluder.x) / max(_CrowdsSeeThroughOccluder.y, 1e-3))
+        : 1.0;
+    if (tallFade <= 0.0)
         return;
 
     float2 uv = GetNormalizedScreenSpaceUV(positionCS);
@@ -49,10 +62,13 @@ void CrowdsSeeThroughClip(float4 positionCS)
     float3 positionWS = ComputeWorldSpacePosition(uv, positionCS.z, UNITY_MATRIX_I_VP);
     float heightFade = saturate((positionWS.y - _CrowdsSeeThroughHeight.x) / max(_CrowdsSeeThroughHeight.y, 1e-3));
 
-    float cut = radial * depthFade * heightFade * strength;
+    float cut = radial * depthFade * heightFade * tallFade * strength;
     if (cut <= 0.0)
         return;
-    float noise = frac(52.9829189 * frac(dot(positionCS.xy, float2(0.06711056, 0.00583715))));
+    // Interleaved gradient noise; with TAA the pattern shifts every frame (offset 5.588238 * frame) and the
+    // temporal accumulation turns the dithered rim into real partial coverage — a smooth, blurred edge.
+    float2 pixel = positionCS.xy + _CrowdsSeeThroughOccluder.z;
+    float noise = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
     clip(noise - cut * 1.0001);
 }
 

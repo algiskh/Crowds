@@ -91,6 +91,17 @@ public class SeeThroughSettings
 	[Tooltip("Height range over which the cut fades in above the offset (world units).")]
 	[Min(0.01f)] public float HeightFade = 0.35f;
 
+	[Tooltip("Player height in world units (feet to top of the head).")]
+	[Min(0.1f)] public float PlayerHeight = 1.8f;
+
+	[Tooltip("An occluder is cut only if its top (renderer bounds) reaches this share of the player height above the " +
+	         "feet: lower objects leave the upper body visible anyway.")]
+	[Range(0f, 1f)] public float MinOccluderHeightShare = 0.667f;
+
+	[Tooltip("Height range above that threshold over which the cut fades in (world units), so near-threshold " +
+	         "objects don't pop.")]
+	[Min(0.01f)] public float OccluderHeightFade = 0.15f;
+
 	[Tooltip("How fast the hole opens/closes when it is toggled (strength per second).")]
 	[Min(0.1f)] public float FadeSpeed = 4f;
 }

@@ -22,6 +22,12 @@ namespace Crowds.EditorTools
 		internal const string SidingPanel = Folder + "/Siding_Panel.jpg";         // wide panels, 2 per tile
 		internal const string Stucco = Folder + "/Stucco.jpg";                    // rough render
 		internal const string RoofShingles = Folder + "/Roof_Shingles.jpg";       // shingles, 8 rows per tile
+		// Level surfaces (LevelSurfaces, made by ArtSource/make_level_textures.py from Assets/REFs), seamless, 512.
+		// Used with world UVs (_CROWDS_WORLD_UV): tiling = 1 / metres per texture.
+		internal const string Concrete = Folder + "/Concrete.jpg";               // smooth cast concrete, greyscale
+		internal const string Asphalt = Folder + "/Asphalt.jpg";                 // fine aggregate, greyscale
+		internal const string TileWhite = Folder + "/Tile_White.jpg";            // 8×8 square tiles, greyscale
+		internal const string TileBroken = Folder + "/Tile_Broken.jpg";          // 8×8 glazed tiles, some broken; colour
 
 		/// <summary>Mean brightness (sRGB, 0..1) of each greyscale texture: tint = wanted average colour / mean.</summary>
 		internal static float Mean(string path) => path switch
@@ -30,6 +36,10 @@ namespace Crowds.EditorTools
 			SidingPanel => 0.835f,
 			Stucco => 0.80f,
 			RoofShingles => 0.585f,
+			Concrete => 0.62f,
+			Asphalt => 0.697f,
+			TileWhite => 0.775f,
+			TileBroken => 0.664f,
 			_ => 1f,
 		};
 
@@ -68,7 +78,7 @@ namespace Crowds.EditorTools
 				Debug.LogWarning($"[LevelTextures] {path} not found — the material stays untextured.");
 				return null;
 			}
-			int maxSize = path == Ice || path == CardboardMarked ? 512 : 256;
+			int maxSize = path is Ice or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken ? 512 : 256;
 			bool dirty = importer.textureType != TextureImporterType.Default || importer.maxTextureSize != maxSize ||
 			             !importer.mipmapEnabled || importer.wrapMode != TextureWrapMode.Repeat ||
 			             importer.textureCompression != TextureImporterCompression.Compressed || importer.anisoLevel != 1 ||

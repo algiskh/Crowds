@@ -1,0 +1,68 @@
+# Level surfaces: textures + void around closed levels
+
+**Tools ▸ Crowds ▸ Apply Level Surfaces** (`Assets/_Scripts/Editor/Levels/LevelSurfaces.cs`). You can run it again
+at any time. The Tutorial, Key, Mall and Cold Storage builders call `LevelSurfaces.ApplyLevel(path)` after a rebuild,
+and the Dinery builder calls `ApplyMaterials()`.
+
+## Textures
+
+All four textures are seamless, 512² and stored in `Assets/Textures`. `ArtSource/make_level_textures.py` makes them
+from the photos in `Assets/REFs`. To run it: `py -I ArtSource/make_level_textures.py` from the repo root (needs
+Pillow + numpy).
+
+| Texture | Source | How it's made | Used on |
+|---|---|---|---|
+| `Concrete.jpg` (grey) | `NEW_Floor_Texture.jpg` | square crop, low-frequency light flattened, half-roll blend per axis | `Level_Wall`, `Level_WallCap`, `Cold_Concrete`, `Diner_Concrete` — 3 m per texture |
+| `Asphalt.jpg` (grey) | `asphalt.jpg` | same, +35 % contrast | parking: `Diner_Asphalt`, `Diner_AsphaltPatch`, `Cold_ParkingFloor` (Cold Storage P6) — 3 m |
+| `Tile_White.jpg` (grey) | `old-white-tile-wall.jpg` | **regular 8×8 grid**: each cell is a real tile cut out of the photo (cells that straddle a joint are dropped), randomly rotated, light-grey grout on the cell borders, so it wraps by construction | `Surface_FloorTile` (0.5 m tiles), `Surface_FloorTileStore` (Mall, 0.6 m) |
+| `Tile_Broken.jpg` (colour) | `tile_wall_broken.jpg` | same grid, cells sorted by how yellow (intact) they are: 72 % intact glazed, 28 % broken (brick or plaster showing), toned down for a floor | `Surface_TileBroken` — the floor and walls of rooms with sewer hatches |
+
+The greyscale textures are tinted per material (`LevelTextures.TintFor`, means in `LevelTextures.Mean`), so each
+material keeps its old average colour.
+
+**World UVs.** Every textured surface material enables the `_CROWDS_WORLD_UV` keyword of `Crowds/Lit See-Through`
+(`Assets/Shader/CrowdsLevelSurface.hlsl`). The vertex shader box-projects the world position onto the plane of the
+dominant normal axis: floors use XZ, walls use ZY or XY. The stretched primitive-cube walls, the floor meshes and the
+ground paint therefore share one metric scale, continuous from piece to piece. Tiling = `1 / metres per texture`.
+Only the ForwardLit pass applies it, because the renderer is Forward+.
+
+## Per level
+
+| Level | Floor | Broken-tile room (`ToxicRooms`) | Void |
+|---|---|---|---|
+| Tutorial | white tiles | toxic lane x[−76.6, −65.4] (the lane blocks too) | on |
+| Key | white tiles | P2, the hall with the 6 hatches | on |
+| Mall | store tiles | — | on |
+| Cold Storage | white tiles (P6 is covered by the asphalt paint) | P4 service corridor | on |
+| Dinery | asphalt (material only) | — | off |
+
+- **Floor split.** The `FloorMesh` asset is rewritten in place. The skirts are kept. The top quads are cut by the
+  toxic rects into submesh 0 (base floor) and submesh 1 (`Surface_TileBroken`). The geometry is the same, so the
+  navmesh is unaffected.
+- **Walls.** A renderer with `Level_Wall` whose footprint lies at least 75 % inside a toxic room (expanded by 0.5 m)
+  gets `Surface_TileBroken`. Caps stay concrete. Long walls shared with other rooms stay concrete.
+- To add a room or level, edit `LevelSurfaces.Levels`.
+
+## Void: hiding what lies outside the platforms
+
+On closed levels the camera used to see past the outer walls: cut wall ends, floor skirts and the grey background.
+
+- **Mask.** `BakeMask` writes `Assets/_Prefabs/Levels/Meshes/<Level>_VoidMask.asset`, an R8 texture at 2 texels/m
+  that reaches 6 m past the floor rects. A texel is 1 within 0.55 m of a platform, which covers the 0.8 m walls on
+  the boundary lines, then fades smoothly to 0 over 1.8 m.
+- **Runtime.** A `LevelVoidMask` component on the level root sets the globals in `OnEnable` and clears the strength
+  in `OnDisable`:
+  - `_CrowdsVoidMask`;
+  - `_CrowdsVoidRect` (XZ min, 1/size);
+  - `_CrowdsVoidColor` (rgb in linear space, a = strength).
+
+  In the see-through ForwardLit pass, `CrowdsApplyVoid` lerps the final colour toward the void colour by
+  `1 − mask`. It gets the world position from depth, like the see-through clip does.
+- **Background.** `VoidPlane` is a child of the level root: a large unlit plane in the same colour (`Level_Void.mat`),
+  0.6 m below the floor (under the skirts). It has no collider, has `NavMeshModifier.ignoreFromBuild` set and casts
+  no shadows.
+- **Cost.** With the void off (menus, open levels), the cost is one uniform branch. With it on, it is one bilinear
+  sample plus a world-from-depth reconstruction per lit level pixel. There are no extra passes or objects, apart
+  from the plane.
+- **What it doesn't cover.** Characters, mobs, VFX and decals use other shaders and are not darkened. Mobs walking
+  out of a dark doorway is intended. Edit mode is not darkened either (no `ExecuteAlways`), so levels stay editable.
