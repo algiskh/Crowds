@@ -17,7 +17,7 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 {
 	public enum Variant
 	{
-		/// <summary>Solid cyan (Play, Continue).</summary>
+		/// <summary>Solid cyan, white text (Play, Continue).</summary>
 		Primary,
 		/// <summary>Dark surface + violet outline (regular menu items).</summary>
 		Secondary,
@@ -174,7 +174,7 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 				{
 					Fill = NeonPalette.Cyan, FillFocus = NeonPalette.CyanLight,
 					Stroke = NeonPalette.Cyan, StrokeFocus = Color.white,
-					Text = NeonPalette.Background, TextFocus = NeonPalette.Background,
+					Text = Color.white, TextFocus = Color.white,
 					Glow = NeonPalette.Cyan, GlowIdle = 0.45f, GlowFocus = 0.85f,
 				};
 			case Variant.Accent:

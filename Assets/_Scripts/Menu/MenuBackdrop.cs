@@ -99,6 +99,8 @@ public sealed class MenuBackdrop : MonoBehaviour
 	[Title("Props")]
 	[SerializeField, BoxGroup("Props"), Tooltip("Loot items on the street: aura colour by type.")]
 	private LootItem[] _loot = Array.Empty<LootItem>();
+	[SerializeField, BoxGroup("Props"), Tooltip("Keep the loot (loaded, set up) but don't draw it.")]
+	private bool _hideLoot = true;
 	[SerializeField, BoxGroup("Props"), Tooltip("Mobs standing on the lawns, playing their victory animation.")]
 	private Animator[] _posers = Array.Empty<Animator>();
 	[SerializeField, BoxGroup("Props"), Tooltip("Camera the loot icons face and the crowd is culled against. Empty: Camera.main.")]
@@ -170,6 +172,14 @@ public sealed class MenuBackdrop : MonoBehaviour
 			var segment = _segments[i];
 			if (segment == null)
 				continue;
+			// Street lamps: just the pole (the arm hangs over the road, high above the heads).
+			var lamps = segment.Find("Lamps");
+			if (lamps != null)
+				for (int c = 0; c < lamps.childCount; c++)
+				{
+					var pole = lamps.GetChild(c).position - segment.position;
+					list.Add(new Rect(pole.x - 0.25f, pole.z - 0.25f, 0.5f, 0.5f));
+				}
 			foreach (var groupName in new[] { "Vehicles", "Props" })
 			{
 				var group = segment.Find(groupName);
@@ -205,7 +215,18 @@ public sealed class MenuBackdrop : MonoBehaviour
 			item.Loot.SetAuraColor(LootAura.ColorFor(item.Type));
 			if (_camera != null && item.Loot.SpriteLooker != null)
 				item.Loot.SpriteLooker.transform.rotation = _camera.transform.rotation;
+			if (_hideLoot)
+				Hide(item.Loot.gameObject);
 		}
+	}
+
+	// Invisible but alive: every renderer and UI graphic off, the objects (and their loaded assets) stay.
+	private static void Hide(GameObject go)
+	{
+		foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
+			renderer.enabled = false;
+		foreach (var graphic in go.GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+			graphic.enabled = false;
 	}
 
 	private void SetupDecals()

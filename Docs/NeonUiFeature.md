@@ -71,7 +71,7 @@ There are 5 variants:
 
 | Variant | Look | Used for |
 |---|---|---|
-| `Primary` | Solid cyan | Play, Continue, Restart |
+| `Primary` | Solid cyan, white text | Play, Continue, Restart |
 | `Secondary` | Dark with a violet outline | Ordinary buttons |
 | `Accent` | Pink outline and glow | Survival |
 | `Danger` | Transparent with a pink outline | Main menu from pause or fail |
@@ -127,6 +127,22 @@ Main page layout, from the top:
    Выход (ghost).
 4. The best-run ticket in the bottom right corner.
 5. The version in the bottom left corner.
+6. The language button in the top right corner.
+
+### Language selector (`UI/Neon/LanguageMenu.cs`)
+
+So far this is only the UI hook; nothing is translated yet.
+
+- `GameLanguage` holds the choice:
+  - the list of options (`Options`: code + native name; currently ru and en, ru first and the default);
+  - `Current`, read from PlayerPrefs `settings.language`;
+  - `Set(code)`;
+  - the `Changed` event. The future localisation layer will subscribe to it.
+- `LanguageMenu` sits on the ghost pill button that shows the current code (RU/EN). Clicking it drops a panel card under
+  the button with one item per option. The current language is in the accent style.
+- Picking an item, clicking elsewhere (an invisible full-page blocker) or leaving the page closes the list.
+- Gamepad: focus goes to the current item, the list loops, and focus returns to the button on close.
+- Adding a language is one line in `GameLanguage.Options`.
 
 ## 3D backdrop (`Menu/MenuBackdrop.cs`)
 
@@ -140,6 +156,10 @@ on the road are dropped (`RemoveRoadVehicles`), because they blocked the view do
 - When a segment passes `_recycleZ` (−225), it jumps to the near end. The nearest segment's centre is always
   25–75 m behind the camera, so the street never ends under the bottom of the frame. With 5 segments it briefly did.
 - Each segment has 4 street lamps (`Prop_StreetLamp`) with point lights: cyan on the far side, pink on the camera side.
+  - They stand on the grass strips between the sidewalks and the road (sector x −11.75 / 3.75), with the arm over the
+    road.
+  - They're staggered every 25 m per side and slid along the strip off the ranch driveways (`RanchDriveways`).
+  - Walkers sidestep the poles: `CollectObstacles` reads the `Lamps` group as 0.5 m pole footprints.
 
 ### Crowd
 
@@ -179,8 +199,13 @@ compile in the menu, not on the first gameplay frame:
 
 - breakables on the lawns (not the fence);
 - dropped guns (`GunConfig.Model`);
-- ammo loot with its `LootAura`;
-- blood decals (`Decal` + a random blood `DecalConfig` at start).
+- ammo loot with its `LootAura`. It's hidden in the menu (`_hideLoot`): its renderers and UI graphics are turned off,
+  while the objects and their assets stay loaded;
+- blood decals on the asphalt (`Decal` + a random blood `DecalConfig` at start). There are 12 per segment
+  (`BloodPerSegment`), about 40 % of them in small clusters near the previous stain.
+
+The skinned walkers have their particle systems switched off, menu only. This removes the toxic fog cloud of the
+toxic zombies.
 
 Mob prefabs carry an extra empty `Animator` (no controller) besides the model's one. `MenuBackdrop.FindAnimator`
 takes the animator that has a controller. Taking the first animator left fast toxics and grenadiers gliding without a

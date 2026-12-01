@@ -422,6 +422,15 @@ namespace Crowds.EditorTools
 			var version = NeonUi.Label("Version", page, "v0.0.0", NeonFont.TextRegular, 17f, NeonPalette.Muted, HorizontalAlignment.Left);
 			NeonUi.Place(version.rectTransform, Vector2.zero, Vector2.zero, new Vector2(67f, 62f), new Vector2(300f, 26f));
 
+			// Language picker (top right): ghost pill with the current code, LanguageMenu drops the list under it.
+			var language = NeonUi.Button(page, "LanguageButton", "RU", NeonButton.Variant.Ghost, new Vector2(116f, 56f), null,
+				NeonFont.TextStrong, 19f);
+			NeonUi.Place((RectTransform)language.transform, Vector2.one, Vector2.one, new Vector2(-67f, -58f), new Vector2(116f, 56f));
+			var languageMenu = language.gameObject.AddComponent<LanguageMenu>();
+			var languageSo = new SerializedObject(languageMenu);
+			languageSo.FindProperty("_toggle").objectReferenceValue = language;
+			languageSo.ApplyModifiedPropertiesWithoutUndo();
+
 			var so = new SerializedObject(controller);
 			so.FindProperty("_playButton").objectReferenceValue = play.Button;
 			so.FindProperty("_campaignButton").objectReferenceValue = campaign.Button;
@@ -833,10 +842,35 @@ namespace Crowds.EditorTools
 				light.color = color;
 				light.shadows = LightShadows.None;
 			}
-			Put(-13.6f, -12.5f, 90f, LampCyan);
-			Put(-13.6f, 12.5f, 90f, LampCyan);
-			Put(5.6f, 0f, -90f, LampPink);
-			Put(5.6f, -25f + 0.01f, -90f, LampPink);
+			// On the grass strips between the sidewalks and the road, arm over the road, staggered every 25 m per side,
+			// slid along the strip off the ranch driveways (the only thing crossing the strips).
+			var driveways = RanchDriveways(segment);
+			float Clear(float z)
+			{
+				foreach (float d in new[] { 0f, 2f, -2f, 4f, -4f, 6f, -6f, 8f, -8f })
+					if (driveways.All(g => Mathf.Abs(z + d - g) > DrivewayHalfWidth + 0.6f))
+						return z + d;
+				return z;
+			}
+			Put(WestStripX, Clear(-12.5f), 90f, LampCyan);
+			Put(WestStripX, Clear(12.5f), 90f, LampCyan);
+			Put(EastStripX, Clear(0f), -90f, LampPink);
+			Put(EastStripX, Clear(-24.5f), -90f, LampPink);
+		}
+
+		// Street layout (SuburbBuilder, sector space): sidewalks −14…−12.5 / 4.5…6, road −11…3, grass strips between.
+		private const float WestStripX = -11.75f, EastStripX = 3.75f;
+		private const float RanchGarageX = -6.9f;    // House_Ranch local X of the garage door (SuburbBuilder.BuildRanch)
+		private const float DrivewayHalfWidth = 1.6f;
+
+		// Segment-local Z of every ranch driveway (houses on both sides; the east row is mirrored, same local offset).
+		private static List<float> RanchDriveways(Transform segment)
+		{
+			var result = new List<float>();
+			foreach (var t in segment.GetComponentsInChildren<Transform>(true))
+				if (t.name.StartsWith("House_Ranch"))
+					result.Add(segment.InverseTransformPoint(t.TransformPoint(new Vector3(RanchGarageX, 0f, 0f))).z);
+			return result;
 		}
 
 		// Prefabs levels load anyway, placed as street dressing so they're loaded and their shaders warmed up here:
@@ -905,11 +939,16 @@ namespace Crowds.EditorTools
 
 			var decals = new List<Decal>();
 			var decalHolder = main != null ? main.DecalsConfigHolder : null;
+			// Blood on the asphalt: a dozen stains per segment, some in small clusters (a drag trail / a fight spot).
 			if (decalHolder != null && decalHolder.Prefab != null)
-				for (int i = 0; i < 3; i++)
+				for (int i = 0; i < BloodPerSegment; i++)
 				{
-					float x = Mathf.Lerp(road.x, road.y, (float)random.NextDouble());
-					float z = Mathf.Lerp(-24f, 24f, (float)random.NextDouble());
+					bool cluster = i > 0 && random.NextDouble() < 0.4;
+					var last = decals.Count > 0 ? decals[decals.Count - 1].transform.localPosition : Vector3.zero;
+					float x = cluster ? Mathf.Clamp(last.x + Mathf.Lerp(-1.6f, 1.6f, (float)random.NextDouble()), road.x, road.y)
+						: Mathf.Lerp(road.x, road.y, (float)random.NextDouble());
+					float z = cluster ? Mathf.Clamp(last.z + Mathf.Lerp(-2.2f, 2.2f, (float)random.NextDouble()), -24.5f, 24.5f)
+						: Mathf.Lerp(-24.5f, 24.5f, (float)random.NextDouble());
 					var decal = Spawn(decalHolder.Prefab.gameObject, props, new Vector3(x, -0.5f, z), 0f).GetComponent<Decal>();
 					if (decal != null)
 						decals.Add(decal);
@@ -1001,6 +1040,8 @@ namespace Crowds.EditorTools
 			return false;
 		}
 
+		private const int BloodPerSegment = 12;
+
 		private static GameObject Spawn(GameObject prefab, Transform parent, Vector3 localPosition, float yaw)
 		{
 			var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
@@ -1047,6 +1088,9 @@ namespace Crowds.EditorTools
 					}
 					if (config.Headwear != null)
 						Headwear.AttachTo(instance.transform, config.Headwear);
+					// Menu only: no toxic fog around the toxic zombies (their prefabs carry a particle cloud).
+					foreach (var particles in instance.GetComponentsInChildren<ParticleSystem>(true))
+						particles.gameObject.SetActive(false);
 					result.Add(instance.transform);
 					speeds.Add(config.Speed);
 				}
