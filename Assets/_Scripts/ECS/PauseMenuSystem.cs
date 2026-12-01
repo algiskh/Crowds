@@ -31,6 +31,8 @@ namespace ECS
 
 			if (menu.Value.MainMenuRequested)
 			{
+				// Leaving a survival run counts as its end: the survived time may still be a record.
+				CheckEndSystem.RecordSurvival(world);
 				menu.Value.SetOpen(false);
 				Time.timeScale = 1f;
 				SceneManager.LoadScene(MainMenuScene);

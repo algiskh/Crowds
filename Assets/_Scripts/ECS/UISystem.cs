@@ -5,6 +5,22 @@ namespace ECS
 {
 	public class UISystem : IEcsRunSystem
 	{
+		// Survival: survived time + the best result (LevelProgress.GetSurvivalBest) for the fail window. Else null.
+		private static string SurvivalSummary(EcsWorld world)
+		{
+			var level = GameSession.SelectedLevel;
+			if (level == null || GameSession.SelectedMode != GameMode.Survival ||
+			    !world.TryGetAsSingleton<RunStatsComponent>(out var run))
+				return null;
+			string time = LevelProgress.FormatTime(run.Time);
+			if (run.NewSurvivalRecord)
+				return $"Продержались {time} — новый рекорд!";
+			var best = LevelProgress.GetSurvivalBest(level.Id);
+			return best != null && best.Completed
+				? $"Продержались {time} · рекорд {LevelProgress.FormatTime(best.TimeSeconds)}"
+				: $"Продержались {time}";
+		}
+
 		// Whether the reload cycle was active last frame — to top the icon up to 1 when it finishes.
 		private bool _wasReloading;
 
@@ -31,7 +47,7 @@ namespace ECS
 				if (request.WindowType is WindowType.FailWindow)
 				{
 					ref var failWindow = ref world.GetAsSingleton<FailWindowComponent>();
-					failWindow.Value.Show(fragCount.Value);
+					failWindow.Value.Show(fragCount.Value, SurvivalSummary(world));
 				}else if (request.WindowType is WindowType.WinWindow)
 				{
 					ref var winWindow = ref world.GetAsSingleton<WinWindowComponent>();
@@ -112,12 +128,10 @@ namespace ECS
 
 			if (difficulty.Stage.ShowTimer)
 			{
-				UnityEngine.Debug.Log($"{nameof(UISystem)}: difficulty.Stage {difficulty.Stage.DifficultyLevel}");
 				difficultyView.Value.UpdateView(difficulty.DifficultyTimer / difficulty.Stage.DifficultyTimer, difficulty.DifficultyTimer);
 			}
 			else
 			{
-				UnityEngine.Debug.Log($"{nameof(UISystem)}: difficulty.Stage {difficulty.Stage.DifficultyLevel}");
 				if (difficultyView.Value.IsActive)
 				{
 					difficultyView.Value.Hide();

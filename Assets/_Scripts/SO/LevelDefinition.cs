@@ -18,6 +18,8 @@ public class LevelDefinition : ScriptableObject
 	[SerializeField, PreviewField(60)] private Sprite _icon;
 
 	public GameObject LevelPrefab => _levelPrefab;
+	/// <summary>Stable key of the level (asset name): LevelProgress stats are stored under it.</summary>
+	public string Id => name;
 	public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
 	public Sprite Icon => _icon;
 

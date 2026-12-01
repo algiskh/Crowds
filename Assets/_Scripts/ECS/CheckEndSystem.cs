@@ -5,7 +5,7 @@ namespace ECS
 	/// <summary>
 	/// Reaction to game end (EndGameComponent). Victory — stop and show the win window right away.
 	/// Defeat — start the cinematic fail sequence (FailSequenceSystem): control lock → red
-	/// veil → menu+pause, 0.5s per phase.
+	/// veil → menu+pause, 0.5s per phase. Campaign wins and survival runs (best result) go to LevelProgress.
 	/// </summary>
 	public class CheckEndSystem : IEcsRunSystem
 	{
@@ -22,6 +22,10 @@ namespace ECS
 			// is already running (it lasts ~1s until the window), we ignore the victory — otherwise both windows would open.
 			ref var failSequence = ref world.GetAsSingleton<FailSequenceComponent>();
 			bool isFailing = failSequence.Phase != FailSequencePhase.Inactive;
+
+			// Run time for the level stats (game time: the pause and the fail sequence don't count).
+			if (!isFailing && world.TryGetAsSingleton<RunStatsComponent>(out _))
+				world.GetAsSingleton<RunStatsComponent>().Time += world.GameDeltaTime();
 			foreach (var entity in endGameFilter)
 			{
 				if (!endGamePool.Get(entity).isWin)
@@ -42,6 +46,9 @@ namespace ECS
 						world.DelEntity(entity);
 						continue;
 					}
+
+					RecordCampaignWin(world);
+					RecordSurvival(world);
 
 					ref var requestPause = ref world.CreateSimpleEntity<RequestPauseComponent>();
 					requestPause.Source = SignalSource.EndGame;
@@ -64,11 +71,48 @@ namespace ECS
 						inputLock.Locked = true;
 
 						GameOverActions.HideMobHealthBars(world);
+						RecordSurvival(world);
 					}
 				}
 
 				world.DelEntity(entity);
 			}
+		}
+
+		// Campaign win → LevelProgress (menu: colour icon + kills / time / last weapon). Once per run.
+		private static void RecordCampaignWin(EcsWorld world)
+		{
+			var level = GameSession.SelectedLevel;
+			if (level == null || GameSession.SelectedMode != GameMode.Campaign)
+				return;
+			if (!world.TryGetAsSingleton<RunStatsComponent>(out var run) || run.Recorded)
+				return;
+			world.GetAsSingleton<RunStatsComponent>().Recorded = true;
+
+			int kills = world.TryGetAsSingleton<FragCountComponent>(out var frags) ? frags.Value : 0;
+			string weapon = world.TryGetAsSingleton<WeaponComponent>(out var gun) && gun.GunConfig != null
+				? gun.GunConfig.Id
+				: null;
+			LevelProgress.RecordWin(level.Id, kills, run.Time, weapon);
+		}
+
+		// Survival run over (death, quit from the pause menu, or the finish stage of a finite survival level) → best result in PlayerPrefs
+		// (LevelProgress.RecordSurvival: longer time wins, kills break a tie). Once per run.
+		internal static void RecordSurvival(EcsWorld world)
+		{
+			var level = GameSession.SelectedLevel;
+			if (level == null || GameSession.SelectedMode != GameMode.Survival)
+				return;
+			if (!world.TryGetAsSingleton<RunStatsComponent>(out var run) || run.SurvivalRecorded)
+				return;
+
+			int kills = world.TryGetAsSingleton<FragCountComponent>(out var frags) ? frags.Value : 0;
+			string weapon = world.TryGetAsSingleton<WeaponComponent>(out var gun) && gun.GunConfig != null
+				? gun.GunConfig.Id
+				: null;
+			ref var stats = ref world.GetAsSingleton<RunStatsComponent>();
+			stats.SurvivalRecorded = true;
+			stats.NewSurvivalRecord = LevelProgress.RecordSurvival(level.Id, kills, run.Time, weapon);
 		}
 	}
 }
