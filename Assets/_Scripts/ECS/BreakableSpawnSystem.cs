@@ -95,6 +95,7 @@ namespace ECS
 			if (!string.IsNullOrEmpty(id) && pool.Pools.TryGetValue(id, out var stack) && stack.Count > 0)
 				return stack.Pop();
 
+			HitchMonitor.NoteInstantiate("breakable", config.Prefab);
 			return Object.Instantiate(config.Prefab, pool.Parent);
 		}
 	}

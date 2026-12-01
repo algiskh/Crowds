@@ -155,6 +155,11 @@ namespace ECS
 		/// </summary>
 		private static void ApplySkinnedTint(Mob mob, Color tint)
 		{
+			// White = unchanged: skip the property block, which would take the renderer out of the SRP Batcher.
+			// Safe with pooling: pools are keyed by config Id, so an instance never changes its tint.
+			if (tint == Color.white)
+				return;
+
 			var renderers = mob.GetComponentsInChildren<SkinnedMeshRenderer>(true);
 			if (renderers.Length == 0)
 				return;
@@ -199,6 +204,7 @@ namespace ECS
 				return stack.Pop();
 
 			var mob = Object.Instantiate(mobConfig.Prefab, mobPool.Parent);
+			HitchMonitor.NoteInstantiate("mob", mobConfig.Prefab);
 			SetupNewInstance(mob, mobConfig);
 			return mob;
 		}

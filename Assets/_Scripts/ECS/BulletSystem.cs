@@ -106,6 +106,7 @@ namespace ECS
 					projectilePrefab,
 					bulletPoolPool.Parent);
 				bullet.SourcePrefab = projectilePrefab;
+				HitchMonitor.NoteInstantiate("bullet", projectilePrefab);
 			}
 
 			bullet.transform.position = bulletRequest.Position;

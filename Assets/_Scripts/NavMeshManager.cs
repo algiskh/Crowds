@@ -153,7 +153,13 @@ public class NavMeshManager : MonoBehaviour
 
 	public void RebuildNavMesh()
 	{
+		long start = System.Diagnostics.Stopwatch.GetTimestamp();
 		_navMeshSurface.BuildNavMesh();
+		if (ECS.HitchMonitor.Enabled)
+		{
+			double ms = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+			ECS.HitchMonitor.Note($"navmesh sync rebuild {ms:0.0} ms");
+		}
 	}
 
 	public void UpdateSectorsPosition(bool moveForward)
@@ -169,6 +175,7 @@ public class NavMeshManager : MonoBehaviour
 			RotateSectorReferencesClockwise();
 		}
 
+		ECS.HitchMonitor.Note("sector shift");
 		RebuildNavMesh();
 	}
 

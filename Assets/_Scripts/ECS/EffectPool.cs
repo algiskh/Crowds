@@ -31,6 +31,7 @@ namespace ECS
 				return stack.Pop();
 
 			var effect = Object.Instantiate(config.Prefab, Parent);
+			HitchMonitor.NoteInstantiate("effect", config.Prefab);
 			effect.Initialize(config.Id);
 			return effect;
 		}
