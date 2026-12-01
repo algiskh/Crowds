@@ -17,6 +17,10 @@ namespace ECS
 
 			var lifetimePool = world.GetPool<LifeTimeComponent>();
 			var disposablePool = world.GetPool<DisposableComponent>();
+			var absorbPool = world.GetPool<BloodAbsorbComponent>();
+			var bloodPool = world.GetPool<BloodDecalComponent>();
+			float fadeOutTime = decalHolder.Value.FadeOutTime;
+			var bloodSettings = decalHolder.Value.BloodPool;
 
 			var requetDecalPool = world.GetPool<RequestDecalComponent>();
 			var filter = world.Filter<DecalComponent>().Inc<LifeTimeComponent>().Inc<DisposableComponent>().End();
@@ -26,6 +30,9 @@ namespace ECS
 			{
 				ref var lt = ref lifetimePool.Get(entity);
 				lt.Value -= world.GameDeltaTime();
+				// Fade out over the last seconds (stains being sucked into a blood pool: BloodPoolSystem fades them).
+				if (fadeOutTime > 0f && lt.Value < fadeOutTime && !absorbPool.Has(entity))
+					decalPool.Get(entity).Value.SetFade(Mathf.Clamp01(lt.Value / fadeOutTime));
 			}
 			#endregion
 
@@ -59,16 +66,16 @@ namespace ECS
 
 				if (config == null)
 				{
-					Debug.LogWarning($"Couldn't find decal {request.Id} in EffectsHolder.");
+					Debug.LogWarning($"Couldn't find decal {request.Id} in DecalsConfigHolder.");
+					world.DelEntity(entity); // otherwise the request warns again every frame
 					continue;
 				}
 
 				var decal = SpawnDecal(decalMainPool, config, decalHolder.Value.Prefab);
-
-				decal.transform.position = request.Position;
-				decal.transform.rotation = Quaternion.LookRotation(request.Direction, Vector3.up).TiltDown90();
 				if (decal != null)
 				{
+					decal.transform.position = request.Position;
+					decal.transform.rotation = Quaternion.LookRotation(request.Direction, Vector3.up).TiltDown90();
 					decal.ApplyVariation(config, request.AlignToDirection, request.Scale);
 					decal.Show();
 					var newEntity = world.NewEntity();
@@ -79,6 +86,14 @@ namespace ECS
 					effectComponent.Value = decal;
 					lifetimeComponent.Value = config.LifeTime;
 					disposableComponent.IsDisposed = false; // EcsLite doesn't reset a reused component
+
+					// Blood: BloodPoolSystem registers it in its grid next frame (may merge it into a pool).
+					if (bloodSettings != null && bloodSettings.IsBlood(config.Id))
+					{
+						ref var blood = ref bloodPool.Add(newEntity);
+						blood.Registered = false;
+						blood.Cell = 0;
+					}
 				}
 				world.DelEntity(entity);
 			}
@@ -98,6 +113,7 @@ namespace ECS
 			else
 			{
 				decal = Object.Instantiate(prefab, pool.Parent);
+				HitchMonitor.NoteInstantiate("decal", prefab);
 				decal.Initialize(config);
 			}
 			return decal;
@@ -105,6 +121,11 @@ namespace ECS
 
 		private void DisposeDecal(EcsWorld world, int entity, DecalPoolComponent mainPool, DecalComponent decal)
 		{
+			var bloodPool = world.GetPool<BloodDecalComponent>();
+			if (bloodPool.Has(entity) && bloodPool.Get(entity).Registered &&
+			    world.TryGetAsSingleton<BloodPoolStateComponent>(out var bloodState) && bloodState.Grid != null)
+				bloodState.Grid.Remove(entity, bloodPool.Get(entity).Cell);
+
 			decal.Value.Hide();
 			if (mainPool.Pools == null)
 				mainPool.Pools = new Dictionary<string, Stack<Decal>>();

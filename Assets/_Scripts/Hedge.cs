@@ -28,9 +28,11 @@ public sealed class Hedge : ModifierZone
 		});
 	}
 
+	protected override float LocalReach => _size.magnitude * 0.5f;
+
 	public override bool Contains(Vector3 worldPosition)
 	{
-		Vector3 local = transform.InverseTransformPoint(worldPosition);
+		Vector3 local = ToLocal(worldPosition);
 		return Mathf.Abs(local.x) <= _size.x * 0.5f && Mathf.Abs(local.z) <= _size.y * 0.5f;
 	}
 

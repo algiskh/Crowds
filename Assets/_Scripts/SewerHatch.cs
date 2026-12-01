@@ -34,9 +34,11 @@ public sealed class SewerHatch : ModifierZone
 		EffectId = "toxicDamage",
 	};
 
+	protected override float LocalReach => _radius;
+
 	public override bool Contains(Vector3 worldPosition)
 	{
-		Vector3 local = transform.InverseTransformPoint(worldPosition);
+		Vector3 local = ToLocal(worldPosition);
 		return local.x * local.x + local.z * local.z <= _radius * _radius;
 	}
 

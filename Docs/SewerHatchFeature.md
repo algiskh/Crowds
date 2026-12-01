@@ -51,3 +51,5 @@ On every run the builder logs a warning when a hatch is closer than 1 m to a veh
   - that toxic zombies spawn from the hatches and take no damage there.
 - A mob standing on a hatch also stays immune when it is not toxic, because the zone is player-only.
 - `DamageModifier.TryIterate` writes a `Debug.Log` on every tick (pre-existing), so standing on a hatch logs twice a second.
+
+**Stench fog.** The hatch copies the Toxic zombie's `FogCalmGrey`, then `KeyLevelBuilder.LowStench` makes it hug the ground and fade: rise speed ×0.35 (start speed, velocity, velocity limit), cone ≥ 60°, start alpha ×0.5, emission and max particles ×0.6. The same helper is used for `Prop_HazmatBags`.

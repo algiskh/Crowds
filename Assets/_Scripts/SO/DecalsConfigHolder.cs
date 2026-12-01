@@ -86,8 +86,14 @@ public class DecalsConfigHolder : ScriptableObject
 {
     [SerializeField] private DecalConfig[] _configs;
     [SerializeField] private Decal _prefab;
+    [Tooltip("Decals fade out (DecalProjector.fadeFactor) over the last seconds of their lifetime. 0 = pop out.")]
+    [SerializeField, Min(0f)] private float _fadeOutTime = 0.5f;
+    [Tooltip("Blood pools: a crowd of blood decals merges into one big slippery pool. See Docs/BloodPoolFeature.md.")]
+    [SerializeField] private BloodPoolSettings _bloodPool = new();
 
     public Decal Prefab => _prefab;
+    public float FadeOutTime => _fadeOutTime;
+    public BloodPoolSettings BloodPool => _bloodPool;
     public System.Collections.Generic.IReadOnlyList<DecalConfig> Configs => _configs;
 
     public DecalConfig GetConfig(string id)

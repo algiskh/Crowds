@@ -62,7 +62,8 @@ namespace ECS
 			float target = 0f;
 			Vector3 position = root.position;
 			for (int i = 0; i < _pools.Count; i++)
-				target = Mathf.Max(target, _pools[i].SinkAt(position));
+				if (_pools[i].MayContain(position))
+					target = Mathf.Max(target, _pools[i].SinkAt(position));
 
 			bool has = wadePool.Has(entity);
 			if (!has && target <= 0f)

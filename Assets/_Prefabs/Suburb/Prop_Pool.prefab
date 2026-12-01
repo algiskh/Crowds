@@ -130,7 +130,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShallowWater
   _modifiers:
-  - rid: 4574116254358175880
+  - rid: 4574116263058473061
+  _mobModifiers: []
   _linger: 0.3
   _affectsMobs: 1
   _entryEffect: 0
@@ -140,7 +141,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4574116254358175880
+    - rid: 4574116263058473061
       type: {class: SpeedModifier, ns: , asm: Assembly-CSharp}
       data:
         Id: SpeedWater

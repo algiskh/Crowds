@@ -23,9 +23,11 @@ public sealed class IceRink : ModifierZone
 			Value = 3f,
 		});
 
+	protected override float LocalReach => _size.magnitude * 0.5f;
+
 	public override bool Contains(Vector3 worldPosition)
 	{
-		Vector3 local = transform.InverseTransformPoint(worldPosition);
+		Vector3 local = ToLocal(worldPosition);
 		float hx = _size.x * 0.5f, hz = _size.y * 0.5f;
 		float r = Mathf.Min(_cornerRadius, Mathf.Min(hx, hz));
 		float dx = Mathf.Abs(local.x) - (hx - r);

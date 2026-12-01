@@ -47,11 +47,14 @@ namespace ECS
 			for (int z = 0; z < zones.Count; z++)
 			{
 				var zone = zones[z];
-				if (zone == null || zone.Modifiers == null || (isMob && !zone.AffectsMobs) || !zone.Contains(position))
+				if (zone == null || (isMob && !zone.AffectsMobs))
+					continue;
+				var modifiers = zone.ModifiersFor(isMob);
+				if (modifiers == null || !zone.MayContain(position) || !zone.Contains(position))
 					continue;
 
 				owner.Modifiers ??= new List<Modifier>();
-				foreach (var template in zone.Modifiers)
+				foreach (var template in modifiers)
 				{
 					if (template == null)
 						continue;

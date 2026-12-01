@@ -19,6 +19,7 @@ public static class ModifierConstants
 	public static string SpeedWater = "SpeedWater";
 
 	public static string TractionIce = "TractionIce";
+	public static string TractionBlood = "TractionBlood";
 	public static string SkatesCounterGrip = "SkatesCounterGrip";
 
 	public static string DamageMeleeBleeding = "DamageMeleeBleeding";
@@ -169,7 +170,6 @@ public class DamageModifier : Modifier, IIteratableModifier
 		value = 0;
 		if (_iterationTimer <= 0)
 		{
-			UnityEngine.Debug.Log($"Iterate {Id} modifier with value == {value}");
 			_iterationTimer += Interval;
 			value = Value;
 			return true;

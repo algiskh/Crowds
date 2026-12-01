@@ -23,7 +23,7 @@ public sealed class ShallowWater : ModifierZone
 	/// <summary>Visual sink at <paramref name="worldPosition"/>: 0 outside, ramping to SinkDepth away from the edges.</summary>
 	public float SinkAt(Vector3 worldPosition)
 	{
-		Vector3 local = transform.InverseTransformPoint(worldPosition);
+		Vector3 local = ToLocal(worldPosition);
 		float inside = Mathf.Min(_size.x * 0.5f - Mathf.Abs(local.x), _size.y * 0.5f - Mathf.Abs(local.z));
 		return inside <= 0f ? 0f : _sinkDepth * Mathf.Clamp01(inside / _sinkRamp);
 	}
@@ -42,9 +42,11 @@ public sealed class ShallowWater : ModifierZone
 		});
 	}
 
+	protected override float LocalReach => _size.magnitude * 0.5f;
+
 	public override bool Contains(Vector3 worldPosition)
 	{
-		Vector3 local = transform.InverseTransformPoint(worldPosition);
+		Vector3 local = ToLocal(worldPosition);
 		return Mathf.Abs(local.x) <= _size.x * 0.5f && Mathf.Abs(local.z) <= _size.y * 0.5f;
 	}
 

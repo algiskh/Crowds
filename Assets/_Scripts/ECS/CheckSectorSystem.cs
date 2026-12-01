@@ -84,6 +84,7 @@ namespace ECS
 			var healthPool = world.GetPool<HealthComponent>();
 
 			var sectorToMove = isMovingRight ? manager.LeftSector : manager.RightSector;
+			var carry = 3 * (isMovingRight ? manager.DistanceBetweenSectors * Vector3.forward : manager.DistanceBetweenSectors * Vector3.back);
 
 			var decalFilter = world.Filter<DecalComponent>().Inc<DisposableComponent>().End();
 			foreach (var decalEntity in decalFilter)
@@ -99,6 +100,9 @@ namespace ECS
 						(isMovingRight ? manager.DistanceBetweenSectors * Vector3.forward : manager.DistanceBetweenSectors * Vector3.back);
 				}
 			}
+
+			// Blood pools ride along with their sector's decals; the blood grid is rebuilt.
+			BloodPoolSystem.OnSectorMoved(world, sectorToMove, carry);
 
 			var lootFilter = world.Filter<LootComponent>().Inc<DisposableComponent>().End();
 

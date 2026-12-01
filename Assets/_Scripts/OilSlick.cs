@@ -70,9 +70,11 @@ public sealed class OilSlick : ModifierZone
 	}
 
 	/// <summary>True when <paramref name="worldPosition"/> is over the slick (height ignored).</summary>
+	protected override float LocalReach => _radius * (1f + _irregularity);
+
 	public override bool Contains(Vector3 worldPosition)
 	{
-		Vector3 local = transform.InverseTransformPoint(worldPosition);
+		Vector3 local = ToLocal(worldPosition);
 		float sqr = local.x * local.x + local.z * local.z;
 		float max = _radius * (1f + _irregularity);
 		if (sqr > max * max)

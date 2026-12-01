@@ -17,6 +17,9 @@ public abstract class ModifierZone : MonoBehaviour
 	[SerializeReference, Tooltip("Given to the player / mobs standing in the zone. Id identifies the modifier: same " +
 	                             "type + Id = refreshed, not stacked.")]
 	private Modifier[] _modifiers = System.Array.Empty<Modifier>();
+	[SerializeReference, Tooltip("Optional: what mobs get instead of Modifiers (same Id = same modifier, e.g. a " +
+	                             "different grip). Empty = mobs get Modifiers.")]
+	private Modifier[] _mobModifiers = System.Array.Empty<Modifier>();
 	[SerializeField, Min(0.05f), Tooltip("How long the modifiers linger after stepping out, seconds.")]
 	private float _linger = 0.25f;
 	[SerializeField, Tooltip("Mobs get the modifiers too. Off = player only (e.g. sewer hatches: toxic zombies are immune).")]
@@ -26,12 +29,68 @@ public abstract class ModifierZone : MonoBehaviour
 	private bool _entryEffect;
 
 	public Modifier[] Modifiers => _modifiers;
+	/// <summary>What an owner standing in the zone gets: mobs use MobModifiers when set.</summary>
+	public Modifier[] ModifiersFor(bool isMob) =>
+		isMob && _mobModifiers != null && _mobModifiers.Length > 0 ? _mobModifiers : _modifiers;
 	public float Linger => _linger;
 	public bool AffectsMobs => _affectsMobs;
 	public bool EntryEffect => _entryEffect;
 
 	/// <summary>True when <paramref name="worldPosition"/> is inside the zone (height ignored).</summary>
 	public abstract bool Contains(Vector3 worldPosition);
+
+	// Per-frame transform cache: ModifierZoneSystem tests (player + every mob) × every zone each frame, so the
+	// world→local matrix and the XZ bounding circle are read from the transform once per frame, not per test.
+	// A zone moved later in the same frame (sector carry-over) is seen at its new place from the next frame.
+	private int _cacheFrame = -1;
+	private Matrix4x4 _worldToLocal;
+	private Vector2 _centreXZ;
+	private float _reachSqr = -1f;
+
+	/// <summary>Radius around the pivot (local units, XZ) that encloses the whole shape; negative = unknown.</summary>
+	protected virtual float LocalReach => -1f;
+
+	/// <summary>World → local through the per-frame cached matrix (use instead of InverseTransformPoint).</summary>
+	protected Vector3 ToLocal(Vector3 worldPosition)
+	{
+		RefreshCache();
+		return _worldToLocal.MultiplyPoint3x4(worldPosition);
+	}
+
+	/// <summary>Cheap reject by the XZ bounding circle: false = certainly outside; true = run <see cref="Contains"/>.</summary>
+	public bool MayContain(Vector3 worldPosition)
+	{
+		RefreshCache();
+		if (_reachSqr < 0f)
+			return true;
+		float dx = worldPosition.x - _centreXZ.x, dz = worldPosition.z - _centreXZ.y;
+		return dx * dx + dz * dz <= _reachSqr;
+	}
+
+	private void RefreshCache()
+	{
+#if UNITY_EDITOR
+		if (!Application.isPlaying)
+			_cacheFrame = -1; // edit mode: builders/gizmos move zones within one frame
+#endif
+		int frame = Time.frameCount;
+		if (_cacheFrame == frame)
+			return;
+		_cacheFrame = frame;
+		var t = transform;
+		_worldToLocal = t.worldToLocalMatrix;
+		var p = t.position;
+		_centreXZ = new Vector2(p.x, p.z);
+		float reach = LocalReach;
+		if (reach < 0f)
+		{
+			_reachSqr = -1f;
+			return;
+		}
+		var s = t.lossyScale;
+		reach *= Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.z));
+		_reachSqr = reach * reach;
+	}
 
 	protected virtual void OnEnable()
 	{
@@ -49,5 +108,6 @@ public abstract class ModifierZone : MonoBehaviour
 	}
 
 	protected void SetMobs(bool affectsMobs) => _affectsMobs = affectsMobs;
+	protected void SetMobModifiers(params Modifier[] modifiers) => _mobModifiers = modifiers;
 	protected void SetEntryEffect(bool entryEffect) => _entryEffect = entryEffect;
 }

@@ -5,6 +5,9 @@ namespace ECS
 {
 	public class MoveSystem : IEcsRunSystem
 	{
+		// One warning per session for an entity without a Transform (it used to log every frame).
+		private bool _warnedNoTransform;
+
 		public void Run(IEcsSystems systems)
 		{
 			var world = systems.GetWorld();
@@ -18,7 +21,8 @@ namespace ECS
 			var inertiaPool = world.GetPool<InertiaComponent>();
 			var playerPool = world.GetPool<PlayerComponent>();
 
-			foreach (var entity in world.Filter<MoveComponent>().Inc<ModifierOwnerComponent>().End())
+			// The camera follower has a MoveComponent without a Transform: FollowSystem moves it, not this system.
+			foreach (var entity in world.Filter<MoveComponent>().Inc<ModifierOwnerComponent>().Exc<FollowerComponent>().End())
 			{
 				ref var moveComponent = ref movePool.Get(entity);
 				ref var modifierOwnerComponent = ref modifierOwnerPool.Get(entity);
@@ -102,7 +106,11 @@ namespace ECS
 		{
 			if (moveComponent.Transform == null)
 			{
-				Debug.LogWarning("MoveComponent has no Transform assigned.");
+				if (!_warnedNoTransform)
+				{
+					_warnedNoTransform = true;
+					Debug.LogWarning($"MoveComponent has no Transform assigned (entity {entity}). Further warnings suppressed.");
+				}
 				return;
 			}
 			//Debug.Log($"MoveDirect: {moveComponent.Direction} Speed: {moveComponent.Speed}");
