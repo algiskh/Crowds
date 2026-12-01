@@ -45,7 +45,7 @@ namespace Crowds.EditorTools
 		private const string StreetLampPath = "Assets/_Prefabs/Suburb/Prop_StreetLamp.prefab";
 		private const string HazmatTruckPath = "Assets/_Prefabs/Vehicles/Truck_Hazmat.prefab";
 		private const string HazmatBagsPath = "Assets/_Prefabs/Suburb/Prop_HazmatBags.prefab";
-		private const string VolumeProfilePath = "Assets/Settings/MenuBackdropProfile.asset";
+		internal const string VolumeProfilePath = "Assets/Settings/MenuBackdropProfile.asset";
 
 		// Night street look.
 		private static readonly Color FogColor = NeonPalette.Hex(0x1A1430);
@@ -818,13 +818,15 @@ namespace Crowds.EditorTools
 		}
 
 		// Street lamps on both sidewalks, staggered every 25 m: cyan on the far side, pink on the camera side.
-		private static void PlaceLamps(Transform segment)
+		// Segment = a Level_01 FloorSector or a copy of its dressing (same local layout); also used by the night
+		// Infinite Scroll builder. Returns the "Lamps" group (null when the lamp prefab is missing).
+		internal static Transform PlaceLamps(Transform segment)
 		{
 			var lamp = AssetDatabase.LoadAssetAtPath<GameObject>(StreetLampPath);
 			if (lamp == null)
 			{
 				Debug.LogWarning($"{Log} {StreetLampPath} missing (Build Suburb Levels) — no lamps.");
-				return;
+				return null;
 			}
 			var group = new GameObject("Lamps").transform;
 			group.SetParent(segment, false);
@@ -856,6 +858,7 @@ namespace Crowds.EditorTools
 			Put(WestStripX, Clear(12.5f), 90f, LampCyan);
 			Put(EastStripX, Clear(0f), -90f, LampPink);
 			Put(EastStripX, Clear(-24.5f), -90f, LampPink);
+			return group;
 		}
 
 		// Street layout (SuburbBuilder, sector space): sidewalks −14…−12.5 / 4.5…6, road −11…3, grass strips between.

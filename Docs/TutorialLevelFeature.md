@@ -81,7 +81,7 @@ Config rules:
 
 `Editor/Levels/CampaignSetup.cs` adds the menu item **Tools ▸ Crowds ▸ Update Campaign (Order + Icons)**. It also runs at the end of the tutorial and suburb-level builders. It does two things:
 
-- **Order.** Levels are sorted by difficulty using `KnownOrder`: Tutorial → Infinite Scroll → Key → Baseball → Mall → Hockey → Cul-de-sac → Backyards. A level is included if it is built or already in the library. Any other library entries follow in their current order.
+- **Order.** Levels are sorted by difficulty using `KnownOrder`: Tutorial → Key → Baseball → Mall → Hockey → Cul-de-sac → Backyards → Cold Storage → Infinite Scroll (the finale). A level is included if it is built or already in the library. Any other library entries follow in their current order.
 - **Icons.** `Assets/Sprites/LevelIcons/<DefinitionAssetName>.png` (256², drawn logos) is imported as a single sprite (no mips, uncompressed) and assigned to the matching `LevelDefinition`. Current logos:
   - `Level_Tutorial`: a tunnel with orange chevrons and a hazard gate;
   - `LevelDefinition` (Infinite Scroll): a suburban street with an ∞ badge;
