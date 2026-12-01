@@ -25,6 +25,15 @@ namespace Crowds.EditorTools
 			public bool Loop = true;
 			[Tooltip("If the hips travel on XZ (Mixamo 'In Place' off), write an in-place copy of the clip.")]
 			public bool RemoveRootDrift = true;
+			[Tooltip("Shift the hips vertically every frame so the lowest foot/toe bone sits at its bind-pose height " +
+			         "(feet on the floor). For takes that float or sink, e.g. Mixamo airborne/stumble clips.")]
+			public bool GroundFeet;
+			[Tooltip("With GroundFeet: rotate a planted foot (its skin near the lowest point of the frame) so its sole " +
+			         "lies flat on the floor as in the bind pose — no heel/toe sinking through the floor.")]
+			public bool FlattenFeet;
+			[Tooltip("Looping clips: append this many in-between frames easing the last pose into the first one " +
+			         "(plus a closing frame equal to the first), so the loop seam doesn't snap. 0 = off.")]
+			[Min(0)] public int LoopBlendFrames;
 		}
 
 		[Title("Source art")]
@@ -43,6 +52,9 @@ namespace Crowds.EditorTools
 		public float TargetHeight;
 		[Tooltip("Fallback for auto height (e.g. the previous model FBX).")]
 		public GameObject HeightReference;
+		[Tooltip("Optional: material put on the visual's renderers in this prefab instead of the generated one " +
+		         "(e.g. a tinted variant for a stronger mob sharing the same FBX). The VAT bake takes its colour from it.")]
+		public Material MaterialOverride;
 		[Tooltip("Direct children of the prefab to delete (e.g. placeholder meshes).")]
 		public List<string> RemoveObjects = new();
 		[Tooltip("Direct children whose renderers get disabled but which stay (e.g. a capsule that carries the collider).")]
@@ -66,6 +78,8 @@ namespace Crowds.EditorTools
 		[Title("VAT")]
 		public bool BakeVat = true;
 		public float BakeFps = 30f;
+		[Tooltip("States kept in the skinned controller but left out of the VAT bake (e.g. long cutscene-only clips).")]
+		public List<string> VatSkipStates = new();
 		[Tooltip("Configs that receive the baked CrowdLibrary (they should use Prefab).")]
 		public List<MobConfig> Configs = new();
 

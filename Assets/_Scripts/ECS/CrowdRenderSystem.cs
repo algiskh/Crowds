@@ -30,6 +30,14 @@ namespace ECS
 		private readonly Vector4[] _drawColors = new Vector4[BatchSize];
 		private MaterialPropertyBlock _mpb;
 
+		// CPU frustum culling: instanced draws have no per-instance culling, so every crowd mob (most of a wave
+		// walks in from off screen, the spawn ring) went through the vertex shader and both shadow cascades. A mob is
+		// skipped when its body sphere lies CullMargin beyond any frustum plane; the margin keeps mobs just off screen
+		// whose shadows reach into the view.
+		private const float BodyCentreHeight = 0.9f;
+		private const float CullMargin = 3.5f;
+		private readonly Plane[] _frustum = new Plane[6];
+
 		public CrowdRenderSystem()
 		{
 			// _InstColor defaults to 0 (=> black) if never set. Each frame we overwrite [0..n) from the
@@ -65,6 +73,10 @@ namespace ECS
 				batch.Clear();
 
 			float dt = world.GameDeltaTime();
+
+			bool cull = world.TryGetAsSingleton<CameraComponent>(out var cameraSingleton) && cameraSingleton.Value != null;
+			if (cull)
+				GeometryUtility.CalculateFrustumPlanes(cameraSingleton.Value, _frustum);
 
 			foreach (var entity in world.Filter<MobComponent>().Inc<CrowdInstanceComponent>().End())
 			{
@@ -103,6 +115,9 @@ namespace ECS
 				}
 
 				var matrix = mob.Value.transform.localToWorldMatrix;
+				// Animation time above keeps running for culled mobs, so they don't pop back in sync.
+				if (cull && !InView(new Vector3(matrix.m03, matrix.m13 + BodyCentreHeight, matrix.m23)))
+					continue;
 				// Wading in a pool (WadeSystem): the instanced body sinks like the skinned one would.
 				if (wadePool.Has(entity))
 				{
@@ -118,6 +133,19 @@ namespace ECS
 			}
 
 			_mpb ??= new MaterialPropertyBlock();
+			DrawBatches();
+		}
+
+		private bool InView(Vector3 centre)
+		{
+			for (int i = 0; i < _frustum.Length; i++)
+				if (_frustum[i].GetDistanceToPoint(centre) < -CullMargin)
+					return false;
+			return true;
+		}
+
+		private void DrawBatches()
+		{
 
 			foreach (var kv in _batches)
 			{

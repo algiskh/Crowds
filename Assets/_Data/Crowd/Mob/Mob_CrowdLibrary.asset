@@ -16,10 +16,10 @@ MonoBehaviour:
   _positionMap: {fileID: 2800000, guid: e8d94b1554197eb43b2c6f75cf6acb29, type: 2}
   _normalMap: {fileID: 2800000, guid: cde7b1f1f5e6f18498973ce74012dea2, type: 2}
   _material: {fileID: 2100000, guid: 3a3898d4e988a2c4ea79b89ddf38c115, type: 2}
-  _vertexCount: 27910
-  _frameCount: 190
+  _vertexCount: 3139
+  _frameCount: 307
   _textureWidth: 8192
-  _textureHeight: 648
+  _textureHeight: 118
   _bakeFps: 30
   _clips:
   - Type: 0
@@ -32,5 +32,9 @@ MonoBehaviour:
     Loop: 1
   - Type: 9
     StartFrame: 145
-    FrameCount: -174
+    FrameCount: 98
     Loop: 1
+  - Type: 4
+    StartFrame: 243
+    FrameCount: 64
+    Loop: 0

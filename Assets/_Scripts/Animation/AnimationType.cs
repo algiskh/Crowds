@@ -13,7 +13,9 @@ namespace Scene.Animation
 		ThrowCooldown,
 		Aim,   // ranged windup: weapon raised, telegraph before the shot
 		Shoot, // ranged shot: recoil, played when the bullet leaves the muzzle
-		Skid   // ice skid: off-balance wobble while gliding (MobSkidSystem); falls back to Idle if the view lacks it
+		Skid,  // ice skid: off-balance wobble while gliding (MobSkidSystem); falls back to Idle if the view lacks it
+		Victory, // celebration loop (Fatman); optional, not played by gameplay systems yet
+		Charge   // cutscene charge (Fatman); optional, not played by gameplay systems
 	}
 
 	/// <summary>
@@ -34,7 +36,9 @@ namespace Scene.Animation
 			"throw_cooldown",  // ThrowCooldown
 			"aim",             // Aim
 			"shoot",           // Shoot
-			"skid"             // Skid
+			"skid",            // Skid
+			"victory",         // Victory
+			"charge"           // Charge
 		};
 
 		private static readonly int[] _hashes = BuildHashes();

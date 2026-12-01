@@ -90,6 +90,25 @@ useful as a placeholder clip); **weapon**: `WeaponPrefab` (`MobWeapon`) is insta
 character's forward in frame 0 of `WeaponAlignState` (default `aim`), and assigned to `Mob._weapon`. A weapon already
 in the prefab keeps its hand-tuned local pose on re-runs. Example: `Gunner_ModelSetup`.
 
+Per-clip fixes (written to `<Visual>_<state>_Fixed.anim`, after the in-place step): **`GroundFeet`** re-bakes the hips
+position every frame so the lowest point of the skinned mesh (bones if there's no skin) stays at its bind-pose height —
+soles on the floor, never through it (for takes that float/sink — e.g. Mixamo "Falling From Losing Balance" as Slow's
+`skid` floated ~1.1 m, "Teeter" as Fatman's `skid` ~0.6 m); **`FlattenFeet`** (with GroundFeet) first rotates a planted
+foot (its skin near the frame's lowest point, weight fading out as it lifts) so the sole is level as in the bind pose and
+re-bakes the foot rotation curves; **`LoopBlendFrames`** (looping clips) appends N eased in-between frames (quaternion
+slerp for rotations) from the last pose to the first plus a closing frame equal to the first, removing the snap at the
+loop seam (clip grows by N+1 frames). Examples: `Mob_ModelSetup` (Slow), `Fatman_ModelSetup`.
+
+Preset extras: **`MaterialOverride`** — the visual's renderers in this prefab use the given material instead of the
+generated one (a tinted variant for a stronger mob sharing the FBX, e.g. `FatmanStrong_ModelSetup` →
+`FatmanZombieStrongMaterial`; the VAT bake takes its colour from it; keep `MaterialName` the same in both presets so the
+FBX remap agrees). **`VatSkipStates`** — states kept in the skinned controller but not baked (long cutscene-only clips:
+Fatman's `victory`, `charge`); a VAT mob requesting a missing state isn't drawn, so only skip states gameplay never requests.
+`AnimationType` gained `Victory` and `Charge` (appended; Victory loops in VAT).
+
+Batchmode (Editor closed): `Unity.exe -batchmode -projectPath <proj> -executeMethod
+Crowds.EditorTools.MobModelPipeline.RunFromCommandLine -mobPreset Assets/_Data/Crowd/Setup/<X>.asset -quit`.
+
 A preset reference whose fileID doesn't resolve (hand-written YAML; an FBX root's fileID differs per file) is
 recovered by the guid in the preset's YAML (`Recovered reference …` in the log) and saved back.
 

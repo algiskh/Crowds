@@ -67,6 +67,8 @@ MonoBehaviour:
   _crowdLibrary: {fileID: 11400000, guid: fcd70593489576a49a7991c8262d0497, type: 2}
   _tint: {r: 1, g: 0.35283017, b: 0.35283017, a: 1}
   _scale: 1.1
+  _headwear: {fileID: 0}
+  _deathAnimationTime: 0
   references:
     version: 2
     RefIds: []

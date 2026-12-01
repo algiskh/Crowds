@@ -1,0 +1,88 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bca4a2ec80144b5aedf00b55361eab5, type: 3}
+  m_Name: FatmanStrong_ModelSetup
+  m_EditorClassIdentifier: 
+  Model: {fileID: -927199367670048503, guid: 5e213b2f5cc04be7b8b0ad1ed2d4972e, type: 3}
+  BaseColor: {fileID: 2800000, guid: 155f4548923341d19844e5e7311dd67d, type: 3}
+  Normal: {fileID: 2800000, guid: cc66ceb0a99d4384a24005abc662e8ff, type: 3}
+  MaterialName: FatmanZombieMaterial
+  Clips:
+  - State: idle
+    Fbx: {fileID: -927199367670048503, guid: feefaffa5e304ada958eb47347c5b78f, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: run
+    Fbx: {fileID: -927199367670048503, guid: de6a9301ada8490ab02fcedc9120c1df, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: attack
+    Fbx: {fileID: -927199367670048503, guid: 22972ddb8527481a82488b2c7747f7a4, type: 3}
+    Loop: 0
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: skid
+    Fbx: {fileID: -927199367670048503, guid: b2463295b4ae41e3975a53ce9efad81e, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 1
+    FlattenFeet: 1
+    LoopBlendFrames: 0
+  - State: victory
+    Fbx: {fileID: -927199367670048503, guid: c6918d92ff974ba2b8a40fec4f2164cd, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: charge
+    Fbx: {fileID: -927199367670048503, guid: 8bc6cd2f5d4449b792f8a707e57c62ec, type: 3}
+    Loop: 0
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  Prefab: {fileID: 4635986969134950211, guid: 38d3a71583a02c848a015f34f69561b0, type: 3}
+  VisualName: FatmanZombie
+  TargetHeight: 0
+  HeightReference: {fileID: 0}
+  MaterialOverride: {fileID: 2100000, guid: 6229980a96244ff69c3a775094df89a2, type: 2}
+  RemoveObjects: []
+  HideRenderers: []
+  WeaponPrefab: {fileID: 0}
+  WeaponBone: mixamorig:RightHand
+  WeaponAlignState: aim
+  WeaponLocalPosition: {x: 0, y: 0, z: 0}
+  WeaponLocalEuler: {x: 0, y: 0, z: 0}
+  WeaponScale: 1
+  BakeVat: 1
+  BakeFps: 30
+  VatSkipStates:
+  - victory
+  - charge
+  Configs:
+  - {fileID: 11400000, guid: 75446cfc2bb785c4dab90785dd7e31eb, type: 2}
+  ReferenceImage: {fileID: 0}
+  ReferenceView: 0
+  ReferenceMode: 0
+  ReferenceOpacity: 0.5
+  ReferenceScale: 1
+  ReferenceOffset: {x: 0, y: 0}
+  ReferenceFlipX: 0

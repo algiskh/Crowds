@@ -67,7 +67,8 @@ namespace Crowds.EditorTools
 		/// Usable from other editor tools (e.g. one-click mob setup scripts).
 		/// </summary>
 		public static CrowdAnimationLibrary Bake(GameObject prefab, float fps = 30f, bool bakeNormals = true,
-			int textureWidth = 8192, string outputFolder = "Assets/_Data/Crowd")
+			int textureWidth = 8192, string outputFolder = "Assets/_Data/Crowd",
+			ICollection<AnimationType> skipTypes = null)
 		{
 			if (prefab == null) { Debug.LogError("[VAT] Prefab is null."); return null; }
 			if (fps < 1f) { Debug.LogError("[VAT] FPS must be >= 1."); return null; }
@@ -95,7 +96,7 @@ namespace Crowds.EditorTools
 					{
 						var clip = child.state.motion as AnimationClip;
 						if (clip == null) continue;
-						if (AnimationTypes.TryFromStateName(child.state.name, out var type))
+						if (AnimationTypes.TryFromStateName(child.state.name, out var type) && (skipTypes == null || !skipTypes.Contains(type)))
 							entries.Add((type, clip));
 					}
 				}
@@ -259,9 +260,10 @@ namespace Crowds.EditorTools
 				case AnimationType.Run:
 				case AnimationType.Aim:
 				case AnimationType.Skid:
+				case AnimationType.Victory:
 					return true;
 				default:
-					return false; // attack/die/throw/throw_cooldown/shoot play once
+					return false; // attack/die/throw/throw_cooldown/shoot/charge play once
 			}
 		}
 

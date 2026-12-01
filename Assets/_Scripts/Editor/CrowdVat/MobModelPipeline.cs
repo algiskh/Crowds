@@ -28,6 +28,20 @@ namespace Crowds.EditorTools
 			foreach (var p in presets) Run(p);
 		}
 
+		/// <summary>
+		/// Batchmode entry (Editor closed): Unity.exe -batchmode -projectPath . -executeMethod
+		/// Crowds.EditorTools.MobModelPipeline.RunFromCommandLine -mobPreset Assets/_Data/Crowd/Setup/X.asset -quit
+		/// Exits with code 1 if the preset is missing or the run failed.
+		/// </summary>
+		public static void RunFromCommandLine()
+		{
+			var args = System.Environment.GetCommandLineArgs();
+			int i = System.Array.IndexOf(args, "-mobPreset");
+			var preset = i >= 0 && i + 1 < args.Length ? AssetDatabase.LoadAssetAtPath<MobModelSetupPreset>(args[i + 1]) : null;
+			if (preset == null) { Debug.LogError($"{Log} -mobPreset <asset path> missing or not a MobModelSetupPreset."); EditorApplication.Exit(1); return; }
+			if (!Run(preset)) EditorApplication.Exit(1);
+		}
+
 		public static bool Run(MobModelSetupPreset p)
 		{
 			NormalizeReferences(p);
@@ -66,6 +80,9 @@ namespace Crowds.EditorTools
 						clip = SetupClip(fbxPath, $"{visual}_{src.State}", src.Loop, src.Fbx == p.Model, modelPath);
 						if (clip == null) return false;
 						if (src.RemoveRootDrift) clip = MakeInPlaceIfDrifting(clip, $"{folder}/{visual}_{src.State}_InPlace.anim");
+						if (src.GroundFeet || src.LoopBlendFrames > 0)
+							clip = ApplyClipFixes(clip, modelAsset, src.GroundFeet, src.GroundFeet && src.FlattenFeet, src.Loop ? src.LoopBlendFrames : 0,
+								$"{folder}/{visual}_{src.State}_Fixed.anim");
 						ValidateBindings(modelAsset, clip);
 						clipsByFbx[fbxPath] = clip;
 					}
@@ -87,7 +104,11 @@ namespace Crowds.EditorTools
 				if (p.BakeVat)
 				{
 					Progress(p, "VAT bake", 0.75f);
-					library = VatBakerWindow.Bake(p.Prefab.gameObject, p.BakeFps);
+					var skip = new HashSet<AnimationType>();
+					foreach (var name in p.VatSkipStates)
+						if (AnimationTypes.TryFromStateName(name, out var t)) skip.Add(t);
+					if (skip.Count > 0) Debug.Log($"{Log} VAT skips states: {string.Join(", ", skip)} (skinned controller keeps them).");
+					library = VatBakerWindow.Bake(p.Prefab.gameObject, p.BakeFps, skipTypes: skip);
 					if (library == null) { Debug.LogError($"{Log} VAT bake failed, see [VAT] errors above.", p); return false; }
 				}
 
@@ -462,6 +483,277 @@ namespace Crowds.EditorTools
 			return copy;
 		}
 
+		/// <summary>
+		/// Writes an edited copy of the clip: <paramref name="groundFeet"/> re-bakes the hips position per frame so the
+		/// lowest foot/toe bone stays at its bind-pose height (offset lightly smoothed, applied in the hips' parent space);
+		/// <paramref name="loopBlendFrames"/> appends N eased in-between frames from the last pose to the first one plus a
+		/// closing frame equal to the first, so a looping clip has no snap at the seam (clip gets (N+1) frames longer).
+		/// </summary>
+		internal static AnimationClip ApplyClipFixes(AnimationClip clip, GameObject model, bool groundFeet, bool flattenFeet,
+			int loopBlendFrames, string outPath)
+		{
+			var copy = Object.Instantiate(clip);
+			float fps = clip.frameRate > 0f ? clip.frameRate : 30f;
+			float dt = 1f / fps;
+			var notes = new List<string>();
+
+			if (groundFeet)
+				notes.Add(GroundFeet(copy, model, fps, flattenFeet));
+
+			if (loopBlendFrames > 0)
+				notes.Add(BlendLoopSeam(copy, loopBlendFrames, dt));
+
+			var settings = AnimationUtility.GetAnimationClipSettings(copy);
+			settings.loopTime = AnimationUtility.GetAnimationClipSettings(clip).loopTime;
+			// The clip's play range is stored in the settings, not derived from the curves: extend it to the last key.
+			settings.stopTime = AnimationUtility.GetCurveBindings(copy)
+				.Select(b => AnimationUtility.GetEditorCurve(copy, b))
+				.Where(c => c != null && c.length > 0)
+				.Select(c => c.keys[c.length - 1].time)
+				.DefaultIfEmpty(copy.length).Max();
+			AnimationUtility.SetAnimationClipSettings(copy, settings);
+			copy.name = Path.GetFileNameWithoutExtension(outPath);
+			copy = SaveClipAsset(copy, outPath);
+			Debug.Log($"{Log} Clip '{clip.name}' → {outPath}: {string.Join("; ", notes)}, length {copy.length:0.##}s.", copy);
+			return copy;
+		}
+
+		/// <summary>
+		/// Re-bakes the hips position per frame so the lowest point of the skinned mesh (foot/toe bones if there is no
+		/// skin) sits at its bind-pose height: soles on the floor, never through it. With <paramref name="flatten"/> a
+		/// planted foot (its skin near the frame's lowest point; the weight fades out as it lifts) is first rotated so its
+		/// sole is level as in the bind pose, and the foot rotation curves are re-baked as well.
+		/// </summary>
+		private static string GroundFeet(AnimationClip clip, GameObject model, float fps, bool flatten)
+		{
+			var instance = Object.Instantiate(model);
+			instance.hideFlags = HideFlags.HideAndDontSave;
+			var baked = new Mesh();
+			try
+			{
+				instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+				var all = instance.GetComponentsInChildren<Transform>(true);
+				var feet = all.Where(t => t.name.Contains("Foot") || t.name.Contains("Toe")).ToArray();
+				var hips = all.FirstOrDefault(t => t.name == HipsBone);
+				if (feet.Length == 0 || hips == null) return "GroundFeet skipped (no foot/hips bones)";
+				var smr = instance.GetComponentsInChildren<SkinnedMeshRenderer>(true).FirstOrDefault(s => s.sharedMesh != null);
+
+				// Per side: the foot bone, the vertices it (or its toes) mostly drives, its bind-pose world rotation.
+				var sides = new[] { "Left", "Right" }.Select(side =>
+				{
+					var foot = all.FirstOrDefault(t => t.name.EndsWith(side + "Foot"));
+					var verts = new List<int>();
+					if (smr != null && foot != null)
+					{
+						var bones = smr.bones;
+						var weights = smr.sharedMesh.boneWeights;
+						for (int v = 0; v < weights.Length; v++)
+						{
+							int bi = weights[v].boneIndex0;
+							if (bi >= 0 && bi < bones.Length && bones[bi] != null && bones[bi].IsChildOf(foot)) verts.Add(v);
+						}
+					}
+					return (foot, verts: verts.ToArray(), bindRot: foot != null ? foot.rotation : Quaternion.identity);
+				}).Where(s => s.foot != null && s.verts.Length > 0).ToArray();
+
+				Vector3[] world = null;
+				void BakeWorld()
+				{
+					smr.BakeMesh(baked, true);
+					var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+					world = baked.vertices;
+					for (int i = 0; i < world.Length; i++) world[i] = m.MultiplyPoint3x4(world[i]);
+				}
+				float MinY(int[] idx = null)
+				{
+					float low = float.MaxValue;
+					if (idx == null) { foreach (var p in world) low = Mathf.Min(low, p.y); }
+					else foreach (int i in idx) low = Mathf.Min(low, world[i].y);
+					return low;
+				}
+				float Lowest()
+				{
+					if (smr == null) return feet.Min(t => t.position.y);
+					BakeWorld();
+					return MinY();
+				}
+
+				float floor = Lowest(); // bind pose: soles on the floor
+				float height = smr != null ? world.Max(p => p.y) - floor : 1.8f;
+				flatten &= smr != null && sides.Length > 0;
+
+				var hipsBindings = AnimationUtility.GetCurveBindings(clip)
+					.Where(b => b.type == typeof(Transform) && LastSegment(b.path) == HipsBone && b.propertyName.StartsWith("m_LocalPosition."))
+					.ToDictionary(b => b.propertyName[^1]);
+				if (!hipsBindings.ContainsKey('y')) return "GroundFeet skipped (no hips position curve)";
+				var src = hipsBindings.ToDictionary(kv => kv.Key, kv => AnimationUtility.GetEditorCurve(clip, kv.Value));
+
+				int frames = Mathf.Max(1, Mathf.RoundToInt(clip.length * fps));
+				var lows = new float[frames + 1];
+				var footRots = sides.Select(_ => new Quaternion[frames + 1]).ToArray();
+				float maxFix = 0f;
+				for (int f = 0; f <= frames; f++)
+				{
+					clip.SampleAnimation(instance, f / fps);
+					if (flatten)
+					{
+						BakeWorld();
+						float frameLow = MinY();
+						for (int s = 0; s < sides.Length; s++)
+						{
+							var (foot, verts, bindRot) = sides[s];
+							// Planted = this foot's skin within ~1.5% of the height of the lowest point; free by ~6.5%.
+							float d = (MinY(verts) - frameLow) / height;
+							float w = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.015f, 0.065f, d));
+							if (w > 0f)
+							{
+								var r = foot.rotation;
+								var fix = Quaternion.FromToRotation(r * Quaternion.Inverse(bindRot) * Vector3.up, Vector3.up);
+								maxFix = Mathf.Max(maxFix, Quaternion.Angle(Quaternion.identity, fix) * w);
+								foot.rotation = Quaternion.Slerp(r, fix * r, w);
+							}
+							footRots[s][f] = foot.localRotation;
+						}
+					}
+					lows[f] = Lowest();
+				}
+
+				var parent = hips.parent != null ? hips.parent : instance.transform;
+				var offsets = new Vector3[frames + 1];
+				for (int f = 0; f <= frames; f++)
+				{
+					// 3-tap smoothing so switching the lowest point doesn't jitter the body; never above the raw
+					// lowest point, so nothing sinks through the floor.
+					float smooth = (lows[Mathf.Max(0, f - 1)] + 2f * lows[f] + lows[Mathf.Min(frames, f + 1)]) * 0.25f;
+					offsets[f] = parent.InverseTransformVector(new Vector3(0f, floor - Mathf.Min(smooth, lows[f]), 0f));
+				}
+
+				foreach (var (axis, binding) in hipsBindings.Select(kv => (kv.Key, kv.Value)))
+				{
+					int ax = axis - 'x';
+					var values = new float[frames + 1];
+					for (int f = 0; f <= frames; f++) values[f] = (src[axis]?.Evaluate(f / fps) ?? 0f) + offsets[f][ax];
+					AnimationUtility.SetEditorCurve(clip, binding, BakedCurve(values, fps));
+				}
+
+				if (flatten)
+				{
+					for (int s = 0; s < sides.Length; s++)
+					{
+						var rots = footRots[s];
+						for (int f = 1; f <= frames; f++)
+							if (Quaternion.Dot(rots[f - 1], rots[f]) < 0f) rots[f] = new Quaternion(-rots[f].x, -rots[f].y, -rots[f].z, -rots[f].w);
+						string path = AnimationUtility.CalculateTransformPath(sides[s].foot, instance.transform);
+						foreach (var b in AnimationUtility.GetCurveBindings(clip).Where(b => b.path == path && b.propertyName.StartsWith("localEulerAngles")))
+							AnimationUtility.SetEditorCurve(clip, b, null); // replaced by the quaternion curves below
+						for (int i = 0; i < 4; i++)
+						{
+							var binding = EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation." + "xyzw"[i]);
+							int component = i;
+							AnimationUtility.SetEditorCurve(clip, binding, BakedCurve(rots.Select(q => q[component]).ToArray(), fps));
+						}
+					}
+				}
+
+				string note = $"GroundFeet lowest point {lows.Min() - floor:0.###}..{lows.Max() - floor:0.###} above floor → 0 ({frames + 1} frames, {(smr != null ? "skin" : "bones")})";
+				if (flatten) note += $", feet flattened (max correction {maxFix:0.#}°)";
+				return note;
+			}
+			finally
+			{
+				Object.DestroyImmediate(instance);
+				Object.DestroyImmediate(baked);
+			}
+		}
+
+		private static AnimationCurve BakedCurve(float[] values, float fps)
+		{
+			var curve = new AnimationCurve(values.Select((v, f) => new Keyframe(f / fps, v)).ToArray());
+			for (int k = 0; k < curve.length; k++)
+			{
+				AnimationUtility.SetKeyLeftTangentMode(curve, k, AnimationUtility.TangentMode.ClampedAuto);
+				AnimationUtility.SetKeyRightTangentMode(curve, k, AnimationUtility.TangentMode.ClampedAuto);
+			}
+			return curve;
+		}
+
+		private static string BlendLoopSeam(AnimationClip clip, int n, float dt)
+		{
+			float end = clip.length;
+			var bindings = AnimationUtility.GetCurveBindings(clip);
+			var curves = bindings.ToDictionary(b => b, b => AnimationUtility.GetEditorCurve(clip, b));
+			float Ease(int k) { float s = k / (float)(n + 1); return s * s * (3f - 2f * s); }
+
+			// Rotations are blended as quaternions (slerp along the short arc), everything else per curve.
+			var quatGroups = bindings.Where(b => b.propertyName.StartsWith("m_LocalRotation."))
+				.GroupBy(b => (b.path, b.type))
+				.Where(g => g.Count() == 4)
+				.ToList();
+			var handled = new HashSet<EditorCurveBinding>(quatGroups.SelectMany(g => g));
+			var added = bindings.ToDictionary(b => b, _ => new List<Keyframe>());
+
+			foreach (var g in quatGroups)
+			{
+				var c = "xyzw".Select(ch => g.First(b => b.propertyName[^1] == ch)).ToArray();
+				Quaternion Q(float t) => new(curves[c[0]].Evaluate(t), curves[c[1]].Evaluate(t), curves[c[2]].Evaluate(t), curves[c[3]].Evaluate(t));
+				Quaternion qa = Q(end), qb = Q(0f);
+				if (Quaternion.Dot(qa, qb) < 0f) qb = new Quaternion(-qb.x, -qb.y, -qb.z, -qb.w);
+				for (int k = 1; k <= n + 1; k++)
+				{
+					var q = k == n + 1 ? Q(0f) : Quaternion.Slerp(qa, qb, Ease(k));
+					// Keep the sign continuous with the previous key so the curve doesn't flip through zero.
+					var prev = k == 1 ? qa : new Quaternion(added[c[0]][^1].value, added[c[1]][^1].value, added[c[2]][^1].value, added[c[3]][^1].value);
+					if (Quaternion.Dot(prev, q) < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w);
+					for (int i = 0; i < 4; i++) added[c[i]].Add(new Keyframe(end + k * dt, q[i]));
+				}
+			}
+
+			foreach (var b in bindings.Where(b => !handled.Contains(b)))
+			{
+				var curve = curves[b];
+				float va = curve.Evaluate(end), vb = curve.Evaluate(0f);
+				bool angle = b.propertyName.StartsWith("localEulerAngles");
+				for (int k = 1; k <= n + 1; k++)
+					added[b].Add(new Keyframe(end + k * dt, angle ? Mathf.LerpAngle(va, vb, Ease(k)) : Mathf.Lerp(va, vb, Ease(k))));
+			}
+
+			float maxJump = 0f;
+			foreach (var b in bindings)
+			{
+				var curve = curves[b];
+				if (b.propertyName.StartsWith("m_LocalPosition."))
+					maxJump = Mathf.Max(maxJump, Mathf.Abs(curve.Evaluate(end) - curve.Evaluate(0f)));
+				int first = curve.length;
+				foreach (var key in added[b]) curve.AddKey(key);
+				for (int k = Mathf.Max(0, first - 1); k < curve.length; k++)
+				{
+					AnimationUtility.SetKeyLeftTangentMode(curve, k, AnimationUtility.TangentMode.ClampedAuto);
+					AnimationUtility.SetKeyRightTangentMode(curve, k, AnimationUtility.TangentMode.ClampedAuto);
+				}
+				AnimationUtility.SetEditorCurve(clip, b, curve);
+			}
+			return $"loop seam blended over {n} in-between frames + closing frame (max local position jump was {maxJump:0.###})";
+		}
+
+		private static AnimationClip SaveClipAsset(AnimationClip copy, string outPath)
+		{
+			var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(outPath);
+			if (existing != null)
+			{
+				EditorUtility.CopySerialized(copy, existing);
+				existing.name = copy.name;
+				EditorUtility.SetDirty(existing);
+				Object.DestroyImmediate(copy);
+				copy = existing;
+			}
+			else
+			{
+				AssetDatabase.CreateAsset(copy, outPath);
+			}
+			AssetDatabase.SaveAssets();
+			return copy;
+		}
+
 		private static string LastSegment(string path)
 		{
 			int i = path.LastIndexOf('/');
@@ -607,6 +899,13 @@ namespace Crowds.EditorTools
 				var b = ComputeBounds(visual);
 				if (b.size.y < b.size.z || b.size.y < b.size.x)
 					Debug.LogWarning($"{Log} Bounds look lying down ({b.size}); check FBX axis conversion.");
+
+				if (p.MaterialOverride != null)
+				{
+					foreach (var r in visual.GetComponentsInChildren<Renderer>(true))
+						r.sharedMaterials = Enumerable.Repeat(p.MaterialOverride, r.sharedMaterials.Length).ToArray();
+					Debug.Log($"{Log} Visual renderers use MaterialOverride '{p.MaterialOverride.name}'.");
+				}
 
 				var animator = visual.GetComponent<Animator>();
 				if (animator == null) animator = visual.AddComponent<Animator>();

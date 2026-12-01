@@ -39,6 +39,11 @@ MonoBehaviour:
   _attackModifiers: []
   _damageDecals: []
   _deathEffectId: zombie_dead_fatman
+  _crowdLibrary: {fileID: 11400000, guid: bcb6fd36085b8824199e0428adfb70a7, type: 2}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _scale: 1
+  _headwear: {fileID: 0}
+  _deathAnimationTime: 0
   _attackRange: 3
   _meleeConfig: {fileID: 11400000, guid: d73222c4e3bcfe94d8d45c553f01df34, type: 2}
   references:
