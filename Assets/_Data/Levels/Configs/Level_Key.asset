@@ -222,3 +222,4 @@ MonoBehaviour:
   - SMG
   _bannedMobBonusIds:
   - speedup
+  _allowBloodPools: 0

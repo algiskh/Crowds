@@ -70,8 +70,8 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: c77339d4fc181974797fe46d08ab9c27, type: 2}
-  - {fileID: 2100000, guid: ffbb90e79a1f5814f835913e2b0db678, type: 2}
   - {fileID: 2100000, guid: 101a44f41e7a34048b2e3a879ade7fef, type: 2}
+  - {fileID: 2100000, guid: ffbb90e79a1f5814f835913e2b0db678, type: 2}
   - {fileID: 2100000, guid: f4c69eb1f6fc01249ad0af734187f1ea, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -129,7 +129,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SewerHatch
   _modifiers:
-  - rid: 4574116254358175881
+  - rid: 4574116263058473062
+  _mobModifiers: []
   _linger: 0.3
   _affectsMobs: 0
   _entryEffect: 1
@@ -137,7 +138,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4574116254358175881
+    - rid: 4574116263058473062
       type: {class: DamageModifier, ns: , asm: Assembly-CSharp}
       data:
         Id: DamageSewerStench
@@ -176,7 +177,7 @@ Transform:
   m_GameObject: {fileID: 6903617165970188252}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0.4, z: 0}
+  m_LocalPosition: {x: 0, y: 0.15, z: 0}
   m_LocalScale: {x: 1.4, y: 1.4, z: 1.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -300,7 +301,7 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 0.3
+      scalar: 0.105000004
       minScalar: 5
       maxCurve:
         serializedVersion: 2
@@ -354,7 +355,7 @@ ParticleSystem:
       serializedVersion: 2
       minMaxState: 0
       minColor: {r: 1, g: 1, b: 1, a: 1}
-      maxColor: {r: 0.33327246, g: 0.5622641, b: 0.2959843, a: 0.26666668}
+      maxColor: {r: 0.33327246, g: 0.5622641, b: 0.2959843, a: 0.13333334}
       maxGradient:
         serializedVersion: 2
         key0: {r: 1, g: 1, b: 1, a: 1}
@@ -699,7 +700,7 @@ ParticleSystem:
         m_RotationOrder: 4
     randomizeRotationDirection: 0
     gravitySource: 0
-    maxNumParticles: 100
+    maxNumParticles: 60
     customEmitterVelocity: {x: 0, y: 0, z: 0}
     size3D: 0
     rotation3D: 0
@@ -965,7 +966,7 @@ ParticleSystem:
     rateOverTime:
       serializedVersion: 2
       minMaxState: 0
-      scalar: 13
+      scalar: 7.8
       minScalar: 10
       maxCurve:
         serializedVersion: 2
@@ -1630,7 +1631,7 @@ ParticleSystem:
     x:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.1
+      scalar: 0.035
       minScalar: -0.1
       maxCurve:
         serializedVersion: 2
@@ -1665,7 +1666,7 @@ ParticleSystem:
     y:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.1
+      scalar: 0.035
       minScalar: -0.1
       maxCurve:
         serializedVersion: 2
@@ -1700,7 +1701,7 @@ ParticleSystem:
     z:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.1
+      scalar: 0.035
       minScalar: -0.1
       maxCurve:
         serializedVersion: 2

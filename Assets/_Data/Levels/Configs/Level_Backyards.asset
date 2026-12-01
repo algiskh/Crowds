@@ -223,6 +223,7 @@ MonoBehaviour:
   _bannedMobAmmoCalibers: 
   _bannedMobBonusIds:
   - speedup
+  _allowBloodPools: 1
   _bonusOverrides: []
   references:
     version: 2

@@ -73,6 +73,7 @@ namespace Crowds.EditorTools
 			var prefab = BuildLevel(config, hatch, gate, floorArrow, markerArrow, crateConfig);
 			if (prefab != null)
 				BuildTutorialDefinition(prefab);
+			LevelSurfaces.ApplyLevel(PrefabPath); // tiles, toxic-lane broken tiles, void mask
 
 			AssetDatabase.SaveAssets();
 			CampaignSetup.Apply();
@@ -153,6 +154,7 @@ namespace Crowds.EditorTools
 			SetField(config, "_sectorMode", SectorMode.Sliding);
 			SetField(config, "_activeSectorRadius", 1);
 			SetField(config, "_spawnDistance", new Vector2(2.5f, 40f));
+			SetField(config, "_allowBloodPools", false); // tight tunnel: no slippery blood pools
 			// Lesson loot is placed by hand: mobs drop no weapons and no bonuses here (ammo / health drops stay).
 			SetField(config, "_allowedMobWeaponDrops", new[] { "__none__" });
 			SetField(config, "_bannedMobBonusIds", new[] { "shield", "speedup", "rage" });

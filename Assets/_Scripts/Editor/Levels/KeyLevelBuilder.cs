@@ -104,6 +104,7 @@ namespace Crowds.EditorTools
 			var config = BuildLevelConfig(mobsCleared, inP2, atExit, g23Open, lowAmmo);
 			var levelPrefab = BuildLevelPrefab(config, hatch, key, gate, oilSlick);
 			BuildDefinition(levelPrefab);
+			LevelSurfaces.ApplyLevel(LevelPrefabPath); // tiles, broken tiles in P2, void mask
 
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
@@ -148,6 +149,7 @@ namespace Crowds.EditorTools
 			fallback.AdditionalLoot[lowAmmo] = new[] { Ammo(Caliber.None, FallbackAmmoCount) };
 			SetField(config, "_AdditionalLootConfigs", new List<AdditionalLootConfig> { fallback });
 			SetField(config, "_sectorMode", SectorMode.Sliding);
+			SetField(config, "_allowBloodPools", false); // gated platforms: no slippery blood pools
 			SetField(config, "_activeSectorRadius", 1);
 			SetField(config, "_spawnDistance", new Vector2(7f, 45f));
 			SetField(config, "_allowedMobWeaponDrops", new[] { "Rifle", "SMG" });
@@ -447,14 +449,83 @@ namespace Crowds.EditorTools
 				{
 					var fog = Object.Instantiate(fogSource.gameObject, root.transform);
 					fog.name = "Stench";
-					fog.transform.SetLocalPositionAndRotation(new Vector3(0, 0.15f, 0), Quaternion.Euler(-90f, 0f, 0f));
+					fog.transform.SetLocalPositionAndRotation(new Vector3(0, 0.08f, 0), Quaternion.Euler(-90f, 0f, 0f));
 					fog.transform.localScale = Vector3.one;
+					LowStench(fog);
 				}
 				else
 				{
 					Debug.LogWarning($"[KeyLevelBuilder] '{ToxicFogName}' not found in {ToxicMobPrefabPath} — hatch without stench.");
 				}
 			});
+		}
+
+		/// <summary>
+		/// Squat, faint version of the Toxic zombie's fog for ground hazards (sewer hatches, waste bags): the fog hugs
+		/// the ground (slow rise, wide spread) and is about half as dense/opaque as on the mob.
+		/// </summary>
+		internal static void LowStench(GameObject fog, float rise = 0.35f, float opacity = 0.5f, float density = 0.6f)
+		{
+			foreach (var ps in fog.GetComponentsInChildren<ParticleSystem>(true))
+			{
+				var main = ps.main;
+				main.startSpeedMultiplier *= rise;
+				main.gravityModifierMultiplier *= rise;
+				main.startColor = ScaleAlpha(main.startColor, opacity);
+				main.maxParticles = Mathf.Max(8, Mathf.RoundToInt(main.maxParticles * density));
+				if (main.startSize3D)
+					main.startSizeYMultiplier *= 0.6f; // billboards: Y is the screen height of the puff
+
+				var velocity = ps.velocityOverLifetime;
+				if (velocity.enabled)
+				{
+					velocity.xMultiplier *= rise;
+					velocity.yMultiplier *= rise;
+					velocity.zMultiplier *= rise;
+				}
+				var clamp = ps.limitVelocityOverLifetime;
+				if (clamp.enabled)
+					clamp.limitMultiplier *= rise;
+
+				var shape = ps.shape;
+				if (shape.enabled && shape.shapeType == ParticleSystemShapeType.Cone)
+					shape.angle = Mathf.Max(shape.angle, 60f); // spread sideways instead of a column
+
+				var emission = ps.emission;
+				emission.rateOverTimeMultiplier *= density;
+			}
+		}
+
+		private static ParticleSystem.MinMaxGradient ScaleAlpha(ParticleSystem.MinMaxGradient g, float k)
+		{
+			switch (g.mode)
+			{
+				case ParticleSystemGradientMode.Color:
+					return new ParticleSystem.MinMaxGradient(Fade(g.color, k));
+				case ParticleSystemGradientMode.TwoColors:
+					return new ParticleSystem.MinMaxGradient(Fade(g.colorMin, k), Fade(g.colorMax, k));
+				case ParticleSystemGradientMode.Gradient:
+				case ParticleSystemGradientMode.RandomColor:
+					return new ParticleSystem.MinMaxGradient(Fade(g.gradient, k)) { mode = g.mode };
+				case ParticleSystemGradientMode.TwoGradients:
+					return new ParticleSystem.MinMaxGradient(Fade(g.gradientMin, k), Fade(g.gradientMax, k));
+				default:
+					return g;
+			}
+		}
+
+		private static Color Fade(Color c, float k) => new(c.r, c.g, c.b, c.a * k);
+
+		private static Gradient Fade(Gradient g, float k)
+		{
+			if (g == null)
+				return null;
+			var alpha = g.alphaKeys;
+			for (int i = 0; i < alpha.Length; i++)
+				alpha[i].alpha *= k;
+			var result = new Gradient { mode = g.mode };
+			result.SetKeys(g.colorKeys, alpha);
+			return result;
 		}
 
 		internal static GameObject BuildKeyPrefab()
@@ -656,7 +727,7 @@ namespace Crowds.EditorTools
 				new Vector3(center.x, FloorY + size.y / 2f, center.z), Quaternion.identity, size);
 			SparkOnHit(go.AddComponent<BulletBlocker>()); // unit-cube box in local space = the scaled wall
 			Primitive(PrimitiveType.Cube, "Cap", go.transform, _wallCap, new Vector3(0, 0.5f + 0.03f / size.y, 0),
-				Quaternion.identity, new Vector3(1.04f, 0.06f / size.y, 1.04f));
+				Quaternion.identity, new Vector3(1f + 0.06f / size.x, 0.06f / size.y, 1f + 0.06f / size.z)); // 3 cm lip, not 4 % of the length (it overhung doorways)
 		}
 
 		internal static GameObject Primitive(PrimitiveType type, string name, Transform parent, Material mat,

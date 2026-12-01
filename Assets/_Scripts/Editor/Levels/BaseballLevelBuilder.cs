@@ -53,6 +53,7 @@ namespace Crowds.EditorTools
 
 			var prefab = BuildLevel(config);
 			Definition(prefab, AssetName, DisplayName);
+			LevelRenderOptimizer.Optimize($"{LevelFolder}/{Name}.prefab"); // flat/tiny shadows off + static merge
 			AssetDatabase.SaveAssets();
 			CampaignSetup.Apply();
 			Debug.Log($"[BaseballLevelBuilder] Level built: {LevelFolder}/{Name}.prefab");

@@ -29,7 +29,6 @@ public sealed class FragsCondition : SmartCondition<FragsCondition>
 		var filter = _world.Filter<RequestUpdateFragCountComponent>()
 			.End();
 
-		Debug.Log($"{nameof(FragsCondition)}: Iterate");
 		foreach (var entity in filter)
 		{
 				TryAddFrag();

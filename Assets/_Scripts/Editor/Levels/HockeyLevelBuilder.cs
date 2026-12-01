@@ -89,6 +89,7 @@ namespace Crowds.EditorTools
 			var config = BuildConfig(mobsCleared, lowAmmo, EnsureSkatesSprite());
 			var prefab = BuildPrefab(config);
 			BuildHockeyDefinition(prefab);
+			LevelRenderOptimizer.Optimize(LevelPrefabPath); // flat/tiny shadows off + static merge
 
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
@@ -127,6 +128,7 @@ namespace Crowds.EditorTools
 			SetField(config, "_allowedMobWeaponDrops", new[] { "Pistol", "SMG", "AR", "Rifle", "MachineGun" });
 			SetField(config, "_bannedMobAmmoCalibers", new[] { Caliber.Gauge12 });
 			SetField(config, "_bannedMobBonusIds", new[] { "shield" });
+			SetField(config, "_allowBloodPools", false); // the rink is slippery enough
 			// The speed bonus is a pair of skates here: own icon + SkatesModifier (counter-steering beats the slide).
 			SetField(config, "_bonusOverrides", new[]
 			{

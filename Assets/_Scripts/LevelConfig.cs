@@ -43,6 +43,10 @@ public class DifficultyStage
 	         "Pair with MobsClearedCondition, which also waits for the quota.")]
 	public MobQuotaEntry[] MobQuota;
 
+	[Tooltip("Dry stage: mobs drop nothing and the level's additional loot (ammo fallback) stops spawning. " +
+	         "Map / stage / breakable loot still works. Survival uses it for the final horde that can't be outlasted.")]
+	public bool NoLootDrops;
+
 	public bool HasMobQuota => MobQuota != null && MobQuota.Length > 0;
 
 	public bool HasEndConditions => EndConditions != null && EndConditions.Length > 0;
@@ -123,6 +127,12 @@ public class LevelConfig : SerializedScriptableObject
 	[SerializeField, BoxGroup("Spawning"),
 	 Tooltip("Bonus ids (LootType.Bonus) mobs never drop on this level, e.g. 'shield'.")]
 	private string[] _bannedMobBonusIds = System.Array.Empty<string>();
+
+	[SerializeField, BoxGroup("Decals"),
+	 Tooltip("Crowds of blood decals merge into slippery blood pools here (DecalsConfigHolder.BloodPool). Off for " +
+	         "tight tutorial corridors and the like.")]
+	private bool _allowBloodPools = true;
+	public bool AllowBloodPools => _allowBloodPools;
 
 	[SerializeField, BoxGroup("Bonuses"),
 	 Tooltip("Per-level bonus overrides: loot icon and extra modifiers by BonusConfig.Id (map, crate and mob loot alike).")]

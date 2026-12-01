@@ -284,7 +284,7 @@ public static class Extensions
 			return false;
 		}
 
-		var combinedBounds = meshFilters[0].mesh.bounds;
+		var combinedBounds = meshFilters[0].sharedMesh.bounds; // sharedMesh: .mesh cloned the floor
 		var worldMatrix = meshFilters[0].transform.localToWorldMatrix;
 		var min = worldMatrix.MultiplyPoint3x4(combinedBounds.min);
 		var max = worldMatrix.MultiplyPoint3x4(combinedBounds.max);
@@ -296,7 +296,7 @@ public static class Extensions
 
 		for (int i = 1; i < meshFilters.Length; i++)
 		{
-			var mesh = meshFilters[i].mesh;
+			var mesh = meshFilters[i].sharedMesh;
 			var matrix = meshFilters[i].transform.localToWorldMatrix;
 
 			var boundsMin = matrix.MultiplyPoint3x4(mesh.bounds.min);

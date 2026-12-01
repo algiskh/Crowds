@@ -77,11 +77,14 @@ namespace Crowds.EditorTools
 			};
 			var config = Config($"{ConfigFolder}/{AssetName}.asset", stages, new Vector2(6f, 60f),
 				new[] { "Pistol", "SMG", "AR", "Shotgun" }, new[] { "speedup" });
+			SetField(config, "_allowBloodPools", false); // narrow aisles: no slippery blood pools
+			EditorUtility.SetDirty(config);
 
 			BuildBoxBreakEffect();
 			var pallets = BuildPalletBreakables();
 			var prefab = BuildLevel(config, pallets);
 			Definition(prefab, AssetName, DisplayName);
+			LevelSurfaces.ApplyLevel(LevelSurfaces.MallPath); // store tiles, void mask
 			AssetDatabase.SaveAssets();
 			CampaignSetup.Apply();
 			Debug.Log($"[MallLevelBuilder] Level built: {LevelFolder}/{Name}.prefab");

@@ -8,7 +8,7 @@ namespace Crowds.EditorTools
 	/// Campaign order + menu icons — Tools ▸ Crowds ▸ Update Campaign (Order + Icons). Also run at the end of the
 	/// tutorial and suburb-level builders.
 	///  • Order: known levels by difficulty (KnownOrder: tutorial, Infinite Scroll, Key, Baseball, Mall, Hockey,
-	///    Cul-de-sac, Backyards) if built, then any other library entries in their current order.
+	///    Cul-de-sac, Backyards, Cold Storage) if built, then any other library entries in their current order.
 	///  • Icons: <c>Assets/Sprites/LevelIcons/&lt;Definition&gt;.png</c> (256², drawn level logos) — imported as
 	///    sprites and assigned to the matching LevelDefinition.
 	/// See Docs/TutorialLevelFeature.md.
@@ -21,11 +21,11 @@ namespace Crowds.EditorTools
 		internal const string IconFolder = "Assets/Sprites/LevelIcons";
 
 		// Campaign definitions in their intended order (asset names in DefinitionFolder).
-		// Campaign order by difficulty: tutorial → Infinite Scroll → Key → Baseball → Mall → Hockey → suburb levels.
+		// Campaign order by difficulty: tutorial → Infinite Scroll → Key → Baseball → Mall → Hockey → suburb levels → Cold Storage.
 		private static readonly string[] KnownOrder =
 		{
 			"Level_Tutorial", "LevelDefinition", "Level_Key", "Level_Baseball", "Level_Mall", "Level_Hockey",
-			"Level_CulDeSac", "Level_Backyards",
+			"Level_CulDeSac", "Level_Backyards", "Level_ColdStorage",
 		};
 
 		[MenuItem("Tools/Crowds/Update Campaign (Order + Icons)")]

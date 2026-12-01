@@ -122,7 +122,7 @@ namespace ECS
 
 				// Level weapon restriction (LevelConfig.AllowedMobWeaponDrops): banned weapon drops roll as "no loot".
 				if (requestSource == RequestSpawnSource.Mob && possibleLoots != null)
-					possibleLoots = FilterMobWeaponDrops(world, possibleLoots);
+					possibleLoots = IsDryStage(world) ? System.Array.Empty<PossibleLoot>() : FilterMobWeaponDrops(world, possibleLoots);
 
 				if (possibleLoots.Length > 1)
 				{
@@ -309,6 +309,10 @@ namespace ECS
 				return position;
 			return new Vector3(hit.position.x, position.y, hit.position.z);
 		}
+
+		// DifficultyStage.NoLootDrops: mobs drop nothing during this stage.
+		internal static bool IsDryStage(EcsWorld world) =>
+			world.TryGetAsSingleton<DifficultyComponent>(out var difficulty) && difficulty.Stage != null && difficulty.Stage.NoLootDrops;
 
 		// Zero-chance stand-in for a banned weapon drop: keeps the table length (single-entry tables are taken
 		// unconditionally) while the cumulative roll can never land on it.

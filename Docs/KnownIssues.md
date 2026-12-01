@@ -54,9 +54,6 @@ progress in UI.
 - **`MoveSystem.cs:53-66`** — waypoint reach threshold 0.05 with step > 0.1 (low FPS, speed
   buff) → jittering at a corner until the next repath. Fix: `if (dist <= step)` — snap and
   advance. The new waypoint after advancing isn't aligned to `y`.
-- **`MobPathfindingSystem.cs:110-120`** — with a partial/failed path `MovePath` is deleted and
-  the mob moves `MoveDirect` along the last direction; if it has left the navmesh, no path is
-  ever built again. Fix: zero `Direction` or steer straight at the player.
 - **Spawn: `GroupSpawnSystem.cs:245,269`, `SpawnPointSystem.cs:45,64`** — `mobCount` is read
   once per frame and doesn't grow: group spawn and several points in the same frame exceed
   `ActiveMobLimit`.
@@ -123,6 +120,13 @@ progress in UI.
 > Cull Completely; Slow/Fast are VAT). Optimize Game Objects on mob FBX was deliberately **not** enabled:
 > `WeaponHandIK` writes arm bones, prefabs parent weapons/helmets to bones, and VAT baking samples the rig.
 
+> **Done on 28.11.2026** (`Docs/LevelRenderingPerf.md`): item 3 (`sharedMesh`), item 5 (path budget 24/frame,
+> round-robin), item 2 partly (DoT tick + frags iterate logs), `DifficultyTimerView`/`PlayerStats`/`ValueBar` per-frame
+> UI writes, `CrowdRenderSystem` frustum culling; second pass items 1 (2 cascades, 40 m, soft Medium), 2 (physics in
+> Script mode + one `SyncTransforms` per frame, `PhysicsSyncSystem`), 3 (zone transform cache + bounding reject),
+> 4 (blocker AABB broad phase), 5 (effect burst cap), 6 partly (editor-time static merge + flat/tiny shadow culling,
+> `LevelRenderOptimizer`).
+
 1. **A redundant `NavMeshAgent` on every mob** (`_Prefabs/Mobs/*.prefab`, `m_Enabled: 1`,
    avoidance high quality). `Mob._agent` is unused, movement goes through `transform`. The agent
    computes crowd/avoidance for nothing and fights the manual movement. Remove or disable it.
@@ -173,3 +177,49 @@ progress in UI.
    - `CrowdRenderSystem` — no frustum culling; mobs of a group animate in sync (randomize the
      starting `ClipTime`).
    - `EffectsHolder.GetEffect` / `SoundHolder.GetClip` — linear string search → `Dictionary`.
+
+### Second pass (27.11.2026) — found by reading code/assets, not yet measured in the Profiler
+
+> **Done on 27.11.2026:** `PC_RPAsset` — Require Opaque Texture off (nothing samples
+> `_CameraOpaqueTexture`; the pause blur uses `ScreenCapture`) and Additional Light Shadows off (the only
+> extra light, the key pickup's point light, has no shadows); GPU Instancing on `HealthBar.mat` (the
+> `MeshHealthBar` design relied on it, but it was off) and on `BloodAtlasMaterial.mat` (the only decal
+> material in `DecalsConfigHolder`); `EffectsSystem` deletes a request with an unknown effect id (it used
+> to `Debug.Log` and retry every frame forever), one warning per id; `MobSpawnSystem.ApplySkinnedTint`
+> skips white tints (the MaterialPropertyBlock took every skinned mob out of the SRP Batcher).
+>
+> **Item 1 above (mob `NavMeshAgent`) is not as dead as it looks:** `Inertia.cs` comments say the agent
+> clamps mobs at walls / navmesh edges. Removing it may let mobs walk through walls or overlap — check in
+> play mode (and replace with `NavMesh.SamplePosition`/`Raycast` clamping) before disabling it.
+
+1. **Shadows are oversized for a top-down camera** (`Settings/PC_RPAsset.asset`): 4 cascades, soft
+   shadows High, 2048, distance 50 m. Every caster (all mobs, the VAT crowd from `CrowdRenderSystem`
+   with `ShadowCastingMode.On`) is drawn once per cascade. 1–2 cascades, distance fitted to the camera
+   frame (~30–40 m), soft Medium. Visual change — compare in the Game view.
+2. **Physics simulates for nothing.** No `Rigidbody`, no `OnTrigger`/`OnCollision` anywhere, yet
+   auto-simulation runs at 50 Hz. Mob `CapsuleCollider`s (non-trigger, no Rigidbody) are static colliders
+   moved through `transform` every frame — PhysX rebuilds its static tree. With `AutoSyncTransforms` off,
+   queries in `BulletOverlapSystem`/`ExplosionSystem`/`BreakableSystem` also see positions from the last
+   FixedUpdate. Fix: `Physics.simulationMode = Script` + one `Physics.SyncTransforms()` before
+   `BulletOverlapSystem`; or a kinematic `Rigidbody` on mobs. The layer collision matrix is all ones.
+3. **`ModifierZoneSystem`** — (player + every mob) × every zone, and each `Contains` calls
+   `transform.position` / `InverseTransformPoint`. Infinite Scroll piles up hedges, hatches and blood pools
+   (pools live until match end). Cache per zone once per frame: world→local matrix + XZ bounding circle,
+   reject by the circle first. Same for `WadeSystem` (`ShallowWater.SinkAt` per entity).
+4. **`BulletBlocker.Intersects`** — every bullet × every blocker, 2 `InverseTransformPoint` each, no broad
+   phase: Dinery 64 blockers + parked vehicles, Mall 57, ColdStorage 52. Cache the blocker's world AABB
+   (refresh on `transform.hasChanged` for recycled sectors) and reject the segment by AABB first.
+   `BulletOverlapSystem` also reads `box.bounds` + `activeInHierarchy` of every box breakable per frame.
+5. **No cap on concurrent effects** — `"blood"` per bullet hit (shotgun/MG into a crowd) spawns and
+   activates a particle system each time (`EffectPool`). Cap per id / merge hits of one frame. `SetActive`
+   on/off per spawn — consider keeping pooled effects active and using `Play`/`Stop(Clear)`.
+6. **Levels are `Instantiate`d at runtime** (`EntryPoint.cs:563`) — no static batching (no static flags
+   either). Try the GPU Resident Drawer (Unity 6, Forward+ is already on; renderers with a
+   MaterialPropertyBlock fall back) or `StaticBatchingUtility.Combine` on the static part of `LevelRoot`.
+7. **`LookAtCameraSystem`** writes the rotation of every health bar each frame — billboard in the
+   `HealthBar` vertex shader instead, no transform writes at all.
+8. **Standalone scripting backend is Mono** (default). IL2CPP for release builds speeds up the ECS loops
+   noticeably; check Odin / reflection with managed stripping.
+9. **Minor:** `MobSpawnSystem.CreateMob` — `modifierComponent.Modifiers = new()` per spawn (reuse the
+   list kept on the pooled `Mob`); `CrowdRenderSystem` uploads full 1023-element arrays per batch even for
+   a few instances.

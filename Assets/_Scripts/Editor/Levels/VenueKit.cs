@@ -243,19 +243,29 @@ namespace Crowds.EditorTools
 				area = 3;
 			}
 			modifier.area = area;
+			// Sides and ceiling start behind the wall (zw): inside the wall thickness its own ends line the doorway.
+			// Overlapping them left coplanar faces with the wall ends / wall top (z-fighting).
+			float zw = WallThickness * 0.5f, zs = (zw + z1) * 0.5f, ls = z1 - zw;
 			foreach (float s in new[] { -1f, 1f })
-				Primitive(PrimitiveType.Cube, "Side", root, _vestibule, new Vector3(s * (width * 0.5f + 0.1f), height * 0.5f, zc + 0.2f), id,
-					new Vector3(0.2f, height, len - 0.4f));
+				Primitive(PrimitiveType.Cube, "Side", root, _vestibule, new Vector3(s * (width * 0.5f + 0.1f), height * 0.5f, zs), id,
+					new Vector3(0.2f, height, ls));
 			var back = Primitive(PrimitiveType.Cube, "Back", root, _vestibule, new Vector3(0, height * 0.5f, z1), id,
 				new Vector3(width + 0.4f, height, 0.2f));
 			back.AddComponent<BulletBlocker>();
-			Primitive(PrimitiveType.Cube, "Ceiling", root, _vestibule, new Vector3(0, height + 0.05f, zc + 0.2f), id,
-				new Vector3(width + 0.4f, 0.1f, len - 0.4f));
+			// The ceiling stays out of the bake: its top is a walkable slab (navmesh on the roof — spawns sampled
+			// up there got stuck), and under a low door (≈ agent height) it also cuts the floor's clearance.
+			Primitive(PrimitiveType.Cube, "Ceiling", root, _vestibule, new Vector3(0, height + 0.05f, zs), id,
+				new Vector3(width + 0.4f, 0.1f, ls)).AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+			// Door frame proud of the wall face, its inner face 4 cm inside the opening: no face shared with the wall.
+			const float frameIn = 0.04f, frameOut = 0.3f, frameDepth = 0.25f;
+			float zf = z0 - frameDepth * 0.5f + 0.05f;
 			foreach (float s in new[] { -1f, 1f })
-				Primitive(PrimitiveType.Cube, "Jamb", root, frame, new Vector3(s * (width * 0.5f + 0.15f), height * 0.5f, z0 - 0.05f), id,
-					new Vector3(0.3f, height, 0.3f));
-			Primitive(PrimitiveType.Cube, "Lintel", root, frame, new Vector3(0, height + 0.15f, z0 - 0.05f), id,
-				new Vector3(width + 0.6f, 0.3f, 0.3f));
+				Primitive(PrimitiveType.Cube, "Jamb", root, frame, new Vector3(s * (width * 0.5f + (frameOut - frameIn) * 0.5f), height * 0.5f, zf), id,
+					new Vector3(frameOut + frameIn, height, frameDepth));
+			// Same for the lintel: over a low door its underside (≈ agent height) fails the clearance test and the bake
+			// cuts the navmesh right in the doorway — the vestibule becomes an island, mobs spawn and can't get out.
+			Primitive(PrimitiveType.Cube, "Lintel", root, frame, new Vector3(0, height + 0.15f, zf), id,
+				new Vector3(width + 2f * frameOut, 0.3f, frameDepth)).AddComponent<NavMeshModifier>().ignoreFromBuild = true;
 			foreach (var r in root.GetComponentsInChildren<MeshRenderer>())
 				if (r.sharedMaterial == _vestibule)
 					r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

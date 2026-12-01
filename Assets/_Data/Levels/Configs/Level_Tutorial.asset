@@ -263,6 +263,7 @@ MonoBehaviour:
   - shield
   - speedup
   - rage
+  _allowBloodPools: 0
   _bonusOverrides: []
   references:
     version: 2

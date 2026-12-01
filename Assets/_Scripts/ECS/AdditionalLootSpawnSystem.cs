@@ -96,6 +96,7 @@ public class AdditionalLootSpawnSystem : IEcsInitSystem, IEcsRunSystem
 				TryStartCooldown(ref observer, ref holder);
 			}
 			else if (observer.Condition != null
+				&& !LootSystem.IsDryStage(world) // DifficultyStage.NoLootDrops: no fallback loot either
 				&& observer.Condition.IsFulfilled
 				&& TryGetFreeLootPoint(world, ref holder, out var point))
 			{

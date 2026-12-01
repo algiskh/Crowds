@@ -51,6 +51,7 @@ MonoBehaviour:
   _difficultyIncreaseTime: 240
   _activeMobLimit: 160
   _mobPrewarmPerType: 10
+  _decalPrewarmPerId: 120
   _playerConfig: {fileID: 11400000, guid: e76d675ca41bc2a4a9e6a9a2efd51893, type: 2}
   _gunConfigHolder: {fileID: 11400000, guid: ec2dc9cc0e8b712428c4a63f67295746, type: 2}
   _soundHolder: {fileID: 11400000, guid: 729264cdb4e2fb743802d88da75cc8e0, type: 2}

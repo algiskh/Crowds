@@ -111,7 +111,7 @@ Other settings:
 
 ## Campaign order
 
-`CampaignSetup.KnownOrder`, by difficulty: Tutorial → Infinite Scroll → Key → **Baseball** → **Mall** → Hockey → Cul-de-sac → Backyards. Known levels that are built are placed in this order, and any other library entries follow.
+`CampaignSetup.KnownOrder`, by difficulty: Tutorial → Infinite Scroll → Key → **Baseball** → **Mall** → Hockey → Cul-de-sac → Backyards → Cold Storage (`Docs/ColdStorageLevelFeature.md`). Known levels that are built are placed in this order, and any other library entries follow.
 
 ## Not verified yet
 

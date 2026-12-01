@@ -39,9 +39,17 @@ public class DifficultyTimerView : MonoBehaviour
 		if (seconds < 0)
 		{
 			_timerText.Text = "00:00:00";
+			_shownSeconds = -1;
 			return;
 		}
-		var timeSpan = System.TimeSpan.FromSeconds(seconds);
+		// Re-format only when the shown second changes (it used to allocate a string every frame).
+		int whole = (int)seconds;
+		if (whole == _shownSeconds)
+			return;
+		_shownSeconds = whole;
+		var timeSpan = System.TimeSpan.FromSeconds(whole);
 		_timerText.Text = timeSpan.ToString(@"hh\:mm\:ss");
 	}
+
+	private int _shownSeconds = -1;
 }

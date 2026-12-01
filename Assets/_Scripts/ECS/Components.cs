@@ -140,6 +140,8 @@ public struct PathRecalculation
 {
 	public float LastTime;
 	public float Interval;
+	// Seconds the mob has had no complete path to a reachable target (MobPathfindingSystem relocates it).
+	public float StrandedTime;
 }
 
 /// <summary>
@@ -337,6 +339,8 @@ public struct BulletOverlapComponent
 	/// consumed in CollisionSystem (BulletVsBreakable). Inline value-type, no managed allocations.
 	/// </summary>
 	public Unity.Collections.FixedList128Bytes<int> BreakableHits;
+	/// <summary>Where the bullet entered the first breakable of <see cref="BreakableHits"/> (hit VFX point).</summary>
+	public Vector3 BreakableHitPoint;
 
 	/// <summary>
 	/// True if an Enemy bullet reached the player this frame (the only target — checked
@@ -564,6 +568,39 @@ public struct RequestDecalComponent
 	// Size multiplier on top of the config size + jitter. 0 is treated as 1.
 	public float Scale;
 }
+
+/// <summary>
+/// A blood stain being sucked into a pool (BloodPoolSystem drives it; DecalSystem skips its regular fade-out).
+/// After Delay it slides from Offset (relative to the pool's centre) towards the centre over Duration seconds,
+/// swirling by Swirl degrees, shrinking and fading; then its lifetime is cut to 0 and it counts as absorbed.
+/// </summary>
+public struct BloodAbsorbComponent
+{
+	public int Pool;
+	public Vector3 Offset;
+	public float Delay;
+	public float Duration;
+	public float Time;
+	public float Swirl;
+}
+
+/// <summary>
+/// A live blood decal (BloodPoolSettings.DecalIds). Registered = it sits in the BloodGrid under Cell
+/// (BloodPoolSystem registers, DecalSystem unregisters on dispose, absorption into a pool unregisters too).
+/// </summary>
+public struct BloodDecalComponent
+{
+	public bool Registered;
+	public long Cell;
+}
+
+/// <summary>Singleton: blood decal grid + live blood pools (BloodPoolSystem). See Docs/BloodPoolFeature.md.</summary>
+public struct BloodPoolStateComponent
+{
+	public BloodGrid Grid;
+	public List<BloodPool> Pools;
+	public Transform Parent;
+}
 #endregion
 
 #region Navigation
@@ -639,6 +676,17 @@ public struct RequestUpdateFragCountComponent
 public struct FragCountComponent
 {
 	public int Value;
+}
+
+/// <summary>Singleton: game time of the current run (CheckEndSystem; stops with the pause / fail sequence).
+/// Saved with kills and weapon on a campaign win (LevelProgress.RecordWin).</summary>
+public struct RunStatsComponent
+{
+	public float Time;
+	public bool Recorded;
+	// Survival: the run was saved (LevelProgress.RecordSurvival) and whether it beat the previous best.
+	public bool SurvivalRecorded;
+	public bool NewSurvivalRecord;
 }
 
 // Holds the on-screen pickup/notification log view (VerticalLayoutGroup of text slots).
@@ -1115,6 +1163,16 @@ public struct BreakableComponent
 	// true — the object was created at runtime from the pool (RequestSpawnBreakable) and returns to the pool on Vanish;
 	// false — placed in the scene (scene-placed), on Vanish simply deactivates.
 	public bool Pooled;
+
+	// Hit feedback (BreakableSystem): a health drop since last frame starts a short wobble of the intact visual
+	// and a throttled hit VFX. LastHealth 0 = not seen yet (EcsLite zeroes new components).
+	public float LastHealth;
+	public float HitTimer;
+	public float HitFxCooldown;
+	// Set by the damage site when it knows the point/direction (bullets); otherwise the wobble is a plain pulse.
+	public bool HasHitPoint;
+	public Vector3 HitPoint;
+	public Vector3 HitDirection;
 }
 
 // Singleton: pool of breakable objects by config id (like MobPool/EffectPool).

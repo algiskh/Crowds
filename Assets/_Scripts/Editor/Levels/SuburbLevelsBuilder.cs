@@ -1381,8 +1381,9 @@ namespace Crowds.EditorTools
 				{
 					var fog = Object.Instantiate(fogSource.gameObject, go.transform);
 					fog.name = "Stench";
-					fog.transform.SetLocalPositionAndRotation(new Vector3(0, 0.4f, 0), Quaternion.Euler(-90f, 0f, 0f));
+					fog.transform.SetLocalPositionAndRotation(new Vector3(0, 0.15f, 0), Quaternion.Euler(-90f, 0f, 0f));
 					fog.transform.localScale = Vector3.one * 1.4f;
+					KeyLevelBuilder.LowStench(fog);
 				}
 			});
 			foreach (var m in meshes)

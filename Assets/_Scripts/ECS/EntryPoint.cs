@@ -53,9 +53,17 @@ namespace ECS
 		[Title("Input")]
 		[SerializeField, Required, BoxGroup("Input")] private InputActionReference _aimAction;
 		[SerializeField, Required, BoxGroup("Input")] private InputActionAsset _inputActions;
+
+		[Title("Debug")]
+		[SerializeField, BoxGroup("Debug"),
+			Tooltip("Log a \"[Hitch]\" warning for every slow frame: ECS systems timing, GC, notes (pool misses, navmesh rebuilds). See HitchMonitor.")]
+		private bool _logHitches = true;
+		[SerializeField, BoxGroup("Debug"), ShowIf(nameof(_logHitches)), Range(10f, 200f),
+			Tooltip("A frame longer than this (ms, and ~2x the average) is reported.")]
+		private float _hitchThresholdMs = 40f;
 		// ECS
 		private EcsWorld _world;
-		private EcsSystems _systems;
+		private ProfiledEcsSystems _systems;
 		// Services injected into systems via ecslite-di (RegisterSystems → Inject). Docs/tasks/T-001.md.
 		private EffectPool _effectPool;
 
@@ -75,7 +83,7 @@ namespace ECS
 		private void Awake()
 		{
 			_world = new EcsWorld();
-			_systems = new EcsSystems(_world);
+			_systems = new ProfiledEcsSystems(_world);
 
 			QualitySettings.vSyncCount = 0;
 			Application.targetFrameRate = 60;
@@ -142,6 +150,9 @@ namespace ECS
 				// 4) Register systems and allow them to run.
 				RegisterSystems();
 				_initialized = true;
+				// Builds: only with Development Build (release players keep it off).
+				HitchMonitor.Create(_world, _systems, _logHitches && (Application.isEditor || Debug.isDebugBuild), _hitchThresholdMs)
+					.transform.SetParent(transform, false);
 				LoadingScreen.SetProgress(1f);
 
 				// 5) Give a frame for the systems to work (camera positioning, etc.) and wait for the end of
@@ -216,6 +227,7 @@ namespace ECS
 			_navMeshManager = navMeshManager.Value;
 			ref var fragCount = ref _world.CreateSimpleEntity<FragCountComponent>();
 			fragCount.Value = 0;
+			_world.CreateSimpleEntity<RunStatsComponent>();
 
 			ref var inputActions = ref _world.CreateSimpleEntity<InputActionsComponent>();
 			inputActions.Value = _inputActions;
@@ -644,6 +656,7 @@ namespace ECS
 				.Add(new WeaponReloadSystem())
 				.Add(new MeleeSpawnSystem())
 				.Add(new BulletSystem())
+				.Add(new PhysicsSyncSystem()) // physics is query-only: one transform sync per frame, no simulation
 				.Add(new BulletOverlapSystem())
 				// Collision and Damage Systems
 				.Add(new CollisionSystem())
@@ -657,6 +670,7 @@ namespace ECS
 				// Other spawning systems
 				.Add(new LootSystem())
 				.Add(new EffectsSystem())
+				.Add(new BloodPoolSystem()) // blood decals merge into slippery pools; drops requests inside pools
 				.Add(new DecalSystem())
 				// Player systems
 				.Add(new InputSystem())

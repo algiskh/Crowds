@@ -1,0 +1,362 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3734ec2c50bdc2f4b8869a485acd283e, type: 3}
+  m_Name: Level_ColdStorage
+  m_EditorClassIdentifier: Assembly-CSharp::LevelConfig
+  serializationData:
+    SerializedFormat: 2
+    SerializedBytes: 
+    ReferencedUnityObjects:
+    - {fileID: 11400000, guid: 2ded8ddd6c3905a41b1009cce1ca563a, type: 2}
+    SerializedBytesString: 
+    Prefab: {fileID: 0}
+    PrefabModificationsReferencedUnityObjects: []
+    PrefabModifications: []
+    SerializationNodes:
+    - Name: _AdditionalLootConfigs
+      Entry: 7
+      Data: 0|System.Collections.Generic.List`1[[AdditionalLootConfig, Assembly-CSharp]],
+        mscorlib
+    - Name: 
+      Entry: 12
+      Data: 1
+    - Name: 
+      Entry: 7
+      Data: 1|AdditionalLootConfig, Assembly-CSharp
+    - Name: AdditionalLoot
+      Entry: 7
+      Data: 2|System.Collections.Generic.Dictionary`2[[SmartConditionWrapper, Assembly-CSharp],[PossibleLoot[],
+        Assembly-CSharp]], mscorlib
+    - Name: comparer
+      Entry: 7
+      Data: 3|System.Collections.Generic.ObjectEqualityComparer`1[[SmartConditionWrapper,
+        Assembly-CSharp]], mscorlib
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 12
+      Data: 1
+    - Name: 
+      Entry: 7
+      Data: 
+    - Name: $k
+      Entry: 10
+      Data: 0
+    - Name: $v
+      Entry: 7
+      Data: 4|PossibleLoot[], Assembly-CSharp
+    - Name: 
+      Entry: 12
+      Data: 1
+    - Name: 
+      Entry: 7
+      Data: 5|PossibleLoot, Assembly-CSharp
+    - Name: LootType
+      Entry: 3
+      Data: 0
+    - Name: Id
+      Entry: 1
+      Data: 
+    - Name: Count
+      Entry: 3
+      Data: 10
+    - Name: Chance
+      Entry: 4
+      Data: 1
+    - Name: AmmoCaliber
+      Entry: 3
+      Data: 0
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 13
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 13
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 13
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+  _difficultyStages:
+  - DifficultyLevel: 1
+    DifficultyTimer: 3
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 3
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    Objective: "\u041F\u043E\u0433\u0440\u0443\u0437\u043E\u0447\u043D\u044B\u0439
+      \u043A\u043E\u0440\u0438\u0434\u043E\u0440: \u0437\u043E\u043C\u0431\u0438
+      \u043B\u0435\u0437\u0443\u0442 \u0438\u0437 \u0442\u0440\u0443\u0431 \u2014
+      \u043E\u0442\u0431\u0435\u0439\u0442\u0435\u0441\u044C"
+    MobQuota:
+    - MobId: Slow
+      Count: 18
+    - MobId: Fast
+      Count: 8
+    NoLootDrops: 0
+  - DifficultyLevel: 2
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: 6e19a2e9943940d488fa83b43a8e9ea1, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    Objective: "\u041F\u0440\u043E\u0445\u043E\u0434 \u043E\u0442\u043A\u0440\u044B\u0442.
+      \u0412\u043F\u0435\u0440\u0435\u0434\u0438 \u0445\u043E\u043B\u043E\u0434\u0438\u043B\u044C\u043D\u0438\u043A\u0438
+      \u2014 \u0443 \u043D\u0438\u0445 \u0441\u043A\u043E\u043B\u044C\u0437\u043A\u043E"
+    MobQuota: []
+    NoLootDrops: 0
+  - DifficultyLevel: 3
+    DifficultyTimer: 4
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.35
+    RestTime: 4
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    Objective: "\u0425\u043E\u043B\u043E\u0434\u0438\u043B\u044C\u043D\u044B\u0439
+      \u043A\u043E\u0440\u0438\u0434\u043E\u0440: \u043D\u0435 \u043F\u043E\u0441\u043A\u043E\u043B\u044C\u0437\u043D\u0438\u0442\u0435\u0441\u044C
+      \u043D\u0430 \u043B\u044C\u0434\u0443"
+    MobQuota:
+    - MobId: Fast
+      Count: 26
+    - MobId: Slow
+      Count: 12
+    - MobId: Fatman
+      Count: 3
+    NoLootDrops: 0
+  - DifficultyLevel: 4
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: 8eb86b8d8d8d65141993f6b3e9ed1d9b, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    Objective: "\u0414\u0432\u0435\u0440\u044C \u0432 \u043C\u043E\u0440\u043E\u0437\u0438\u043B\u044C\u043D\u044B\u0439
+      \u0446\u0435\u0445 \u043E\u0442\u043A\u0440\u044B\u0442\u0430"
+    MobQuota: []
+    NoLootDrops: 0
+  - DifficultyLevel: 5
+    DifficultyTimer: 4
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.3
+    RestTime: 4
+    EndConditions:
+    - {fileID: 11400000, guid: 479d4fed04d09344590115233a35fe80, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    Objective: "\u041A\u043B\u044E\u0447 \u2014 \u043D\u0430 \u043B\u044C\u0434\u0443
+      \u0432 \u0434\u0430\u043B\u044C\u043D\u0435\u043C \u0443\u0433\u043B\u0443
+      \u0446\u0435\u0445\u0430. \u0417\u0430\u0431\u0435\u0440\u0438\u0442\u0435
+      \u0435\u0433\u043E \u0438 \u0443\u0445\u043E\u0434\u0438\u0442\u0435 \u0447\u0435\u0440\u0435\u0437
+      \u0441\u0435\u0432\u0435\u0440\u043E-\u0437\u0430\u043F\u0430\u0434\u043D\u0443\u044E
+      \u0434\u0432\u0435\u0440\u044C \u2014 \u0438\u043B\u0438 \u0437\u0430\u0447\u0438\u0441\u0442\u0438\u0442\u0435
+      \u0446\u0435\u0445"
+    MobQuota:
+    - MobId: Fast
+      Count: 32
+    - MobId: Slow
+      Count: 20
+    - MobId: FastToxic
+      Count: 8
+    - MobId: Fatman
+      Count: 5
+    - MobId: ToxicHelmet
+      Count: 5
+    NoLootDrops: 0
+  - DifficultyLevel: 6
+    DifficultyTimer: 3
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.4
+    RestTime: 3
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    Objective: "\u0421\u043B\u0443\u0436\u0435\u0431\u043D\u044B\u0439 \u043A\u043E\u0440\u0438\u0434\u043E\u0440:
+      \u0438\u0437 \u043B\u044E\u043A\u043E\u0432 \u043B\u0435\u0437\u0443\u0442
+      \u0442\u043E\u043A\u0441\u0438\u043A\u0438"
+    MobQuota:
+    - MobId: Toxic
+      Count: 14
+    - MobId: FastToxic
+      Count: 14
+    - MobId: ToxicHelmet
+      Count: 4
+    NoLootDrops: 0
+  - DifficultyLevel: 7
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: 1e18206d7d0eb5242849b943619f7324, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    Objective: "\u041F\u0440\u043E\u0445\u043E\u0434 \u0432 \u044D\u043A\u0441\u043F\u0435\u0434\u0438\u0446\u0438\u044E
+      \u043E\u0442\u043A\u0440\u044B\u0442: \u0442\u0430\u043C \u0430\u0432\u0442\u043E\u043C\u0430\u0442"
+    MobQuota: []
+    NoLootDrops: 0
+  - DifficultyLevel: 8
+    DifficultyTimer: 4
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.3
+    RestTime: 4
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    Objective: "\u042D\u043A\u0441\u043F\u0435\u0434\u0438\u0446\u0438\u044F: \u0434\u0435\u0440\u0436\u0438\u0442\u0435\u0441\u044C
+      \u0437\u0430 \u043F\u0430\u043B\u043B\u0435\u0442\u0430\u043C\u0438"
+    MobQuota:
+    - MobId: Fast
+      Count: 34
+    - MobId: Slow
+      Count: 16
+    - MobId: Fatman
+      Count: 6
+    - MobId: GunnerBare
+      Count: 4
+    NoLootDrops: 0
+  - DifficultyLevel: 9
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: 0431f4a38d2a0d84ca891ec43057b0ce, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    Objective: "\u0421\u043F\u0443\u0441\u043A \u043D\u0430 \u043F\u043E\u0434\u0437\u0435\u043C\u043D\u0443\u044E
+      \u043F\u0430\u0440\u043A\u043E\u0432\u043A\u0443 \u043E\u0442\u043A\u0440\u044B\u0442
+      \u2014 \u043F\u0443\u043B\u0435\u043C\u0451\u0442 \u0443 \u0432\u044A\u0435\u0437\u0434\u0430"
+    MobQuota: []
+    NoLootDrops: 0
+  - DifficultyLevel: 10
+    DifficultyTimer: 5
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.28
+    RestTime: 5
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    Objective: "\u041F\u043E\u0434\u0437\u0435\u043C\u043D\u0430\u044F \u043F\u0430\u0440\u043A\u043E\u0432\u043A\u0430:
+      \u0441\u0430\u043C\u044B\u0435 \u043E\u043F\u0430\u0441\u043D\u044B\u0435 \u043C\u0435\u0440\u0442\u0432\u0435\u0446\u044B
+      \u2014 \u0432\u043E\u043B\u043D\u0430 1/2"
+    MobQuota:
+    - MobId: Fast
+      Count: 30
+    - MobId: SlowStrong
+      Count: 12
+    - MobId: ToxicHelmet
+      Count: 8
+    - MobId: FatmanStrong
+      Count: 3
+    - MobId: GunnerMob
+      Count: 4
+    - MobId: Grenadier
+      Count: 2
+    NoLootDrops: 0
+  - DifficultyLevel: 11
+    DifficultyTimer: 10
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.25
+    RestTime: 10
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    Objective: "\u041F\u043E\u0434\u0437\u0435\u043C\u043D\u0430\u044F \u043F\u0430\u0440\u043A\u043E\u0432\u043A\u0430
+      \u2014 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044F\u044F \u0432\u043E\u043B\u043D\u0430.
+      \u041F\u0440\u0438\u043F\u0430\u0441\u044B \u0432 \u0446\u0435\u043D\u0442\u0440\u0435"
+    MobQuota:
+    - MobId: Fast
+      Count: 30
+    - MobId: FastToxic
+      Count: 18
+    - MobId: SlowStrong
+      Count: 16
+    - MobId: ToxicHelmet
+      Count: 8
+    - MobId: FatmanStrong
+      Count: 5
+    - MobId: GunnerMob
+      Count: 6
+    - MobId: Grenadier
+      Count: 4
+    NoLootDrops: 0
+  - DifficultyLevel: 12
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: bae39ea3692fcbe478d48bf04508415d, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    Objective: "\u0412\u044B\u0435\u0437\u0434 \u043E\u0442\u043A\u0440\u044B\u0442
+      \u2014 \u0443\u0445\u043E\u0434\u0438\u0442\u0435 \u043F\u043E \u043F\u0430\u043D\u0434\u0443\u0441\u0443!"
+    MobQuota: []
+    NoLootDrops: 0
+  - DifficultyLevel: 13
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions: []
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
+  _sectorMode: 1
+  _activeSectorRadius: 1
+  _spawnDistance: {x: 4, y: 50}
+  _allowedMobWeaponDrops:
+  - Pistol
+  - SMG
+  - AR
+  - Rifle
+  - Shotgun
+  _bannedMobAmmoCalibers: 
+  _bannedMobBonusIds: []
+  _allowBloodPools: 0
+  _bonusOverrides: []
+  references:
+    version: 2
+    RefIds: []
