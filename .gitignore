@@ -22,6 +22,8 @@ Desktop.ini
 .DS_Store
 
 # Project
+CLAUDE.md
+.claude/
 
 # Common
 **/Temp/*
