@@ -326,7 +326,7 @@ namespace Crowds.EditorTools
 			var glassPanels = new List<MPImage>();
 			BuildMainPage(canvas.transform.Find("MainPage"), controller, glassPanels);
 			RestyleLevelListPage(canvas.transform.Find("LevelListPage"), glassPanels);
-			RestyleSettingsPage(canvas.transform.Find("SettingsPage"), glassPanels);
+			RestyleSettingsPage(canvas.transform.Find("SettingsPage"), controller, glassPanels);
 			ApplyFontsEverywhere(canvas.transform);
 
 			var so = new SerializedObject(controller);
@@ -465,7 +465,10 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		private static void RestyleSettingsPage(Transform page, List<MPImage> glassPanels)
+		// Settings page (Docs/SettingsMenuFeature.md): tab bar Gameplay / Graphics / Controls above one shared glass
+		// panel; Controls = the existing ControlsView (ControlsSettingsMenu), Gameplay = the auto-aim toggle row,
+		// Graphics = a placeholder. SettingsMenu (on the page) switches the views. Re-runnable.
+		private static void RestyleSettingsPage(Transform page, MainMenuController controller, List<MPImage> glassPanels)
 		{
 			if (page == null)
 				return;
@@ -474,23 +477,165 @@ namespace Crowds.EditorTools
 			var view = page.Find("ControlsView");
 			if (view == null)
 				return;
+			foreach (var stale in new[] { "Tabs", "GameplayView", "GraphicsView" })
+			{
+				var old = page.Find(stale);
+				if (old != null)
+					Object.DestroyImmediate(old.gameObject);
+			}
+			var oldViewPanel = view.Find("SettingsPanel");
+			if (oldViewPanel != null)
+				Object.DestroyImmediate(oldViewPanel.gameObject);
+
+			var header = view.Find("ControlsTitle");
+			if (header != null)
+				StyleControlRow(header.gameObject, header: true);
+			var scroll = view.Find("Scroll View") as RectTransform;
+			if (scroll == null)
+				return;
+
+			// One glass card for every tab (on the page, behind all views), sized around the controls list.
+			var panel = PanelBehind(page, scroll, "SettingsPanel", 26f, header as RectTransform);
+			panel.transform.SetAsFirstSibling();
+			glassPanels.Add(panel);
+			RestyleScroll(scroll);
+			var panelRect = panel.rectTransform;
+			Vector2 panelCenter = panelRect.anchoredPosition;
+			Vector2 panelSize = panelRect.sizeDelta;
+			var back = page.Find("BackButton") as RectTransform;
+			float bottomRowY = back != null ? back.anchoredPosition.y : panelCenter.y - panelSize.y * 0.5f - 60f;
+
+			// Reset (controls only) moves from above the list to the bottom row, right of Back.
 			var reset = view.Find("ResetButton")?.GetComponent<Button>();
 			if (reset != null)
 			{
 				var neon = NeonUi.Convert(reset, NeonButton.Variant.Secondary, NeonFont.Text, 22f);
 				if (neon.Label != null)
 					neon.Label.Text = "Сбросить";
+				var resetRect = (RectTransform)reset.transform;
+				var viewRect = (RectTransform)view;
+				resetRect.sizeDelta = new Vector2(240f, 67f);
+				resetRect.anchoredPosition = new Vector2(panelCenter.x + panelSize.x * 0.5f - 120f,
+					bottomRowY - viewRect.anchoredPosition.y);
 			}
-			var header = view.Find("ControlsTitle");
-			if (header != null)
-				StyleControlRow(header.gameObject, header: true);
-			var scroll = view.Find("Scroll View") as RectTransform;
-			if (scroll != null)
+
+			// Tab bar over the panel.
+			var tabsGo = new GameObject("Tabs", typeof(RectTransform));
+			tabsGo.transform.SetParent(page, false);
+			NeonUi.Place((RectTransform)tabsGo.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+				new Vector2(panelCenter.x, panelCenter.y + panelSize.y * 0.5f + 14f + 33.5f), new Vector2(panelSize.x, 67f));
+			var tabsLayout = tabsGo.AddComponent<HorizontalLayoutGroup>();
+			tabsLayout.spacing = 14f;
+			tabsLayout.childAlignment = TextAnchor.MiddleCenter;
+			tabsLayout.childControlWidth = false;
+			tabsLayout.childControlHeight = false;
+			tabsLayout.childForceExpandWidth = false;
+			tabsLayout.childForceExpandHeight = false;
+			var tabSize = new Vector2(240f, 67f);
+			var gameplayTab = NeonUi.Button(tabsGo.transform, "GameplayTab", "Геймплей", NeonButton.Variant.Secondary, tabSize, null, NeonFont.Text, 20f);
+			var graphicsTab = NeonUi.Button(tabsGo.transform, "GraphicsTab", "Графика", NeonButton.Variant.Secondary, tabSize, null, NeonFont.Text, 20f);
+			var controlsTab = NeonUi.Button(tabsGo.transform, "ControlsTab", "Управление", NeonButton.Variant.Secondary, tabSize, null, NeonFont.Text, 20f);
+			gameplayTab.SetVariant(NeonButton.Variant.Primary); // the default tab; SettingsMenu sets it at runtime
+
+			// Gameplay view: auto-aim row + hint.
+			var gameplay = SettingsView(page, "GameplayView", panelCenter, panelSize);
+			var section = NeonUi.Label("AimSection", gameplay, Spaced("ПРИЦЕЛИВАНИЕ"), NeonFont.TextStrong, 16f,
+				NeonPalette.Muted, HorizontalAlignment.Left);
+			Height(section.gameObject, 30f);
+			var autoAimRow = ToggleRow(gameplay, "AutoAimRow", "Автоприцел");
+			var hint = NeonUi.Label("AutoAimHint", gameplay,
+				"Оружие само наводится на ближайшего видимого врага. Движение мыши или стика прицела на секунду " +
+				"возвращает ручное наведение. На телефонах включён по умолчанию.",
+				NeonFont.TextRegular, 17f, NeonPalette.Muted, HorizontalAlignment.Left);
+			hint.VerticalAlignment = VerticalAlignment.Top;
+			Height(hint.gameObject, 64f);
+
+			// Graphics view: nothing yet.
+			var graphics = SettingsView(page, "GraphicsView", panelCenter, panelSize);
+			graphics.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+			var empty = NeonUi.Label("Empty", graphics, "Настроек графики пока нет", NeonFont.Text, 22f, NeonPalette.Muted);
+			Height(empty.gameObject, 40f);
+
+			// Order: panel, views (gameplay, graphics, then the rest), tabs, back.
+			gameplay.SetSiblingIndex(panel.transform.GetSiblingIndex() + 1);
+			graphics.SetSiblingIndex(gameplay.GetSiblingIndex() + 1);
+			gameplay.gameObject.SetActive(true);
+			graphics.gameObject.SetActive(false);
+			view.gameObject.SetActive(false);
+
+			var menu = page.GetComponent<Game.Settings.SettingsMenu>();
+			if (menu == null)
+				menu = page.gameObject.AddComponent<Game.Settings.SettingsMenu>();
+			var so = new SerializedObject(menu);
+			var tabs = so.FindProperty("_tabs");
+			var entries = new (NeonButton button, GameObject view, Selectable first)[]
 			{
-				var panel = PanelBehind(view, scroll, "SettingsPanel", 26f, header as RectTransform);
-				glassPanels.Add(panel);
-				RestyleScroll(scroll);
+				(gameplayTab, gameplay.gameObject, autoAimRow.Button),
+				(graphicsTab, graphics.gameObject, null),
+				(controlsTab, view.gameObject, null),
+			};
+			tabs.arraySize = entries.Length;
+			for (int i = 0; i < entries.Length; i++)
+			{
+				var element = tabs.GetArrayElementAtIndex(i);
+				element.FindPropertyRelative("Button").objectReferenceValue = entries[i].button;
+				element.FindPropertyRelative("View").objectReferenceValue = entries[i].view;
+				element.FindPropertyRelative("FirstSelectable").objectReferenceValue = entries[i].first;
 			}
+			so.FindProperty("_defaultTab").intValue = 0;
+			so.FindProperty("_autoAimRow").objectReferenceValue = autoAimRow;
+			so.ApplyModifiedPropertiesWithoutUndo();
+
+			if (controller != null)
+			{
+				var controllerSo = new SerializedObject(controller);
+				controllerSo.FindProperty("_settingsMenu").objectReferenceValue = menu;
+				controllerSo.ApplyModifiedPropertiesWithoutUndo();
+			}
+		}
+
+		// A tab's content area: the panel rect minus padding, children stacked top-down.
+		private static Transform SettingsView(Transform page, string name, Vector2 center, Vector2 size)
+		{
+			var go = new GameObject(name, typeof(RectTransform));
+			go.transform.SetParent(page, false);
+			NeonUi.Place((RectTransform)go.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), center, size);
+			var layout = go.AddComponent<VerticalLayoutGroup>();
+			layout.padding = new RectOffset(48, 48, 40, 40);
+			layout.spacing = 14f;
+			layout.childAlignment = TextAnchor.UpperCenter;
+			layout.childControlWidth = true;
+			layout.childControlHeight = true;
+			layout.childForceExpandWidth = true;
+			layout.childForceExpandHeight = false;
+			return go.transform;
+		}
+
+		// On/off option row: rounded neon button, name on the left, ВКЛ/ВЫКЛ on the right (SettingsToggleRow).
+		private static Game.Settings.SettingsToggleRow ToggleRow(Transform parent, string name, string text)
+		{
+			var neon = NeonUi.Button(parent, name, text, NeonButton.Variant.Secondary, new Vector2(700f, 76f), null,
+				NeonFont.Text, 22f);
+			neon = NeonUi.Convert(neon.Button, NeonButton.Variant.Secondary, NeonFont.Text, 22f, pill: false, radius: 20f);
+			if (neon.Label != null)
+			{
+				neon.Label.HorizontalAlignment = HorizontalAlignment.Left;
+				neon.Label.rectTransform.offsetMin = new Vector2(32f, 0f);
+				neon.Label.rectTransform.offsetMax = new Vector2(-200f, 0f);
+			}
+			var value = NeonUi.Label("Value", neon.transform, "ВЫКЛ", NeonFont.TextStrong, 20f, NeonPalette.Muted,
+				HorizontalAlignment.Right);
+			NeonUi.Place(value.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-32f, 0f),
+				new Vector2(180f, 40f));
+
+			var row = neon.gameObject.AddComponent<Game.Settings.SettingsToggleRow>();
+			var so = new SerializedObject(row);
+			so.FindProperty("_button").objectReferenceValue = neon.Button;
+			so.FindProperty("_valueLabel").objectReferenceValue = value;
+			so.FindProperty("_onColor").colorValue = NeonPalette.CyanLight;
+			so.FindProperty("_offColor").colorValue = NeonPalette.Muted;
+			so.ApplyModifiedPropertiesWithoutUndo();
+			return row;
 		}
 
 		private static void StyleBackButton(Transform transform)

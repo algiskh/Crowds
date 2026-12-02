@@ -65,6 +65,16 @@ namespace ECS
 			ref var aimInput = ref world.GetAsSingleton<AimInputComponent>();
 			ref var cursor = ref world.GetAsSingleton<VirtualAimCursorComponent>();
 
+			// Auto-aim (AutoAimSystem, registered just before) already placed the cursor this frame.
+			if (world.TryGetAsSingleton<AutoAimComponent>(out var autoAim) && autoAim.Engaged)
+			{
+				// Remember where the mouse is, so it doesn't yank the cursor back the moment auto-aim lets go.
+				if (Mouse.current != null)
+					cursor.PrevPosition = Mouse.current.position.ReadValue();
+				aimVisualizer.Value.SetAim(cursor.ScreenPosition);
+				return;
+			}
+
 			bool isGamepad = CheckGamePad(ref aimInput);
 
 			if (isGamepad)
@@ -83,7 +93,7 @@ namespace ECS
 
 				aimVisualizer.Value.SetAim(cursor.ScreenPosition);
 			}
-			else
+			else if (Mouse.current != null) // touch-only devices (Android) have no mouse
 			{
 				Vector2 mousePos = Mouse.current.position.ReadValue();
 
@@ -92,6 +102,10 @@ namespace ECS
 					cursor.ScreenPosition = mousePos;
 					cursor.PrevPosition = mousePos;
 				}
+				aimVisualizer.Value.SetAim(cursor.ScreenPosition);
+			}
+			else
+			{
 				aimVisualizer.Value.SetAim(cursor.ScreenPosition);
 			}
 		}

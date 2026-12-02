@@ -57,6 +57,68 @@ public class PlayerConfig : ScriptableObject
 	[SerializeField] private SeeThroughSettings _seeThrough = new();
 
 	public SeeThroughSettings SeeThrough => _seeThrough;
+
+
+	[Header("Auto-aim (Settings ▸ Gameplay; mobile port)")]
+	[SerializeField] private AutoAimSettings _autoAim = new();
+
+	public AutoAimSettings AutoAim => _autoAim;
+}
+
+/// <summary>
+/// Auto-aim tuning (ECS.AutoAimSystem). Whether it runs is the player's choice (Game.Settings.GameSettings.AutoAim,
+/// Settings ▸ Gameplay); these values say how it picks and tracks a target. Docs/AutoAimFeature.md.
+/// </summary>
+[System.Serializable]
+public class AutoAimSettings
+{
+	[Tooltip("Master switch for the feature regardless of the player's option (off = the option does nothing).")]
+	public bool Enabled = true;
+
+	[Tooltip("Enemies farther than this (XZ, world units) are never picked.")]
+	[Min(1f)] public float Range = 14f;
+
+	[Tooltip("A locked target is kept up to Range × this, so it doesn't flicker at the edge.")]
+	[Min(1f)] public float KeepRangeFactor = 1.15f;
+
+	[Tooltip("Only enemies inside the viewport shrunk by this share on each side are picked.")]
+	[Range(0f, 0.3f)] public float ScreenMargin = 0.03f;
+
+	[Tooltip("Skip enemies behind walls / closed gates (BulletBlocker), as a bullet would be stopped there.")]
+	public bool RequireLineOfSight = true;
+
+	[Tooltip("Height above the feet of the line-of-sight test (gun height).")]
+	public float SightHeight = 1f;
+
+	[Tooltip("Score = distance × (1 + this × turn angle / 180°): >0 prefers enemies the gun already points at.")]
+	[Min(0f)] public float AngleWeight = 1f;
+
+	[Tooltip("The locked target's score is multiplied by this (<1 = sticky: a new one must be clearly better).")]
+	[Range(0.2f, 1f)] public float StickyFactor = 0.7f;
+
+	[Tooltip("Seconds between target re-evaluations (the locked target is validated every frame).")]
+	[Min(0f)] public float RetargetInterval = 0.1f;
+
+	[Tooltip("How fast the aim turns toward the target (degrees per second).")]
+	[Min(30f)] public float TurnSpeed = 900f;
+
+	[Tooltip("No target: the aim follows the movement direction (else it holds the last direction).")]
+	public bool FollowMoveWithoutTarget = true;
+
+	[Tooltip("Aim point distance from the player when there's no target (crosshair placement).")]
+	[Min(0.5f)] public float IdleAimDistance = 5f;
+
+	[Tooltip("Closest the aim point gets to the player (a mob at the feet would put the crosshair on the player).")]
+	[Min(0.2f)] public float MinAimDistance = 1.5f;
+
+	[Tooltip("Manual aim (mouse moved / gamepad or on-screen aim stick pushed) takes over for this long (sec).")]
+	[Min(0f)] public float ManualOverrideTime = 1f;
+
+	[Tooltip("Mouse movement below this many pixels per frame doesn't count as manual aim.")]
+	[Min(0f)] public float MouseDeadZone = 2f;
+
+	[Tooltip("Aim stick deflection (0..1) below this doesn't count as manual aim.")]
+	[Range(0f, 1f)] public float StickDeadZone = 0.2f;
 }
 
 /// <summary>

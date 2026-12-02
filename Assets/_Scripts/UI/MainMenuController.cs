@@ -71,6 +71,9 @@ public class MainMenuController : MonoBehaviour
 
 	[Title("Settings page")]
 	[SerializeField, BoxGroup("Settings page")] private Button _settingsBackButton;
+	[SerializeField, BoxGroup("Settings page"),
+		Tooltip("Tabbed settings (Gameplay / Graphics / Controls); its active tab gets the focus on open.")]
+	private Game.Settings.SettingsMenu _settingsMenu;
 	#endregion
 
 	private GameMode _currentMode;
@@ -128,7 +131,8 @@ public class MainMenuController : MonoBehaviour
 		}
 
 		ShowPage(_settingsPage);
-		Focus(_settingsBackButton);
+		var first = _settingsMenu != null ? _settingsMenu.DefaultSelectable : null;
+		Focus(first != null ? first : _settingsBackButton);
 	}
 
 	private void OpenLevelList(GameMode mode)

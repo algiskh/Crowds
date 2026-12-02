@@ -683,6 +683,7 @@ namespace ECS
 				.Add(new ScoreboardSystem()) // level scoreboards: deaths:frags (after the fail sequence starts)
 				.Add(new CheerleaderSystem()) // NPC cheerleaders: dance / forgotten→zombies / victory pose / escape (before UILog, PauseSystem)
 				.Add(new SmartConditionSystem())
+				.Add(new AutoAimSystem()) // auto-aim (Settings ▸ Gameplay): writes the virtual cursor before AimVisualizerSystem
 				.Add(new AimVisualizerSystem())
 				.Add(new UISystem())
 				.Add(new UILogSystem())

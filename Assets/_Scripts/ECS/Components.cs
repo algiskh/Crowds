@@ -780,6 +780,26 @@ public struct VirtualAimCursorComponent
 	public Vector2 PrevPosition;
 }
 
+/// <summary>
+/// Singleton: auto-aim state (AutoAimSystem, Docs/AutoAimFeature.md). While <see cref="Engaged"/> the system owns
+/// VirtualAimCursorComponent.ScreenPosition (AimVisualizerSystem then skips mouse/stick input), so the player turn,
+/// the crosshair and grenade aiming all follow the target with no changes of their own.
+/// </summary>
+public struct AutoAimComponent
+{
+	// Auto-aim wrote the virtual cursor this frame.
+	public bool Engaged;
+	// A target is locked (a hook for a future mobile auto-fire / fire button highlight).
+	public bool HasTarget;
+	// Packed: the mob entity dies and its id is recycled.
+	public Leopotam.EcsLite.EcsPackedEntity Target;
+	// Current flat aim direction (turned toward the target at AutoAimSettings.TurnSpeed).
+	public Vector3 Direction;
+	public float RetargetTimer;
+	// > 0: manual aim (mouse / aim stick) has priority for this many more seconds.
+	public float ManualOverride;
+}
+
 public struct AimInputComponent
 {
 	public Vector2 Value;      // mouse position OR stick vector
