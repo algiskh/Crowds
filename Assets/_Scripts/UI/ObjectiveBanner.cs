@@ -5,7 +5,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Runtime top-of-screen objective line for scripted levels (driven by ECS.MissionSystem from
 /// DifficultyStage.Objective). Own Canvas (sortingOrder 450: above the damage vignette, below the crosshair,
-/// pause menu and fail veil), never blocks raycasts. A new text pops in with a short fade/scale.
+/// pause menu and fail veil), never blocks raycasts. A new text pops in with a short fade/scale. The text wraps and
+/// auto-sizes (UniText AutoSize 16..32), so long objectives stay inside the pill.
 /// The UniText font is borrowed from a label already in the scene (same approach as LoadingScreen — the editor-only
 /// defaults are absent in builds). Lives in the scene → recreated on restart.
 /// </summary>
@@ -13,6 +14,9 @@ public sealed class ObjectiveBanner
 {
 	private const int SortingOrder = 450;
 	private const float PopTime = 0.35f;
+	// Auto-size range of the objective text: one short line at the max, long ones wrap and shrink down to the min.
+	private const float MaxFontSize = 32f;
+	private const float MinFontSize = 16f;
 
 	private GameObject _root;
 	private CanvasGroup _group;
@@ -48,7 +52,7 @@ public sealed class ObjectiveBanner
 		_panel = background.rectTransform;
 		_panel.anchorMin = _panel.anchorMax = new Vector2(0.5f, 1f);
 		_panel.pivot = new Vector2(0.5f, 1f);
-		_panel.sizeDelta = new Vector2(1000f, 84f);
+		_panel.sizeDelta = new Vector2(1100f, 96f); // room for two lines of auto-sized text
 		_panel.anchoredPosition = new Vector2(0f, -24f);
 
 		var labelGo = new GameObject("Label");
@@ -56,7 +60,12 @@ public sealed class ObjectiveBanner
 		_label = labelGo.AddComponent<UniText>();
 		if (!NeonTheme.Apply(_label, NeonFont.Text))
 			AssignFontFromScene(_label);
-		_label.FontSize = 32f;
+		_label.FontSize = MaxFontSize;
+		// Long objectives (several clauses, counters): wrap and shrink to fit the pill instead of overflowing it.
+		_label.WordWrap = true;
+		_label.MinFontSize = MinFontSize;
+		_label.MaxFontSize = MaxFontSize;
+		_label.AutoSize = true;
 		_label.HorizontalAlignment = HorizontalAlignment.Center;
 		_label.VerticalAlignment = VerticalAlignment.Middle;
 		_label.color = NeonPalette.Text;
