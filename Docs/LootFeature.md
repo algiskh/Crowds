@@ -202,7 +202,7 @@ Colours (`LootAura.ColorFor`, set by `LootSystem` on every spawn through `Loot.S
 
 | Loot type | Colour |
 |---|---|
-| Ammo | Gold |
+| Ammo | Gold by default. Each caliber has its own colour (`AmmoConfig.AuraColor`, see `Docs/AmmoSystem.md`): 9mm red, 5.56 deep blue, 7.62 lime, 12g gold. |
 | Health | Green |
 | Weapon | Orange |
 | Grenade | Red |

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f692ae0aa739c4e4ba55b1cd1b101d2f, type: 3}
   m_Name: 9mm
   m_EditorClassIdentifier: Assembly-CSharp::AmmoConfig
-  _lootIcon: {fileID: 21300000, guid: cf4d0c5229486154a9907169cb200aab, type: 3}
+  _lootIcon: {fileID: 21300000, guid: 80052cfba9ed4bc4c8ef8755f41d5974, type: 3}
   _caliber: 1
+  _auraColor: {r: 1, g: 0.36, b: 0.36, a: 1}
   _projectilePrefab: {fileID: 3834319163352093731, guid: f006264a3ae1a4c4c846ab606c50f602, type: 3}

@@ -72,6 +72,22 @@ gun. `GunConfig` keeps only ballistics (damage, speed, spread, lifetime, check t
 - **Loot icon** (`LootSystem`): ammo loot uses `AmmoConfig.LootIcon` for its caliber, falling back
   to `SpriteHolder.GetSpriteById("Ammo")` (used when `AmmoCaliber == None` or no config/icon).
 
+**Colour code.** Every caliber uses a different colour variant of the *Navidtbt Game Weapon Icon Pack*
+bullet icons (`Bullet/<Colour>/512`), so the pickups on the ground can be told apart at a glance:
+
+| Caliber | Colour | Icon | Ground ring (`AmmoConfig.AuraColor`) |
+| --- | --- | --- | --- |
+| 9mm | Coral (red) | `45GAP` | Red `(1, 0.36, 0.36)` |
+| 5.56mm | Blue | `8 mm kurt` | Deep blue `(0.25, 0.45, 1)` |
+| 7.62mm | Green | `7.62x54R` | Lime `(0.55, 1, 0.25)` |
+| 12 gauge | Yellow | `4Buck` (a shell) | Gold `(1, 0.82, 0.22)` |
+
+The ring colour is set by `LootSystem` after the caliber is resolved. Alpha 0 falls back to the shared ammo
+gold. The ring colours avoid the other loot types: health is mint green, bonus is cyan, grenade is orange-red.
+
+When you add a caliber, pick a colour that isn't used yet. The pack also has Gray, White and Black
+variants.
+
 > Piercing: `GunConfig.PierceCount` (> 0) overrides the prefab's `Bullet.MaxPierceCount` and is stamped on
 > `BulletComponent.MaxPierce` at spawn, so per-gun piercing is reliable despite the shared pool (max 8,
 > the `PiercedTargets` capacity). The rifle uses it (`.50 cal`, pierce 4); `.50` has no `AmmoConfig` yet,
