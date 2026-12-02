@@ -38,7 +38,8 @@ namespace ECS
 			if (world.TryGetAsSingleton<GrenadeAimVisualizerComponent>(out var vis))
 				visualizer = vis.Value;
 
-			bool isHeld = throwAction.ReadValue<float>() > 0.5f;
+			// The touch grenade button (MobileControls) holds/charges exactly like the Throw action.
+			bool isHeld = throwAction.ReadValue<float>() > 0.5f || (MobileInput.Enabled && MobileInput.ThrowHeld);
 			bool canThrow = grenade.Count > 0 && grenadeConfig != null;
 
 			if (isHeld)

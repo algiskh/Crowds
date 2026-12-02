@@ -61,6 +61,9 @@ namespace ECS
 		[SerializeField, BoxGroup("Debug"), ShowIf(nameof(_logHitches)), Range(10f, 200f),
 			Tooltip("A frame longer than this (ms, and ~2x the average) is reported.")]
 		private float _hitchThresholdMs = 40f;
+		[SerializeField, BoxGroup("Debug"),
+			Tooltip("Show the touch controls on desktop too (mouse drags them); read every frame. Saved with the scene — when starting from MainMenu save SampleScene, or use Tools ▸ Crowds ▸ Mobile ▸ Force Mobile Controls instead. Phones and the Device Simulator show them anyway.")]
+		private bool _forceMobileControls;
 		// ECS
 		private EcsWorld _world;
 		private ProfiledEcsSystems _systems;
@@ -82,6 +85,7 @@ namespace ECS
 
 		private void Awake()
 		{
+			MobileInput.Forced = _forceMobileControls;
 			_world = new EcsWorld();
 			_systems = new ProfiledEcsSystems(_world);
 
@@ -100,6 +104,7 @@ namespace ECS
 
 		private void Update()
 		{
+			MobileInput.Forced = _forceMobileControls; // live: the checkbox works during Play too
 			if (!_initialized)
 				return;
 
@@ -673,6 +678,7 @@ namespace ECS
 				.Add(new BloodPoolSystem()) // blood decals merge into slippery pools; drops requests inside pools
 				.Add(new DecalSystem())
 				// Player systems
+				.Add(new MobileControlsSystem()) // on-screen sticks (touch): shown in live gameplay, read by InputSystem
 				.Add(new InputSystem())
 				.Add(new GrenadeThrowSystem())
 				.Add(new PlayerSystem())

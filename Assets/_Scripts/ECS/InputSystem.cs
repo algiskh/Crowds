@@ -49,20 +49,31 @@ namespace ECS
 			Vector2 moveInput = Vector2.zero;
 			if (inputActions.MoveAction != null)
 				moveInput = inputActions.MoveAction.ReadValue<Vector2>();
+			// On-screen move stick (MobileControls): the stronger of the two wins, so a real pad still works.
+			if (MobileInput.Enabled && MobileInput.Move.sqrMagnitude > moveInput.sqrMagnitude)
+				moveInput = MobileInput.Move;
 
 			bool isFiring = false;
 			if (inputActions.FireAction != null)
 			{
-				isFiring = inputActions.FireAction.ReadValue<float>() > 0.5f;
+				// With the sticks on screen, the asset's <Touchscreen>/primaryTouch/tap (and <Mouse>/leftButton) bindings would fire on every
+				// touch of a stick — touches fire only through the aim stick.
+				bool touchTap = MobileInput.Enabled && inputActions.FireAction.activeControl?.device is UnityEngine.InputSystem.Pointer; // touch tap / mouse click (editor test)
+				isFiring = !touchTap && inputActions.FireAction.ReadValue<float>() > 0.5f;
 			}
+			if (MobileInput.Fire)
+				isFiring = true;
 
-			if (inputActions.ReloadAction != null && inputActions.ReloadAction.triggered)
+			// Touch buttons (MobileControls) count as presses too; consumed every frame so a stale press never lingers.
+			bool mobileReload = MobileInput.ConsumeReload();
+			bool mobileMelee = MobileInput.ConsumeMelee();
+			if ((inputActions.ReloadAction != null && inputActions.ReloadAction.triggered) || mobileReload)
 			{
 				ref var requestReload = ref world.CreateSimpleEntity<RequestReloadComponent>();
 			}
 
 			bool isMeleeing = false;
-			if (inputActions.MeleeAction != null && inputActions.MeleeAction.triggered)
+			if ((inputActions.MeleeAction != null && inputActions.MeleeAction.triggered) || mobileMelee)
 			{
 				if (input.MeleeCooldown > 0)
 				{

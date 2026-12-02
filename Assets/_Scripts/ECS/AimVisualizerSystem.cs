@@ -1,4 +1,5 @@
 ﻿using Leopotam.EcsLite;
+using Leopotam.EcsLite.Di;
 using System;
 using Unity.Burst.Intrinsics;
 using UnityEngine;
@@ -10,6 +11,13 @@ namespace ECS
 	{
 		private const float GAMEPAD_CURSOR_SPEED = 3500f;
 		private const float STICK_DEAD_ZONE_SQR = 0.01f;
+
+		private readonly EcsCustomInject<PlayerConfig> _playerConfig = default;
+
+		// On-screen aim stick (MobileInput): last world aim direction, re-projected every frame so the crosshair stays
+		// in front of the player (not pinned to a screen spot) after the thumb lets go.
+		private Vector3 _stickDirection;
+		private bool _hasStickDirection;
 
 		public void Init(IEcsSystems systems)
 		{
@@ -75,6 +83,16 @@ namespace ECS
 				return;
 			}
 
+			// Touch: the right stick aims by direction (twin-stick); mouse and gamepad input is ignored.
+			if (MobileInput.Enabled)
+			{
+				if (TryStickAim(world, out var screen))
+					cursor.ScreenPosition = screen;
+				aimVisualizer.Value.SetAim(cursor.ScreenPosition);
+				return;
+			}
+			_hasStickDirection = false;
+
 			bool isGamepad = CheckGamePad(ref aimInput);
 
 			if (isGamepad)
@@ -110,6 +128,43 @@ namespace ECS
 			}
 		}
 
+
+		private bool TryStickAim(EcsWorld world, out Vector2 screen)
+		{
+			screen = default;
+			if (!world.TryGetAsSingleton<PlayerComponent>(out var player) || player.Value == null ||
+			    !world.TryGetAsSingleton<CameraComponent>(out var cam) || cam.Value == null)
+				return false;
+
+			var playerTransform = player.Value.transform;
+			if (MobileInput.Aiming)
+			{
+				Vector2 stick = MobileInput.Aim;
+				Vector3 forward = cam.Value.transform.forward;
+				Vector3 right = cam.Value.transform.right;
+				forward.y = 0f;
+				right.y = 0f;
+				Vector3 direction = forward.normalized * stick.y + right.normalized * stick.x;
+				if (direction.sqrMagnitude > 0.0001f)
+				{
+					_stickDirection = direction.normalized;
+					_hasStickDirection = true;
+				}
+			}
+			else if (!_hasStickDirection)
+			{
+				return false; // nothing aimed yet: keep the cursor where it is
+			}
+
+			var settings = _playerConfig.Value != null ? _playerConfig.Value.MobileControls : null;
+			float distance = settings != null ? settings.AimDistance : 5f;
+			Vector3 point = playerTransform.position + _stickDirection * distance;
+			Vector3 projected = cam.Value.WorldToScreenPoint(point);
+			if (projected.z <= 0f)
+				return false;
+			screen = new Vector2(projected.x, projected.y);
+			return true;
+		}
 
 		private bool CheckGamePad(ref AimInputComponent aimInput)
 		{

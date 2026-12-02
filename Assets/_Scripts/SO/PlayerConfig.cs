@@ -63,6 +63,76 @@ public class PlayerConfig : ScriptableObject
 	[SerializeField] private AutoAimSettings _autoAim = new();
 
 	public AutoAimSettings AutoAim => _autoAim;
+
+	[Header("Mobile controls (on-screen sticks)")]
+	[SerializeField] private MobileControlsSettings _mobileControls = new();
+
+	public MobileControlsSettings MobileControls => _mobileControls;
+}
+
+/// <summary>
+/// On-screen twin sticks for touch devices (MobileControls overlay + MobileControlsSystem, Docs/MobileSticksFeature.md).
+/// Shown on mobile platforms (and the Device Simulator), or on desktop with EntryPoint ▸ Debug ▸ Force Mobile Controls.
+/// Sizes are reference pixels of a 1920×1080 canvas.
+/// </summary>
+[System.Serializable]
+public class MobileControlsSettings
+{
+	[Tooltip("Master switch: off = never show the sticks, even on phones.")]
+	public bool Enabled = true;
+
+	[Tooltip("Holding the right (aim) stick fires. With auto-aim on, a hold without dragging shoots the auto target.")]
+	public bool FireOnAimHold = true;
+
+	[Tooltip("Stick base diameter.")]
+	[Min(60f)] public float BaseSize = 260f;
+
+	[Tooltip("Knob diameter.")]
+	[Min(30f)] public float KnobSize = 116f;
+
+	[Tooltip("Knob travel from the centre (full deflection).")]
+	[Min(20f)] public float Radius = 110f;
+
+	[Tooltip("Deflection share ignored around the centre.")]
+	[Range(0f, 0.9f)] public float DeadZone = 0.15f;
+
+	[Tooltip("Opacity multiplier of an untouched stick.")]
+	[Range(0f, 1f)] public float IdleAlpha = 0.45f;
+
+	[Tooltip("Touch zone of each stick: share of the screen width (left / right half by default).")]
+	[Range(0.2f, 0.5f)] public float ZoneWidth = 0.5f;
+
+	[Tooltip("Touch zone height from the bottom, share of the screen (the top stays free for the HUD).")]
+	[Range(0.3f, 1f)] public float ZoneHeight = 0.75f;
+
+	[Tooltip("Idle spot of the move stick inside its zone, normalized; the aim stick mirrors it.")]
+	public Vector2 RestPoint = new(0.3f, 0.35f);
+
+	[Tooltip("Aim point distance in front of the player while aiming with the stick (crosshair placement).")]
+	[Min(0.5f)] public float AimDistance = 5f;
+
+	[Header("Action buttons (around the aim stick)")]
+	[Tooltip("Reload / grenade button diameter.")]
+	[Min(40f)] public float ButtonSize = 132f;
+
+	[Tooltip("Melee button diameter (the most used one, a bit bigger).")]
+	[Min(40f)] public float MeleeButtonSize = 150f;
+
+	[Tooltip("Opacity multiplier of an idle button (pressed = full).")]
+	[Range(0f, 1f)] public float ButtonIdleAlpha = 0.6f;
+
+	[Tooltip("Button centres, offset from the bottom-right screen corner (negative x = left).")]
+	public Vector2 MeleeButtonOffset = new(-610f, 260f);
+	public Vector2 GrenadeButtonOffset = new(-530f, 490f);
+	public Vector2 ReloadButtonOffset = new(-300f, 590f);
+
+	[Tooltip("Button icons (white sprites, tinted with the button colour). Empty = a text caption instead.")]
+	public Sprite MeleeIcon;
+	public Sprite GrenadeIcon;
+	public Sprite ReloadIcon;
+
+	[Tooltip("Icon size as a share of the button diameter.")]
+	[Range(0.2f, 0.9f)] public float IconScale = 0.52f;
 }
 
 /// <summary>

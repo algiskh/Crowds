@@ -137,6 +137,11 @@ namespace ECS
 		// Mouse moved past the dead zone, or the aim stick (gamepad / on-screen stick on the Look action) pushed.
 		private static bool ManualAimThisFrame(EcsWorld world, AutoAimSettings settings)
 		{
+			// On-screen sticks: only a deflected aim stick counts. Holding it still (a tap-and-hold fires) keeps the
+			// auto target, and the mouse is ignored (in the editor it drags the sticks).
+			if (MobileInput.Enabled)
+				return MobileInput.Aim.sqrMagnitude > settings.StickDeadZone * settings.StickDeadZone;
+
 			var mouse = Mouse.current;
 			if (mouse != null && mouse.delta.ReadValue().sqrMagnitude > settings.MouseDeadZone * settings.MouseDeadZone)
 				return true;
