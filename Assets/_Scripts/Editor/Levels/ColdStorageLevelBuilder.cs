@@ -326,11 +326,14 @@ namespace Crowds.EditorTools
 			WallZGapsMixed(w, "P6_West", -250f, P6.yMin, P6.yMax, (ExitZ, GateWidth), (16f, StreetRampW + WallThickness));
 			WallZGaps(w, "Exit_End", -262f, PExit.yMin, PExit.yMax, 0f);
 
-			// Long walls (z = const) of each platform.
+			// Long walls (z = const) of each platform, between the inner faces of its cross walls (1 cm into them):
+			// ending inside a cross wall left the end face coplanar with its face, which flickered where the two
+			// materials differ (broken tiles of P4 against the concrete P3|P4 wall).
+			const float inset = WallThickness - 0.01f;
 			foreach (var (name, r) in new[] { ("P1", P1), ("P2", P2), ("P3", P3), ("P4", P4), ("P5", P5), ("Exit", PExit) })
 			{
-				WallXGaps(w, $"{name}_N", r.yMax, r.xMin, r.xMax, 0f);
-				WallXGaps(w, $"{name}_S", r.yMin, r.xMin, r.xMax, 0f);
+				WallXGaps(w, $"{name}_N", r.yMax, r.xMin + inset, r.xMax - inset, 0f);
+				WallXGaps(w, $"{name}_S", r.yMin, r.xMin + inset, r.xMax - inset, 0f);
 			}
 			// Parking: stairwell doors in the north and south walls.
 			WallXGaps(w, "P6_N", P6.yMax, P6.xMin, P6.xMax, StairDoorW + WallThickness, StairsN);

@@ -40,7 +40,10 @@ Only the ForwardLit pass applies it, because the renderer is Forward+.
   toxic rects into submesh 0 (base floor) and submesh 1 (`Surface_TileBroken`). The geometry is the same, so the
   navmesh is unaffected.
 - **Walls.** A renderer with `Level_Wall` whose footprint lies at least 75 % inside a toxic room (expanded by 0.5 m)
-  gets `Surface_TileBroken`. Caps stay concrete. Long walls shared with other rooms stay concrete.
+  gets `Surface_TileBroken`. Caps stay concrete. Long walls shared with other rooms stay concrete, and so does any
+  wall with a face onto a regular platform (probe 0.3 m beyond each long face): the cross walls between a toxic room
+  and its neighbour, e.g. Cold Storage P3|P4 beside the key gate. Walls of different materials must not overlap
+  coplanar (flicker): the Cold Storage long walls end 1 cm inside the cross walls instead of running through them.
 - To add a room or level, edit `LevelSurfaces.Levels`.
 
 ## Void: hiding what lies outside the platforms

@@ -183,7 +183,7 @@ namespace Crowds.EditorTools
 					_ => floor.GetComponent<MeshRenderer>().sharedMaterial,
 				};
 				SplitFloor(floor, platforms, spec.ToxicRooms, baseMat, _tileBroken);
-				int walls = RetileWalls(root, spec.ToxicRooms);
+				int walls = RetileWalls(root, spec.ToxicRooms, platforms);
 
 				if (spec.Void)
 					BuildVoid(root, platforms, Path.GetFileNameWithoutExtension(spec.Path));
@@ -360,9 +360,38 @@ namespace Crowds.EditorTools
 
 		// ------------------------------------------------------------------ toxic walls
 
-		/// <summary>Concrete walls standing (≥ 75 % of their footprint) inside a toxic room get the broken tiles.</summary>
-		private static int RetileWalls(GameObject root, Rect[] toxic)
+		/// <summary>
+		/// Concrete walls standing (≥ 75 % of their footprint) inside a toxic room get the broken tiles — unless one of
+		/// their long faces looks onto a regular platform: a cross wall between a toxic room and its neighbour (e.g. Cold
+		/// Storage P3|P4 beside the gate) stays concrete, it is seen from the clean side too.
+		/// </summary>
+		private static int RetileWalls(GameObject root, Rect[] toxic, List<Rect> platforms)
 		{
+			bool InToxic(Vector2 p)
+			{
+				foreach (var t in toxic)
+					if (t.Contains(p))
+						return true;
+				return false;
+			}
+			bool OnCleanPlatform(Vector2 p)
+			{
+				if (InToxic(p))
+					return false;
+				foreach (var r in platforms)
+					if (r.Contains(p))
+						return true;
+				return false;
+			}
+			bool FacesCleanPlatform(Bounds b)
+			{
+				const float probe = 0.3f;
+				var c = new Vector2(b.center.x, b.center.z);
+				return b.size.x < b.size.z
+					? OnCleanPlatform(new Vector2(b.min.x - probe, c.y)) || OnCleanPlatform(new Vector2(b.max.x + probe, c.y))
+					: OnCleanPlatform(new Vector2(c.x, b.min.z - probe)) || OnCleanPlatform(new Vector2(c.x, b.max.z + probe));
+			}
+
 			int count = 0;
 			foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
 			{
@@ -378,7 +407,7 @@ namespace Crowds.EditorTools
 					if (Intersect(new Rect(b.min.x, b.min.z, b.size.x, b.size.z), room, out var i))
 						inside += i.width * i.height;
 				}
-				var want = inside >= area * 0.75f ? _tileBroken : _wall;
+				var want = inside >= area * 0.75f && !FacesCleanPlatform(b) ? _tileBroken : _wall;
 				if (want == mat)
 					continue;
 				r.sharedMaterial = want;
