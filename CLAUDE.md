@@ -63,7 +63,7 @@ Top-down Unity shooter with an ECS architecture. "Crowds" of mobs attack the pla
 
 ## Commands
 
-Builds and type checks go through the Unity Editor (open the scene, Play). There's no CLI build in the repo. Before claiming "done on the UI side" — explicitly run it in play mode; there are no automated tests.
+Builds and type checks go through the Unity Editor (open the scene, Play). Android: **Tools ▸ Crowds ▸ Build Android** (development APK; release APK/AAB under **Tools ▸ Crowds ▸ Android**) in `AndroidBuild`, which first re-applies the Android player settings (MainMenu = scene 0, landscape only, package id, IL2CPP ARM64, launcher icons from `Assets/Sprites/AppIcon` = the loading-screen badge, made by `ArtSource/make_app_icon.py`) → `Builds/Android`; batch mode: `-executeMethod Crowds.EditorTools.AndroidBuild.BuildFromCommandLine [-release] [-aab]`. Before claiming "done on the UI side" — explicitly run it in play mode; there are no automated tests.
 
 ## Feature Documentation
 
