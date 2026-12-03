@@ -209,7 +209,7 @@ Shader "Crowds/Lit See-Through"
                     , outRenderingLayers
             #endif
                 );
-                outColor.rgb = CrowdsApplyVoid(outColor.rgb, input.positionCS);
+                outColor.rgb = CrowdsApplyVoid(outColor.rgb, input.positionCS, normalize(input.normalWS.xyz));
             }
             ENDHLSL
         }

@@ -28,14 +28,34 @@ SAMPLER(sampler_CrowdsVoidMask);
 float4 _CrowdsVoidRect;
 float4 _CrowdsVoidColor;
 
-half3 CrowdsApplyVoid(half3 color, float4 positionCS)
+// Outward faces: a side face (wall, skirt, cap edge) is checked one probe length in front of it. If that point is
+// already fading into the void, the face looks out of the level and gets the plain void colour (no light, no
+// reflections) — the outer sides of the boundary walls stand within the mask's wall margin and would stay lit.
+#define CROWDS_VOID_FACE_PROBE 1.0
+#define CROWDS_VOID_FACE_MIN 0.8   // mask value ahead at or below which the face is fully void
+#define CROWDS_VOID_FACE_MAX 0.95  // ... and at or above which it is fully visible
+
+half CrowdsVoidMaskAt(float2 xz)
+{
+    float2 uv = (xz - _CrowdsVoidRect.xy) * _CrowdsVoidRect.zw;
+    return SAMPLE_TEXTURE2D_LOD(_CrowdsVoidMask, sampler_CrowdsVoidMask, uv, 0).r;
+}
+
+half3 CrowdsApplyVoid(half3 color, float4 positionCS, float3 normalWS)
 {
     if (_CrowdsVoidColor.a <= 0.0)
         return color;
     float2 screenUV = GetNormalizedScreenSpaceUV(positionCS);
     float3 positionWS = ComputeWorldSpacePosition(screenUV, positionCS.z, UNITY_MATRIX_I_VP);
-    float2 uv = (positionWS.xz - _CrowdsVoidRect.xy) * _CrowdsVoidRect.zw;
-    half visible = SAMPLE_TEXTURE2D_LOD(_CrowdsVoidMask, sampler_CrowdsVoidMask, uv, 0).r;
+    half visible = CrowdsVoidMaskAt(positionWS.xz);
+
+    float2 side = normalWS.xz;
+    float sideLength = length(side);
+    if (sideLength > 0.7) // mostly vertical face (floors and wall tops are skipped)
+    {
+        half ahead = CrowdsVoidMaskAt(positionWS.xz + side / sideLength * CROWDS_VOID_FACE_PROBE);
+        visible = min(visible, (half)smoothstep(CROWDS_VOID_FACE_MIN, CROWDS_VOID_FACE_MAX, ahead));
+    }
     return lerp(color, (half3)_CrowdsVoidColor.rgb, (1.0h - visible) * (half)_CrowdsVoidColor.a);
 }
 

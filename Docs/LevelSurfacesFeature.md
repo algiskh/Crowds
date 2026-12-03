@@ -61,6 +61,10 @@ On closed levels the camera used to see past the outer walls: cut wall ends, flo
 
   In the see-through ForwardLit pass, `CrowdsApplyVoid` lerps the final colour toward the void colour by
   `1 − mask`. It gets the world position from depth, like the see-through clip does.
+  **Outward faces.** The outer sides of the boundary walls stand inside the mask's wall margin, so a side face
+  (|normal.xz| > 0.7) also samples the mask 1 m in front of itself (`CROWDS_VOID_FACE_PROBE`). If that point is already
+  fading out (mask ≤ 0.8 → fully void, ≥ 0.95 → fully visible), the face gets the plain void colour: no light and no
+  reflections. Inner faces probe into the platform (mask 1) and stay lit. Wall tops and floors are not affected.
 - **Background.** `VoidPlane` is a child of the level root: a large unlit plane in the same colour (`Level_Void.mat`),
   0.6 m below the floor (under the skirts). It has no collider, has `NavMeshModifier.ignoreFromBuild` set and casts
   no shadows.
