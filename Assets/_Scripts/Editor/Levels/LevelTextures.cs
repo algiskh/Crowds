@@ -22,6 +22,7 @@ namespace Crowds.EditorTools
 		internal const string SidingPanel = Folder + "/Siding_Panel.jpg";         // wide panels, 2 per tile
 		internal const string Stucco = Folder + "/Stucco.jpg";                    // rough render
 		internal const string RoofShingles = Folder + "/Roof_Shingles.jpg";       // shingles, 8 rows per tile
+		internal const string WoodPaintedWhite = Folder + "/Wood_PaintedWhite.jpg"; // old white-painted boards, grain along V (ArtSource/make_level_textures.py)
 		// Level surfaces (LevelSurfaces, made by ArtSource/make_level_textures.py from Assets/REFs), seamless, 512.
 		// Used with world UVs (_CROWDS_WORLD_UV): tiling = 1 / metres per texture.
 		internal const string Concrete = Folder + "/Concrete.jpg";               // smooth cast concrete, greyscale
@@ -36,6 +37,7 @@ namespace Crowds.EditorTools
 			SidingPanel => 0.835f,
 			Stucco => 0.80f,
 			RoofShingles => 0.585f,
+			WoodPaintedWhite => 0.878f,
 			Concrete => 0.62f,
 			Asphalt => 0.697f,
 			TileWhite => 0.775f,

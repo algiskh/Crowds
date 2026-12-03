@@ -73,9 +73,9 @@ def grout_lines(profile, pitch_guess):
     return lines
 
 
-def save(a, name, grey):
+def save(a, name, grey, size=SIZE):
     img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
-    img = img.resize((SIZE, SIZE), Image.LANCZOS)
+    img = img.resize((size, size), Image.LANCZOS)
     if grey:
         img = img.convert("L")
     path = os.path.join(OUT, name)
@@ -202,8 +202,28 @@ def tile_broken():
     save(a, "Tile_Broken.jpg", grey=False)
 
 
+def painted_wood():
+    """Old white-painted boards (suburb trims / picket fences): greyscale, grain running along V, 256 — tinted
+    per material, so it stays light."""
+    a = load("white-painted-old-wood-pbr-texture.jpg")   # 800×800, grain vertical
+    a = np.repeat(lum(a)[..., None], 3, -1)
+    a = flatten(a, 60, keep=0.1)
+    # Lift toward white keeping the dark grain/cracks (mean ≈ 0.88): the tint can't exceed 1, so a darker texture
+    # would turn a white material grey.
+    a = 1 - (1 - a) * (0.12 / (1 - a.mean()))
+    save(make_seamless(a), "Wood_PaintedWhite.jpg", grey=True, size=256)
+
+
+ALL = {
+    "concrete": concrete,
+    "asphalt": asphalt,
+    "tile_white": tile_white,       # white square tiles, 8×8 per texture
+    "tile_broken": tile_broken,     # yellow glazed tiles with broken cells (brick / plaster), 8×8, colour kept
+    "painted_wood": painted_wood,   # white-painted old wood, 256
+}
+
 if __name__ == "__main__":
-    concrete()
-    asphalt()
-    tile_white()     # white square tiles, 8×8 per texture
-    tile_broken()    # yellow glazed tiles with broken cells (brick / plaster), 8×8, colour kept
+    # No arguments: every texture; otherwise only the named ones (e.g. `painted_wood`).
+    import sys
+    for name in sys.argv[1:] or list(ALL):
+        ALL[name]()

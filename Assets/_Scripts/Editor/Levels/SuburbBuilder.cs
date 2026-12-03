@@ -1039,7 +1039,7 @@ namespace Crowds.EditorTools
 			TextureHouses();
 		}
 
-		// Walls, roofs and foundations: small greyscale textures (Assets/Textures, 256), tinted so each material keeps
+		// Walls, roofs, foundations, white trims and fences: small greyscale textures (Assets/Textures, 256), tinted so each material keeps
 		// its old average colour; the meshes get metric UVs (PlanarUVs), tiling = 1 / metres per tile.
 		// Lap siding: 2 m tile (0.25 m boards); panels: 1.2 m (0.6 m bands); stucco: 1.5 m; shingles: 2 m (0.25 m rows).
 		private static void TextureHouses()
@@ -1061,6 +1061,10 @@ namespace Crowds.EditorTools
 			Tex(_roofCharcoal, LevelTextures.RoofShingles, new Color(0.22f, 0.22f, 0.24f), 2f);
 			Tex(_roofBrown, LevelTextures.RoofShingles, new Color(0.36f, 0.27f, 0.22f), 2f);
 			Tex(_roofSlate, LevelTextures.RoofShingles, new Color(0.3f, 0.33f, 0.38f), 2f);
+			// White trims (window/door casings, posts, fascia, garage doors, shed doors) and picket fences: old
+			// white-painted wood, 1 m tile (ref Assets/REFs/white-painted-old-wood-pbr-texture.jpg).
+			Tex(_trim, LevelTextures.WoodPaintedWhite, new Color(0.97f, 0.97f, 0.95f), 1f);
+			Tex(_fence, LevelTextures.WoodPaintedWhite, new Color(0.96f, 0.96f, 0.94f), 1f);
 		}
 
 		// Lit See-Through (URP Lit + hole around the player), colour/smoothness enforced on every run.
