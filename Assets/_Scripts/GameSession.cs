@@ -6,15 +6,18 @@ public static class GameSession
 {
 	public static LevelDefinition SelectedLevel { get; private set; }
 	public static GameMode SelectedMode { get; private set; } = GameMode.Campaign;
+	// Position of SelectedLevel in its menu library (campaign order), -1 = unknown. For analytics.
+	public static int SelectedLevelIndex { get; private set; } = -1;
 
 	// Compatibility with the old call: select only the level, don't touch the mode.
 	public static void Select(LevelDefinition level) => SelectedLevel = level;
 
 	// Select mode and level at the same time (from the main menu).
-	public static void Select(GameMode mode, LevelDefinition level)
+	public static void Select(GameMode mode, LevelDefinition level, int levelIndex = -1)
 	{
 		SelectedMode = mode;
 		SelectedLevel = level;
+		SelectedLevelIndex = levelIndex;
 	}
 
 	public static void Clear() => SelectedLevel = null;

@@ -25,7 +25,16 @@ namespace ECS
 
 			// Run time for the level stats (game time: the pause and the fail sequence don't count).
 			if (!isFailing && world.TryGetAsSingleton<RunStatsComponent>(out _))
-				world.GetAsSingleton<RunStatsComponent>().Time += world.GameDeltaTime();
+			{
+				ref var runStats = ref world.GetAsSingleton<RunStatsComponent>();
+				runStats.Time += world.GameDeltaTime();
+				// Live run state for analytics (time, kills, furthest stage) — survives an app kill via its snapshot.
+				Analytics.UpdateRun(runStats.Time,
+					world.TryGetAsSingleton<FragCountComponent>(out var liveFrags) ? liveFrags.Value : 0,
+					world.TryGetAsSingleton<DifficultyComponent>(out var difficulty) && difficulty.Stage != null
+						? (DifficultyLevel?)difficulty.Stage.DifficultyLevel
+						: null);
+			}
 			foreach (var entity in endGameFilter)
 			{
 				if (!endGamePool.Get(entity).isWin)
@@ -49,6 +58,7 @@ namespace ECS
 
 					RecordCampaignWin(world);
 					RecordSurvival(world);
+					ReportRunEnd(world, LevelEndResult.Win);
 
 					ref var requestPause = ref world.CreateSimpleEntity<RequestPauseComponent>();
 					requestPause.Source = SignalSource.EndGame;
@@ -72,11 +82,22 @@ namespace ECS
 
 						GameOverActions.HideMobHealthBars(world);
 						RecordSurvival(world);
+						ReportRunEnd(world, LevelEndResult.Death);
 					}
 				}
 
 				world.DelEntity(entity);
 			}
+		}
+
+		/// <summary>Run over → Analytics (after RecordSurvival, so a new survival record is flagged). Once per run.</summary>
+		internal static void ReportRunEnd(EcsWorld world, LevelEndResult result)
+		{
+			string weapon = world.TryGetAsSingleton<WeaponComponent>(out var gun) && gun.GunConfig != null
+				? gun.GunConfig.Id
+				: null;
+			bool record = world.TryGetAsSingleton<RunStatsComponent>(out var run) && run.NewSurvivalRecord;
+			Analytics.LevelEnded(result, weapon, record);
 		}
 
 		// Campaign win → LevelProgress (menu: colour icon + kills / time / last weapon). Once per run.

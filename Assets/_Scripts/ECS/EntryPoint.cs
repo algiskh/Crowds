@@ -117,6 +117,7 @@ namespace ECS
 		private async UniTaskVoid InitializeAsync(CancellationToken token)
 		{
 			bool completed = false;
+			float bootStart = Time.realtimeSinceStartup;
 			try
 			{
 				// 1) Level prefab instance (all scene content must exist before the Find* scans).
@@ -166,6 +167,9 @@ namespace ECS
 				await UniTask.WaitForEndOfFrame(this, token);
 				completed = true;
 				LoadingScreen.HideAndDestroy();
+				Analytics.LevelStarted(_activeLevel, GameSession.SelectedMode,
+					GameSession.SelectedLevel != null ? GameSession.SelectedLevelIndex : -1,
+					Time.realtimeSinceStartup - bootStart);
 			}
 			catch (System.Exception e) when (!(e is System.OperationCanceledException))
 			{
@@ -559,9 +563,12 @@ namespace ECS
 			}
 		}
 
+		private LevelDefinition _activeLevel; // what LoadLevel instantiated (analytics), null = scene content
+
 		private void LoadLevel()
 		{
 			var level = GameSession.SelectedLevel != null ? GameSession.SelectedLevel : _fallbackLevel;
+			_activeLevel = level;
 
 			if (level != null && level.LevelPrefab != null)
 			{

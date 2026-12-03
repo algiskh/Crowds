@@ -302,7 +302,16 @@ public class MainMenuController : MonoBehaviour
 			return;
 		}
 
-		GameSession.Select(_currentMode, level);
+		var library = _currentMode == GameMode.Survival ? _survivalLibrary : _campaignLibrary;
+		int index = -1;
+		if (library != null)
+			for (int i = 0; i < library.Count; i++)
+				if (library.Get(i) == level)
+				{
+					index = i;
+					break;
+				}
+		GameSession.Select(_currentMode, level, index);
 		Time.timeScale = 1f;
 		// Show the curtain and load the scene asynchronously: the curtain manages to render over the menu
 		// and covers the transition, and EntryPoint lifts it once the level is ready and rendered.
