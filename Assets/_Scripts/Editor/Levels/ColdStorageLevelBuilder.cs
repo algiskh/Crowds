@@ -89,13 +89,16 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		private static readonly Wave W1 = new(DifficultyLevel.level1, ("Slow", 18, 2.2f), ("Fast", 8, 3.5f));
-		private static readonly Wave W2 = new(DifficultyLevel.level3, ("Fast", 26, 1.6f), ("Slow", 12, 2.5f), ("Fatman", 3, 6f));
+		// SlowRotten = Slow with the Toxic look but no poison: a share of the slow crowd in the corridors (not in the
+		// hatch corridor P4, where that look must keep meaning "toxic").
+		private static readonly Wave W1 = new(DifficultyLevel.level1, ("Slow", 12, 2.2f), ("SlowRotten", 6, 3f), ("Fast", 8, 3.5f));
+		private static readonly Wave W2 = new(DifficultyLevel.level3, ("Fast", 26, 1.6f), ("Slow", 8, 2.5f), ("SlowRotten", 4, 3.5f),
+			("Fatman", 3, 6f));
 		private static readonly Wave W3 = new(DifficultyLevel.level5, ("Fast", 32, 1.8f), ("Slow", 20, 2.4f),
 			("FastToxic", 8, 4f), ("Fatman", 5, 7f), ("ToxicHelmet", 5, 7f));
 		private static readonly Wave W4 = new(DifficultyLevel.level6, ("Toxic", 14, 3.5f), ("FastToxic", 14, 3.5f),
 			("ToxicHelmet", 4, 8f));
-		private static readonly Wave W5 = new(DifficultyLevel.level8, ("Fast", 34, 1.6f), ("Slow", 16, 2.4f),
+		private static readonly Wave W5 = new(DifficultyLevel.level8, ("Fast", 34, 1.6f), ("Slow", 10, 2.4f), ("SlowRotten", 6, 3.2f),
 			("Fatman", 6, 6f), ("GunnerBare", 4, 8f));
 		private static readonly Wave W6 = new(DifficultyLevel.level10, ("Fast", 30, 1.6f), ("SlowStrong", 12, 2.8f),
 			("ToxicHelmet", 8, 5f), ("FatmanStrong", 3, 10f), ("GunnerMob", 4, 8f), ("Grenadier", 2, 10f));

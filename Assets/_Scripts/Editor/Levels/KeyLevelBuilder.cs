@@ -361,10 +361,11 @@ namespace Crowds.EditorTools
 				}
 
 				// --- Spawn points ---
-				// P1: waves 1-2 (Slow + Fast)
+				// P1: waves 1-2 (Slow + Fast; every third slow one is a SlowRotten — Toxic look, no poison)
 				var p1Waves = new[]
 				{
-					Mob("Slow", 3, (DifficultyLevel.level1, 7f), (DifficultyLevel.level2, 5f)),
+					Mob("Slow", 2, (DifficultyLevel.level1, 7f), (DifficultyLevel.level2, 5f)),
+					Mob("SlowRotten", 1, (DifficultyLevel.level1, 7f), (DifficultyLevel.level2, 5f)),
 					Mob("Fast", 1, (DifficultyLevel.level1, 9f), (DifficultyLevel.level2, 6f)),
 				};
 				// Zombies come out of the big open pipes in the walls (spawn point just in front of each mouth).

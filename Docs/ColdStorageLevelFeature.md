@@ -68,19 +68,21 @@ Gates:
 
 | Stage | Platform | What happens | Ends when |
 |---|---|---|---|
-| level1 | P1 | Quota 18 Slow + 8 Fast. 9mm at the start. | `MobsCleared` |
+| level1 | P1 | Quota 12 Slow + 6 SlowRotten + 8 Fast. 9mm at the start. | `MobsCleared` |
 | level2 | → P2 | `cs_g1` opens. Shotgun, 12ga, 9mm and health at the P2 entry. | The player is in `cs_p2`. |
-| level3 | P2 | Quota 26 Fast + 12 Slow + 3 Fatman, on the ice. | `MobsCleared` |
+| level3 | P2 | Quota 26 Fast + 8 Slow + 4 SlowRotten + 3 Fatman, on the ice. | `MobsCleared` |
 | level4 | → P3 | `cs_g2` opens. Ammo, health and a grenade at the P3 entry. | The player is in `cs_p3`. |
 | level5 | P3 | **The key appears.** Quota 32 Fast + 20 Slow + 8 FastToxic + 5 Fatman + 5 ToxicHelmet. Ammo and health lie by the key. | **The player is in `cs_p4`.** Clearing the hall is optional: pick up the key and leave at any moment. The rest of the quota is dropped, and the live mobs follow. |
 | level6 | P4 | Quota 14 Toxic + 14 FastToxic + 4 ToxicHelmet out of the hatches. Ammo and health at the entry. | `MobsCleared`, which counts the followers from P3 too. |
 | level7 | → P5 | `cs_g4` opens. AR, 5.56 and health at the P5 entry. | The player is in `cs_p5`. |
-| level8 | P5 | Quota 34 Fast + 16 Slow + 6 Fatman + 4 GunnerBare. | `MobsCleared` |
+| level8 | P5 | Quota 34 Fast + 10 Slow + 6 SlowRotten + 6 Fatman + 4 GunnerBare. | `MobsCleared` |
 | level9 | → P6 | `cs_g5` opens. **MachineGun**, 7.62 × 120, health and a grenade at the parking entry. | The player is in `cs_p6`. |
 | level10 | P6 | Quota 30 Fast + 12 SlowStrong + 8 ToxicHelmet + 3 FatmanStrong + 4 GunnerMob + 2 Grenadier. | `MobsCleared` |
 | level11 | P6 | 10 s of rest, then a quota of 30 Fast + 18 FastToxic + 16 SlowStrong + 8 ToxicHelmet + 5 FatmanStrong + 6 GunnerMob + 4 Grenadier. At the start, loot drops in the centre: health, 2 grenades, ammo, a shield and rage. | `MobsCleared` |
 | boss | P6 | `cs_gx` opens: "leave by the ramp". | The player is in `cs_exit`. |
 | finish | — | Victory. | — |
+
+`SlowRotten` (`Assets/_Data/Mobs/SlowRotten.asset`) is a Slow with the Toxic model (`ToxicMob.prefab`) but none of the toxicity: Slow HP/speed/damage/loot, no poison attack modifier, regular `zombie_dead` death effect, skinned (no VAT library). It only adds variety to the slow crowd in the corridors (P1, P2, P5). It is kept out of the hatch corridor P4 and out of the Tutorial, where the green look must still mean "toxic". Its id has no "Toxic" in it, so id-based toxic checks (e.g. `NightScrollLevelBuilder`) skip it.
 
 Spawn points come from `MobsFor(waves)`. Each platform's points list every mob id of that platform's waves, with one preset (cooldown) per wave. This way a quota id can always spawn somewhere; a quota id without a spawn point would block `MobsCleared` forever.
 

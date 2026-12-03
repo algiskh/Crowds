@@ -59,7 +59,7 @@ The `Heating` root has a `NavMeshModifier` set to Ignore From Build. The boiler 
 
 | Stage | What happens | Ends when |
 |---|---|---|
-| level1 | P1 wave 1/2: Slow + Fast. Spawns for 30 s. 9mm ammo at the start. | All mobs are dead (`MobsCleared`). |
+| level1 | P1 wave 1/2: Slow + Fast (a third of the slow ones are `SlowRotten`: Toxic look, no poison — see `Docs/ColdStorageLevelFeature.md`). Spawns for 30 s. 9mm ammo at the start. | All mobs are dead (`MobsCleared`). |
 | level2 | P1 wave 2/2: spawns for 40 s, denser. Ammo, health and a grenade appear. | All mobs are dead. |
 | level3 | Breather: gate `g12` opens. On P2: Shotgun, 12ga and 9mm ammo, health. | At least 10 s have passed **and** the player is on P2 (`PlayerInZone_P2`). `g12` shuts behind them. |
 | level4 | P2 wave 1/2: Toxic only, out of the 6 sewer hatches (the only P2 spawn points). 35 s, 6 s of rest at the start. | All mobs are dead. |
