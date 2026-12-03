@@ -15,11 +15,6 @@ public class AmmoConfig : ScriptableObject
 	[VerticalGroup("Top/Right"), LabelText("Caliber")]
 	[SerializeField] private Caliber _caliber;
 
-	[VerticalGroup("Top/Right"), LabelText("Aura colour")]
-	[Tooltip("Ground ring under this caliber's ammo loot (LootAura), matching the icon colour so calibers read apart. " +
-	         "Alpha 0 = the shared ammo gold.")]
-	[SerializeField] private Color _auraColor = new(0f, 0f, 0f, 0f);
-
 	[Title("Projectile")]
 	[Tooltip("Projectile prefab spawned per shot for this caliber.")]
 	[PreviewField(50), HideLabel]
@@ -27,7 +22,5 @@ public class AmmoConfig : ScriptableObject
 
 	public Caliber Caliber => _caliber;
 	public Sprite LootIcon => _lootIcon;
-	public bool HasAuraColor => _auraColor.a > 0f;
-	public Color AuraColor => _auraColor;
 	public Bullet ProjectilePrefab => _projectilePrefab;
 }

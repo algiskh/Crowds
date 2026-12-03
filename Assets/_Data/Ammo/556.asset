@@ -14,5 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AmmoConfig
   _lootIcon: {fileID: 21300000, guid: ff8392c79cff23e41b41b2e404948550, type: 3}
   _caliber: 2
-  _auraColor: {r: 0.25, g: 0.45, b: 1, a: 1}
   _projectilePrefab: {fileID: 3834319163352093731, guid: 4ccad587412ec194e812f98752fa1afb, type: 3}

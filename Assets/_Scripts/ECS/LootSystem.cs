@@ -202,16 +202,8 @@ namespace ECS
 						resolvedAmmoCaliber = ResolveAmmoCaliber(world, mainHolder.Value);
 					lootComponent.AmmoCaliber = resolvedAmmoCaliber;
 
-					// Ground ring: the loot type's colour; ammo takes its caliber's colour (AmmoConfig.AuraColor) so
-					// 9mm / 5.56 / 7.62 / 12g pickups read apart like their icons.
-					var auraColor = LootAura.ColorFor(selectedLoot.LootType);
-					if (selectedLoot.LootType == LootType.Ammo && mainHolder.Value.AmmoConfigHolder != null)
-					{
-						var auraAmmo = mainHolder.Value.AmmoConfigHolder.GetConfig(resolvedAmmoCaliber);
-						if (auraAmmo != null && auraAmmo.HasAuraColor)
-							auraColor = auraAmmo.AuraColor;
-					}
-					loot.SetAuraColor(auraColor);
+					// Ground ring: one colour per loot type (all ammo shares the ammo gold; calibers differ by icon).
+					loot.SetAuraColor(LootAura.ColorFor(selectedLoot.LootType));
 
 					if (loot.SpriteLooker != null)
 					{

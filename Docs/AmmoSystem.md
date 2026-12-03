@@ -72,26 +72,24 @@ gun. `GunConfig` keeps only ballistics (damage, speed, spread, lifetime, check t
 - **Loot icon** (`LootSystem`): ammo loot uses `AmmoConfig.LootIcon` for its caliber, falling back
   to `SpriteHolder.GetSpriteById("Ammo")` (used when `AmmoCaliber == None` or no config/icon).
 
-**Colour code.** Every caliber uses a different colour variant of the *Navidtbt Game Weapon Icon Pack*
-bullet icons (`Bullet/<Colour>/512`), so the pickups on the ground can be told apart at a glance:
+**Telling calibers apart.** Only the icon differs: every caliber has its own *Navidtbt Game Weapon Icon Pack*
+bullet icon (`Single Icons/PNG/Bullet/<Colour>/<Size>`). The ground ring is the shared ammo gold for every
+caliber (`LootAura.ColorFor(LootType.Ammo)`); per-caliber ring colours were tried and dropped.
 
-| Caliber | Colour | Icon | Ground ring (`AmmoConfig.AuraColor`) |
-| --- | --- | --- | --- |
-| 9mm | Coral (red) | `45GAP` | Red `(1, 0.36, 0.36)` |
-| 5.56mm | Blue | `8 mm kurt` | Deep blue `(0.25, 0.45, 1)` |
-| 7.62mm | Green | `7.62x54R` | Lime `(0.55, 1, 0.25)` |
-| 12 gauge | Yellow | `4Buck` (a shell) | Gold `(1, 0.82, 0.22)` |
+| Caliber | Weapons | Icon |
+| --- | --- | --- |
+| 9mm | Pistol, SMG | Coral `45GAP` (512) |
+| 5.56mm | AR | Blue `8 mm kurt` (512) |
+| 7.62mm | Machine gun | White `7.62x54R`, Size=128, Rotation=Vert (three rounds upright) |
+| 12 gauge | Shotgun, sawed-off | Yellow `4Buck` (a shell, 512) |
+| .50 cal | Rifle | White `7.62x54R`, Size=128, Rotation=30° (two rounds at an angle) — `Assets/_Data/Ammo/50cal.asset`, no projectile prefab (falls back to `MainHolder.BulletPrefab`, as before the config existed) |
 
-The ring colour is set by `LootSystem` after the caliber is resolved. Alpha 0 falls back to the shared ammo
-gold. The ring colours avoid the other loot types: health is mint green, bonus is cyan, grenade is orange-red.
-
-When you add a caliber, pick a colour that isn't used yet. The pack also has Gray, White and Black
-variants.
+The pack also has Gray and Black variants at 128 and Green/Gray/White/Black at 512 for a new caliber.
 
 > Piercing: `GunConfig.PierceCount` (> 0) overrides the prefab's `Bullet.MaxPierceCount` and is stamped on
 > `BulletComponent.MaxPierce` at spawn, so per-gun piercing is reliable despite the shared pool (max 8,
-> the `PiercedTargets` capacity). The rifle uses it (`.50 cal`, pierce 4); `.50` has no `AmmoConfig` yet,
-> so it falls back to `MainHolder.BulletPrefab` and the generic ammo icon.
+> the `PiercedTargets` capacity). The rifle uses it (`.50 cal`, pierce 4); its `AmmoConfig` (`50cal`) only sets the
+> loot icon: no projectile prefab, so it falls back to `MainHolder.BulletPrefab`.
 
 > Pooling: `BulletSystem` keeps one `Stack<Bullet>` per projectile prefab (`Bullet.SourcePrefab`, set on
 > instantiate), so a pooled bullet is always of the requested caliber's prefab. `BulletPoolComponent.Value` is
