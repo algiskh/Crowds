@@ -637,9 +637,11 @@ namespace Crowds.EditorTools
 						Primitive(PrimitiveType.Cube, $"Tier{t}", stand, _wall, new Vector3((a + b) * 0.5f, top * 0.5f, z), Quaternion.identity,
 							new Vector3(b - a, top, TierDepth));
 						float sa = Mathf.Max(a, -side.seatLimit - mid), sb = Mathf.Min(b, side.seatLimit - mid);
-						if (sb - sa > 0.6f)
-							Primitive(PrimitiveType.Cube, $"Seats{t}", stand, side.seat, new Vector3((sa + sb) * 0.5f, top + 0.12f, z + 0.25f),
-								Quaternion.identity, new Vector3(sb - sa - 0.4f, 0.24f, 0.45f));
+						// Moulded seats on the tread (VenueKit.SeatRow); next to a tunnel hood keep clear of its cheeks.
+						float margin = tierHoles != null && tierHoles.Count > 0 ? 1f : 0.4f;
+						if (sb - sa > margin + 0.5f)
+							VenueKit.SeatRow(stand, $"Seats{t}", new Vector3((sa + sb) * 0.5f, top, z + 0.1f), Quaternion.identity,
+								sb - sa - margin, side.seat);
 					}
 				}
 
@@ -654,8 +656,9 @@ namespace Crowds.EditorTools
 			return tunnels;
 		}
 
-		// Tunnels: 3 m wide, 2.4 m high, through the parapet and the first two tiers (z −0.4 … 2.8 in stand space).
-		private const float TunnelWidth = 3f, TunnelHeight = 2.4f, TunnelSpawnDepth = 2f;
+		// Tunnels: 3 m wide, 3.6 m high (Fatmen fit), through the parapet and the first two tiers (z −0.4 … 2.8 in
+		// stand space); taller than those tiers, so a concrete hood (roof + cheeks + back cap) rises above them.
+		private const float TunnelWidth = 3f, TunnelHeight = VenueKit.MobPassageMinHeight, TunnelSpawnDepth = 2f;
 		private const int TunnelTiers = 2;
 		internal const string MobOnlyArea = "MobOnly";
 		private const int MobOnlyAreaIndex = 3; // first user area in Navigation ▸ Areas
@@ -706,10 +709,20 @@ namespace Crowds.EditorTools
 			var back = Primitive(PrimitiveType.Cube, "Back", tunnel, _tunnelBlack, new Vector3(0, h * 0.5f, z1 - 0.05f), id,
 				new Vector3(w, h, 0.1f));
 			back.AddComponent<BulletBlocker>();
-			// Roof slab above the cut (tier 0 is lower than the tunnel).
-			float roofTop = ParapetHeight + TierRise * TunnelTiers;
+			// Roof slab above the cut. The tunnel is taller than the tiers it cuts, so the roof stands proud of the
+			// seats as a hood: cheeks close its sides down to the cut tiers, a back cap closes it against the next tier.
+			const float hood = 0.4f;
+			float roofTop = Mathf.Max(ParapetHeight + TierRise * TunnelTiers, h + 0.3f);
 			Primitive(PrimitiveType.Cube, "Roof", tunnel, _wall, new Vector3(0, (h + roofTop) * 0.5f, zc), id,
-				new Vector3(w + 0.1f, Mathf.Max(0.1f, roofTop - h), depth));
+				new Vector3(w + 2f * hood - 0.02f, roofTop - h, depth)); // 1 cm inside the lintel's ends: no shared face
+			float cheekZ0 = z0 + 0.06f; // starts behind the pillars (they end at z0 + 0.05): no coplanar side faces
+			foreach (float side in new[] { -1f, 1f })
+				Primitive(PrimitiveType.Cube, "Cheek", tunnel, _wall, new Vector3(side * (w + hood) * 0.5f, h * 0.5f, (cheekZ0 + z1) * 0.5f), id,
+					new Vector3(hood, h, z1 - cheekZ0));
+			float nextTier = ParapetHeight + TierRise * (TunnelTiers + 1);
+			if (roofTop > nextTier)
+				Primitive(PrimitiveType.Cube, "BackCap", tunnel, _wall, new Vector3(0, (nextTier - 0.05f + roofTop) * 0.5f, z1 + 0.1f), id,
+					new Vector3(w + 2f * hood, roofTop - nextTier + 0.05f, 0.2f));
 
 			// Portal frame in front.
 			foreach (float side in new[] { -1f, 1f })

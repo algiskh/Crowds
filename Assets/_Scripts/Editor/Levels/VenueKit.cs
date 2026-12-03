@@ -21,6 +21,12 @@ namespace Crowds.EditorTools
 		internal const string DefinitionFolder = "Assets/_Data/Levels/Definitions";
 		private const string MobOnlyArea = "MobOnly";
 
+		/// <summary>
+		/// Minimum clear height of every mob passage (mob doors here, hockey tunnels): the tallest mob, FatmanStrong,
+		/// is ≈ 3.2 m (VAT mesh bounds), Fatman ≈ 2.8 m — lower ceilings let their heads poke through the roof.
+		/// </summary>
+		internal const float MobPassageMinHeight = 3.6f;
+
 		private static Material _vestibule;
 
 		internal static void Init()
@@ -227,6 +233,7 @@ namespace Crowds.EditorTools
 		internal static Vector3 MobDoor(Transform parent, string name, Vector3 wallPoint, Vector3 inward, float width,
 			float depth, float height, Material frame)
 		{
+			height = Mathf.Max(height, MobPassageMinHeight); // FatmanStrong must not poke through the ceiling
 			var root = Child(parent, name);
 			root.SetPositionAndRotation(new Vector3(wallPoint.x, FloorY, wallPoint.z), Quaternion.LookRotation(-inward));
 			var id = Quaternion.identity;
@@ -446,8 +453,105 @@ namespace Crowds.EditorTools
 				float top = 0.5f + i * 0.45f;
 				Primitive(PrimitiveType.Cube, "Riser", root, riser, new Vector3(mid.x, FloorY + top * 0.5f, mid.y), rot,
 					new Vector3(0.9f, top, d.magnitude));
-				Primitive(PrimitiveType.Cube, "Seat", root, i % 2 == 0 ? seatA : seatB,
-					new Vector3(mid.x, FloorY + top + 0.04f, mid.y), rot, new Vector3(0.7f, 0.08f, d.magnitude - 0.2f));
+				SeatRow(root, "Seats", new Vector3(mid.x, FloorY + top, mid.y), Quaternion.LookRotation(new Vector3(outward.x, 0f, outward.y)),
+					d.magnitude - 0.3f, i % 2 == 0 ? seatA : seatB);
+			}
+		}
+
+		// ================================================================== stadium seats
+
+		private const float SeatPitch = 0.56f, SeatWidth = 0.46f;
+		private static readonly Dictionary<int, Mesh> SeatRowMeshes = new();
+
+		/// <summary>
+		/// One row of moulded plastic stadium seats (refs Assets/REFs/Stadium_Seat*.jpg): per seat a pedestal, a
+		/// slightly tilted pan and a reclined backrest — one colour, no faces the camera never sees (≈ 60 verts/seat).
+		/// The whole row is one mesh asset (MeshFolder/StadiumSeatRow_&lt;count&gt;, shared by every row of that
+		/// count). Local frame: X along the row (centred), seats face −Z, y = 0 is the tread they stand on.
+		/// No shadows, excluded from the navmesh bake. Returns null when <paramref name="length"/> fits no seat.
+		/// </summary>
+		internal static GameObject SeatRow(Transform parent, string name, Vector3 localPos, Quaternion localRot, float length,
+			Material mat)
+		{
+			if (length < SeatWidth)
+				return null;
+			int count = Mathf.FloorToInt((length - SeatWidth) / SeatPitch) + 1;
+			var go = new GameObject(name);
+			go.transform.SetParent(parent, false);
+			go.transform.SetLocalPositionAndRotation(localPos, localRot);
+			go.AddComponent<MeshFilter>().sharedMesh = SeatRowMesh(count);
+			var renderer = go.AddComponent<MeshRenderer>();
+			renderer.sharedMaterial = mat;
+			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+			renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+			go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+			return go;
+		}
+
+		private static Mesh SeatRowMesh(int count)
+		{
+			if (SeatRowMeshes.TryGetValue(count, out var cached) && cached != null)
+				return cached;
+			var verts = new List<Vector3>();
+			var normals = new List<Vector3>();
+			var uvs = new List<Vector2>();
+			var tris = new List<int>();
+			const int skipTop = 1 << 2, skipBottom = 1 << 3;
+			float x0 = -(count - 1) * SeatPitch * 0.5f;
+			var panTilt = Quaternion.Euler(6f, 0f, 0f);    // front edge up: the pan cradles the sitter
+			var backTilt = Quaternion.Euler(12f, 0f, 0f);  // top leans back (+Z)
+			for (int i = 0; i < count; i++)
+			{
+				float x = x0 + i * SeatPitch;
+				SeatBox(verts, normals, uvs, tris, new Vector3(x, 0.17f, 0.04f), new Vector3(0.08f, 0.34f, 0.26f), Quaternion.identity,
+					skipTop | skipBottom);
+				SeatBox(verts, normals, uvs, tris, new Vector3(x, 0.38f, 0f), new Vector3(SeatWidth, 0.05f, 0.42f), panTilt, skipBottom);
+				var backBase = new Vector3(x, 0.39f, 0.21f);
+				SeatBox(verts, normals, uvs, tris, backBase + backTilt * new Vector3(0f, 0.21f, 0f), new Vector3(SeatWidth - 0.02f, 0.42f, 0.045f),
+					backTilt, skipBottom);
+			}
+			var mesh = new Mesh { name = $"StadiumSeatRow_{count}" };
+			if (verts.Count > 65000)
+				mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+			mesh.SetVertices(verts);
+			mesh.SetNormals(normals);
+			mesh.SetUVs(0, uvs);
+			mesh.SetTriangles(tris, 0);
+			mesh.RecalculateBounds();
+			EnsureFolder(MeshFolder);
+			mesh = SuburbBuilder.SaveMesh(mesh, $"{MeshFolder}/StadiumSeatRow_{count}.asset");
+			SeatRowMeshes[count] = mesh;
+			return mesh;
+		}
+
+		// Box with flat-shaded faces (+X, −X, +Y, −Y, +Z, −Z); bits of skipMask drop faces in that order.
+		private static void SeatBox(List<Vector3> verts, List<Vector3> normals, List<Vector2> uvs, List<int> tris, Vector3 centre,
+			Vector3 size, Quaternion rot, int skipMask)
+		{
+			var h = size * 0.5f;
+			var axes = new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+			for (int f = 0; f < 6; f++)
+			{
+				if ((skipMask & (1 << f)) != 0)
+					continue;
+				var n = axes[f];
+				// Two tangents spanning the face, ordered so the winding is clockwise seen from outside (Unity front face).
+				var u = Mathf.Abs(n.y) > 0.5f ? Vector3.right : Vector3.up;
+				var v = Vector3.Cross(u, n);
+				var c = Vector3.Scale(n, h);
+				var du = Vector3.Scale(u, h);
+				var dv = Vector3.Scale(v, h);
+				int start = verts.Count;
+				var corners = new[] { c - du - dv, c - du + dv, c + du + dv, c + du - dv };
+				for (int k = 0; k < 4; k++)
+				{
+					verts.Add(centre + rot * corners[k]);
+					normals.Add(rot * n);
+					uvs.Add(new Vector2(k >= 2 ? 1f : 0f, k == 1 || k == 2 ? 1f : 0f));
+				}
+				tris.Add(start); tris.Add(start + 1); tris.Add(start + 2);
+				tris.Add(start); tris.Add(start + 2); tris.Add(start + 3);
 			}
 		}
 

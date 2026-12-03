@@ -17,11 +17,12 @@ Both builders are safe to re-run: assets are rewritten in place and keep their g
 - **`Config`.** Writes the stages, the ammo fallback (`LowAmmoNoneAround`, 10 rounds), `Sliding` with one sector, the spawn window, and the mob drop filters.
 - **`Begin` / `Finish`.** `Begin` creates the root, the floor slab (decal layers) and the standard children. `Finish` adds the player start, wires the `LevelRoot` and saves the prefab. `Definition` writes the `LevelDefinition`.
 - **`WallSeg` / `WallWithGaps`.** Walls at any angle (a rotated cube with a unit-box `BulletBlocker` and sparks), optionally with door gaps.
-- **`MobDoor`.** A dark vestibule outside a wall gap. Its floor is on the **MobOnly** navmesh area, so mobs walk out but the player can't walk in (the same rule as the Hockey tunnels). It has black sides, a back wall (which stops bullets) and a ceiling, plus a portal frame on the inner face. It returns the spawn position deep inside.
+- **`MobDoor`.** A dark vestibule outside a wall gap. Its floor is on the **MobOnly** navmesh area, so mobs walk out but the player can't walk in (the same rule as the Hockey tunnels). It has black sides, a back wall (which stops bullets) and a ceiling, plus a portal frame on the inner face. It returns the spawn position deep inside. Its clear height is at least `VenueKit.MobPassageMinHeight` (3.6 m; FatmanStrong ≈ 3.2 m, Fatman ≈ 2.8 m) whatever the caller passes, so Fatmen don't poke through the vestibule ceiling — the portal may stand taller than the wall around it.
 - **`Solid`.** An explicit carving `NavMeshObstacle` box, with an optional `BulletBlocker`, on a prop excluded from the bake.
 - **`GroundPainter`.** Flat dressing (convex polys, rects, lines, discs, pies, bands, rings) baked into **one mesh** with a submesh per material. It is visual only and receives decals. Overlapping layers are kept ≥ 1 cm apart, to avoid the z-fighting and decal flicker seen in "Тупик".
 - **`Combine`.** Bakes thousands of primitives (the mall racks) into one mesh asset.
-- **`Bleachers`.** Visual stepped stands.
+- **`Bleachers`.** Visual stepped stands with rows of moulded stadium seats.
+- **`SeatRow`.** One row of low-poly plastic stadium seats (refs `Assets/REFs/Stadium_Seat*.jpg`): per seat a pedestal, a pan tilted 6° and a back reclined 12°, flat-shaded boxes without the faces the camera never sees (≈ 60 verts), 0.56 m pitch. One mesh asset per seat count (`Meshes/StadiumSeatRow_<n>`), one material (colour) per row, no shadows, out of the navmesh bake. Local frame: X along the row, seats face −Z, y = 0 on the tread. Used by `Bleachers` (Baseball) and the Hockey stands.
 
 ## Бейсбольное поле (Level_06_Baseball)
 
