@@ -17,6 +17,27 @@ Report line:
   notes: sector shift; navmesh sync rebuild 54.8 ms;
 ```
 
+Steady-state summary, every 5 s (also only in the editor and Development builds), for devices where every frame is slow and
+nothing counts as a hitch:
+
+```
+[Perf] #3 t=15s: 13.2 fps, frame avg 75.8 max 120 ms | main 70.1 render 40.2 gpu 68.0 | ECS 21.4 | draws 410 batches 380 setpass 95 tris 310k | entities 900, mobs 80
+  device: motorola moto g31, Mali-G52 MC2, Vulkan, screen 2400x1080, quality Mobile, renderScale 0.80, HDR True, MSAA 1
+  systems avg: MobPathfindingSystem 6.10; MoveSystem 3.20; ...
+```
+
+`gpu` comes from `FrameTimingManager` (Player Settings ▸ Frame Timing Stats, which `AndroidBuild.ApplySettings` turns on);
+`?` = the device/API doesn't report it. `gpu ≈ frame` and well above `main` → GPU bound (resolution, post, shaders,
+lights); `main ≈ frame` → CPU bound (see `ECS` and the systems; the rest is Unity: animators, NavMeshAgents, rendering
+submission). On a phone, read it with `adb logcat -s Unity`. The device line is printed once, in the first summary.
+
+Live render experiments on a device (Development builds, not in the editor): `DevPerfOverrides` (attached by the
+monitor) watches `/sdcard/Android/data/<package>/files/perf.txt` once a second and applies its `key=value` lines over the
+build's settings: `scale`, `upscale=linear|point|fsr|auto`, `hdr`, `shadows=<distance, 0 = off>`, `shadowres`,
+`post`, `decals`, `fps`. A removed key goes back to the build value; deleting the file restores everything. Each
+`[Perf]` summary then carries a `render:` line with the live state. Push with
+`printf "scale=0.6\nupscale=linear\n" | adb shell "cat > /sdcard/Android/data/com.ciprosoft.crowds/files/perf.txt"`.
+
 Reading it: ECS ≈ frame → the top system is the culprit; `collections > 0` → GC pause; `main ≫ ECS` without GC → Unity work outside
 the systems (rendering, physics, animators, navmesh carving, editor shader compile, console spam) — record the frame in the
 Profiler, where the systems appear as `ECS.*` markers; `render ≫ main` → render thread / GPU. `main`/`render`/`gc alloc` come from

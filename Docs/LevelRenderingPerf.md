@@ -62,3 +62,13 @@ for Hockey, Baseball and Dinery, and through `LevelSurfaces.ApplyLevel` for the 
 - `LookAtCameraSystem`: move the billboard into the shader.
 - IL2CPP.
 - GPU Resident Drawer.
+
+## Mobile renderer: decals in DBuffer, not Screen Space (03.12.2026)
+
+`Mobile_Renderer` ▸ DecalRendererFeature: technique **DBuffer**, surface data **Albedo** (the blood/scorch decals use
+the default URP Decal graph with no normal map). With *Automatic* URP picks Screen Space on any mobile target (the
+editor included when Android is the active build target). Screen Space decals paint over the finished colour wherever
+the depth falls inside the projector box. `CrowdVat` writes no rendering layers, so decal layers can't filter VAT mobs
+out, and a mob walking through a stain got it smeared up its legs in vertical streaks. In DBuffer only shaders that
+read the DBuffer (Lit / Lit See-Through on decal layer 4) receive decals, as on PC. Blob shadows were also missing
+under the Screen Space setup: check them after any change to the mobile decal technique.

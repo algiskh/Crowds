@@ -46,6 +46,9 @@ namespace Crowds.EditorTools
 			if (PlayerSettings.Android.minSdkVersion < AndroidSdkVersions.AndroidApiLevel25)
 				PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel25;
 
+			// GPU time in HitchMonitor's [Perf] summary (FrameTimingManager); negligible cost.
+			PlayerSettings.enableFrameTimingStats = true;
+
 			// Landscape only, either way up (the twin-stick layout makes no sense in portrait).
 			PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
 			PlayerSettings.allowedAutorotateToPortrait = false;

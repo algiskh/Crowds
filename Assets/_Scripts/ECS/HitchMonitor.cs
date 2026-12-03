@@ -22,6 +22,11 @@ namespace ECS
 	///    shader compile (editor), Debug.Log spam in the console (editor). Capture it with the Profiler: the ECS
 	///    systems show up there as "ECS.&lt;SystemName&gt;" markers.
 	///  - render ≫ main → GPU/render thread bound (new shader variant, huge texture upload, shadows).
+	///
+	/// Besides the spikes it writes a "[Perf]" summary every <see cref="SummaryIntervalSeconds"/>: average/worst frame,
+	/// main/render thread and GPU time (FrameTimingManager, needs Player Settings ▸ Frame Timing Stats), ECS total and
+	/// the most expensive systems on average, draw calls/batches/triangles, entity and mob counts. That answers "CPU or
+	/// GPU bound" on a slow device where every frame is slow and no frame counts as a hitch.
 	/// </summary>
 	[DefaultExecutionOrder(-10000)] // before EntryPoint.Update: evaluates the previous frame before the systems run
 	public sealed class HitchMonitor : MonoBehaviour
@@ -29,6 +34,7 @@ namespace ECS
 		private const int TopSystems = 5;
 		private const float IgnoreAboveSeconds = 3f; // editor pause, alt-tab, breakpoints
 		private const int MaxNotes = 16;
+		private const float SummaryIntervalSeconds = 5f;
 
 		public static bool Enabled { get; private set; }
 		public static float ThresholdMs { get; private set; } = 40f;
@@ -49,6 +55,21 @@ namespace ECS
 		private ProfilerRecorder _mainThread;
 		private ProfilerRecorder _renderThread;
 		private ProfilerRecorder _gcAlloc;
+		private ProfilerRecorder _drawCalls;
+		private ProfilerRecorder _batches;
+		private ProfilerRecorder _setPass;
+		private ProfilerRecorder _triangles;
+		private readonly FrameTiming[] _timings = new FrameTiming[1];
+
+		// [Perf] summary accumulators (since the last summary).
+		private float _sumStart;
+		private int _sumFrames;
+		private double _sumMs, _sumMaxMs, _sumMain, _sumRender, _sumGpu, _sumEcs;
+		private int _sumMainN, _sumRenderN, _sumGpuN, _sumEcsN;
+		private double _sumDraw, _sumBatches, _sumSetPass, _sumTris;
+		private int _sumRenderStatsN;
+		private double[] _sumSystems;
+		private int _summaryCount;
 		private int _lastGcCount;
 		private float _avgMs = 16.7f;
 		private int _framesSeen;
@@ -64,6 +85,8 @@ namespace ECS
 			ThresholdMs = Mathf.Max(5f, thresholdMs);
 			Enabled = enabled;
 			monitor.enabled = enabled;
+			if (enabled)
+				DevPerfOverrides.Attach(go); // device dev builds: live quality switches from perf.txt
 			return monitor;
 		}
 
@@ -104,6 +127,13 @@ namespace ECS
 				m._lastSystems.Add((systems.GetName(i), ms));
 			}
 			m._lastEcsMs = total;
+
+			if (m._sumSystems == null || m._sumSystems.Length != systems.RunSystemCount)
+				m._sumSystems = new double[systems.RunSystemCount];
+			for (int i = 0; i < m._sumSystems.Length; i++)
+				m._sumSystems[i] += m._lastSystems[i].ms;
+			m._sumEcs += total;
+			m._sumEcsN++;
 		}
 
 		private void OnEnable()
@@ -112,6 +142,11 @@ namespace ECS
 			_mainThread = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Main Thread", 1);
 			_renderThread = ProfilerRecorder.StartNew(ProfilerCategory.Internal, "Render Thread", 1);
 			_gcAlloc = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 1);
+			_drawCalls = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count", 1);
+			_batches = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count", 1);
+			_setPass = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count", 1);
+			_triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count", 1);
+			ResetSummary();
 			_lastGcCount = GC.CollectionCount(0);
 			_framesSeen = 0;
 		}
@@ -121,6 +156,10 @@ namespace ECS
 			_mainThread.Dispose();
 			_renderThread.Dispose();
 			_gcAlloc.Dispose();
+			_drawCalls.Dispose();
+			_batches.Dispose();
+			_setPass.Dispose();
+			_triangles.Dispose();
 			if (_instance == this)
 				_instance = null;
 		}
@@ -154,7 +193,12 @@ namespace ECS
 			float ms = dt * 1000f;
 			// Skip the first frames (the curtain lift) and wall-clock gaps that aren't real frames.
 			if (++_framesSeen <= 3 || dt > IgnoreAboveSeconds)
+			{
+				ResetSummary();
 				return;
+			}
+
+			Accumulate(ms);
 
 			bool hitch = ms >= ThresholdMs && ms >= _avgMs * 1.8f;
 			if (hitch)
@@ -162,6 +206,121 @@ namespace ECS
 			else
 				_avgMs = Mathf.Lerp(_avgMs, ms, 0.05f); // hitches don't pollute the baseline
 		}
+
+		private void ResetSummary()
+		{
+			_sumStart = Time.unscaledTime;
+			_sumFrames = 0;
+			_sumMs = _sumMaxMs = _sumMain = _sumRender = _sumGpu = _sumEcs = 0;
+			_sumMainN = _sumRenderN = _sumGpuN = _sumEcsN = 0;
+			_sumDraw = _sumBatches = _sumSetPass = _sumTris = 0;
+			_sumRenderStatsN = 0;
+			if (_sumSystems != null)
+				Array.Clear(_sumSystems, 0, _sumSystems.Length);
+		}
+
+		private void Accumulate(float ms)
+		{
+			_sumFrames++;
+			_sumMs += ms;
+			if (ms > _sumMaxMs)
+				_sumMaxMs = ms;
+
+			if (_mainThread.Valid && _mainThread.LastValue > 0)
+			{
+				_sumMain += _mainThread.LastValue * 1e-6;
+				_sumMainN++;
+			}
+			if (_renderThread.Valid && _renderThread.LastValue > 0)
+			{
+				_sumRender += _renderThread.LastValue * 1e-6;
+				_sumRenderN++;
+			}
+
+			// GPU time arrives a few frames late; only on devices/APIs that report it.
+			FrameTimingManager.CaptureFrameTimings();
+			if (FrameTimingManager.GetLatestTimings(1, _timings) > 0 && _timings[0].gpuFrameTime > 0)
+			{
+				_sumGpu += _timings[0].gpuFrameTime;
+				_sumGpuN++;
+			}
+
+			if (_drawCalls.Valid)
+			{
+				_sumDraw += _drawCalls.LastValue;
+				_sumBatches += _batches.Valid ? _batches.LastValue : 0;
+				_sumSetPass += _setPass.Valid ? _setPass.LastValue : 0;
+				_sumTris += _triangles.Valid ? _triangles.LastValue : 0;
+				_sumRenderStatsN++;
+			}
+
+			if (Time.unscaledTime - _sumStart >= SummaryIntervalSeconds && _sumFrames > 0)
+			{
+				LogSummary();
+				ResetSummary();
+			}
+		}
+
+		private void LogSummary()
+		{
+			_summaryCount++;
+			var sb = _sb;
+			sb.Clear();
+			double avg = _sumMs / _sumFrames;
+			sb.Append("[Perf] #").Append(_summaryCount)
+				.Append(" t=").Append(Time.timeSinceLevelLoad.ToString("0")).Append("s: ")
+				.Append((1000.0 / avg).ToString("0.0")).Append(" fps, frame avg ").Append(avg.ToString("0.0"))
+				.Append(" max ").Append(_sumMaxMs.ToString("0")).Append(" ms");
+			sb.Append(" | main ").Append(Avg(_sumMain, _sumMainN))
+				.Append(" render ").Append(Avg(_sumRender, _sumRenderN))
+				.Append(" gpu ").Append(Avg(_sumGpu, _sumGpuN))
+				.Append(" | ECS ").Append(Avg(_sumEcs, _sumEcsN));
+			if (_sumRenderStatsN > 0)
+			{
+				sb.Append(" | draws ").Append((_sumDraw / _sumRenderStatsN).ToString("0"))
+					.Append(" batches ").Append((_sumBatches / _sumRenderStatsN).ToString("0"))
+					.Append(" setpass ").Append((_sumSetPass / _sumRenderStatsN).ToString("0"))
+					.Append(" tris ").Append((_sumTris / _sumRenderStatsN / 1000.0).ToString("0")).Append('k');
+			}
+			if (_world != null && _world.IsAlive())
+			{
+				sb.Append(" | entities ").Append(_world.GetEntitiesCount())
+					.Append(", mobs ").Append(_world.Filter<MobComponent>().End().GetEntitiesCount());
+			}
+
+			string config = DevPerfOverrides.Describe();
+			if (config.Length > 0)
+				sb.Append("\n  render: ").Append(config);
+
+			if (_summaryCount == 1)
+			{
+				sb.Append("\n  device: ").Append(SystemInfo.deviceModel)
+					.Append(", ").Append(SystemInfo.graphicsDeviceName)
+					.Append(", ").Append(SystemInfo.graphicsDeviceType)
+					.Append(", screen ").Append(Screen.width).Append('x').Append(Screen.height)
+					.Append(", quality ").Append(QualitySettings.names[QualitySettings.GetQualityLevel()]);
+				if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is
+				    UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp)
+					sb.Append(", renderScale ").Append(urp.renderScale.ToString("0.00"))
+						.Append(", HDR ").Append(urp.supportsHDR)
+						.Append(", MSAA ").Append(urp.msaaSampleCount);
+			}
+
+			if (_sumSystems != null && _sumEcsN > 0 && _systems != null)
+			{
+				_sort.Clear();
+				for (int i = 0; i < _sumSystems.Length; i++)
+					_sort.Add((_systems.GetName(i), _sumSystems[i] / _sumEcsN));
+				_sort.Sort((a, b) => b.ms.CompareTo(a.ms));
+				sb.Append("\n  systems avg:");
+				for (int i = 0; i < Mathf.Min(8, _sort.Count); i++)
+					sb.Append(' ').Append(_sort[i].name).Append(' ').Append(_sort[i].ms.ToString("0.00")).Append(';');
+			}
+
+			Debug.Log(sb.ToString());
+		}
+
+		private static string Avg(double sum, int n) => n > 0 ? (sum / n).ToString("0.0") : "?";
 
 		private void Log(float ms, int gcDelta, int droppedNotes)
 		{
