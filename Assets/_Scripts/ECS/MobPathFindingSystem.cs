@@ -14,6 +14,15 @@ namespace ECS
 		// A mob that can't reach the reachable target (sealed behind a closed gate, stuck in geometry) for this long
 		// is moved, off screen, to a spawn point that can reach the player. Otherwise a wave's MobsCleared waits forever.
 		private const float StrandedRelocateTime = 6f;
+		// Last resort: stranded this long, the mob is moved even while on screen (to any reachable spawn point), and
+		// if there is none it is removed quietly (no loot, no frag). A wave must never wait on an unreachable mob.
+		private const float StrandedForceTime = 20f;
+		// No-progress watchdog: a mob farther than NoProgressMinDistance from the target that stays within
+		// NoProgressRadius of one spot for NoProgressTime counts as stranded too, even with a "complete" path
+		// (pinned against a closed gate or wedged in geometry). Ranged mobs stand still on purpose — skipped.
+		private const float NoProgressMinDistance = 8f;
+		private const float NoProgressRadius = 1.5f;
+		private const float NoProgressTime = 10f;
 		private const float ScreenMargin = 0.1f;
 		// At most this many path searches per frame. Interval recalcs are spread out anyway; this caps the spikes when
 		// many mobs are forced to repath at once (EnterChase, a breakable destroyed, a gate opening). Due mobs over the
@@ -30,6 +39,7 @@ namespace ECS
 		private readonly Stack<List<Vector3>> _waypointListPool = new Stack<List<Vector3>>();
 
 		private Camera _camera;
+		private readonly List<int> _toRemove = new List<int>();
 
 		public void Run(IEcsSystems systems)
 		{
@@ -57,8 +67,11 @@ namespace ECS
 			                     && world.TryGetAsSingleton<FailSequenceComponent>(out var fail)
 			                     && fail.Phase != FailSequencePhase.Inactive;
 
+			var rangedPool = world.GetPool<RangedAttackerComponent>();
+
 			// At most one relocation search per frame (it probes a path from every spawn point).
 			bool relocatedThisFrame = false;
+			_toRemove.Clear();
 
 			var filter = world.Filter<MobComponent>().Inc<PathRecalculation>().End();
 			int count = filter.GetEntitiesCount();
@@ -113,24 +126,61 @@ namespace ECS
 
 				bool found = TryCalculate(mobPos, to, _navPath, out bool complete);
 
+				// No progress: far from the target and hardly moved for a while (see NoProgressTime).
+				bool noProgress = false;
+				if (targetOnMesh && !rangedPool.Has(entity)
+				    && (mobPos - to).sqrMagnitude > NoProgressMinDistance * NoProgressMinDistance)
+				{
+					if ((mobPos - recalc.ProgressAnchor).sqrMagnitude > NoProgressRadius * NoProgressRadius)
+					{
+						recalc.ProgressAnchor = mobPos;
+						recalc.NoProgressTime = 0f;
+					}
+					else
+					{
+						recalc.NoProgressTime += elapsed;
+						noProgress = recalc.NoProgressTime >= NoProgressTime;
+					}
+				}
+				else
+				{
+					recalc.ProgressAnchor = mobPos;
+					recalc.NoProgressTime = 0f;
+				}
+
 				// Stranded: the target is on the navmesh but this mob can't get to it.
-				if (complete || !targetOnMesh)
+				if ((complete && !noProgress) || !targetOnMesh)
 				{
 					recalc.StrandedTime = 0f;
 				}
 				else
 				{
 					recalc.StrandedTime += elapsed;
-					if (recalc.StrandedTime >= StrandedRelocateTime && !relocatedThisFrame && !IsOnScreen(mobPos))
+					if (noProgress)
+						recalc.StrandedTime = Mathf.Max(recalc.StrandedTime, StrandedRelocateTime);
+					bool force = recalc.StrandedTime >= StrandedForceTime;
+					if (recalc.StrandedTime >= StrandedRelocateTime && !relocatedThisFrame && (force || !IsOnScreen(mobPos)))
 					{
 						relocatedThisFrame = true;
-						if (TryFindRelocation(world, to, out var spot))
+						string mobId = mob.Config != null ? mob.Config.Id : mobGO.name;
+						if (TryFindRelocation(world, to, allowOnScreen: force, out var spot))
 						{
+							Debug.Log($"[Stranded] {mobId} at {mobPos} ({(noProgress ? "no progress" : "no path")}, " +
+							          $"{recalc.StrandedTime:0.#} s) relocated to {spot}");
 							mobGO.transform.position = spot;
 							if (inertiaPool.Has(entity))
 								inertiaPool.Del(entity);
 							recalc.StrandedTime = 0f;
+							recalc.ProgressAnchor = spot;
+							recalc.NoProgressTime = 0f;
 							found = TryCalculate(spot, to, _navPath, out complete);
+						}
+						else if (force)
+						{
+							Debug.LogWarning($"[Stranded] {mobId} at {mobPos} ({(noProgress ? "no progress" : "no path")}, " +
+							                 $"{recalc.StrandedTime:0.#} s): no reachable spawn point — removed");
+							_toRemove.Add(entity);
+							continue;
 						}
 					}
 				}
@@ -150,6 +200,16 @@ namespace ECS
 				// Otherwise keep following the previous path: it is still on the navmesh.
 			}
 			_cursor = nextCursor;
+
+			// Quietly removed stranded mobs (after the loop: deleting entities reorders the raw filter array).
+			foreach (int entity in _toRemove)
+			{
+				var view = mobPool.Get(entity).Value;
+				if (view != null)
+					DyingMobSystem.ReturnToPool(world, view);
+				world.DelEntity(entity);
+			}
+			_toRemove.Clear();
 		}
 
 		private static bool Snap(Vector3 position, out Vector3 navPosition)
@@ -200,10 +260,11 @@ namespace ECS
 		}
 
 		/// <summary>
-		/// A spawn point inside the level's spawn ring around the player, off screen, with a complete path to
-		/// <paramref name="target"/> — the closest such one to the player. Same distance gating as SpawnPointSystem.
+		/// A spawn point inside the level's spawn ring around the player, off screen (unless
+		/// <paramref name="allowOnScreen"/>), with a complete path to <paramref name="target"/> — the closest such one
+		/// to the player; an off-screen one is preferred. Same distance gating as SpawnPointSystem.
 		/// </summary>
-		private bool TryFindRelocation(EcsWorld world, Vector3 target, out Vector3 spot)
+		private bool TryFindRelocation(EcsWorld world, Vector3 target, bool allowOnScreen, out Vector3 spot)
 		{
 			spot = default;
 			if (!world.TryGetAsSingleton<CurrentLevelConfigComponent>(out var level) || level.Value == null
@@ -213,7 +274,7 @@ namespace ECS
 
 			var spawnPool = world.GetPool<SpawnPointComponent>();
 			float best = float.MaxValue;
-			bool any = false;
+			bool any = false, bestOnScreen = true;
 			foreach (var e in world.Filter<SpawnPointComponent>().End())
 			{
 				var point = spawnPool.Get(e).Value;
@@ -221,12 +282,19 @@ namespace ECS
 					continue;
 				var pos = point.transform.position;
 				float d = Vector3.Distance(pos, target);
-				if (d < minDistance || d > maxDistance || d >= best || IsOnScreen(pos))
+				if (d < minDistance || d > maxDistance)
+					continue;
+				bool onScreen = IsOnScreen(pos);
+				if (onScreen && !allowOnScreen)
+					continue;
+				// Off screen beats on screen; then the closer one.
+				if (any && (onScreen && !bestOnScreen || onScreen == bestOnScreen && d >= best))
 					continue;
 				if (!Snap(pos, out var navPos)
 				    || !TryCalculate(navPos, target, _probePath, out bool complete) || !complete)
 					continue;
 				best = d;
+				bestOnScreen = onScreen;
 				spot = navPos;
 				any = true;
 			}

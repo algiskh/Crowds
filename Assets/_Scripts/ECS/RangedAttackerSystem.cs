@@ -28,6 +28,8 @@ namespace ECS
 	/// </summary>
 	public sealed class RangedAttackerSystem : IEcsRunSystem
 	{
+		private readonly Leopotam.EcsLite.Di.EcsCustomInject<SfxPlayer> _sfx = default;
+
 		public void Run(IEcsSystems systems)
 		{
 			var world = systems.GetWorld();
@@ -207,12 +209,12 @@ namespace ECS
 			request.Team = BulletTeam.Enemy;
 
 			// Shot sound (if set in GunConfig and a SoundHolder exists). Mobs have no shared AudioSource —
-			// play it positionally, like mob melee attacks (see MeleeSpawnSystem).
-			if (soundHolder.Value != null && !string.IsNullOrEmpty(config.GunConfig.FireSoundId))
+			// positional through SfxPlayer: several gunners firing in one frame merge into one voice.
+			if (soundHolder.Value != null && _sfx.Value != null && !string.IsNullOrEmpty(config.GunConfig.FireSoundId))
 			{
 				var clip = soundHolder.Value.GetClip(config.GunConfig.FireSoundId);
 				if (clip != null)
-					AudioSource.PlayClipAtPoint(clip, muzzlePos);
+					_sfx.Value.Play(config.GunConfig.FireSoundId, clip, muzzlePos);
 			}
 		}
 

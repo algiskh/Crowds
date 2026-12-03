@@ -13,6 +13,7 @@ namespace ECS
 		private readonly EcsPoolInject<ModifierOwnerComponent> _modifierOwners = default;
 		private readonly EcsCustomInject<EffectsHolder> _effectsHolder = default;
 		private readonly EcsCustomInject<EffectPool> _effectPool = default;
+		private readonly EcsCustomInject<SfxPlayer> _sfx = default;
 
 		// Unknown effect ids already reported (one warning per id per session).
 		private readonly System.Collections.Generic.HashSet<string> _missingWarned = new();
@@ -113,6 +114,10 @@ namespace ECS
 				bool freeStanding = request.Parent == null && !request.HasModifierLink;
 				if (freeStanding && IsRedundant(request.EffectId, request.Position))
 				{
+					// The visual is dropped, but its sound still counts toward the cluster: the mass hit
+					// gets louder/wider with every merged request (SfxPlayer), not just the spawned ones.
+					if (_sfx.Value != null && wrapper.Prefab != null && wrapper.Prefab.TryGetSound(out var dropClip, out var dropTemplate))
+						_sfx.Value.Play(request.EffectId, dropClip, request.Position, dropTemplate);
 					world.DelEntity(entity);
 					continue;
 				}
@@ -123,7 +128,17 @@ namespace ECS
 
 				if (effect != null)
 				{
-					effect.Show();
+					// Sound goes through SfxPlayer: same-frame same-id sounds nearby merge into one voice.
+					var sfx = _sfx.Value;
+					if (sfx != null && effect.TryGetSound(out var clip, out var template))
+					{
+						effect.Show(playSound: false);
+						sfx.Play(request.EffectId, clip, request.Parent != null ? request.Parent.position : request.Position, template, effect);
+					}
+					else
+					{
+						effect.Show();
+					}
 					var newEntity = world.NewEntity();
 					ref var effectComponent = ref effectPool.Add(newEntity);
 					effectComponent.Effect = effect;

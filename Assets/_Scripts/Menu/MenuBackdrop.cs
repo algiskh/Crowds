@@ -133,6 +133,7 @@ public sealed class MenuBackdrop : MonoBehaviour
 		SetupDecals();
 		SetupPosers();
 		SetupCrowd();
+		DisableMobShadows();
 	}
 
 	private void Update()
@@ -141,6 +142,43 @@ public sealed class MenuBackdrop : MonoBehaviour
 		ScrollStreet(dt);
 		MoveWalkers(dt);
 		DrawCrowd();
+		DrawBlobShadows();
+	}
+
+	// Mobs cast no real shadows here either (like in gameplay, BlobShadows): a soft disc under every walker and poser.
+	private const float SkinnedBlobRadius = 0.62f, PoserBlobRadius = 1.2f;
+	private readonly List<Matrix4x4> _blobs = new(256);
+
+	private void DrawBlobShadows()
+	{
+		_blobs.Clear();
+		var origin = transform.localToWorldMatrix;
+		for (int i = 0; i < _walkers.Length; i++)
+		{
+			ref var w = ref _walkers[i];
+			float radius = SkinnedBlobRadius;
+			if (w.Kind >= 0)
+			{
+				ref var kind = ref _kinds[w.Kind];
+				float scale = kind.Scale == Vector3.zero ? 1f : kind.Scale.x;
+				radius = (kind.Width > 0f ? kind.Width : DefaultLaneWidth) * 0.5f * scale;
+			}
+			BlobShadows.Add(_blobs, origin.MultiplyPoint3x4(w.Position), radius);
+		}
+		foreach (var poser in _posers)
+			if (poser != null && poser.isActiveAndEnabled)
+				BlobShadows.Add(_blobs, poser.transform.position, PoserBlobRadius);
+		BlobShadows.Draw(_blobs, gameObject.layer);
+	}
+
+	private void DisableMobShadows()
+	{
+		foreach (var skinned in _skinnedWalkers)
+			if (skinned != null)
+				BlobShadows.DisableRealShadows(skinned.gameObject);
+		foreach (var poser in _posers)
+			if (poser != null) // the model's Animator: its parent is the mob root (weapon, helmet)
+				BlobShadows.DisableRealShadows(poser.transform.parent != null ? poser.transform.parent.gameObject : poser.gameObject);
 	}
 
 	// ------------------------------------------------------------------ street
@@ -618,7 +656,7 @@ public sealed class MenuBackdrop : MonoBehaviour
 				_mpb.SetFloatArray(FrameId, _drawFrames);
 				_mpb.SetVectorArray(ColorId, _drawColors);
 				Graphics.DrawMeshInstanced(library.RenderMesh, 0, library.Material, _drawMatrices, n, _mpb,
-					ShadowCastingMode.On, true, gameObject.layer);
+					ShadowCastingMode.Off, true, gameObject.layer); // blob shadows instead
 			}
 		}
 	}

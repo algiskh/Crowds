@@ -2,6 +2,7 @@ using LightSide;
 using MPUIKIT;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -49,6 +50,7 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 	private bool _hover, _selected, _pressed;
 	private float _lastHeight = -1f;
 	private bool _lastInteractable = true;
+	private bool _lastNavigating;
 
 	public Variant Kind => _variant;
 	public Button Button => _button != null ? _button : _button = GetComponent<Button>();
@@ -79,6 +81,7 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 	{
 		_hover = _pressed = false;
 		_selected = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
+		_lastNavigating = InputMode.Navigating;
 		_lastHeight = -1f;
 		Apply();
 	}
@@ -87,9 +90,11 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 	{
 		// Interactable has no change event; poll it (cheap) so a disabled button dims.
 		bool interactable = Button.IsInteractable();
-		if (interactable != _lastInteractable)
+		bool navigating = InputMode.Navigating;
+		if (interactable != _lastInteractable || navigating != _lastNavigating)
 		{
 			_lastInteractable = interactable;
+			_lastNavigating = navigating;
 			Apply();
 		}
 	}
@@ -112,7 +117,9 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 		UpdateShape();
 		var style = GetStyle(_variant);
 		bool interactable = Button.IsInteractable();
-		bool focus = interactable && (_hover || _selected);
+		// Selection is lit only while navigating by keyboard/gamepad: menus pre-select a button for the gamepad
+		// (and a mouse click selects too), which must not look "focused" to a mouse user.
+		bool focus = interactable && (_hover || (_selected && InputMode.Navigating));
 		float dim = interactable ? 1f : 0.45f;
 
 		if (_body != null)
@@ -183,7 +190,7 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 					Fill = NeonPalette.PinkDeep, FillFocus = NeonPalette.PinkDeepHover,
 					Stroke = NeonPalette.Pink, StrokeFocus = NeonPalette.PinkLight,
 					Text = NeonPalette.Text, TextFocus = Color.white,
-					Glow = NeonPalette.Pink, GlowIdle = 0.35f, GlowFocus = 0.7f,
+					Glow = NeonPalette.Pink, GlowIdle = 0f, GlowFocus = 0.7f,
 				};
 			case Variant.Danger:
 				return new Style
@@ -209,6 +216,54 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 					Text = NeonPalette.Text, TextFocus = Color.white,
 					Glow = NeonPalette.Cyan, GlowIdle = 0f, GlowFocus = 0.45f,
 				};
+		}
+	}
+
+	/// <summary>
+	/// Last input kind, evaluated once per frame: keyboard/gamepad navigation vs pointer. Starts in navigation
+	/// only when a gamepad is connected; mouse movement/clicks switch to pointer, arrows/Tab/WASD/gamepad back.
+	/// </summary>
+	private static class InputMode
+	{
+		private static int _frame = -1;
+		private static bool _navigating = Gamepad.current != null;
+
+		public static bool Navigating
+		{
+			get
+			{
+				if (_frame != Time.frameCount)
+				{
+					_frame = Time.frameCount;
+					Evaluate();
+				}
+				return _navigating;
+			}
+		}
+
+		private static void Evaluate()
+		{
+			var mouse = Mouse.current;
+			if (mouse != null && (mouse.delta.ReadValue().sqrMagnitude > 4f || mouse.leftButton.wasPressedThisFrame))
+			{
+				_navigating = false;
+				return;
+			}
+
+			var pad = Gamepad.current;
+			if (pad != null && (pad.leftStick.ReadValue().sqrMagnitude > 0.25f || pad.dpad.ReadValue().sqrMagnitude > 0.25f
+				|| pad.buttonSouth.wasPressedThisFrame))
+			{
+				_navigating = true;
+				return;
+			}
+
+			var kb = Keyboard.current;
+			if (kb != null && (kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame
+				|| kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame
+				|| kb.tabKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame
+				|| kb.aKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame))
+				_navigating = true;
 		}
 	}
 }

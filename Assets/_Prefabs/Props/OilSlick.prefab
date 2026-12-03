@@ -124,18 +124,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0601ddaa2408c69479e0034cdb75b91c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OilSlick
-  _radius: 1.8
-  _irregularity: 0.3
-  _seed: 1
   _modifiers:
-  - rid: 7764491758643259001
+  - rid: 8062541817676038254
+  _mobModifiers: []
   _linger: 0.25
   _affectsMobs: 1
   _entryEffect: 0
+  _radius: 1.8
+  _irregularity: 0.3
+  _seed: 1
   references:
     version: 2
     RefIds:
-    - rid: 7764491758643259001
+    - rid: 8062541817676038254
       type: {class: SpeedModifier, ns: , asm: Assembly-CSharp}
       data:
         Id: SpeedOilSlick

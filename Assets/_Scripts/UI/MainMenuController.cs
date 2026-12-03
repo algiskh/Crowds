@@ -179,8 +179,14 @@ public class MainMenuController : MonoBehaviour
 		EnsureListLayout(container);
 
 		// Clear previously created buttons (the list is rebuilt for the selected mode).
+		// Deactivated first: Destroy is deferred to the end of the frame, and live stale buttons would still be
+		// picked by automatic gamepad navigation (and occupy the layout) until then.
 		for (int i = container.childCount - 1; i >= 0; i--)
-			Destroy(container.GetChild(i).gameObject);
+		{
+			var child = container.GetChild(i).gameObject;
+			child.SetActive(false);
+			Destroy(child);
+		}
 		_buttons.Clear();
 		_levelIds.Clear();
 

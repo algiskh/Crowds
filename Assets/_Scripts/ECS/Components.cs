@@ -120,6 +120,8 @@ public struct CrowdInstanceComponent
 	// Per-config multiply tint fed to the CrowdVat _InstColor prop. Set from MobConfig.Tint at spawn.
 	// Must default to white (1,1,1,1) — a zero vector would render the mob black.
 	public Vector4 Tint;
+	// Playback speed of the Skid clip (MobConfig.SkidAnimationSpeed); 0 is treated as 1.
+	public float SkidSpeed;
 }
 
 public struct MoveComponent
@@ -142,6 +144,10 @@ public struct PathRecalculation
 	public float Interval;
 	// Seconds the mob has had no complete path to a reachable target (MobPathfindingSystem relocates it).
 	public float StrandedTime;
+	// No-progress watchdog: where the mob was when it last moved noticeably, and how long it has stayed near there
+	// while far from the target (pinned against a closed gate with a formally complete path, wedged in geometry).
+	public Vector3 ProgressAnchor;
+	public float NoProgressTime;
 }
 
 /// <summary>

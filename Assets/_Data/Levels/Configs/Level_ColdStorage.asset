@@ -119,7 +119,9 @@ MonoBehaviour:
       \u043E\u0442\u0431\u0435\u0439\u0442\u0435\u0441\u044C"
     MobQuota:
     - MobId: Slow
-      Count: 18
+      Count: 12
+    - MobId: SlowRotten
+      Count: 6
     - MobId: Fast
       Count: 8
     NoLootDrops: 0
@@ -153,7 +155,9 @@ MonoBehaviour:
     - MobId: Fast
       Count: 26
     - MobId: Slow
-      Count: 12
+      Count: 8
+    - MobId: SlowRotten
+      Count: 4
     - MobId: Fatman
       Count: 3
     NoLootDrops: 0
@@ -246,7 +250,9 @@ MonoBehaviour:
     - MobId: Fast
       Count: 34
     - MobId: Slow
-      Count: 16
+      Count: 10
+    - MobId: SlowRotten
+      Count: 6
     - MobId: Fatman
       Count: 6
     - MobId: GunnerBare

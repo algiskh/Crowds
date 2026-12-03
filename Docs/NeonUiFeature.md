@@ -73,12 +73,20 @@ There are 5 variants:
 |---|---|---|
 | `Primary` | Solid cyan, white text | Play, Continue, Restart |
 | `Secondary` | Dark with a violet outline | Ordinary buttons |
-| `Accent` | Pink outline and glow | Survival |
+| `Accent` | Pink fill and outline (glow only on focus) | Survival |
 | `Danger` | Transparent with a pink outline | Main menu from pause or fail |
 | `Ghost` | Muted | Exit, Back |
 
-When a button is hovered or selected (mouse or gamepad focus), its outline and halo light up. The pill radius follows
-the button's height.
+When a button is hovered, or selected while navigating by keyboard/gamepad, its outline and halo light up. Selection
+alone (menus pre-select Play/Continue for the gamepad, a mouse click selects too) is not lit while the last input was
+the mouse — `NeonButton.InputMode`: starts in navigation only with a gamepad connected, mouse move/click → pointer,
+arrows/Tab/WASD/stick/D-pad/South → navigation. The pill radius follows the button's height.
+
+Gamepad navigation outside the main page: `GamepadUiFocus` (self-bootstrapped, `DontDestroyOnLoad`) selects the first
+interactable `Button` on the topmost visible canvas when a navigation input arrives with nothing usable selected
+(buttons only — a HUD toggle never grabs the stick in gameplay), and scrolls a `ScrollRect` so the selected item stays
+in view (level list, control settings). Win/Fail windows pre-select Restart on `Show`; rebuilt lists (level buttons,
+control rows) deactivate old items before the deferred `Destroy` so navigation never lands on them.
 
 - `NeonUi.Button(...)` builds a new button.
 - `NeonUi.Convert(button, …)` converts an existing one: it removes the root `Image`/`MPImage` and adds `Glow` and `Body`.
@@ -202,7 +210,8 @@ compile in the menu, not on the first gameplay frame:
 - ammo loot with its `LootAura`. It's hidden in the menu (`_hideLoot`): its renderers and UI graphics are turned off,
   while the objects and their assets stay loaded;
 - blood decals on the asphalt (`Decal` + a random blood `DecalConfig` at start). There are 12 per segment
-  (`BloodPerSegment`), about 40 % of them in small clusters near the previous stain.
+  (`BloodPerSegment`), about 40 % of them in small clusters near the previous stain. The projectors stand 0.5 m above
+  the floor (`DecalLift`): they project down from their origin, and at floor level they missed the road/sidewalk layers.
 
 The skinned walkers have their particle systems switched off, menu only. This removes the toxic fog cloud of the
 toxic zombies.

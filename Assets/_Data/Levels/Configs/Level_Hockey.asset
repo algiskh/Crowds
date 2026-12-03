@@ -119,6 +119,7 @@ MonoBehaviour:
       Count: 25
     - MobId: Fast
       Count: 15
+    NoLootDrops: 0
   - DifficultyLevel: 2
     DifficultyTimer: 12
     SpeedMultiplier: 1
@@ -130,6 +131,7 @@ MonoBehaviour:
     Objective: "\u041F\u0435\u0440\u0435\u0434\u044B\u0448\u043A\u0430: \u043D\u0430
       \u043B\u0451\u0434 \u0432\u044B\u0431\u0440\u043E\u0441\u0438\u043B\u0438 \u043F\u0440\u0438\u043F\u0430\u0441\u044B"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 3
     DifficultyTimer: 3
     SpeedMultiplier: 1
@@ -146,6 +148,7 @@ MonoBehaviour:
       Count: 70
     - MobId: Fatman
       Count: 8
+    NoLootDrops: 0
   - DifficultyLevel: 4
     DifficultyTimer: 12
     SpeedMultiplier: 1
@@ -157,6 +160,7 @@ MonoBehaviour:
     Objective: "\u041F\u0435\u0440\u0435\u0434\u044B\u0448\u043A\u0430: \u043D\u0430
       \u043B\u0451\u0434 \u0432\u044B\u0431\u0440\u043E\u0441\u0438\u043B\u0438 \u043F\u0440\u0438\u043F\u0430\u0441\u044B"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 5
     DifficultyTimer: 3
     SpeedMultiplier: 1
@@ -176,6 +180,7 @@ MonoBehaviour:
       Count: 45
     - MobId: Slow
       Count: 40
+    NoLootDrops: 0
   - DifficultyLevel: 13
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -186,6 +191,7 @@ MonoBehaviour:
     SpawnOnlyWhileTimer: 0
     Objective: 
     MobQuota: []
+    NoLootDrops: 0
   _sectorMode: 1
   _activeSectorRadius: 1
   _spawnDistance: {x: 6, y: 70}
@@ -203,11 +209,11 @@ MonoBehaviour:
   - BonusId: speedup
     Preview: {fileID: 21300000, guid: 29239e16c7439434eabd264dde5ff495, type: 3}
     ExtraModifiers:
-    - rid: 4574116277269037134
+    - rid: 8062541817676038214
   references:
     version: 2
     RefIds:
-    - rid: 4574116277269037134
+    - rid: 8062541817676038214
       type: {class: SkatesModifier, ns: , asm: Assembly-CSharp}
       data:
         Id: SkatesCounterGrip

@@ -69,6 +69,7 @@ namespace ECS
 		private ProfiledEcsSystems _systems;
 		// Services injected into systems via ecslite-di (RegisterSystems → Inject). Docs/tasks/T-001.md.
 		private EffectPool _effectPool;
+		private SfxPlayer _sfxPlayer;
 
 		// Level (resolved in LoadLevel)
 		private LevelRoot _levelRoot;
@@ -309,6 +310,8 @@ namespace ECS
 			_effectPool = new EffectPool(_effectParent);
 			// Bridge for systems not migrated to DI yet (same instance).
 			_world.CreateSimpleEntity<EffectPoolComponent>().Value = _effectPool;
+			// Clustered positional one-shots (effects, mob shots/strikes); voices live under the effects root.
+			_sfxPlayer = new SfxPlayer(_effectParent, _mainHolder.SoundHolder != null ? _mainHolder.SoundHolder.Clustering : null);
 
 			ref var mobPoolComponent = ref _world.CreateSimpleEntity<MobPoolComponent>();
 			mobPoolComponent.Value = new();
@@ -660,6 +663,7 @@ namespace ECS
 				.Add(new AnimationSystem())
 				.Add(new WadeSystem()) // sinks visuals in pools; before CrowdRenderSystem (VAT matrices)
 				.Add(new CrowdRenderSystem())
+				.Add(new BlobShadowSystem()) // after CrowdRenderSystem/WadeSystem: mobs' only shadow (they cast none)
 				.Add(new ModifierZoneSystem()) // oil slicks / ice hand out their modifiers before they tick
 				.Add(new ModifiersSystem())
 
@@ -682,6 +686,7 @@ namespace ECS
 				// Other spawning systems
 				.Add(new LootSystem())
 				.Add(new EffectsSystem())
+				.Add(new SfxSystem()) // plays the frame's queued one-shots, clustered (after the last sound producer)
 				.Add(new BloodPoolSystem()) // blood decals merge into slippery pools; drops requests inside pools
 				.Add(new DecalSystem())
 				// Player systems
@@ -709,6 +714,7 @@ namespace ECS
 				// match by type (first instance wins): pass narrow services/configs, not MainHolder.
 				.Inject(
 					_effectPool,
+					_sfxPlayer,
 					_mainHolder.EffectsHolder,
 					_mainHolder.SoundHolder,
 					_mainHolder.PlayerConfig)

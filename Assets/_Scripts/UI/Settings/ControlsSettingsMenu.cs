@@ -132,7 +132,10 @@ namespace Game.Settings
 			for (int i = _rows.Count - 1; i >= 0; i--)
 			{
 				if (_rows[i] != null)
+				{
+					_rows[i].gameObject.SetActive(false); // deferred Destroy: keep it out of gamepad navigation
 					Destroy(_rows[i].gameObject);
+				}
 			}
 			_rows.Clear();
 
@@ -140,7 +143,10 @@ namespace Game.Settings
 			if (_content != null)
 			{
 				for (int i = _content.childCount - 1; i >= 0; i--)
+				{
+					_content.GetChild(i).gameObject.SetActive(false);
 					Destroy(_content.GetChild(i).gameObject);
+				}
 			}
 		}
 		#endregion

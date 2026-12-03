@@ -14,14 +14,46 @@ public class SceneEffect : MonoBehaviour
 		Id = id;
 	}
 
-	public void Show()
+	/// <param name="playSound">false when the caller routes the sound through ECS.SfxPlayer (see <see cref="TryGetSound"/>).</param>
+	public void Show(bool playSound = true)
 	{
 		gameObject.SetActive(true);
-		PlaySound();
+		if (playSound)
+			PlaySound();
 		if (_particles != null)
 		{
 			_particles.Play();
 		}
+	}
+
+	/// <summary>
+	/// The one-shot sound this effect would play on Show (a random variant) and the AudioSource whose settings
+	/// (volume, 3D rolloff, mixer group) it would use. False when there's none or the source loops — looping
+	/// sounds stay on the effect. Works on the prefab asset too (no instance needed).
+	/// </summary>
+	public bool TryGetSound(out AudioClip clip, out AudioSource template)
+	{
+		clip = null;
+		template = _audioSource;
+		if (_audioSource == null || _audioSource.loop)
+			return false;
+
+		if (_sounds != null && _sounds.Length > 0)
+			clip = _sounds[Random.Range(0, _sounds.Length)];
+		else
+			clip = _audioSource.clip;
+		return clip != null;
+	}
+
+	/// <summary>Plays <paramref name="clip"/> on this effect's own AudioSource (a lone sound from ECS.SfxPlayer).</summary>
+	public void PlaySound(AudioClip clip)
+	{
+		if (_audioSource == null || clip == null)
+			return;
+		if (clip == _audioSource.clip && (_sounds == null || _sounds.Length == 0))
+			_audioSource.Play(); // same as Show(): the clip embedded on the AudioSource
+		else
+			_audioSource.PlayOneShot(clip);
 	}
 
 	private void PlaySound()

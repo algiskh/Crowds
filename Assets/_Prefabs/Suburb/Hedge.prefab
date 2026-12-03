@@ -126,7 +126,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hedge
   _modifiers:
-  - rid: 4574116263058473057
+  - rid: 8062541817676038234
   _mobModifiers: []
   _linger: 0.25
   _affectsMobs: 1
@@ -135,7 +135,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4574116263058473057
+    - rid: 8062541817676038234
       type: {class: SpeedModifier, ns: , asm: Assembly-CSharp}
       data:
         Id: SpeedHedge

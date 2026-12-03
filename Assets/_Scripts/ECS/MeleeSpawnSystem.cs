@@ -1,4 +1,5 @@
 ﻿using Leopotam.EcsLite;
+using Leopotam.EcsLite.Di;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -7,6 +8,8 @@ namespace ECS
 {
 	public class MeleeSpawnSystem : IEcsRunSystem
 	{
+		private readonly EcsCustomInject<SfxPlayer> _sfx = default;
+
 		public void Run(IEcsSystems systems)
 		{
 			var world = systems.GetWorld();
@@ -48,14 +51,14 @@ namespace ECS
 				effectRequest.Position = spawnRequest.Position;
 				effectRequest.Rotation = spawnRequest.Rotation;
 
-				// Strike sound (configured in MeleeConfig, like weapon sounds). Positional, because
-				// the attacker (mob/player) has no shared AudioSource; melee is rare — no overhead.
+				// Strike sound (configured in MeleeConfig, like weapon sounds). Positional through SfxPlayer:
+				// a pack of melee mobs striking in the same frame plays as one clustered voice.
 				var soundId = spawnRequest.Config.AttackSoundId;
-				if (!string.IsNullOrEmpty(soundId))
+				if (!string.IsNullOrEmpty(soundId) && _sfx.Value != null)
 				{
 					var clip = soundHolder.Value.GetClip(soundId);
 					if (clip != null)
-						AudioSource.PlayClipAtPoint(clip, spawnRequest.Position);
+						_sfx.Value.Play(soundId, clip, spawnRequest.Position);
 				}
 
 				TryApplyDebuffs(modifierPool, spawnRequest);

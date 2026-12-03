@@ -46,6 +46,9 @@ public class WinWindow : MonoBehaviour
 		// Frosted glass: the canvas stays hidden until the end of the frame, then shows over a blurred snapshot.
 		if (_frost != null)
 			_frost.Open(_canvas);
+		// Gamepad: pre-select Restart so the stick/D-pad can move between the buttons right away.
+		if (UnityEngine.EventSystems.EventSystem.current != null && _restartButton != null)
+			UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(_restartButton.gameObject);
 		_scoreText.gameObject.SetActive(score > 0);
 		_scoreText.Text = $"Убийств: {score}";
 	}

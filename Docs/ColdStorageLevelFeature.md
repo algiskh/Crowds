@@ -111,6 +111,16 @@ start behind the wall (`z = WallThickness / 2`), and the frame stands proud of t
 inside the opening. Wall caps get a fixed 3 cm lip (`KeyLevelBuilder.WallBox`) instead of 4 % of the segment length,
 which overhung the doorways by up to half a metre on long segments.
 
+**Stranded mobs (fixed).** A playtest got stuck on the first parking wave (`level10`): two Fast ended up behind
+the sealed P5/P6 gate with the player unable to reach them. `MobsCleared` counts every live mob, so the wave never
+finished. The log showed `mobs 2` for the last 45+ s. The relocation in `MobPathfindingSystem` did not fire: it only moves
+mobs that are off screen, to off-screen spawn points, and has no last resort. Now, for every level:
+- **No progress.** A non-ranged mob more than 8 m from the target that stays within 1.5 m of one spot for 10 s counts
+  as stranded, even with a formally complete path (pinned against a closed gate, wedged in geometry).
+- **Forced.** After 20 s stranded, the mob is moved even while on screen, to any reachable spawn point in the ring
+  (off-screen ones are preferred). If there is none, it is removed quietly: no loot, no frag.
+- Each relocation and removal is logged as `[Stranded] <id> at <pos> (...)`, so the next case shows where it happened.
+
 ## Not verified yet
 
 The level has not been built in Unity or run in Play Mode yet. Check:

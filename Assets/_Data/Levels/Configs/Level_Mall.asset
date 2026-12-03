@@ -121,6 +121,7 @@ MonoBehaviour:
       Count: 25
     - MobId: Fast
       Count: 15
+    NoLootDrops: 0
   - DifficultyLevel: 2
     DifficultyTimer: 12
     SpeedMultiplier: 1
@@ -132,6 +133,7 @@ MonoBehaviour:
     Objective: "\u041F\u0435\u0440\u0435\u0434\u044B\u0448\u043A\u0430: \u0432 \u0433\u043B\u0430\u0432\u043D\u043E\u043C
       \u043F\u0440\u043E\u0445\u043E\u0434\u0435 \u043F\u0440\u0438\u043F\u0430\u0441\u044B"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 3
     DifficultyTimer: 3
     SpeedMultiplier: 1
@@ -151,6 +153,7 @@ MonoBehaviour:
       Count: 6
     - MobId: ToxicHelmet
       Count: 6
+    NoLootDrops: 0
   - DifficultyLevel: 4
     DifficultyTimer: 12
     SpeedMultiplier: 1
@@ -163,6 +166,7 @@ MonoBehaviour:
       \u0443 \u043A\u0430\u0441\u0441 \u0438 \u0432 \u0433\u043B\u0430\u0432\u043D\u043E\u043C
       \u043F\u0440\u043E\u0445\u043E\u0434\u0435"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 5
     DifficultyTimer: 3
     SpeedMultiplier: 1
@@ -185,6 +189,7 @@ MonoBehaviour:
       Count: 2
     - MobId: GunnerBare
       Count: 3
+    NoLootDrops: 0
   - DifficultyLevel: 13
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -195,6 +200,7 @@ MonoBehaviour:
     SpawnOnlyWhileTimer: 0
     Objective: 
     MobQuota: []
+    NoLootDrops: 0
   _sectorMode: 1
   _activeSectorRadius: 1
   _spawnDistance: {x: 6, y: 60}

@@ -43,6 +43,9 @@ public class MobConfig: ScriptableObject
 	// Optional: baked GPU-instanced crowd animation. When set, the mob is rendered by CrowdRenderSystem
 	// (SkinnedMeshRenderer + Animator are disabled at spawn). Null -> classic skinned rendering.
 	[SerializeField] private Scene.Animation.CrowdAnimationLibrary _crowdLibrary;
+	// Playback speed of the baked Skid clip (ice skid / slipping, MobSkidSystem). VAT crowd mobs only.
+	[SerializeField, MinValue(0.05f), Tooltip("Playback speed of the Skid (slipping) clip. 1 = as baked. VAT crowd mobs only.")]
+	private float _skidAnimationSpeed = 1f;
 
 	[Title("Appearance")]
 	// Per-config visual variation applied at spawn, so one Mob prefab can back many configs. Tint
@@ -81,6 +84,7 @@ public class MobConfig: ScriptableObject
 	public string DeathEffectId => _deathEffectId;
 	public Scene.Animation.CrowdAnimationLibrary CrowdLibrary => _crowdLibrary;
 	public Color Tint => _tint;
+	public float SkidAnimationSpeed => _skidAnimationSpeed > 0f ? _skidAnimationSpeed : 1f;
 	public float Scale => _scale;
 	public Headwear Headwear => _headwear;
 	public float DeathAnimationTime => _deathAnimationTime;

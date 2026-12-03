@@ -40,6 +40,7 @@ MonoBehaviour:
   _damageDecals: []
   _deathEffectId: zombie_dead
   _crowdLibrary: {fileID: 0}
+  _skidAnimationSpeed: 1
   _tint: {r: 1, g: 1, b: 1, a: 1}
   _scale: 1
   _headwear: {fileID: 0}

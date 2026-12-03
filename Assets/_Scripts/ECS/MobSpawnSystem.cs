@@ -129,6 +129,7 @@ namespace ECS
 				crowd.ClipTime = 0f;
 				crowd.Initialized = false;
 				crowd.Tint = mobConfig.Tint; // fed to CrowdVat _InstColor in CrowdRenderSystem
+				crowd.SkidSpeed = mobConfig.SkidAnimationSpeed;
 				DisableSkinnedView(mob);
 			}
 			else
@@ -229,6 +230,8 @@ namespace ECS
 				else
 					Debug.LogWarning($"[MobSpawnSystem] '{mobConfig.Id}': Headwear is ignored for VAT crowd mobs (CrowdLibrary set).");
 			}
+			// No real shadow (body, weapon, helmet): BlobShadowSystem draws a blob under every mob instead.
+			BlobShadows.DisableRealShadows(mob.gameObject);
 		}
 
 		private static void InitializeMobGameObject(Mob mob, MobConfig mobConfig, Vector2 playerPosition)

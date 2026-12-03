@@ -313,7 +313,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OilSlick
   _modifiers:
-  - rid: 4574116321536770131
+  - rid: 8062541817676038258
   _mobModifiers: []
   _linger: 0.1
   _affectsMobs: 1
@@ -324,7 +324,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4574116321536770131
+    - rid: 8062541817676038258
       type: {class: TractionModifier, ns: , asm: Assembly-CSharp}
       data:
         Id: TractionIce

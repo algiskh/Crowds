@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Rendering;
+
+/// <summary>
+/// Blob shadows: a soft dark disc under each mob instead of a real shadow (mobs don't cast into the shadow map any
+/// more — one less pass over every skinned/VAT body). Callers collect one matrix per character with <see cref="Add"/>
+/// and draw them all with <see cref="Draw"/> — one instanced draw call per 1023 blobs. Shader
+/// <c>Resources/BlobShadow.shader</c> ("Crowds/Blob Shadow": opacity / softness), material created at runtime.
+/// Used by ECS.BlobShadowSystem (gameplay mobs) and MenuBackdrop (menu walkers). See Docs/BlobShadowFeature.md.
+/// </summary>
+public static class BlobShadows
+{
+	/// <summary>Height above the character's feet: over the street layers (curbs/islands ≤ 9 cm), under the ankles.</summary>
+	public const float Lift = 0.1f;
+	private const int BatchSize = 1023;
+
+	private static Material _material;
+	private static Mesh _mesh;
+	private static bool _missing;
+	private static readonly Dictionary<Object, float> RadiusCache = new();
+
+	/// <summary>Disc radius for a mob prefab: its NavMeshAgent footprint ×1.25 (0.5 → 0.63 m, Fatman 1 → 1.25 m).</summary>
+	public static float RadiusFor(Component prefab)
+	{
+		if (prefab == null)
+			return 0.6f;
+		if (RadiusCache.TryGetValue(prefab, out float radius))
+			return radius;
+		radius = 0.6f;
+		if (prefab.TryGetComponent<NavMeshAgent>(out var agent))
+		{
+			var scale = prefab.transform.lossyScale;
+			radius = Mathf.Clamp(agent.radius * Mathf.Max(scale.x, scale.z) * 1.25f, 0.4f, 1.6f);
+		}
+		RadiusCache[prefab] = radius;
+		return radius;
+	}
+
+	/// <summary>Queues a blob at <paramref name="feet"/> (world, ground level).</summary>
+	public static void Add(List<Matrix4x4> matrices, Vector3 feet, float radius)
+	{
+		float size = radius * 2f;
+		matrices.Add(Matrix4x4.TRS(new Vector3(feet.x, feet.y + Lift, feet.z), Quaternion.identity, new Vector3(size, 1f, size)));
+	}
+
+	public static void Draw(List<Matrix4x4> matrices, int layer = 0)
+	{
+		int count = matrices.Count;
+		if (count == 0 || !Ensure())
+			return;
+
+		var bounds = new Bounds(matrices[0].GetPosition(), Vector3.one * 4f);
+		for (int i = 1; i < count; i++)
+			bounds.Encapsulate(matrices[i].GetPosition());
+		bounds.Expand(4f);
+
+		var rp = new RenderParams(_material)
+		{
+			layer = layer,
+			shadowCastingMode = ShadowCastingMode.Off,
+			receiveShadows = false,
+			worldBounds = bounds,
+		};
+		for (int start = 0; start < count; start += BatchSize)
+			Graphics.RenderMeshInstanced(rp, _mesh, 0, matrices, Mathf.Min(BatchSize, count - start), start);
+	}
+
+	private static bool Ensure()
+	{
+		if (_material != null && _mesh != null)
+			return true;
+		if (_missing)
+			return false;
+		var shader = Resources.Load<Shader>("BlobShadow");
+		if (shader == null || !shader.isSupported)
+		{
+			_missing = true;
+			Debug.LogWarning("[BlobShadows] Resources/BlobShadow.shader missing or unsupported — no blob shadows.");
+			return false;
+		}
+		_material = new Material(shader) { name = "BlobShadow (runtime)", enableInstancing = true, hideFlags = HideFlags.HideAndDontSave };
+		_mesh = BuildQuad();
+		return true;
+	}
+
+	// Unit quad on XZ (normal up), UV 0..1 across it.
+	private static Mesh BuildQuad()
+	{
+		var mesh = new Mesh { name = "BlobShadowQuad", hideFlags = HideFlags.HideAndDontSave };
+		mesh.SetVertices(new[]
+		{
+			new Vector3(-0.5f, 0f, -0.5f), new Vector3(-0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, 0.5f), new Vector3(0.5f, 0f, -0.5f),
+		});
+		mesh.SetUVs(0, new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) });
+		mesh.SetNormals(new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up });
+		mesh.SetTriangles(new[] { 0, 1, 2, 0, 2, 3 }, 0);
+		mesh.RecalculateBounds();
+		return mesh;
+	}
+
+	/// <summary>Turns real shadow casting off on every renderer under <paramref name="root"/> (the blob replaces it).</summary>
+	public static void DisableRealShadows(GameObject root)
+	{
+		foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+			renderer.shadowCastingMode = ShadowCastingMode.Off;
+	}
+}

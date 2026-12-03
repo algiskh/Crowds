@@ -1097,7 +1097,7 @@ namespace Crowds.EditorTools
 						: Mathf.Lerp(road.x, road.y, (float)random.NextDouble());
 					float z = cluster ? Mathf.Clamp(last.z + Mathf.Lerp(-2.2f, 2.2f, (float)random.NextDouble()), -24.5f, 24.5f)
 						: Mathf.Lerp(-24.5f, 24.5f, (float)random.NextDouble());
-					var decal = Spawn(decalHolder.Prefab.gameObject, props, new Vector3(x, -0.5f, z), 0f).GetComponent<Decal>();
+					var decal = Spawn(decalHolder.Prefab.gameObject, props, new Vector3(x, -0.5f + DecalLift, z), 0f).GetComponent<Decal>();
 					if (decal != null)
 						decals.Add(decal);
 				}
@@ -1189,6 +1189,11 @@ namespace Crowds.EditorTools
 		}
 
 		private const int BloodPerSegment = 12;
+
+		// Decal projectors (URP DecalProjector, prefab tilted to look down) project from their origin DOWN through their
+		// box (depth 2 m × scale). At floor level (−0.5) the box started under the road/sidewalk layers (3–9 cm above the
+		// floor) and missed them — lifted like gameplay decals, which spawn at the mob/bullet height.
+		private const float DecalLift = 0.5f;
 
 		private static GameObject Spawn(GameObject prefab, Transform parent, Vector3 localPosition, float yaw)
 		{

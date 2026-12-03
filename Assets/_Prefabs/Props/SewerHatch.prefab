@@ -165,7 +165,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SewerHatch
   _modifiers:
-  - rid: 4574116263058473050
+  - rid: 8062541817676038247
   _mobModifiers: []
   _linger: 0.3
   _affectsMobs: 0
@@ -174,7 +174,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4574116263058473050
+    - rid: 8062541817676038247
       type: {class: DamageModifier, ns: , asm: Assembly-CSharp}
       data:
         Id: DamageSewerStench

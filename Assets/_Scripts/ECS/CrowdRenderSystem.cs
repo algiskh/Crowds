@@ -31,11 +31,11 @@ namespace ECS
 		private MaterialPropertyBlock _mpb;
 
 		// CPU frustum culling: instanced draws have no per-instance culling, so every crowd mob (most of a wave
-		// walks in from off screen, the spawn ring) went through the vertex shader and both shadow cascades. A mob is
-		// skipped when its body sphere lies CullMargin beyond any frustum plane; the margin keeps mobs just off screen
-		// whose shadows reach into the view.
+		// walks in from off screen, the spawn ring) went through the vertex shader. A mob is skipped when its body sphere
+		// lies CullMargin beyond any frustum plane. Crowd mobs cast no real shadows (blob shadows, BlobShadowSystem), so
+		// the margin only covers the body itself.
 		private const float BodyCentreHeight = 0.9f;
-		private const float CullMargin = 3.5f;
+		private const float CullMargin = 1.5f;
 		private readonly Plane[] _frustum = new Plane[6];
 
 		public CrowdRenderSystem()
@@ -99,7 +99,9 @@ namespace ECS
 				}
 				else
 				{
-					crowd.ClipTime += dt;
+					// Per-config Skid playback speed (MobConfig.SkidAnimationSpeed), e.g. the Slow zombie slips faster.
+					float speed = crowd.CurrentClip == AnimationType.Skid && crowd.SkidSpeed > 0f ? crowd.SkidSpeed : 1f;
+					crowd.ClipTime += dt * speed;
 				}
 
 				if (!library.TryGetClip(crowd.CurrentClip, out var clip))
@@ -170,7 +172,7 @@ namespace ECS
 					Graphics.DrawMeshInstanced(
 						library.RenderMesh, 0, library.Material,
 						_drawMatrices, n, _mpb,
-						ShadowCastingMode.On, true);
+						ShadowCastingMode.Off, true); // blob shadows instead (BlobShadowSystem)
 				}
 			}
 		}
