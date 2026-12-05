@@ -4,6 +4,9 @@
 // CrowdsSeeThrough.hlsl, ECS.SeeThroughSystem), so floors may use it too. ShadowCaster is untouched: occluders keep
 // casting full shadows. Properties match Lit: switching a material's shader between the two keeps every setting.
 // Don't put it on characters (player/mobs/NPCs) — a mob in front of the player would get the hole.
+// _CROWDS_NO_CUT (local): the same shader without the cut and without discard. A discarding shader stops Mali/
+// PowerVR GPUs from rejecting hidden pixels early: on the Moto G31 the cut cost ~22 ms of a 61 ms Night frame.
+// ECS.SeeThroughCulling gives every renderer the cut-free copy of its material whenever the cut can't reach it.
 Shader "Crowds/Lit See-Through"
 {
     Properties
@@ -184,6 +187,7 @@ Shader "Crowds/Lit See-Through"
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
+            #pragma multi_compile_local_fragment _ _CROWDS_NO_CUT
             #include "CrowdsSeeThrough.hlsl"
             #include "CrowdsLevelSurface.hlsl"
             Varyings SeeThroughLitPassVertex(Attributes input)
@@ -349,6 +353,7 @@ Shader "Crowds/Lit See-Through"
             // Includes
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitGBufferPass.hlsl"
+            #pragma multi_compile_local_fragment _ _CROWDS_NO_CUT
             #include "CrowdsSeeThrough.hlsl"
             GBufferFragOutput SeeThroughGBufferPassFragment(Varyings input)
             {
@@ -399,6 +404,7 @@ Shader "Crowds/Lit See-Through"
             // Includes
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/DepthOnlyPass.hlsl"
+            #pragma multi_compile_local_fragment _ _CROWDS_NO_CUT
             #include "CrowdsSeeThrough.hlsl"
             half SeeThroughDepthOnlyFragment(Varyings input) : SV_TARGET
             {
@@ -455,6 +461,7 @@ Shader "Crowds/Lit See-Through"
             // Includes
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitDepthNormalsPass.hlsl"
+            #pragma multi_compile_local_fragment _ _CROWDS_NO_CUT
             #include "CrowdsSeeThrough.hlsl"
             void SeeThroughDepthNormalsFragment(
                 Varyings input

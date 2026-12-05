@@ -1,0 +1,8 @@
+# Blob shadows visible on device? A few mobs on a ring; screenshot before they reach the player.
+level=Level_Tutorial
+warmup=6
+settle=0.3
+measure=0.5
+mob=Slow
+radius=7
+stage=blobs|crowd=10

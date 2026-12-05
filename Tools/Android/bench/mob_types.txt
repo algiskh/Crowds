@@ -1,0 +1,13 @@
+# Cost per mob type: +10 mobs of each type in turn (mobs stay, so each stage's delta = that type).
+level=Level_Tutorial
+warmup=6
+settle=3
+measure=6
+radius=8
+stage=empty
+stage=slow10|crowd=10,mob=Slow
+stage=fatman10|crowd=20,mob=Fatman
+stage=gunner10|crowd=30,mob=GunnerMob
+stage=grenadier10|crowd=40,mob=GrenadierMobConfig
+stage=fasttoxic10|crowd=50,mob=FastToxic
+stage=toxic10|crowd=60,mob=Toxic

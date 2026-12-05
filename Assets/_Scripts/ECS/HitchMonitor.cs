@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Leopotam.EcsLite;
 using Unity.Profiling;
+using Unity.Profiling.LowLevel.Unsafe; // ProfilerRecorderHandle (marker lookup by name)
 using UnityEngine;
 
 namespace ECS
@@ -60,6 +61,7 @@ namespace ECS
 		private ProfilerRecorder _setPass;
 		private ProfilerRecorder _triangles;
 		private readonly FrameTiming[] _timings = new FrameTiming[1];
+		private readonly EngineMarkers _engine = new();
 
 		// [Perf] summary accumulators (since the last summary).
 		private float _sumStart;
@@ -160,6 +162,7 @@ namespace ECS
 			_batches.Dispose();
 			_setPass.Dispose();
 			_triangles.Dispose();
+			_engine.Dispose();
 			if (_instance == this)
 				_instance = null;
 		}
@@ -245,6 +248,8 @@ namespace ECS
 				_sumGpuN++;
 			}
 
+			_engine.Accumulate();
+
 			if (_drawCalls.Valid)
 			{
 				_sumDraw += _drawCalls.LastValue;
@@ -258,6 +263,7 @@ namespace ECS
 			{
 				LogSummary();
 				ResetSummary();
+				_engine.Reset(); // also retries markers that didn't exist yet
 			}
 		}
 
@@ -292,6 +298,8 @@ namespace ECS
 			if (config.Length > 0)
 				sb.Append("\n  render: ").Append(config);
 
+			_engine.Append(sb);
+
 			if (_summaryCount == 1)
 			{
 				sb.Append("\n  device: ").Append(SystemInfo.deviceModel)
@@ -318,6 +326,116 @@ namespace ECS
 			}
 
 			Debug.Log(sb.ToString());
+		}
+
+		/// <summary>
+		/// Average per-frame time of a few Unity engine markers (all threads), looked up by name — tells where the main
+		/// thread goes outside the ECS systems: URP render loop, waiting for the render thread / present, UI canvases,
+		/// animators, particles, navmesh. Markers that don't exist in this build are skipped (retried every summary).
+		/// </summary>
+		internal sealed class EngineMarkers : IDisposable
+		{
+			private static readonly (string marker, string label)[] Markers =
+			{
+				("PlayerLoop", "loop"),
+				("Update.ScriptRunBehaviourUpdate", "Update"),
+				("PreLateUpdate.ScriptRunBehaviourLateUpdate", "LateUpdate"),
+				("RenderPipelineManager.DoRenderLoop_Internal()", "URP"),
+				("CullScriptable", "cull"),
+				("PostLateUpdate.PresentAfterDraw", "present"),
+				("Gfx.WaitForPresentOnGfxThread", "waitPresent"),
+				("Gfx.WaitForRenderThread", "waitRT"),
+				("Gfx.PresentFrame", "RT.present"),
+				("Gfx.WaitForGfxCommandsFromMainThread", "RT.idle"),
+				("PostLateUpdate.FinishFrameRendering", "finishFrame"),
+				("PostLateUpdate.PlayerUpdateCanvases", "canvases"),
+				("UGUI.Rendering.RenderOverlays", "uiOverlay"),
+				("PostLateUpdate.UpdateAllRenderers", "renderers"),
+				("PreLateUpdate.DirectorUpdateAnimationBegin", "animBegin"),
+				("PreLateUpdate.DirectorUpdateAnimationEnd", "animEnd"),
+				("PreLateUpdate.ParticleSystemBeginUpdateAll", "particles"),
+				("PreLateUpdate.AIUpdatePostScript", "navAI"),
+				("PostLateUpdate.UpdateAudio", "audio"),
+			};
+
+			private readonly ProfilerRecorder[] _recorders = new ProfilerRecorder[Markers.Length];
+			private readonly bool[] _started = new bool[Markers.Length];
+			private readonly double[] _sum = new double[Markers.Length];
+			private int _frames;
+			private bool _lookedUp;
+			private int _lookups; // GetAvailable walks thousands of handles: retry missing markers only a few times
+
+			public void Accumulate()
+			{
+				if (!_lookedUp)
+					Lookup();
+				_frames++;
+				for (int i = 0; i < Markers.Length; i++)
+					if (_started[i] && _recorders[i].Valid)
+						_sum[i] += _recorders[i].LastValue * 1e-6;
+			}
+
+			public void Reset()
+			{
+				_frames = 0;
+				Array.Clear(_sum, 0, _sum.Length);
+				for (int i = 0; i < _started.Length; i++)
+					if (!_started[i] && _lookups < 3)
+					{
+						_lookedUp = false; // some marker missing: look again next frame
+						break;
+					}
+			}
+
+			/// <summary>Zero the sums without the marker re-lookup <see cref="Reset"/> may schedule (BenchRunner).</summary>
+			public void ClearSums()
+			{
+				_frames = 0;
+				Array.Clear(_sum, 0, _sum.Length);
+			}
+
+			public void Append(StringBuilder sb)
+			{
+				if (_frames == 0)
+					return;
+				sb.Append("\n  engine avg:");
+				for (int i = 0; i < Markers.Length; i++)
+					if (_started[i])
+						sb.Append(' ').Append(Markers[i].label).Append(' ').Append((_sum[i] / _frames).ToString("0.0")).Append(';');
+			}
+
+			private void Lookup()
+			{
+				_lookedUp = true;
+				_lookups++;
+				var handles = new List<ProfilerRecorderHandle>(4096);
+				ProfilerRecorderHandle.GetAvailable(handles);
+				var byName = new Dictionary<string, ProfilerRecorderHandle>(handles.Count);
+				foreach (var handle in handles)
+				{
+					var name = ProfilerRecorderHandle.GetDescription(handle).Name;
+					if (name != null && !byName.ContainsKey(name))
+						byName.Add(name, handle);
+				}
+				for (int i = 0; i < Markers.Length; i++)
+				{
+					if (_started[i] || !byName.TryGetValue(Markers[i].marker, out var h))
+						continue;
+					_recorders[i] = new ProfilerRecorder(h, 1,
+						ProfilerRecorderOptions.SumAllSamplesInFrame | ProfilerRecorderOptions.WrapAroundWhenCapacityReached);
+					_recorders[i].Start();
+					_started[i] = true;
+				}
+			}
+
+			public void Dispose()
+			{
+				for (int i = 0; i < _recorders.Length; i++)
+					if (_started[i])
+						_recorders[i].Dispose();
+				Array.Clear(_started, 0, _started.Length);
+				_lookedUp = false;
+			}
 		}
 
 		private static string Avg(double sum, int n) => n > 0 ? (sum / n).ToString("0.0") : "?";

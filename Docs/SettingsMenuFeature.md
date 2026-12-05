@@ -6,7 +6,7 @@ live-glass panel:
 | Tab | Content |
 | --- | --- |
 | **Геймплей** | The **Автоприцел** toggle row with a hint (`Docs/AutoAimFeature.md`) |
-| **Графика** | Placeholder ("Настроек графики пока нет") |
+| **Графика** | Camera options (Дистанция / Наклон − / +, Сбросить) + a live zombie preview, built at runtime by `SettingsMenu.BuildCameraTab` — `Docs/CameraSettingsFeature.md` |
 | **Управление** | The existing rebinding list, `ControlsView` with `ControlsSettingsMenu` (`Docs/ControlsSettingsFeature.md`) |
 
 ## Scripts (`Assets/_Scripts/UI/Settings/`)

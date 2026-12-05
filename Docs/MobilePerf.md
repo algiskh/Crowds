@@ -1,0 +1,309 @@
+# Mobile performance (Android, Moto G31): status and next steps
+
+The working log of the mobile frame-rate investigation. Read it before continuing. Tools: `Docs/HitchMonitor.md`
+(`[Perf]` summary, `perf.txt` live overrides) and, since 2026-12-04, the repeatable device benchmark
+`Docs/BenchmarkFeature.md` (`/adb` skill: `bash Tools/Android/bench.sh Tools/Android/bench/<preset>.txt`) — it replaces
+`perf_ab.sh` with a still, spawn-free scene, percentiles and screenshots.
+
+## Device and symptom
+
+- **Device:** Moto G31 (moto g31(w)), Helio G85 + Mali-G52 MC2, Vulkan with an old 1.1.131 driver, Android 12,
+  2400×1080, 60 Hz.
+- **Frame rate in Development builds:** Tutorial 12–15 fps, Night survival ≈ 5 fps. "Uncomfortable to play".
+- **Effects** all render correctly.
+
+## Fixed on the way (commit 390114a)
+
+- **APK build failures:**
+  - `Library/ScriptAssemblies/Unity.Burst.dll` was locked after the editor upgrade 6000.3.10 → 6000.3.19. Fix: delete
+    `Library/ScriptAssemblies` with the editor closed.
+  - Active Input Handling was "Both", which Android refuses. Now it is Input System only.
+- **Decals smeared up the VAT mobs' legs on mobile.** `Mobile_Renderer` decals are now DBuffer/Albedo. Details in
+  `Docs/LevelRenderingPerf.md`. Blob shadows were still missing after that — a shader fog problem, fixed
+  2026-12-04 (see "Blob shadows were invisible on the device" below).
+
+## Measurements so far (Tutorial, dev build)
+
+1. **Old build, `[Hitch]` lines.** Frame 85 ms, ECS 2 ms, 0 mobs. ECS is a small share of the frame.
+2. **A/B run with `perf.txt` (2026-12-04).** Frame times are quantised to vsync: 33 / 50 ms = 2 / 3 refreshes.
+   `gpu ?`: this device doesn't report GPU time through FrameTimingManager. `render ?` too.
+
+| Situation | Draws | Frame | fps |
+|---|---|---|---|
+| Baseline, or one of post / shadows / decals / HDR off | 450–730 | 48–55 ms | 18–20 |
+| All of them off, scale 0.65 Linear | 141 | 33 ms | 30 |
+| All of them off, scale 0.80 FSR | 141 | 32 ms | 31 |
+
+Conclusions:
+
+- **Resolution and the upscaler barely matter.** Fill rate isn't the limit.
+- **Single toggles barely matter.**
+- **Frame time follows the draw count.**
+
+The likely limit is the CPU side of rendering: culling and draw submission on Vulkan in URP, the render thread, maybe
+the driver. The comparisons are noisy, because the player walked during the run and the scene changed with them.
+
+## Benchmark results (2026-12-04, dev build, Tutorial, still scene, no mobs)
+
+First runs of the device benchmark (`Docs/BenchmarkFeature.md`). Folders: `Builds/Bench/20261204-*`. Each run measured
+every stage twice; the passes agreed within 1 %. Battery 19→21 °C, thermal status 0.
+
+| Stage (preset) | fps | frame avg | draws |
+|---|---|---|---|
+| baseline: scale 0.8 FSR, HDR, shadows, post, TAA High, decals | 11.8 | 85 ms | 496 |
+| no shadows / no decals / no HDR (each alone) | 12.0 | 83 ms | 354–496 |
+| post off | 39.1 | 25.6 ms | 378 |
+| post on, `aa=none` (FSR still on) | 16.8 | 60 ms | 398 |
+| post on, `aa=none`, `upscale=linear` | 32.3 | 31 ms | 395 |
+| post on, `aa=fxaa`, `upscale=linear` | 32.0 | 31 ms | 397 |
+| post on, `aa=none`, `scale=1` (no upscale) | 14.3 | 70 ms | 398 |
+| all off, scale 0.6 linear | 39.1 | 25.6 ms | 140 |
+
+**Correction of the earlier conclusion.** Frame time does **not** follow draw calls. It is GPU-bound:
+`waitPresent` / `RT.present` take 65 of 85 ms, while culling is 0.7 ms and ECS (Update) is 4 ms. There are no volume
+effects in the Tutorial at all (`volumes: none`), so post-processing cost = the camera's passes:
+
+- **TAA (camera `m_Antialiasing: 3`, quality High, SampleScene) ≈ 25 ms.**
+- **FSR upscaling (`Mobile_RPAsset` upscaling filter FSR, scale 0.8) ≈ 29 ms.** It runs in the post pass at 2400×1080
+  (EASU + RCAS); with post off URP falls back to a plain bilinear blit, which is why "post off" looked like the fix.
+- Shadows, decals, HDR, render scale (with linear): within noise.
+
+Linear upscale + FXAA looks almost the same as the baseline on the screenshots (slightly softer edges) at 2.7× the
+frame rate.
+
+**Fix applied (2026-12-04):** `Mobile_RPAsset` upscaling filter FSR → Linear, and `MobileRenderDefaults`
+(`Assets/_Scripts/MobileRenderDefaults.cs`, mobile platforms only) switches every TAA camera to FXAA on scene load, so PC
+keeps TAA. Measured on device: Tutorial **11.8 → 32 fps** (`smoke` baseline 31 ms).
+
+### After the fix: `crowd` (Tutorial, default mob Slow) and `night` (NightScroll)
+
+| Stage | fps | frame avg / p95 | draws | tris |
+|---|---|---|---|---|
+| Tutorial crowd 0 | 32.1 | 31 / 34 ms | 397 | 24k |
+| crowd 20 | 29.4 | 34 / 37 ms | 412 | 117k |
+| crowd 40 | 22.7 | 44 / 51 ms | 416 | 212k |
+| crowd 80 | 21.0 | 48 / 68 ms | 462 | 387k |
+| crowd 80, post/shadows/decals/HDR off | 39.0 | 26 / 34 ms | 221 | 356k |
+| Night, empty | 11.8 | 85 / 85 ms | 647 | 193k |
+| Night, empty, all off | 14.0 | 71 / 85 ms | 224 | 78k |
+| Night, crowd 40 (default = toxic mob) | 5.2 | 191 / 391 ms | 809 | 4.05M |
+| Night, crowd 40, all off | 8.4 | 119 / 133 ms | 338 | 2.0M |
+
+- **Tutorial crowd:** 80 mobs cost ~17 ms with full settings and almost nothing with the cheap ones, so the crowd cost is
+  GPU passes over the mobs (shadow/post/decal passes), not CPU (Update 3.7 → 8.8 ms).
+- **Night is a different problem.** It is GPU-bound at 85 ms on an empty street, and turning everything off saves only
+  14 ms. Suspects: the many point lights (4 lamps per sector + the player light, Forward+), fog, the night volume
+  (Bloom, Vignette, Tonemapping on `NightVolume`) and big lit surfaces.
+- **The night crowd is not representative.** The default crowd mob was the first spawn point's id, a toxic mob from a
+  hatch. Each one carries a green fog effect (overdraw, see the screenshot), and the frame shows 4M tris. Next run:
+  `mob=Slow` (or the real late-game mix) plus light/fog toggles. That needs bench keys for lights and fog.
+
+### Night breakdown (`night_breakdown`, 2026-12-04, dev build after the fix, `Builds/Bench/20261204-153000-*`)
+
+First attempt (`…-152359-*`) was invalid: one toxic mob spawned while the level loaded, hit and pushed the player, and
+the camera drifted to a new view every stage (frames got worse down the list, draws 613 → 915). The bench now kills
+mobs already on the level at the start (`spawns=0`) and teleports the player back to the start point before every
+stage. New render keys: `lights=0` (point/spot lights off), `sun=0`, `fog=0`. Battery 24.3 → 24.9 °C, thermal 0.
+
+| Stage (NightScroll, empty street unless crowd) | fps | frame avg | draws | tris |
+|---|---|---|---|---|
+| base | 11.9 | 84 ms | 610 | 88k |
+| `lights=0` (13 point lights: lamps + player light) | 19.2 | 52 ms | 610 | 88k |
+| `fog=0` / `sun=0` / `fx.Bloom=0` / `fx.Tonemapping=0` / `shadows=0` | 11.4–12.0 | 83–88 ms | 394–610 | |
+| `post=0` | 13.3 | 75 ms | 591 | 88k |
+| `scale=0.5` | 24.9 | 40 ms | 610 | 88k |
+| all off (lights, fog, post, shadows, decals, HDR) | 27.8 | 36 ms | 217 | 28k |
+| crowd 40 Slow | 11.6 | 87 ms | 620 | 272k |
+| crowd 40 Slow, `lights=0` | 17.1 | 59 ms | 617 | 272k |
+| crowd 40 Slow, post/shadows/decals/HDR off | 13.8 | 72 ms | 248 | 217k |
+
+- **Night is pixel-shading bound.** Half the resolution almost halves the frame (−44 ms); draw count doesn't matter
+  (sun/shadows off removes 216 draws and nothing changes).
+- **Point lights ≈ 32 ms.** Forward+ (`Mobile_Renderer` rendering mode 2) shades every lamp per pixel over the whole
+  lit street. Fog, sun, bloom, tonemapping and shadows are free; post ≈ 9 ms.
+- **A crowd of 40 Slow mobs costs ~nothing** (84 → 87 ms). The old 5 fps crowd number came from the toxic mobs' fog
+  clouds (transparent overdraw) — worth its own check with `mob=Toxic`.
+- Without lights the street is still 52 ms vs Tutorial's 31 ms: more lit screen area (lawns, houses), all on the
+  `Crowds/Lit See-Through` shader.
+
+### Night lights: Forward vs Forward+, lamp range (2026-12-04)
+
+New keys `lightrange=k` (point/spot ranges × k) and `perobj=N` (additional lights per object, Forward only).
+Lamps: 15 m range, intensity 4.5, 4.2 m high (`NeonUiBuilder.PlaceLamps`); the night player light 10 m.
+
+| Build / stage (NightScroll, empty street) | fps | frame avg |
+|---|---|---|
+| **Forward** (`Mobile_Renderer` rendering mode 0), perobj 4 (`…-160109-night_lights`) | 10.0 | 100 ms |
+| Forward, `lightrange=0.5` | 10.5 | 95 ms |
+| Forward, `perobj=2` / `perobj=1` | 12.0 / 13.8 | 84 / 73 ms |
+| **Forward+** (as shipped) base (`…-160439-night_range`) | 11.9 | 84 ms |
+| Forward+, `lightrange=0.7` / `0.5` / `0.35` | 13.7 / 16.3 / 16.8 | 73 / 61 / 60 ms |
+| Forward+, `lights=0` | 19.6 | 51 ms |
+| Forward+, crowd 40 Slow / + `lightrange=0.5` | 11.5 / 15.8 | 87 / 63 ms |
+
+- **Forward is worse than Forward+ here** (100 vs 84 ms): the big street meshes touch every lamp, so each gets the
+  per-object maximum; range doesn't help it. Reverted, `Mobile_Renderer` stays Forward+.
+- **In Forward+ the range is what costs** (light volumes are culled per tile/cluster): ×0.5 saves 23 of the 33 ms the
+  lights cost, and the screenshots look the same (the lamp pools are faint from the game camera).
+
+**Fix applied:** `NightLighting._mobileLightRangeScale = 0.5` — on mobile platforms, point/spot light ranges under the
+LevelRoot (street lamps) and the player light are halved in `OnEnable` (restored in `OnDisable`). Verified
+(`…-160900-night_range`): Night empty **11.9 → 16.3 fps (84 → 61 ms)**, crowd 40 Slow **11.5 → 15.5 fps (87 → 65 ms)**.
+The menu backdrop lamps (`MenuBackdrop`) are not scaled.
+
+### Toxic mobs (`toxic`, 2026-12-04, NightScroll after the lamp fix, `Builds/Bench/20261204-161820-toxic`)
+
+New key `particles=0` (every ParticleSystemRenderer off; the bench re-applies stage keys once a crowd has spawned, so
+it reaches the new mobs).
+
+| Stage | fps | frame avg / p95 | tris |
+|---|---|---|---|
+| empty street | 16.3 | 61 / 68 ms | 88k |
+| 20 Toxic | 8.3 | 120 / 236 ms | 2.08M |
+| 20 Toxic, particles off | 9.7 | 103 / 204 ms | 2.09M |
+| 40 Toxic | 5.4 | 187 / 476 ms | 4.04M |
+| 40 Toxic, particles off | 7.7 | 130 / 238 ms | 4.09M |
+| (reference: 40 Slow, `night_range`) | 15.5 | 65 / 68 ms | 272k |
+
+- **The fog clouds** (`ToxicMob.prefab` → nested `Epic Toon FX/…/FogCalmGrey.prefab`: ~13 particles/s × ~8 s life,
+  1.75 m soft quads, per mob) cost **~17 ms at 20 mobs, ~57 ms at 40** — transparent overdraw.
+- **The bigger cost is the body: Toxic mobs are not VAT.** `Toxic`, `FastToxic`, `ToxicHelmet` and `SlowRotten` have
+  no `CrowdLibrary` (`ToxicMob_CrowdLibrary.asset` is baked but assigned to nothing), so each is a skinned
+  ~100k-triangle mesh with an Animator: 40 of them = 4M triangles and +65 ms over 40 VAT Slow mobs, with 200–480 ms
+  spikes.
+- Fix candidates (not applied): assign `ToxicMob_CrowdLibrary` to the toxic configs (ToxicHelmet's helmet needs bones
+  — check `Docs/HelmetFeature.md` / VAT first); a lighter cloud for mobs (fewer, smaller particles, or one soft
+  billboard / ground decal), at least on mobile.
+
+### Cost per mob type (`mob_types`, Tutorial, `Builds/Bench/20261204-165423-mob_types`)
+
++10 mobs of each type in turn (they stay, so each row's delta is that type). Noisy: frame times snap to vsync steps,
+and grenadiers killed a few mobs (27 left instead of 40).
+
+| +10 of | VAT | triangles per mob (baked mesh / measured) | Δ frame | Δ draws |
+|---|---|---|---|---|
+| Slow (`Mob`) | yes | 4.6k / ~4.7k | +2.3 ms | +4 |
+| Fatman | yes | 4.9k / ~5k | +5.4 ms | +73 |
+| GunnerMob | no (weapon IK) | — / ~19k | +1.7 ms | +437 |
+| Grenadier | no | — / ? (mobs died) | +13 ms | — |
+| FastToxic | no | — / ~49k | +22.5 ms | — |
+| Toxic (`ToxicMob`) | no (`ToxicMob_VAT_Mesh` baked at 50k, unused) | — / ~99k | ≈0 (vsync step) | — |
+
+The night run is the cleaner number for the heavy model: 40 Toxic with clouds off = 130 ms vs 40 Slow = 65 ms.
+Decision pending: the user may remodel the heavy mobs to ~5k triangles like Slow/Fatman/Fast/Cheer.
+
+### Blob shadows were invisible on the device (fixed 2026-12-04)
+
+Diagnosed with temporary bench keys (magenta / no-depth / no-fog modes, `Builds/Bench/20261204-16*-blobs`): the discs
+were drawn in the right place, size and depth, but the shader's URP fog term (`multi_compile_fog` +
+`ComputeFogFactor` / `MixFogColor`, Unity 6 dynamic fog keywords) came out near zero on the Moto G31 (Vulkan) for
+these code-drawn quads — even in Tutorial, where fog is off — so alpha ≈ 0. The shader now fades with fog itself
+(exp² from a `_BlobFogDensity` global that `BlobShadows.Draw` sets from `RenderSettings`), and the material comes
+from `Resources/BlobShadowMaterial.mat` (instancing on, so `Strip Unused` keeps the instancing variant; not the cause
+here, but a runtime-only material shouldn't rely on it). Verified on device (`…-164056-blobs`): soft discs under the
+mobs. Details: `Docs/BlobShadowFeature.md`.
+
+Also seen: `decals=0` alone now turns Tutorial black too (`…-163619-blobs/big-nodecals.jpg`), see the black-scene
+note below.
+
+Still open for Night: without any lights the street is 51 ms (Tutorial 31 ms) — more lit surface on the
+`Crowds/Lit See-Through` shader; render scale 0.5 halves it. (Mostly the see-through discard, fixed below.) Candidates: a lower render scale for night levels, a
+cheaper shader for big surfaces, the toxic-mob fog clouds (`mob=Toxic`).
+
+### See-through cut = discard on every floor and wall (fixed 2026-12-04)
+
+`Crowds/Lit See-Through` (floors, walls, houses, cars) ended every fragment with `clip()`, even where the hole can't
+be. A discarding shader turns off early depth rejection on Mali (FPK / early-Z), so the GPU shaded hidden pixels.
+
+| Preset (dev, Vulkan) | Stage | Tutorial avg / p95 ms | Night avg / p95 ms |
+|---|---|---|---|
+| `lowend_*` (`…-171633`, `…-171920`) | base | 35.0 / 51.0 | 61.4 / 68.2 |
+| | `cut=0` (no hole at all) | 29.8 / 34.2 | 39.4 / 51.1 |
+| | `texlimit=1` (one mip down) | 35.1 / 51.0 | 61.3 / 68.2 |
+| | `hdr=0` | 34.9 / 51.0 | 61.4 / 68.2 |
+| | `scale=0.7` | 29.8 / 34.2 | 49.5 / 51.2 |
+| | `cut=0,texlimit=1,hdr=0` | 29.9 / 34.2 | 38.7 / 51.1 |
+| `seethrough_*` (`…-172912`, `…-173825`) | old (`cut=1`, always cut) | 35.1 / 51.0 | 61.2 / 68.2 |
+| | **culled (the fix)** | **32.0 / 34.2** | **39.5 / 51.1** |
+| | `cut=0` | 30.0 / 34.2 | 39.3 / 51.1 |
+
+The fix (no gameplay or picture change): local keyword `_CROWDS_NO_CUT` compiles the shader without the cut, and
+`ECS.SeeThroughCulling` (inside `SeeThroughSystem`) gives each renderer the cut-free material copy whenever the hole
+can't reach it (bounds top below the cut height, behind the player, or off the hole on screen). Screenshots: the hole
+in the Tutorial wall looks the same as before (`…-172912-seethrough_tutorial/old.jpg` vs `culled.jpg`). Night 16 →
+25 fps. Texture mip limit and HDR off: no effect (not bandwidth-bound). Render scale 0.7: helps, but costs sharpness;
+not applied.
+
+**GLES3 vs Vulkan** (`build-dev-gles3`, `…-173348`, `…-173535`): Tutorial culled 30–31 ms (same), Night culled
+42.7 / p95 68 ms (worse than Vulkan's 39.5 / 51). Vulkan stays.
+
+### Gunner props and toxic fog (2026-12-04)
+
+**Gunner:** the rifle was 15 primitive renderers and the PASGT helmet 9, each drawn per pass. `PartsMerger` (editor)
+now bakes them in `WeaponModelBuilder` / `HelmetModelBuilder`: every gun is 1–2 renderers (body + magazine), every
+helmet 1 (submesh per material). `gunner` preset (Tutorial, `pin=1`, `…-193923-gunner`): 10 Gunners add +199 draws
+over 10 Slow (old `mob_types`: +437), ~20 draws per Gunner instead of ~44. Frame time unchanged within noise
+(Tutorial is GPU-bound here); the gain is CPU-side draw submission.
+
+**Toxic fog:** `MobCloudThinningSystem` scales each mob cloud's emission rate by `min(1, 3 / n)`, n = cloud mobs
+within 2.5 m. `clouds` preset (NightScroll, 40 Toxic, `pin=1`, `…-194035-clouds`), alternating to cancel the pack
+tightening over time:
+
+| Stage | avg ms | p95 |
+|---|---|---|
+| full40 / thin40 | 169 / **108** | 423 / **119** |
+| full40b / thin40b | 222 / **123** | 558 / **241** |
+| noparticles40 | 93 | 102 |
+
+The clouds' own cost drops from ~75–130 ms to ~15–30 ms. Look (screenshots): the pack is still one green cloud,
+slightly thinner in the middle. 20-mob stages were noisy (mobs still converging during the measurement).
+
+**Seen on the way:** the stage `post=0,shadows=0,decals=0,hdr=0` renders the level floors and walls almost black
+(`Builds/Bench/20261204-123908-smoke/lite.jpg`), while each key alone looks normal. Probably the void mask or
+see-through shader reacting to the missing shadows or DBuffer at runtime. Not investigated.
+
+## Next step (older plan, partly done by the benchmark above)
+
+`HitchMonitor` now adds an `engine avg:` line to each `[Perf]` summary. It shows the per-frame time of Unity markers:
+
+- PlayerLoop, Update / LateUpdate;
+- the URP render loop and `CullScriptable`;
+- waiting: PresentAfterDraw, WaitForPresentOnGfxThread, WaitForRenderThread, render-thread Present / idle;
+- canvases, UI overlay;
+- animators, particles, navmesh AI, audio.
+
+This build is not compiled yet. Steps:
+
+1. Build: **Tools ▸ Crowds ▸ Build Android** (dev).
+2. Install: `adb install -r Builds/Android/Crowds-0.1.0-1-dev.apk`.
+3. Raise the log buffer: `adb logcat -G 16M`.
+4. Enter Tutorial and **stand still** at the start.
+5. Run `bash Tools/Android/perf_ab.sh` (about a minute; `STEP=` sets seconds per step).
+
+   It writes `perf.txt` → sleeps 16 s → next step. The steps are baseline → all off
+   (`post=0 shadows=0 decals=0 hdr=0`) → all off + `scale=0.4 upscale=linear` → baseline again (the last step checks
+   for thermal drift). At the end it prints the `[Perf]` / `render:` / `engine avg:` / `systems avg:` lines from
+   logcat. Edit `steps=(...)` in the script for other variants.
+
+   `perf.txt` lives in `/sdcard/Android/data/com.ciprosoft.crowds/files/perf.txt`. Write it with
+   `printf "…\n" | adb shell "cat > …"`.
+6. Read `engine avg`:
+   - big `URP`/`cull` → CPU render cost: cut renderers and draw calls (LevelRenderOptimizer merge, LOD, culling
+     distance, fewer passes: depth prepass for decals, shadow caster pass);
+   - big waits for present / render thread → render thread or GPU: try GLES3 instead of Vulkan (Player Settings ▸
+     Graphics APIs, old Mali Vulkan driver), fewer passes;
+   - canvases / animators / particles → their own fixes.
+7. Then repeat on **Night survival**, the 5 fps case: lights, fog, crowd.
+8. Make a **low-end mobile quality preset** from the numbers and check a **release** build: the dev build plus the
+   profiler hook add overhead.
+
+adb: `E:\Unity\6000.3.19f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe` (Unity's SDK; nothing
+to install). The phone needs USB debugging on and the PC authorised.
+
+## Suspects still on the table
+
+- **Draw calls:** 450–730 in Tutorial, with SRP batches ≈ draws.
+- **Extra passes:** a DepthNormals prepass for decal layers, the shadow caster pass.
+- **Forward+** on this GPU.
+- **Vulkan driver age.**
+- **The dev build itself:** EcsLite sanitize checks run after every system, plus the per-system Stopwatch.

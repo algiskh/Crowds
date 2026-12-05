@@ -502,6 +502,26 @@ public struct FollowerOffset
 	public Vector3 Value;
 }
 
+/// <summary>
+/// Singleton: the player camera's base framing (the scene camera's offset from the player and rotation at level
+/// start) and the follower entity whose <see cref="FollowerOffset"/> gets the framing from the settings.
+/// ECS.CameraViewSystem / CameraView, Docs/CameraSettingsFeature.md.
+/// </summary>
+public struct CameraViewComponent
+{
+	public Transform Camera;
+	public Transform Target;
+	public EcsPackedEntity Follower;
+	public Vector3 BaseOffset;
+	public Quaternion BaseRotation;
+	/// <summary>Follow lag of the level's framing (FollowTarget.MatchSpeedDistance / Threshold at distance 100 %):
+	/// scaled with the camera distance, so the player keeps the same share of the screen at any zoom.</summary>
+	public float BaseLag;
+	public float BaseThreshold;
+	/// <summary>GameSettings.Version last applied (−1 = never).</summary>
+	public int AppliedVersion;
+}
+
 public struct Looker
 {
 	public Transform Value;

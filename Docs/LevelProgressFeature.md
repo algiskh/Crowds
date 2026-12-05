@@ -48,3 +48,11 @@ Implement `ILevelStatsRemote` and call `LevelProgress.SetRemote(new MyRemote())`
 - **UI.**
   - `LevelSelectButton.Setup(level, onClick, showProgress, survival)`: in survival, the icon is always in colour, and the stats column shows `Рекорд / Убийств / Оружие`.
   - The fail window adds `Продержались m:ss — новый рекорд!` or `… · рекорд m:ss` under the kill count (`UISystem.SurvivalSummary` → `FailWindow.Show(score, details)`).
+
+## Next level from the win window
+
+`GameSession` remembers the menu library the level came from (`SelectedLibrary`, set by `MainMenuController.Play`).
+On a campaign win with a level after this one (`GameSession.NextCampaignLevel`), `WinWindow.Show` adds a Primary
+**СЛЕДУЮЩИЙ УРОВЕНЬ** button above Restart at runtime (Restart becomes Secondary, the panel and its glow grow by 90 px,
+gamepad focus goes to it). Pressing it calls `GameSession.AdvanceCampaign()` and reloads the gameplay scene under the
+loading curtain. Last campaign level, survival or a level started without the menu (no library): no button.

@@ -36,6 +36,8 @@ float CrowdsEyeDepth(float deviceDepth)
 // as a soft round edge while the surface stays opaque.
 void CrowdsSeeThroughClip(float4 positionCS)
 {
+// _CROWDS_NO_CUT: compiled without the cut, so the pass has no discard (see CrowdsLitSeeThrough.shader).
+#if !defined(_CROWDS_NO_CUT)
     float strength = _CrowdsSeeThroughParams.w;
     if (strength <= 0.0)
         return;
@@ -70,6 +72,7 @@ void CrowdsSeeThroughClip(float4 positionCS)
     float2 pixel = positionCS.xy + _CrowdsSeeThroughOccluder.z;
     float noise = frac(52.9829189 * frac(dot(pixel, float2(0.06711056, 0.00583715))));
     clip(noise - cut * 1.0001);
+#endif
 }
 
 #endif

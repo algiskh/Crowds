@@ -32,9 +32,19 @@ public static class MobileInput
 
 	private static int s_reloadPresses;
 	private static int s_meleePresses;
+	private static int s_pausePresses;
 
 	public static void PressReload() => s_reloadPresses++;
 	public static void PressMelee() => s_meleePresses++;
+	public static void PressPause() => s_pausePresses++;
+
+	/// <summary>A pause button press since the last call (ECS.PauseMenuSystem, once per frame).</summary>
+	public static bool ConsumePause()
+	{
+		bool pressed = s_pausePresses > 0;
+		s_pausePresses = 0;
+		return pressed && Enabled;
+	}
 
 	/// <summary>A reload button press since the last call (InputSystem, once per frame).</summary>
 	public static bool ConsumeReload()
@@ -71,5 +81,6 @@ public static class MobileInput
 		ThrowHeld = false;
 		s_reloadPresses = 0;
 		s_meleePresses = 0;
+		s_pausePresses = 0;
 	}
 }

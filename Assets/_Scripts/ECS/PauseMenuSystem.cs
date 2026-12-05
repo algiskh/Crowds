@@ -43,6 +43,12 @@ namespace ECS
 			bool toggle = PausePressed(world);
 			if (menu.Value.IsOpen)
 			{
+				// Esc / Start on the camera page goes back to the card, not out of the pause.
+				if (toggle && menu.Value.IsCameraPageOpen)
+				{
+					menu.Value.CloseCameraPage();
+					return;
+				}
 				if (toggle || menu.Value.ContinueRequested)
 				{
 					menu.Value.SetOpen(false);
@@ -67,6 +73,9 @@ namespace ECS
 
 		private static bool PausePressed(EcsWorld world)
 		{
+			// Touch: the pause button of the on-screen controls (MobileControls).
+			if (MobileInput.ConsumePause())
+				return true;
 			var action = world.GetAsSingleton<InputActionsComponent>().PauseAction;
 			if (action != null)
 				return action.WasPressedThisFrame();

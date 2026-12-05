@@ -1,0 +1,13 @@
+# Render toggles one by one on a still, empty scene (no level spawns, god mode), A/B twice for thermal drift.
+level=Level_Tutorial
+warmup=8
+settle=3
+measure=10
+repeat=2
+stage=baseline
+stage=no-post|post=0
+stage=no-shadows|shadows=0
+stage=no-decals|decals=0
+stage=no-hdr|hdr=0
+stage=all-off|post=0,shadows=0,decals=0,hdr=0
+stage=all-off-0.6|post=0,shadows=0,decals=0,hdr=0,scale=0.6,upscale=linear

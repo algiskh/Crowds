@@ -1,0 +1,13 @@
+# Toxic mobs' fog clouds (FogCalmGrey particles on ToxicMob.prefab): crowd cost with and without particles.
+# Reference: the same crowd of Slow mobs in night_range (crowd40 ≈ 65 ms after the lamp-range fix).
+level=NightScroll
+warmup=8
+settle=4
+measure=8
+mob=Toxic
+radius=10
+stage=empty
+stage=toxic20|crowd=20
+stage=toxic20-noparticles|crowd=20,particles=0
+stage=toxic40|crowd=40
+stage=toxic40-noparticles|crowd=40,particles=0

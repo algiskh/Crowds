@@ -1,4 +1,6 @@
 using System;
+using LightSide;
+using MPUIKIT;
 using Sirenix.OdinInspector;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,6 +31,10 @@ namespace Game.Settings
 		[Title("Gameplay")]
 		[SerializeField] private SettingsToggleRow _autoAimRow;
 
+		[Title("Graphics")]
+		[SerializeField, Tooltip("Name of the tab view that gets the camera options + preview (built at runtime).")]
+		private string _cameraViewName = "GraphicsView";
+
 		private int _current = -1;
 
 		/// <summary>What the main menu focuses when the page opens (the active tab's button).</summary>
@@ -50,6 +56,74 @@ namespace Game.Settings
 
 			if (_autoAimRow != null)
 				_autoAimRow.Bind(() => GameSettings.AutoAim, value => GameSettings.AutoAim = value);
+
+			BuildCameraTab();
+		}
+
+		// Camera options (Docs/CameraSettingsFeature.md) go into the Graphics tab at runtime, replacing its
+		// "nothing yet" placeholder: the − / + rows on the left, a live preview (a zombie through the gameplay
+		// framing) on the right. Runtime-built, so the scene needs no rebuild.
+		private void BuildCameraTab()
+		{
+			int index = Array.FindIndex(_tabs, t => t.View != null && t.View.name == _cameraViewName);
+			if (index < 0)
+				return;
+			var tab = _tabs[index];
+			var view = tab.View.transform;
+			var empty = view.Find("Empty");
+			if (empty != null)
+				Destroy(empty.gameObject);
+			if (view.TryGetComponent<VerticalLayoutGroup>(out var viewLayout))
+				viewLayout.childAlignment = TextAnchor.UpperCenter;
+
+			var split = new GameObject("CameraTab", typeof(RectTransform));
+			split.transform.SetParent(view, false);
+			var row = split.AddComponent<HorizontalLayoutGroup>();
+			row.spacing = 28f;
+			row.childControlWidth = true;
+			row.childControlHeight = true;
+			row.childForceExpandWidth = true;
+			row.childForceExpandHeight = true;
+			var splitLayout = split.AddComponent<LayoutElement>();
+			splitLayout.flexibleHeight = 1f;
+			splitLayout.flexibleWidth = 1f;
+
+			// Left: caption, rows, reset, hint.
+			var left = new GameObject("Controls", typeof(RectTransform));
+			left.transform.SetParent(split.transform, false);
+			var leftLayout = left.AddComponent<VerticalLayoutGroup>();
+			leftLayout.spacing = 12f;
+			leftLayout.childAlignment = TextAnchor.UpperCenter;
+			leftLayout.childControlWidth = true;
+			leftLayout.childControlHeight = true;
+			leftLayout.childForceExpandWidth = true;
+			leftLayout.childForceExpandHeight = false;
+			left.AddComponent<LayoutElement>().flexibleWidth = 1f;
+			var panel = CameraSettingsPanel.Build(left.transform);
+			var hint = NeonUi.Label("CameraHint", left.transform,
+				"Ракурс один для всех уровней. Во время игры его можно поменять в меню паузы.",
+				NeonFont.TextRegular, 16f, NeonPalette.Muted, HorizontalAlignment.Left);
+			hint.VerticalAlignment = VerticalAlignment.Top;
+			var hintLayout = hint.gameObject.AddComponent<LayoutElement>();
+			hintLayout.minHeight = hintLayout.preferredHeight = 52f;
+
+			// Right: rounded preview frame.
+			var frame = NeonUi.Shape("PreviewFrame", split.transform, Color.white, 20f);
+			frame.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+			frame.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.15f;
+			var previewGo = new GameObject("CameraPreview", typeof(RectTransform));
+			previewGo.transform.SetParent(frame.transform, false);
+			previewGo.AddComponent<RawImage>();
+			NeonUi.Stretch((RectTransform)previewGo.transform, 0f);
+			previewGo.AddComponent<CameraPreview>();
+			var stroke = NeonUi.Shape("Stroke", frame.transform, NeonPalette.Stroke, 20f);
+			stroke.StrokeWidth = NeonUi.StrokeWidth;
+			stroke.raycastTarget = false;
+			NeonUi.Stretch(stroke.rectTransform, 0f);
+
+			var tabButton = tab.Button != null ? tab.Button.Button : null;
+			panel.LinkOutside(tabButton, null);
+			tab.FirstSelectable = panel.FirstSelectable;
 		}
 
 		private void OnEnable()

@@ -1,0 +1,7 @@
+# Quick check that the bench pipeline works: Tutorial, two short stages (~40 s).
+level=Level_Tutorial
+warmup=5
+settle=2
+measure=6
+stage=baseline
+stage=lite|post=0,shadows=0,decals=0,hdr=0

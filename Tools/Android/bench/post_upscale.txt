@@ -1,0 +1,11 @@
+# Post on, TAA off: which part of the remaining post cost is the FSR upscale / HDR (Tutorial, still scene).
+level=Level_Tutorial
+warmup=8
+settle=3
+measure=8
+stage=aa-none-fsr|aa=none
+stage=aa-none-linear|aa=none,upscale=linear
+stage=aa-none-scale1|aa=none,scale=1
+stage=aa-none-linear-ldr|aa=none,upscale=linear,hdr=0
+stage=aa-fxaa-linear|aa=fxaa,upscale=linear
+stage=no-post|post=0

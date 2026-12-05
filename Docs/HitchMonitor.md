@@ -26,6 +26,10 @@ nothing counts as a hitch:
   systems avg: MobPathfindingSystem 6.10; MoveSystem 3.20; ...
 ```
 
+An `engine avg:` line follows with the per-frame time of Unity engine markers looked up by name (PlayerLoop, Update,
+URP render loop, `CullScriptable`, present/render-thread waits, canvases, animators, particles, navmesh AI, audio) —
+where the main thread goes outside the ECS systems. Missing markers are skipped (lookup retried twice).
+
 `gpu` comes from `FrameTimingManager` (Player Settings ▸ Frame Timing Stats, which `AndroidBuild.ApplySettings` turns on);
 `?` = the device/API doesn't report it. `gpu ≈ frame` and well above `main` → GPU bound (resolution, post, shaders,
 lights); `main ≈ frame` → CPU bound (see `ECS` and the systems; the rest is Unity: animators, NavMeshAgents, rendering

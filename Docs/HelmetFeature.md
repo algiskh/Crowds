@@ -1,6 +1,6 @@
 # Helmets (Headwear) — Reference
 
-Mobs can wear a helmet. The helmets are primitive-style models without textures, built in code like the guns (`Docs/WeaponModels.md`).
+Mobs can wear a helmet. The helmets are primitive-style models without textures, built in code like the guns (`Docs/WeaponModels.md`). After building, the parts are baked into one renderer (`PartsMerger`, `Meshes/<Name>_Merged.asset`, submesh per material): the PASGT was 9 renderers on every Gunner.
 
 | Prefab | Look | Who wears it |
 |---|---|---|

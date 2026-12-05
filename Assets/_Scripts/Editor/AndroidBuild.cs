@@ -171,7 +171,7 @@ namespace Crowds.EditorTools
 			EditorApplication.Exit(report != null && report.summary.result == BuildResult.Succeeded ? 0 : 1);
 		}
 
-		private static BuildReport Build(bool release, bool appBundle)
+		internal static BuildReport Build(bool release, bool appBundle)
 		{
 			if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android &&
 			    !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))

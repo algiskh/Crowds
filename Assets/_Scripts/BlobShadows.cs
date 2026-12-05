@@ -7,7 +7,8 @@ using UnityEngine.Rendering;
 /// Blob shadows: a soft dark disc under each mob instead of a real shadow (mobs don't cast into the shadow map any
 /// more — one less pass over every skinned/VAT body). Callers collect one matrix per character with <see cref="Add"/>
 /// and draw them all with <see cref="Draw"/> — one instanced draw call per 1023 blobs. Shader
-/// <c>Resources/BlobShadow.shader</c> ("Crowds/Blob Shadow": opacity / softness), material created at runtime.
+/// <c>Resources/BlobShadow.shader</c> ("Crowds/Blob Shadow": opacity / softness), material
+/// <c>Resources/BlobShadowMaterial.mat</c> (instancing on: keeps the shader's instancing variant in builds).
 /// Used by ECS.BlobShadowSystem (gameplay mobs) and MenuBackdrop (menu walkers). See Docs/BlobShadowFeature.md.
 /// </summary>
 public static class BlobShadows
@@ -19,6 +20,7 @@ public static class BlobShadows
 	private static Material _material;
 	private static Mesh _mesh;
 	private static bool _missing;
+	private static readonly int FogDensityId = Shader.PropertyToID("_BlobFogDensity");
 	private static readonly Dictionary<Object, float> RadiusCache = new();
 
 	/// <summary>Disc radius for a mob prefab: its NavMeshAgent footprint ×1.25 (0.5 → 0.63 m, Fatman 1 → 1.25 m).</summary>
@@ -63,6 +65,8 @@ public static class BlobShadows
 			receiveShadows = false,
 			worldBounds = bounds,
 		};
+		// Fog fade done by the shader itself (see the note in BlobShadow.shader); exp² like every fog in the game.
+		Shader.SetGlobalFloat(FogDensityId, RenderSettings.fog ? RenderSettings.fogDensity : 0f);
 		for (int start = 0; start < count; start += BatchSize)
 			Graphics.RenderMeshInstanced(rp, _mesh, 0, matrices, Mathf.Min(BatchSize, count - start), start);
 	}
@@ -73,14 +77,17 @@ public static class BlobShadows
 			return true;
 		if (_missing)
 			return false;
-		var shader = Resources.Load<Shader>("BlobShadow");
-		if (shader == null || !shader.isSupported)
+		// A material asset, not new Material(shader): with Graphics ▸ Instancing Variants = Strip Unused, a build keeps a
+		// shader's instancing variant only if some material asset in the build enables instancing on it (a runtime-only
+		// material relies on luck there).
+		var source = Resources.Load<Material>("BlobShadowMaterial");
+		if (source == null || source.shader == null || !source.shader.isSupported)
 		{
 			_missing = true;
-			Debug.LogWarning("[BlobShadows] Resources/BlobShadow.shader missing or unsupported — no blob shadows.");
+			Debug.LogWarning("[BlobShadows] Resources/BlobShadowMaterial.mat missing or its shader unsupported — no blob shadows.");
 			return false;
 		}
-		_material = new Material(shader) { name = "BlobShadow (runtime)", enableInstancing = true, hideFlags = HideFlags.HideAndDontSave };
+		_material = new Material(source) { name = "BlobShadow (runtime)", enableInstancing = true, hideFlags = HideFlags.HideAndDontSave };
 		_mesh = BuildQuad();
 		return true;
 	}

@@ -304,6 +304,24 @@ public sealed class MenuBackdrop : MonoBehaviour
 		}
 	}
 
+	/// <summary>
+	/// A standing mob of the menu scene to copy for the camera settings preview (Game.Settings.CameraPreview): the
+	/// first poser's mob root (model + weapon/helmet). Null when the scene has no backdrop or no posers.
+	/// </summary>
+	public static GameObject PreviewMobTemplate()
+	{
+		var backdrop = FindAnyObjectByType<MenuBackdrop>();
+		if (backdrop == null)
+			return null;
+		foreach (var poser in backdrop._posers)
+			if (poser != null)
+				return poser.transform.parent != null ? poser.transform.parent.gameObject : poser.gameObject;
+		return null;
+	}
+
+	/// <summary>The animating Animator under a mob root (see <see cref="FindAnimator"/>).</summary>
+	public static Animator FindMobAnimator(Transform root) => root != null ? FindAnimator(root) : null;
+
 	// Mob prefabs carry an extra empty Animator (no controller) next to the model's one: take the one that animates.
 	private static Animator FindAnimator(Transform root)
 	{

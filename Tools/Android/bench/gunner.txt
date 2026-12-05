@@ -1,0 +1,10 @@
+# Gunner weapon draw calls: the first steps of mob_types (compare gunner10 - slow10 with Builds/Bench/*-mob_types).
+level=Level_Tutorial
+warmup=6
+settle=3
+measure=6
+radius=8
+pin=1
+stage=empty
+stage=slow10|crowd=10,mob=Slow
+stage=gunner10|crowd=20,mob=GunnerMob

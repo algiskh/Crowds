@@ -1,6 +1,10 @@
 // Soft round "blob" shadow under a character: a flat quad (BlobShadows.Mesh) a few cm above the ground, black with a
 // radial falloff, GPU-instanced. Replaces real shadow casting for mobs (Docs/BlobShadowFeature.md). Lives in
-// Resources so BlobShadows can load it in builds without a material asset.
+// Resources next to its material asset (BlobShadowMaterial.mat, instancing on — keeps the instancing variant in builds).
+//
+// Fog: computed here from _BlobFogDensity (exp², set every draw by BlobShadows from RenderSettings), not with URP's
+// multi_compile_fog / MixFogColor. On the Moto G31 (Vulkan, Unity 6 dynamic fog keywords) the URP fog term came out
+// near zero for these code-drawn quads even with fog off, and the shadows were invisible on the device.
 Shader "Crowds/Blob Shadow"
 {
 	Properties
@@ -28,13 +32,15 @@ Shader "Crowds/Blob Shadow"
 			#pragma vertex Vert
 			#pragma fragment Frag
 			#pragma multi_compile_instancing
-			#pragma multi_compile_fog
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 
 			CBUFFER_START(UnityPerMaterial)
 				half _Opacity;
 				half _Softness;
 			CBUFFER_END
+
+			// Global, set by BlobShadows.Draw: RenderSettings.fogDensity when fog is on, else 0.
+			float _BlobFogDensity;
 
 			struct Attributes
 			{
@@ -47,16 +53,16 @@ Shader "Crowds/Blob Shadow"
 			{
 				float4 positionCS : SV_POSITION;
 				float2 uv : TEXCOORD0;
-				half fog : TEXCOORD1;
+				float3 positionWS : TEXCOORD1;
 			};
 
 			Varyings Vert(Attributes input)
 			{
 				UNITY_SETUP_INSTANCE_ID(input);
 				Varyings output;
-				output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+				output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+				output.positionCS = TransformWorldToHClip(output.positionWS);
 				output.uv = input.uv * 2.0 - 1.0;
-				output.fog = ComputeFogFactor(output.positionCS.z);
 				return output;
 			}
 
@@ -64,9 +70,9 @@ Shader "Crowds/Blob Shadow"
 			{
 				half d = length(input.uv);
 				half alpha = _Opacity * (1.0h - smoothstep(1.0h - _Softness, 1.0h, d));
-				// In fog the shadow fades with the ground it lies on.
-				// (MixFogColor: lerp(fog, colour, fog intensity) — 1 here without fog.)
-				alpha *= MixFogColor(half3(1.0h, 1.0h, 1.0h), half3(0.0h, 0.0h, 0.0h), input.fog).r;
+				// In fog the shadow fades with the ground it lies on (exp² fog, as NightLighting / the menu use).
+				float fog = _BlobFogDensity * distance(_WorldSpaceCameraPos, input.positionWS);
+				alpha *= (half)exp(-fog * fog);
 				return half4(0.0h, 0.0h, 0.0h, alpha);
 			}
 			ENDHLSL

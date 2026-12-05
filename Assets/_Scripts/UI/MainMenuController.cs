@@ -97,6 +97,33 @@ public class MainMenuController : MonoBehaviour
 			_versionText.Text = $"v{Application.version}";
 		RefreshBestRun();
 		ShowMainPage();
+
+		// Benchmark requested through bench.txt (Docs/BenchmarkFeature.md): straight into the level, no clicks.
+		if (Crowds.Bench.BenchConfig.TryConsume() && !Crowds.Bench.BenchConfig.Pending.Launched)
+			StartBenchmark(Crowds.Bench.BenchConfig.Pending);
+	}
+
+	private void StartBenchmark(Crowds.Bench.BenchConfig bench)
+	{
+		bench.Launched = true;
+		if (string.Equals(bench.Level, Crowds.Bench.BenchConfig.MenuLevel, StringComparison.OrdinalIgnoreCase))
+		{
+			Crowds.Bench.BenchRunner.StartIfPending(null, null);
+			return;
+		}
+		foreach (var (library, mode) in new[] { (_campaignLibrary, GameMode.Campaign), (_survivalLibrary, GameMode.Survival) })
+		{
+			if (library == null)
+				continue;
+			foreach (var level in library.Levels)
+				if (level != null && string.Equals(level.Id, bench.Level, StringComparison.OrdinalIgnoreCase))
+				{
+					_currentMode = mode;
+					Play(level);
+					return;
+				}
+		}
+		Crowds.Bench.BenchConfig.Fail($"level '{bench.Level}' is in neither library");
 	}
 
 	private static void Wire(Button button, Action handler)
@@ -317,7 +344,7 @@ public class MainMenuController : MonoBehaviour
 					index = i;
 					break;
 				}
-		GameSession.Select(_currentMode, level, index);
+		GameSession.Select(_currentMode, level, index, library);
 		Time.timeScale = 1f;
 		// Show the curtain and load the scene asynchronously: the curtain manages to render over the menu
 		// and covers the transition, and EntryPoint lifts it once the level is ready and rendered.

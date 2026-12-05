@@ -32,6 +32,12 @@ public sealed class NightLighting : MonoBehaviour
 	[SerializeField, BoxGroup("Player light")] private Color _playerLightColor = new(1f, 0.92f, 0.8f);
 	[SerializeField, BoxGroup("Player light")] private float _playerLightHeight = 4f;
 
+	[SerializeField, BoxGroup("Mobile"), Range(0.1f, 1f), Tooltip(
+		"Phones only: point/spot light ranges under this root (street lamps) and the player light × this. Forward+ " +
+		"shades every light per pixel over its whole range: ×0.5 saves ~23 ms of an 84 ms frame on a Mali-G52 and " +
+		"looks the same from the game camera (Docs/MobilePerf.md ▸ Night).")]
+	private float _mobileLightRangeScale = 0.5f;
+
 	private struct Saved
 	{
 		public bool Valid;
@@ -51,6 +57,7 @@ public sealed class NightLighting : MonoBehaviour
 	}
 
 	private Saved _saved;
+	private readonly System.Collections.Generic.List<(Light light, float range)> _scaledLights = new();
 	private GameObject _volume;
 	private Transform _playerLight;
 	private Transform _player;
@@ -124,6 +131,17 @@ public sealed class NightLighting : MonoBehaviour
 			light.shadows = LightShadows.None;
 			_playerLight = go.transform;
 		}
+
+		if (Application.isMobilePlatform && _mobileLightRangeScale < 1f)
+		{
+			foreach (var light in GetComponentsInChildren<Light>(true))
+			{
+				if (light.type != LightType.Point && light.type != LightType.Spot)
+					continue;
+				_scaledLights.Add((light, light.range));
+				light.range *= _mobileLightRangeScale;
+			}
+		}
 	}
 
 	private void LateUpdate()
@@ -142,6 +160,10 @@ public sealed class NightLighting : MonoBehaviour
 
 	private void OnDisable()
 	{
+		foreach (var (light, range) in _scaledLights)
+			if (light != null)
+				light.range = range;
+		_scaledLights.Clear();
 		if (_volume != null)
 			Destroy(_volume);
 		if (_playerLight != null)

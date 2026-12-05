@@ -7,7 +7,8 @@ namespace ECS
 	/// <summary>
 	/// Feeds the "Crowds/Lit See-Through" shader: every frame writes the player's screen position, eye depth and feet
 	/// height into shader globals (<see cref="SeeThroughShader"/>), so environment materials cut a soft dithered round
-	/// hole where they cover the player. Cost: four SetGlobalVector calls per frame, nothing per object.
+	/// hole where they cover the player. Cost: four SetGlobalVector calls per frame, plus <see cref="SeeThroughCulling"/>:
+	/// a bounds test per see-through renderer, giving the ones the hole can't reach a cut-free (non-discarding) material.
 	/// Settings: PlayerConfig.SeeThrough. Registered last — after the final CameraShakeSystem — so it sees the
 	/// camera exactly where it renders. On destroy (scene change) the effect is switched off, so other scenes
 	/// (main menu) draw the same materials as plain Lit.
@@ -15,6 +16,7 @@ namespace ECS
 	public sealed class SeeThroughSystem : IEcsRunSystem, IEcsDestroySystem
 	{
 		private float _strength;
+		private readonly SeeThroughCulling _culling = new();
 
 		public void Run(IEcsSystems systems)
 		{
@@ -51,11 +53,19 @@ namespace ECS
 			bool taa = cam.TryGetComponent<UniversalAdditionalCameraData>(out var camData)
 			           && camData.antialiasing == AntialiasingMode.TemporalAntiAliasing;
 			float noiseOffset = taa ? 5.588238f * (Time.frameCount % 64) : 0f;
+			float occluderMinTop = player.position.y + settings.PlayerHeight * settings.MinOccluderHeightShare;
 			Shader.SetGlobalVector(SeeThroughShader.OccluderId,
-				new Vector4(player.position.y + settings.PlayerHeight * settings.MinOccluderHeightShare,
-					settings.OccluderHeightFade, noiseOffset, 0f));
+				new Vector4(occluderMinTop, settings.OccluderHeightFade, noiseOffset, 0f));
+
+			// Renderers the cut can't reach now draw with the cut-free (non-discarding) material copy.
+			float cutTopY = Mathf.Max(occluderMinTop, player.position.y + settings.HeightOffset);
+			_culling.Update(cam, _strength, viewport, settings.Radius, settings.DepthMargin, cutTopY);
 		}
 
-		public void Destroy(IEcsSystems systems) => SeeThroughShader.Disable();
+		public void Destroy(IEcsSystems systems)
+		{
+			_culling.Release();
+			SeeThroughShader.Disable();
+		}
 	}
 }

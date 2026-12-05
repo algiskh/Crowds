@@ -24,6 +24,11 @@ public sealed class MobileControls
 	private MobileButton _melee;
 	private MobileButton _grenade;
 	private MobileButton _reload;
+	private MobileButton _pause;
+
+	// Pause button (top-right corner): opens the pause menu — the only way to it on a phone besides the system Back.
+	private const float PauseButtonSize = 84f;
+	private static readonly Vector2 PauseButtonOffset = new(-72f, -72f);
 	private UniText _grenadeCount;
 	private int _shownGrenades = -1;
 
@@ -80,6 +85,16 @@ public sealed class MobileControls
 			NeonPalette.Ammo, NeonPalette.Ammo, settings.GrenadeIcon, "ГРАНАТА", withCount: true, out _grenadeCount);
 		_reload = BuildButton("ReloadButton", settings, settings.ReloadButtonOffset, settings.ButtonSize,
 			NeonPalette.Cyan, NeonPalette.CyanLight, settings.ReloadIcon, "ПЕРЕЗАР.", withCount: false, out _);
+
+		_pause = BuildButton("PauseButton", settings, Vector2.zero, PauseButtonSize,
+			NeonPalette.StrokeLight, NeonPalette.Text, null, "II", withCount: false, out _);
+		var pauseRoot = (RectTransform)_pause.transform.parent;
+		pauseRoot.anchorMin = pauseRoot.anchorMax = new Vector2(1f, 1f);
+		pauseRoot.anchoredPosition = PauseButtonOffset;
+		var pauseCaption = pauseRoot.GetComponentInChildren<UniText>(true);
+		if (pauseCaption != null)
+			pauseCaption.FontSize = 30f;
+		_pause.Pressed += MobileInput.PressPause;
 
 		_melee.Pressed += MobileInput.PressMelee;
 		_reload.Pressed += MobileInput.PressReload;

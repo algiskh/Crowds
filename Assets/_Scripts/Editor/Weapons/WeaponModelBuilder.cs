@@ -20,6 +20,7 @@ namespace Crowds.EditorTools
 		private const string PrefabFolder = "Assets/_Prefabs/Weapons";
 		private const string MaterialFolder = "Assets/_Materials/Weapons";
 		private const string ConfigFolder = "Assets/_Data/Weapons";
+		private const string MeshFolder = PrefabFolder + "/Meshes";
 		private const string LegacyMobRifle = PrefabFolder + "/MobRifle.prefab";
 
 		private enum Mat { Wood, Steel, Polymer, Parkerized, Aluminum, Brass, Olive }
@@ -219,6 +220,13 @@ namespace Crowds.EditorTools
 					}
 					CreatePart(part, parent, materials[part.Material]);
 				}
+
+				// One renderer for the gun and one for the magazine instead of a renderer per primitive (15 → 2 on the
+				// Mini-14): each renderer costs a draw per pass (forward, shadow, depth prepass) on every armed mob.
+				EnsureFolder(MeshFolder);
+				PartsMerger.Merge(root.transform, $"{MeshFolder}/{spec.Name}_Body.asset", keep: magazine, ownChild: true);
+				if (magazine != null)
+					PartsMerger.Merge(magazine, $"{MeshFolder}/{spec.Name}_Magazine.asset", keep: null, ownChild: false);
 
 				var grip = CreatePoint("Grip", root.transform, Vector3.zero);
 				var muzzle = CreatePoint("Muzzle", root.transform, spec.Muzzle);

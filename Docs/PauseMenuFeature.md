@@ -1,7 +1,8 @@
 # Pause menu
 
-Esc (or gamepad Start) during gameplay pauses the game and opens a menu with **Продолжить** (continue) and
-**Главное меню** (main menu). Esc again or Continue closes it.
+Esc (or gamepad Start, or the touch **II** button) during gameplay pauses the game and opens a menu with
+**Продолжить** (continue), **Камера** (camera distance/tilt over the live level — `Docs/CameraSettingsFeature.md`) and
+**Главное меню** (main menu). Esc again or Continue closes it; on the camera page Esc goes back to the card.
 
 | Part | File | Role |
 |---|---|---|

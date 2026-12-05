@@ -42,6 +42,9 @@ Because every gun shares it, one hand pose fits all (`Mob.ReplaceWeapon` keeps t
   prefabs — the next build replaces all children. `Box(name, mat, center, size, pitch)` (pitch + = front down / bottom
   back), `Cyl(name, mat, center, diameter, length)` along Z, `Ball`. `magazine: true` puts the part under `Magazine`.
 - Colours: edit `_Materials/Weapons/Weapon_*.mat` directly (the builder never overwrites existing materials).
+- After building the parts the builder bakes them (`PartsMerger`): a `Mesh` child with `Meshes/<Name>_Body.asset`
+  (submesh per material) and the `Magazine` object with `Meshes/<Name>_Magazine.asset` — 1–2 renderers per gun instead
+  of 9–17 (draw calls on every armed mob). The spec part names no longer exist as objects.
 - Left hand on the mob: move `LeftHand` in the spec (it is the wrist position, slightly behind/below the palm),
   or tweak `WeaponHandIK` on `Gunner.prefab` (`_disabledStates` e.g. add `aim`/`shoot` if the aim clip already holds
   the forend well, `_rotationWeight`).

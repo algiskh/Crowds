@@ -1,0 +1,17 @@
+# Toxic fog thinning (MobCloudThinningSystem) on a pack: full clouds (cloudthin=0) vs thinned, alternating so the
+# pack getting denser over time doesn't favour one side; settle 6 s = the particle lifetime (rate changes fade in).
+level=NightScroll
+warmup=8
+settle=6
+measure=6
+mob=Toxic
+radius=10
+pin=1
+stage=empty
+stage=full20|crowd=20,cloudthin=0
+stage=thin20|crowd=20
+stage=full40|crowd=40,cloudthin=0
+stage=thin40|crowd=40
+stage=full40b|crowd=40,cloudthin=0
+stage=thin40b|crowd=40
+stage=noparticles40|crowd=40,particles=0

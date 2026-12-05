@@ -193,6 +193,8 @@ namespace Crowds.EditorTools
 					root.AddComponent<Headwear>();
 
 				buildParts(root.transform);
+				// One renderer per helmet (submesh per material) instead of one per part: 9 → 1 on the PASGT.
+				PartsMerger.Merge(root.transform, $"{MeshFolder}/{name}_Merged.asset", keep: null, ownChild: true);
 
 				PrefabUtility.SaveAsPrefabAsset(root, path, out bool success);
 				if (!success)

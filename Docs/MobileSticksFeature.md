@@ -106,6 +106,6 @@ All in `PlayerConfig.MobileControls` (`MobileControlsSettings`):
 ## Not done yet (next steps of the port)
 
 - A button for weapon pickup (Interact; only needed if `WeaponPickupRequiresInteract` is on).
-- A pause button on the HUD. The Android Back key already arrives as `Escape`, so the Pause action works.
+- ~~A pause button on the HUD~~ — done: round **II** button in the top-right corner (`MobileControls`, `MobileInput.PressPause`/`ConsumePause` → `PauseMenuSystem`), see `Docs/CameraSettingsFeature.md`. The Android Back key also arrives as `Escape`.
 - Safe-area insets (notches).
 - A sensitivity/size option in Settings ▸ Gameplay.

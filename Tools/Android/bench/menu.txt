@@ -1,0 +1,7 @@
+# Main menu 3D backdrop (MenuBackdrop): baseline vs lite.
+level=menu
+warmup=6
+settle=2
+measure=10
+stage=baseline
+stage=lite|post=0,shadows=0,decals=0,hdr=0

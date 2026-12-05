@@ -1,0 +1,19 @@
+# Night survival, empty street: what costs the 85 ms? One toggle per stage, then a Slow crowd.
+level=NightScroll
+warmup=8
+settle=3
+measure=8
+mob=Slow
+stage=base
+stage=lights0|lights=0
+stage=fog0|fog=0
+stage=sun0|sun=0
+stage=nobloom|fx.Bloom=0
+stage=notonemap|fx.Tonemapping=0
+stage=post0|post=0
+stage=noshadows|shadows=0
+stage=scale05|scale=0.5
+stage=all-off|lights=0,fog=0,post=0,shadows=0,decals=0,hdr=0
+stage=crowd40|crowd=40
+stage=crowd40-nolights|crowd=40,lights=0
+stage=crowd40-lite|crowd=40,post=0,shadows=0,decals=0,hdr=0

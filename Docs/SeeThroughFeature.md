@@ -32,6 +32,17 @@ Not converted:
 
 **Cost.** 4 `SetGlobalVector` calls per frame, plus about 20 ALU per fragment on these materials. That includes one matrix multiply for the world-Y reconstruction, and the early-outs skip pixels outside the circle.
 
+**Discard and `SeeThroughCulling`.** The cut is a `clip()`, and a discarding shader disables early depth rejection on
+tile GPUs (Mali/PowerVR): on the Moto G31 that cost 22 ms of a 61 ms Night frame (`Docs/MobilePerf.md`). So the
+shader has a local keyword `_CROWDS_NO_CUT` (no cut, no discard), and `ECS.SeeThroughCulling`, run by
+`SeeThroughSystem` every frame, swaps each renderer to a cut-free runtime copy of its materials (`"<name> (no cut)"`,
+shared, `DontSave`) whenever the hole can't touch it: bounds top below `max(feet + HeightOffset, occluder
+threshold)`, nearest bounds point behind the player minus `DepthMargin`, or the bounds' screen rectangle farther than
+the hole radius from the hole. Otherwise the original material (with the cut) goes back. Conservative, so the picture
+is identical. Renderers are found by a scan for the shader every 5 s (inactive too, for Sliding sectors and pooled
+breakables); materials are restored on `Destroy`. Big merged renderers (`StaticMerged`, 16 m cells) near the
+player keep the cut. Bench key `cut=1` = always cut (old behaviour), `cut=0` = never.
+
 **Limits.**
 
 - The Scene view uses the same globals during Play, so it shows the hole at the Game camera's player position.

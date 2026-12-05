@@ -1,0 +1,16 @@
+# What inside post-processing costs the frame (Tutorial, still scene): camera AA modes, then volume effects one by one.
+level=Level_Tutorial
+warmup=8
+settle=3
+measure=8
+stage=baseline
+stage=no-post|post=0
+stage=aa-none|aa=none
+stage=aa-fxaa|aa=fxaa
+stage=aa-smaa|aa=smaa
+stage=no-bloom|fx.Bloom=0
+stage=no-tonemap|fx.Tonemapping=0
+stage=no-coloradj|fx.ColorAdjustments=0
+stage=no-vignette|fx.Vignette=0
+stage=no-dof|fx.DepthOfField=0
+stage=aa-none-no-bloom|aa=none,fx.Bloom=0

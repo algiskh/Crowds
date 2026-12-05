@@ -168,6 +168,8 @@ namespace ECS
 				await UniTask.WaitForEndOfFrame(this, token);
 				completed = true;
 				LoadingScreen.HideAndDestroy();
+				// Benchmark run requested from the menu (bench.txt, Docs/BenchmarkFeature.md).
+				Crowds.Bench.BenchRunner.StartIfPending(_world, _player.transform);
 				Analytics.LevelStarted(_activeLevel, GameSession.SelectedMode,
 					GameSession.SelectedLevel != null ? GameSession.SelectedLevelIndex : -1,
 					Time.realtimeSinceStartup - bootStart);
@@ -435,6 +437,17 @@ namespace ECS
 			ref var offset = ref _world.GetPool<FollowerOffset>().Add(cameraFollowerEntity);
 			offset.Value = _mainCamera.transform.position - _player.transform.position;
 
+			// Base framing for the camera options (distance / tilt, CameraViewSystem): the scene's own framing.
+			ref var cameraView = ref _world.CreateSimpleEntity<CameraViewComponent>();
+			cameraView.Camera = _mainCamera.transform;
+			cameraView.Target = _player.transform;
+			cameraView.Follower = _world.PackEntity(cameraFollowerEntity);
+			cameraView.BaseOffset = offset.Value;
+			cameraView.BaseRotation = _mainCamera.transform.rotation;
+			cameraView.BaseLag = followTarget.MatchSpeedDistance;
+			cameraView.BaseThreshold = followTarget.Threshold;
+			cameraView.AppliedVersion = -1;
+
 			int cameraEntity = _world.NewEntity();
 			ref var cameraComponent = ref _world.GetPool<CameraComponent>().Add(cameraEntity);
 			cameraComponent.Value = _mainCamera;
@@ -656,6 +669,7 @@ namespace ECS
 				.Add(new MoveSystem())
 				.Add(new MobSkidSystem()) // after MoveSystem (overrides its facing), before AnimationSystem/CrowdRenderSystem
 				.Add(new CameraShakeSystem(apply: false)) // remove last frame's shake before following
+				.Add(new CameraViewSystem()) // camera distance/tilt options → follower offset (+ snap, also while paused)
 				.Add(new FollowSystem())
 				.Add(new LookAtCameraSystem())
 				.Add(new LookAtCursorSystem())
@@ -664,6 +678,7 @@ namespace ECS
 				.Add(new WadeSystem()) // sinks visuals in pools; before CrowdRenderSystem (VAT matrices)
 				.Add(new CrowdRenderSystem())
 				.Add(new BlobShadowSystem()) // after CrowdRenderSystem/WadeSystem: mobs' only shadow (they cast none)
+				.Add(new MobCloudThinningSystem()) // fewer toxic-fog particles inside packs (visual only)
 				.Add(new ModifierZoneSystem()) // oil slicks / ice hand out their modifiers before they tick
 				.Add(new ModifiersSystem())
 

@@ -1,0 +1,11 @@
+# See-through cut cost (NightScroll): cut=1 always the cutting material (before SeeThroughCulling), no key = SeeThroughCulling
+# (cut-free copies where the hole can't reach), cut=0 no hole at all (upper bound). Screenshots: the hole must look
+# the same in "old" and "culled".
+level=NightScroll
+warmup=8
+settle=3
+measure=6
+repeat=2
+stage=old|cut=1
+stage=culled
+stage=nocut|cut=0

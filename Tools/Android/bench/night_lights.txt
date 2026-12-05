@@ -1,0 +1,15 @@
+# Night survival: street-lamp cost under the Forward path — light range and per-object light limit.
+level=NightScroll
+warmup=8
+settle=3
+measure=8
+mob=Slow
+stage=base
+stage=range07|lightrange=0.7
+stage=range05|lightrange=0.5
+stage=perobj2|perobj=2
+stage=perobj1|perobj=1
+stage=perobj2-range07|perobj=2,lightrange=0.7
+stage=lights0|lights=0
+stage=crowd40|crowd=40
+stage=crowd40-perobj2-range07|crowd=40,perobj=2,lightrange=0.7

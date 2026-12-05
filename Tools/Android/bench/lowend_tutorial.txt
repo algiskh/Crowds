@@ -1,0 +1,13 @@
+# Low-end candidates without gameplay changes (Level_Tutorial): see-through cut off (no discard on floors/walls),
+# one mip level down, HDR off, lower render scale. Two passes (A B A B) for noise.
+level=Level_Tutorial
+warmup=8
+settle=3
+measure=6
+repeat=2
+stage=base
+stage=cut0|cut=0
+stage=texlimit1|texlimit=1
+stage=hdr0|hdr=0
+stage=scale07|scale=0.7
+stage=combo|cut=0,texlimit=1,hdr=0

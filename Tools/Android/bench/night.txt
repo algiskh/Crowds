@@ -1,0 +1,9 @@
+# Night survival (the 5 fps case): empty scene, then a crowd.
+level=NightScroll
+warmup=8
+settle=3
+measure=10
+stage=empty
+stage=empty-lite|post=0,shadows=0,decals=0,hdr=0
+stage=crowd40|crowd=40
+stage=crowd40-lite|crowd=40,post=0,shadows=0,decals=0,hdr=0

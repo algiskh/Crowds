@@ -25,17 +25,39 @@ namespace Game.Settings
 	public static class GameSettings
 	{
 		private const string AutoAimKey = "settings.gameplay.autoAim.v1";
+		private const string CameraDistanceKey = "settings.camera.distanceStep.v1";
+		private const string CameraTiltKey = "settings.camera.tiltStep.v1";
+
+		/// <summary>Camera distance steps (−/+ in the settings): <see cref="CameraDistanceStepPercent"/> % each.</summary>
+		public const int CameraDistanceMin = -5, CameraDistanceMax = 3;
+		public const int CameraDistanceStepPercent = 5;
+		/// <summary>Camera tilt steps: <see cref="CameraTiltStepDegrees"/>° each, + = steeper (closer to top-down).</summary>
+		public const int CameraTiltMin = -3, CameraTiltMax = 6;
+		public const float CameraTiltStepDegrees = 4f;
 
 		private static IGameSettingsStore s_store = new PlayerPrefsGameSettingsStore();
 		private static bool? s_autoAim;
+		private static int? s_cameraDistance;
+		private static int? s_cameraTilt;
 
 		/// <summary>Raised after any option changes (UI rows refresh, gameplay may react).</summary>
 		public static event Action Changed;
+
+		/// <summary>Bumped on every change: per-frame readers (ECS.CameraViewSystem) compare it instead of subscribing.</summary>
+		public static int Version { get; private set; }
 
 		public static void SetStore(IGameSettingsStore store)
 		{
 			s_store = store ?? new PlayerPrefsGameSettingsStore();
 			s_autoAim = null;
+			s_cameraDistance = null;
+			s_cameraTilt = null;
+			RaiseChanged();
+		}
+
+		private static void RaiseChanged()
+		{
+			Version++;
 			Changed?.Invoke();
 		}
 
@@ -60,10 +82,53 @@ namespace Game.Settings
 				s_autoAim = value;
 				s_store.SetInt(AutoAimKey, value ? 1 : 0);
 				s_store.Flush();
-				Changed?.Invoke();
+				RaiseChanged();
 			}
 		}
 
 		public static bool AutoAimDefault => Application.isMobilePlatform;
+
+		/// <summary>
+		/// Camera distance to the player, in steps from the level's own framing (0). Applied by CameraView:
+		/// factor = 1 + step × <see cref="CameraDistanceStepPercent"/> %. Docs/CameraSettingsFeature.md.
+		/// </summary>
+		public static int CameraDistanceStep
+		{
+			get => s_cameraDistance ??= Mathf.Clamp(s_store.GetInt(CameraDistanceKey, 0), CameraDistanceMin, CameraDistanceMax);
+			set => SetInt(CameraDistanceKey, ref s_cameraDistance, Mathf.Clamp(value, CameraDistanceMin, CameraDistanceMax));
+		}
+
+		/// <summary>Camera tilt in steps from the level's own pitch (0); + looks more straight down.</summary>
+		public static int CameraTiltStep
+		{
+			get => s_cameraTilt ??= Mathf.Clamp(s_store.GetInt(CameraTiltKey, 0), CameraTiltMin, CameraTiltMax);
+			set => SetInt(CameraTiltKey, ref s_cameraTilt, Mathf.Clamp(value, CameraTiltMin, CameraTiltMax));
+		}
+
+		public static float CameraDistanceFactor => 1f + CameraDistanceStep * CameraDistanceStepPercent * 0.01f;
+		public static float CameraTiltDegrees => CameraTiltStep * CameraTiltStepDegrees;
+
+		/// <summary>Both camera options back to the level's framing.</summary>
+		public static void ResetCamera()
+		{
+			if (CameraDistanceStep == 0 && CameraTiltStep == 0)
+				return;
+			s_cameraDistance = 0;
+			s_cameraTilt = 0;
+			s_store.SetInt(CameraDistanceKey, 0);
+			s_store.SetInt(CameraTiltKey, 0);
+			s_store.Flush();
+			RaiseChanged();
+		}
+
+		private static void SetInt(string key, ref int? cache, int value)
+		{
+			if (cache == value && s_store.HasKey(key))
+				return;
+			cache = value;
+			s_store.SetInt(key, value);
+			s_store.Flush();
+			RaiseChanged();
+		}
 	}
 }
