@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bca4a2ec80144b5aedf00b55361eab5, type: 3}
+  m_Name: FastToxicMob_ModelSetup
+  m_EditorClassIdentifier: 
+  Model: {fileID: 919132149155446097, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+  BaseColor: {fileID: 2800000, guid: 030bed37b18b3ea439abce5228c75070, type: 3}
+  Normal: {fileID: 2800000, guid: 784bcc8aced1e084a82da66e620fac5d, type: 3}
+  MaterialName: FastToxicZombieMaterial
+  Clips:
+  - State: idle
+    Fbx: {fileID: 919132149155446097, guid: 63574f8e01a37b04ca52dde4635104b6, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: walk
+    Fbx: {fileID: 919132149155446097, guid: f54e72c10cbca0e4a9076658a7a8ed7c, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: run
+    Fbx: {fileID: 919132149155446097, guid: 6df771636a79c88479c6d1a445f9bb21, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: skid
+    Fbx: {fileID: 919132149155446097, guid: f3fd63afc0c3b234f9cd2388beb0a91c, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: victory
+    Fbx: {fileID: 919132149155446097, guid: efb5089300a49b94283694948085339f, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: die
+    Fbx: {fileID: 919132149155446097, guid: 19529ae938402f04b9cdf04835d51e00, type: 3}
+    Loop: 0
+    RemoveRootDrift: 0
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  Prefab: {fileID: 4635986969134950211, guid: bc11742dd78927a47a36d8ed598b7f41, type: 3}
+  VisualName: FastToxicZombie
+  TargetHeight: 0
+  HeightReference: {fileID: 0}
+  MaterialOverride: {fileID: 0}
+  RemoveObjects: []
+  HideRenderers: []
+  WeaponPrefab: {fileID: 0}
+  WeaponBone: mixamorig:RightHand
+  WeaponAlignState: aim
+  WeaponLocalPosition: {x: 0, y: 0, z: 0}
+  WeaponLocalEuler: {x: 0, y: 0, z: 0}
+  WeaponScale: 1
+  BakeVat: 1
+  BakeFps: 30
+  VatSkipStates:
+  - die
+  - walk
+  - victory
+  Configs:
+  - {fileID: 11400000, guid: d26b607b78ef809439536f3ee9b2caf6, type: 2}
+  ReferenceImage: {fileID: 0}
+  ReferenceView: 0
+  ReferenceMode: 0
+  ReferenceOpacity: 0.5
+  ReferenceScale: 1
+  ReferenceOffset: {x: 0, y: 0}
+  ReferenceFlipX: 0

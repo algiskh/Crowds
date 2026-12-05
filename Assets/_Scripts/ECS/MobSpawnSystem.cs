@@ -96,7 +96,9 @@ namespace ECS
 				grenadier.Config = grenadierConfig;
 				grenadier.State = GrenadierState.Chase;
 				grenadier.Timer = 0f;
+				grenadier.FollowThrough = 0f;
 				grenadier.HasFleeTarget = false;
+				grenadier.Hand = GrenadierSystem.FindHand(mob.transform);
 			}
 			// Melee mob: the same mob + telegraphed attack (MeleeAttackerSystem).
 			else if (mobConfig is MeleeMobConfig meleeMobConfig)
@@ -222,13 +224,13 @@ namespace ECS
 			if (mobConfig is RangedMobConfig ranged && ranged.WeaponOverride != null)
 				mob.ReplaceWeapon(ranged.WeaponOverride);
 			// Per-config helmet on the Head bone (fresh instance = bind pose, so the fit is clean). VAT mobs don't
-			// animate their bones — a helmet would hang still, so they're skipped.
+			// animate their bones — their helmet is baked into the VAT mesh instead (CrowdAnimationLibrary.BakedHeadwear).
 			if (mobConfig.Headwear != null)
 			{
 				if (mobConfig.CrowdLibrary == null)
 					Headwear.AttachTo(mob.transform, mobConfig.Headwear);
-				else
-					Debug.LogWarning($"[MobSpawnSystem] '{mobConfig.Id}': Headwear is ignored for VAT crowd mobs (CrowdLibrary set).");
+				else if (mobConfig.CrowdLibrary.BakedHeadwear != mobConfig.Headwear)
+					Debug.LogWarning($"[MobSpawnSystem] '{mobConfig.Id}': Headwear is not baked into its VAT library '{mobConfig.CrowdLibrary.name}' — the helmet is not shown (re-run the mob model preset).");
 			}
 			// No real shadow (body, weapon, helmet): BlobShadowSystem draws a blob under every mob instead.
 			BlobShadows.DisableRealShadows(mob.gameObject);

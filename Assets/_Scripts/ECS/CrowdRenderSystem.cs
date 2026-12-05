@@ -104,7 +104,9 @@ namespace ECS
 					crowd.ClipTime += dt * speed;
 				}
 
-				if (!library.TryGetClip(crowd.CurrentClip, out var clip))
+				// A state the library didn't bake (preset VatSkipStates, e.g. walk/victory) plays the run loop instead
+				// of dropping the mob from the draw.
+				if (!library.TryGetClip(crowd.CurrentClip, out var clip) && !library.TryGetClip(AnimationType.Run, out clip))
 					continue;
 
 				float duration = Mathf.Max(0.01f, clip.FrameCount / Mathf.Max(1f, library.BakeFps));

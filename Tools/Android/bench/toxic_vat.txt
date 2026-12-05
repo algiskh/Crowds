@@ -1,0 +1,12 @@
+# New toxic models on VAT (05.12.2026): +20 of each type in turn (mobs stay, each stage's delta = that type).
+# Toxic/SlowRotten = ToxicMob_CrowdLibrary, ToxicHelmet = helmet baked into its own VAT, FastToxic = FastToxicMob.
+level=Level_Tutorial
+warmup=6
+settle=3
+measure=6
+radius=8
+stage=empty
+stage=toxic20|crowd=20,mob=Toxic
+stage=toxichelmet20|crowd=40,mob=ToxicHelmet
+stage=fasttoxic20|crowd=60,mob=FastToxic
+stage=grenadier10|crowd=70,mob=GrenadierMobConfig

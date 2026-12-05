@@ -32,7 +32,9 @@ MonoBehaviour:
   _throwMaxDistance: 10
   _throwMinDistance: 5
   _throwCooldown: 2
-  _throwWindup: 0.5
+  _throwWindup: 0.7
+  _throwFollowThrough: 1
+  _releaseHeight: 1.8
   _grenadeConfig: {fileID: 11400000, guid: 3aa03117484e69442b5daa9c8a7fc7ba, type: 2}
   references:
     version: 2

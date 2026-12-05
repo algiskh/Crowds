@@ -126,17 +126,25 @@ In **every other respect it's an ordinary mob** — health, speed, melee damage,
 modifiers — because its config inherits from `MobConfig`.
 
 - **`GrenadierMobConfig : MobConfig`** (`SO/GrenadierMobConfig.cs`) — adds only the throw behavior:
-  `ThrowMaxDistance` (X), `ThrowMinDistance` (Y), `ThrowCooldown`, `ThrowWindup` (windup of the
-  `throw` anim before the grenade leaves the hand), and `GrenadeConfig` (which grenade type to throw).
+  `ThrowMaxDistance` (X), `ThrowMinDistance` (Y), `ThrowCooldown`, `ThrowWindup` (time from the start of
+  the `throw` clip to the hand's release frame — measured on the clip: `GrenadierZombie@Throw` frame 22 at
+  30 fps = **0.70 s**; peak forward speed of `mixamorig:RightHand`), `ThrowFollowThrough` (how long the
+  `throw` clip keeps playing after the release before `throw_cooldown`, inside `ThrowCooldown`; 1 s),
+  `ReleaseHeight` (fallback release height without a hand bone) and `GrenadeConfig` (which grenade type).
+  Re-measure `ThrowWindup` when the throw clip changes (Blender: right-hand forward speed per frame).
 - **`GrenadierComponent`** (per-entity, `Components.cs`) — `Config`, `State` (`GrenadierState`
-  enum: `Chase`/`Throw`/`Cooldown`/`Flee`), `Timer`, `FleeTarget`/`HasFleeTarget`. Added by
+  enum: `Chase`/`Throw`/`Cooldown`/`Flee`), `Timer`, `FollowThrough`, `Hand` (the view's right hand bone,
+  found once at spawn by `GrenadierSystem.FindHand`), `FleeTarget`/`HasFleeTarget`. Added by
   `MobSpawnSystem` only when the spawned `MobConfig is GrenadierMobConfig`.
 - **`GrenadierSystem`** (`ECS/GrenadierSystem.cs`, registered between `MobPathfindingSystem` and
   `MoveSystem`) — the state machine:
   - **Chase** (dist > X): normal pathfinding to the player (system untouched).
-  - **Throw** (Y ≤ dist ≤ X): stops, plays **`throw`**, and after `ThrowWindup` launches a grenade
-    at the player's current position via `GrenadeLauncher`.
-  - **Cooldown** (after throw): stays put for `ThrowCooldown` seconds, plays **`throw_cooldown`**.
+  - **Throw** (Y ≤ dist ≤ X): stops, plays **`throw`**, and after `ThrowWindup` (= the release frame)
+    launches a grenade **from the right hand** (`Hand.position`; no bone → mob + `ReleaseHeight`) at the
+    player's current position via `GrenadeLauncher`.
+  - **Cooldown** (after throw): stays put for `ThrowCooldown` seconds: the `throw` clip finishes its swing
+    for `ThrowFollowThrough`, then **`throw_cooldown`** plays. The grenadier stays skinned (no VAT) — the
+    hand bone must animate.
   - **Flee** (dist < Y): moves to a free NavMesh point away from the player (`NavMesh.SamplePosition`
     over a fan of angles limited to ±90° from "away from player" = "free space nearby, on the mob's
     side"). A point is accepted only with a complete `NavMesh.CalculatePath` whose segments never come

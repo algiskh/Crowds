@@ -153,6 +153,12 @@ All steps log with `[MobModel]` (verts/tris, scale, clip bindings, drift). Examp
   example that should NOT get a `CrowdLibrary`.
 - **No cross-fade.** Clip changes are a hard cut, not a Mecanim blend. Fine for run→attack→die.
 - **One-shot clips** (attack/die/throw) clamp on the last frame; looping clips (idle/walk/run) wrap.
+- **Unbaked states** (preset `VatSkipStates`, e.g. `die`/`walk`/`victory` that gameplay never plays on a VAT mob —
+  they only cost texture memory) fall back to the `run` clip in `CrowdRenderSystem` instead of hiding the mob.
+- **Rigid attachments (helmets).** `Bake(headwear:, assetName:)` appends a helmet fitted on the Head bone to the
+  mesh: per frame its vertices follow the bone rigidly; the mesh becomes one submesh, vertex colour = part colour with
+  alpha 0 (body: white, alpha 1), material keyword `_VERTEX_TINT` → `lerp(vertexColor, texture, alpha)`. The pipeline
+  does it per distinct `MobConfig.Headwear` in the preset's configs (see `Docs/HelmetFeature.md`).
 - **Per-instance tint.** `_InstColor` is fed per-instance from `CrowdInstanceComponent.Tint` (seeded from
   `MobConfig.Tint` at spawn — see *Per-config variants* below). White = unchanged. A future hit-flash would
   compose on top of this base tint.

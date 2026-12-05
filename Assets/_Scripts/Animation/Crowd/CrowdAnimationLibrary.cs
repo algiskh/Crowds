@@ -44,10 +44,15 @@ namespace Scene.Animation
 
 		[SerializeField] private List<CrowdClip> _clips = new();
 
+		[Tooltip("Headwear baked into the VAT mesh (rigid on the Head bone, colour in vertex colours). A MobConfig " +
+			"with this Headwear gets no runtime helmet on top. Null = bare mob.")]
+		[SerializeField] private Headwear _bakedHeadwear;
+
 		public Mesh RenderMesh => _renderMesh;
 		public Texture2D PositionMap => _positionMap;
 		public Texture2D NormalMap => _normalMap;
 		public Material Material => _material;
+		public Headwear BakedHeadwear => _bakedHeadwear;
 		public int VertexCount => _vertexCount;
 		public int FrameCount => _frameCount;
 		public int TextureWidth => _textureWidth;
@@ -111,6 +116,9 @@ namespace Scene.Animation
 			_bakeFps = bakeFps;
 			_clips = clips;
 		}
+
+		/// <summary>Editor-only: records which helmet the baker merged into the mesh (null = none).</summary>
+		public void EditorSetBakedHeadwear(Headwear headwear) => _bakedHeadwear = headwear;
 #endif
 	}
 }

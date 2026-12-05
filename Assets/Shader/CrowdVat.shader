@@ -3,6 +3,8 @@
 //   texel = frame*vertexCount + vertexId (uv2.x), where frame is the per-instance _Frame slot.
 // Per-instance data (frame + tint) is supplied via MaterialPropertyBlock float/vector arrays,
 // so a whole crowd draws in one Graphics.DrawMeshInstanced call.
+// _VERTEX_TINT (set by the baker when rigid parts such as a helmet are merged in): vertex colour alpha 1 = textured
+// body, alpha 0 = flat vertex colour (the part's material colour) — keeps a helmeted variant one draw call.
 Shader "Crowds/CrowdVat"
 {
     Properties
@@ -71,6 +73,7 @@ Shader "Crowds/CrowdVat"
             #pragma fragment frag
             #pragma multi_compile_instancing
             #pragma shader_feature_local _NORMALMAP_ON
+            #pragma shader_feature_local _VERTEX_TINT
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _SHADOWS_SOFT
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
@@ -84,6 +87,9 @@ Shader "Crowds/CrowdVat"
                 float3 normalOS   : NORMAL;
                 float2 uv         : TEXCOORD0;
                 float2 uv2        : TEXCOORD1;   // uv2.x = vertex column
+            #ifdef _VERTEX_TINT
+                float4 vertexColor : COLOR;      // rgb = rigid part colour, a = 1 body (texture) / 0 part (colour)
+            #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -95,6 +101,9 @@ Shader "Crowds/CrowdVat"
                 float3 positionWS  : TEXCOORD2;
                 float4 color       : TEXCOORD3;
                 float  fogFactor   : TEXCOORD4;   // scene fog (the main menu backdrop; levels run without fog)
+            #ifdef _VERTEX_TINT
+                half4  vertexColor : TEXCOORD5;
+            #endif
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -118,6 +127,9 @@ Shader "Crowds/CrowdVat"
                 OUT.uv = TRANSFORM_TEX(IN.uv, _BaseMap);
                 OUT.color = UNITY_ACCESS_INSTANCED_PROP(Props, _InstColor);
                 OUT.fogFactor = ComputeFogFactor(OUT.positionHCS.z);
+            #ifdef _VERTEX_TINT
+                OUT.vertexColor = IN.vertexColor;
+            #endif
                 return OUT;
             }
 
@@ -125,7 +137,11 @@ Shader "Crowds/CrowdVat"
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
 
-                half4 albedo = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv) * _BaseColor * IN.color;
+                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, IN.uv);
+            #ifdef _VERTEX_TINT
+                tex.rgb = lerp(IN.vertexColor.rgb, tex.rgb, IN.vertexColor.a);
+            #endif
+                half4 albedo = tex * _BaseColor * IN.color;
 
                 float3 normalWS = normalize(IN.normalWS);
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);

@@ -192,6 +192,29 @@ and grenadiers killed a few mobs (27 left instead of 40).
 The night run is the cleaner number for the heavy model: 40 Toxic with clouds off = 130 ms vs 40 Slow = 65 ms.
 Decision pending: the user may remodel the heavy mobs to ~5k triangles like Slow/Fatman/Fast/Cheer.
 
+### New toxic models on VAT (2026-12-05)
+
+The user remodelled Toxic (`WorkerZombie/ToxicZombie`, also SlowRotten), FastToxic and Grenadier to ~4.7–4.9k
+triangles (Mixamo rig). `Toxic`/`SlowRotten` → `ToxicMob_CrowdLibrary`, `ToxicHelmet` → `ToxicMob_HardHat_Construction`
+(helmet baked into the VAT, `Docs/HelmetFeature.md`), `FastToxic` → `FastToxicMob_CrowdLibrary`; Grenadier stays skinned
+(hand bone for the grenade). Unity verts: 6.9k / 9.1k (with helmet) / 7.8k; `walk`/`victory`/`die` not baked (memory).
+Dev build, battery 23–24 °C, thermal 0 throughout.
+
+| Preset (folder) | Stage | before (2026-12-04) | now |
+|---|---|---|---|
+| `toxic` NightScroll (`…-122839-toxic`) | empty | 61 ms | 39 ms |
+| | 20 Toxic | 120 ms, 2.08M tris | 46 ms, 193k tris |
+| | 40 Toxic | 187 ms (5.4 fps), 4.04M tris | **60 ms (16.6 fps)**, 292k tris |
+| | 40 Toxic, particles off | 130 ms | 50 ms |
+| `mob_types` Tutorial (`…-122632-mob_types`) | Δ +10 Grenadier | +13 ms | +2 ms |
+| | Δ +10 FastToxic | +22.5 ms | +14 ms |
+| | Δ +10 Toxic | ≈0 (vsync step) | +19 ms (heap of 60 by then) |
+
+Per-type deltas depend on the order (each stage adds to one growing heap in front of the camera): `toxic_vat` with
+particles off, Toxic → ToxicHelmet → FastToxic gave +6 / +22 / +15 ms per 20; reversed (ToxicHelmet → FastToxic →
+Toxic) +9 / +2 / +8 ms. So the three VAT toxics cost about the same as other VAT mobs; the helmet variant (+30 % verts)
+isn't noticeably dearer. The fog clouds now cost little (40 Toxic: 60 vs 50 ms).
+
 ### Blob shadows were invisible on the device (fixed 2026-12-04)
 
 Diagnosed with temporary bench keys (magenta / no-depth / no-fog modes, `Builds/Bench/20261204-16*-blobs`): the discs

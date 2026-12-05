@@ -50,6 +50,12 @@ MonoBehaviour:
   - rid: 2646365703343439942
   _damageDecals: []
   _deathEffectId: zombie_dead_poison
+  _crowdLibrary: {fileID: 11400000, guid: f09eb23a47bd8ea41898dbc4d49240fb, type: 2}
+  _skidAnimationSpeed: 1
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _scale: 1
+  _headwear: {fileID: 0}
+  _deathAnimationTime: 0
   references:
     version: 2
     RefIds:

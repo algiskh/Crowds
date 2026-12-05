@@ -8,7 +8,8 @@ using UnityEngine;
 /// ("mixamorig:HeadTop_End"), +Z = face forward, units = metres for a head <see cref="ReferenceHeadHeight"/> tall.
 /// At spawn <see cref="AttachTo"/> measures the real Head→HeadTop distance and scales the helmet to it, so the same
 /// prefab fits any Mixamo rig / MobConfig.Scale. Parented to the Head bone → follows run/attack/death animations.
-/// Not for VAT crowd mobs (their bones don't move) — MobSpawnSystem skips headwear when MobConfig.CrowdLibrary is set.
+/// VAT crowd mobs (their bones don't move) get the helmet baked into their library instead (VatBakerWindow.Bake(headwear:),
+/// CrowdAnimationLibrary.BakedHeadwear) — MobSpawnSystem attaches nothing at runtime for them.
 /// </summary>
 public sealed class Headwear : MonoBehaviour
 {

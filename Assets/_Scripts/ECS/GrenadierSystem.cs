@@ -12,8 +12,10 @@ namespace ECS
 	///
 	///  • Chase    — player beyond X: approaches via regular pathfinding (this system doesn't touch it).
 	///  • Throw    — player in the [Y, X] band: stops, plays "throw", and when the windup
-	///               (ThrowWindup) finishes throws a grenade at the player's current position.
-	///  • Cooldown — after the throw stands for ThrowCooldown seconds (animation "throw_cooldown").
+	///               (ThrowWindup = the clip's release frame) finishes throws a grenade from the right
+	///               hand at the player's current position.
+	///  • Cooldown — after the throw stands for ThrowCooldown seconds: the "throw" clip first finishes
+	///               its follow-through (ThrowFollowThrough), then "throw_cooldown" plays.
 	///  • Flee     — player closer than Y: retreats to a free NavMesh spot away from the player.
 	///
 	/// Runs after MobPathfindingSystem and before MoveSystem: in non-standard states it
@@ -89,13 +91,19 @@ namespace ECS
 						if (grenadier.Timer <= 0f)
 						{
 							GrenadeLauncher.Launch(world, mainHolder, config.GrenadeConfig,
-								mobPos, playerPos);
+								ReleasePoint(grenadier, mob, mobPos), playerPos);
 							EnterCooldown(entity, ref grenadier, animPool);
 						}
 						break;
 
 					case GrenadierState.Cooldown:
 						StopMovement(entity, movePool, pathPool);
+						if (grenadier.FollowThrough > 0f)
+						{
+							grenadier.FollowThrough -= dt;
+							if (grenadier.FollowThrough <= 0f)
+								RequestAnimation(animPool, entity, AnimationType.ThrowCooldown);
+						}
 						grenadier.Timer -= dt;
 						if (grenadier.Timer <= 0f)
 							EnterChase(entity, ref grenadier, recalcRequestPool, animPool);
@@ -126,6 +134,7 @@ namespace ECS
 		{
 			grenadier.State = GrenadierState.Chase;
 			grenadier.HasFleeTarget = false;
+			grenadier.FollowThrough = 0f;
 			RequestAnimation(animPool, entity, AnimationType.Run);
 
 			// Make pathfinding build a path to the player right away, not wait for the interval.
@@ -147,13 +156,40 @@ namespace ECS
 		{
 			grenadier.State = GrenadierState.Cooldown;
 			grenadier.Timer = grenadier.Config.ThrowCooldown;
-			RequestAnimation(animPool, entity, AnimationType.ThrowCooldown);
+			// Let the throw clip finish its swing; the cooldown pose starts after it (or right away if 0).
+			grenadier.FollowThrough = Mathf.Min(grenadier.Config.ThrowFollowThrough, grenadier.Config.ThrowCooldown);
+			if (grenadier.FollowThrough <= 0f)
+				RequestAnimation(animPool, entity, AnimationType.ThrowCooldown);
+		}
+
+		// The grenade leaves the right hand (its pose at the clip's release frame); without the bone — above the mob.
+		private static Vector3 ReleasePoint(in GrenadierComponent grenadier, in MobComponent mob, Vector3 mobPos)
+		{
+			if (grenadier.Hand != null && grenadier.Hand.gameObject.activeInHierarchy)
+				return grenadier.Hand.position;
+			return mobPos + Vector3.up * (grenadier.Config.ReleaseHeight * mob.Value.transform.lossyScale.y);
+		}
+
+		/// <summary>Finds the right hand bone of a Mixamo rig ("mixamorig:RightHand") under the mob view.</summary>
+		public static Transform FindHand(Transform root)
+		{
+			for (int i = 0; i < root.childCount; i++)
+			{
+				var child = root.GetChild(i);
+				if (child.name.EndsWith(":RightHand") || child.name == "RightHand")
+					return child;
+				var found = FindHand(child);
+				if (found != null)
+					return found;
+			}
+			return null;
 		}
 
 		private void EnterFlee(int entity, ref GrenadierComponent grenadier, EcsPool<AnimationStateComponent> animPool)
 		{
 			grenadier.State = GrenadierState.Flee;
 			grenadier.HasFleeTarget = false;
+			grenadier.FollowThrough = 0f;
 			RequestAnimation(animPool, entity, AnimationType.Run);
 		}
 

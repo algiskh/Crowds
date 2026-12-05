@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bca4a2ec80144b5aedf00b55361eab5, type: 3}
+  m_Name: Grenadier_ModelSetup
+  m_EditorClassIdentifier: 
+  Model: {fileID: 919132149155446097, guid: bb3cb4ee65e16d34486fd5097d4152fc, type: 3}
+  BaseColor: {fileID: 2800000, guid: a5e3a4a4e988c1a42bf3f59a3c9539ab, type: 3}
+  Normal: {fileID: 2800000, guid: 10627eaba0e95834ebf690a948831f97, type: 3}
+  MaterialName: GrenadierZombieMaterial
+  Clips:
+  - State: idle
+    Fbx: {fileID: 919132149155446097, guid: 4092d674c410af24892794ab21728e1e, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: walk
+    Fbx: {fileID: 919132149155446097, guid: 1c6d3c53a9e7be94f81d977708c49911, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: run
+    Fbx: {fileID: 919132149155446097, guid: d44e4234ee0d6d646b6101585f4c2fce, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: throw
+    Fbx: {fileID: 919132149155446097, guid: 8b6bcb64eda7ff341a6888633accf9f1, type: 3}
+    Loop: 0
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: throw_cooldown
+    Fbx: {fileID: 919132149155446097, guid: ff50d06b3a2b8aa4bae6c60c0b88ec4d, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: skid
+    Fbx: {fileID: 919132149155446097, guid: f71d58f215d30eb4291cef5416bafb3c, type: 3}
+    Loop: 1
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  - State: die
+    Fbx: {fileID: 919132149155446097, guid: 9416af195f3259340a59be0dbd88d3bf, type: 3}
+    Loop: 0
+    RemoveRootDrift: 0
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+  Prefab: {fileID: 4635986969134950211, guid: c5148d1256a142c4888d79fe6cfdcc1a, type: 3}
+  VisualName: GrenadierZombie
+  TargetHeight: 0
+  HeightReference: {fileID: 0}
+  MaterialOverride: {fileID: 0}
+  RemoveObjects: []
+  HideRenderers: []
+  WeaponPrefab: {fileID: 0}
+  WeaponBone: mixamorig:RightHand
+  WeaponAlignState: aim
+  WeaponLocalPosition: {x: 0, y: 0, z: 0}
+  WeaponLocalEuler: {x: 0, y: 0, z: 0}
+  WeaponScale: 1
+  BakeVat: 0
+  BakeFps: 30
+  VatSkipStates: []
+  Configs:
+  - {fileID: 11400000, guid: 547c7fe7958ecf64fb5c32f2948c01a5, type: 2}
+  ReferenceImage: {fileID: 0}
+  ReferenceView: 0
+  ReferenceMode: 0
+  ReferenceOpacity: 0.5
+  ReferenceScale: 1
+  ReferenceOffset: {x: 0, y: 0}
+  ReferenceFlipX: 0

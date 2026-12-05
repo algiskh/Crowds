@@ -33,7 +33,15 @@ Other details:
 - **Prefab convention.** Root = the Head bone pivot (skull base), +Y toward the head top, +Z = the face. Units are metres for a 0.2 m head.
 - **Tuning.** Use `Headwear._offset` and `_extraScale` on the prefab root. Don't move the children: the builder rebuilds them.
 - **No Head bone.** The helmet goes on the root at about 1.6 m, and a warning is logged.
-- **VAT crowd mobs** (`CrowdLibrary` set): the helmet is skipped with a warning, because their bones don't animate.
+- **VAT crowd mobs** (`CrowdLibrary` set): bones don't animate, so the helmet is **baked into the VAT** instead. The mob
+  model pipeline bakes one extra library per distinct helmet among the preset's configs (`<Prefab>_<Headwear>`, e.g.
+  `ToxicMob_HardHat_Construction` for `ToxicHelmet`): `VatBakerWindow.Bake(headwear:)` fits the helmet with
+  `AttachTo` on the bind-pose instance and bakes its vertices rigidly with the Head bone; colours go to vertex colours
+  (`CrowdVat` `_VERTEX_TINT`), one draw call. `CrowdAnimationLibrary.BakedHeadwear` records it; `MobSpawnSystem`
+  attaches no runtime helmet then, and warns only if the config's helmet differs from the baked one (re-run the preset
+  after changing `_headwear` or rebuilding helmets).
+- **Hard hat resolution.** Every helmet vertex costs a VAT texel per frame, so the hard hat uses a 12×28 dome and a
+  10×16 `HardHat_Strip` for the ridge/ribs (~2.1k verts merged, was 6.6k); the PASGT keeps 18×40.
 - **Tint.** `MobConfig.Tint` doesn't affect helmets: they use `MeshRenderer`, while the tint only applies to `SkinnedMeshRenderer`.
 - **Optimize Game Objects.** If you enable it on mob FBX imports (see performance notes), add `Head` and `HeadTop_End` to *Extra Transforms to Expose*.
 

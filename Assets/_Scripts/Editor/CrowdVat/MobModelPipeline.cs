@@ -101,6 +101,7 @@ namespace Crowds.EditorTools
 				if (!SetupPrefab(p, modelAsset, visual, controller, states)) return false;
 
 				CrowdAnimationLibrary library = null;
+				var helmeted = new Dictionary<Headwear, CrowdAnimationLibrary>();
 				if (p.BakeVat)
 				{
 					Progress(p, "VAT bake", 0.75f);
@@ -110,10 +111,21 @@ namespace Crowds.EditorTools
 					if (skip.Count > 0) Debug.Log($"{Log} VAT skips states: {string.Join(", ", skip)} (skinned controller keeps them).");
 					library = VatBakerWindow.Bake(p.Prefab.gameObject, p.BakeFps, skipTypes: skip);
 					if (library == null) { Debug.LogError($"{Log} VAT bake failed, see [VAT] errors above.", p); return false; }
+
+					// Configs with a helmet: VAT bones don't move, so the helmet is baked into its own library
+					// (<Prefab>_<Headwear>), one per distinct helmet.
+					foreach (var hw in p.Configs.Where(c => c != null && c.Headwear != null).Select(c => c.Headwear).Distinct())
+					{
+						Progress(p, $"VAT bake + {hw.name}", 0.85f);
+						var variant = VatBakerWindow.Bake(p.Prefab.gameObject, p.BakeFps, skipTypes: skip, headwear: hw,
+							assetName: $"{p.Prefab.name}_{hw.name}");
+						if (variant == null) { Debug.LogError($"{Log} VAT bake with '{hw.name}' failed, see [VAT] errors above.", p); return false; }
+						helmeted[hw] = variant;
+					}
 				}
 
 				Progress(p, "Mob configs", 0.95f);
-				AssignConfigs(p, library);
+				AssignConfigs(p, library, helmeted);
 
 				AssetDatabase.SaveAssets();
 				Debug.Log($"{Log} Done '{p.name}'.", p);
@@ -1027,14 +1039,16 @@ namespace Crowds.EditorTools
 
 		// --- Configs ----------------------------------------------------------------------------------
 
-		private static void AssignConfigs(MobModelSetupPreset p, CrowdAnimationLibrary library)
+		private static void AssignConfigs(MobModelSetupPreset p, CrowdAnimationLibrary baseLibrary,
+			Dictionary<Headwear, CrowdAnimationLibrary> helmeted)
 		{
 			foreach (var config in p.Configs.Where(c => c != null))
 			{
 				if (config.Prefab != p.Prefab)
 					Debug.LogWarning($"{Log} Config '{config.name}' uses prefab '{(config.Prefab ? config.Prefab.name : "none")}', not '{p.Prefab.name}' — the VAT won't match its colliders.", config);
 
-				if (library == null) continue;
+				if (baseLibrary == null) continue;
+				var library = config.Headwear != null && helmeted.TryGetValue(config.Headwear, out var h) ? h : baseLibrary;
 				var so = new SerializedObject(config);
 				so.FindProperty("_crowdLibrary").objectReferenceValue = library;
 				so.ApplyModifiedPropertiesWithoutUndo();

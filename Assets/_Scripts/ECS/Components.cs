@@ -1093,6 +1093,10 @@ public struct GrenadierComponent
 	public GrenadierState State;
 	// In Throw — windup countdown until the grenade leaves; in Cooldown — reload countdown.
 	public float Timer;
+	// In Cooldown — time left of the throw clip's follow-through before "throw_cooldown" starts.
+	public float FollowThrough;
+	// Right hand bone (skinned view) — the grenade leaves from here; null → mob position + ReleaseHeight.
+	public Transform Hand;
 	// Retreat point (on the NavMesh) picked in the Flee state.
 	public Vector3 FleeTarget;
 	public bool HasFleeTarget;

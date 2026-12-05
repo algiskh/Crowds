@@ -65,10 +65,14 @@ namespace Crowds.EditorTools
 		/// Bakes <paramref name="prefab"/> into VAT assets under <paramref name="outputFolder"/>/&lt;prefab&gt;/.
 		/// Returns the created <see cref="CrowdAnimationLibrary"/>, or null on failure (errors are logged).
 		/// Usable from other editor tools (e.g. one-click mob setup scripts).
+		/// <paramref name="headwear"/>: a helmet fitted to the Head bone like at runtime (<see cref="Headwear.AttachTo"/>)
+		/// and baked rigidly into the same mesh — its material colours go to vertex colours (alpha 0 = "use the colour,
+		/// not the texture", keyword _VERTEX_TINT), so the variant stays one submesh / one draw call.
+		/// <paramref name="assetName"/>: output folder/asset prefix (default = prefab name).
 		/// </summary>
 		public static CrowdAnimationLibrary Bake(GameObject prefab, float fps = 30f, bool bakeNormals = true,
 			int textureWidth = 8192, string outputFolder = "Assets/_Data/Crowd",
-			ICollection<AnimationType> skipTypes = null)
+			ICollection<AnimationType> skipTypes = null, Headwear headwear = null, string assetName = null)
 		{
 			if (prefab == null) { Debug.LogError("[VAT] Prefab is null."); return null; }
 			if (fps < 1f) { Debug.LogError("[VAT] FPS must be >= 1."); return null; }
@@ -84,6 +88,22 @@ namespace Crowds.EditorTools
 				var animator = FindAnimatorWithController(instance);
 				if (smr == null || smr.sharedMesh == null) { Debug.LogError("[VAT] No SkinnedMeshRenderer with a mesh found."); return null; }
 				if (animator == null) { Debug.LogError("[VAT] No Animator with an assigned controller found in the prefab."); return null; }
+
+				// Rigid parts (helmet) — attached in the fresh instance's bind pose, exactly like MobSpawnSystem does.
+				var rigid = new List<RigidPart>();
+				if (headwear != null)
+				{
+					var hw = Headwear.AttachTo(instance.transform, headwear);
+					if (hw == null) { Debug.LogError("[VAT] Headwear could not be attached."); return null; }
+					foreach (var mf in hw.GetComponentsInChildren<MeshFilter>(true))
+					{
+						var mr = mf.GetComponent<MeshRenderer>();
+						if (mr == null || !mr.enabled || mf.sharedMesh == null) continue;
+						if (!mf.sharedMesh.isReadable) { Debug.LogError($"[VAT] Headwear mesh '{mf.sharedMesh.name}' is not readable."); return null; }
+						rigid.Add(new RigidPart(mf, mr));
+					}
+					if (rigid.Count == 0) { Debug.LogError($"[VAT] Headwear '{headwear.name}' has no mesh renderers."); return null; }
+				}
 
 				var controller = animator.runtimeAnimatorController as AnimatorController;
 				if (controller == null) { Debug.LogError("[VAT] Animator controller is not an AnimatorController asset."); return null; }
@@ -114,7 +134,9 @@ namespace Crowds.EditorTools
 					totalFrames += count;
 				}
 
-				int vertexCount = smr.sharedMesh.vertexCount;
+				int bodyVertexCount = smr.sharedMesh.vertexCount;
+				int vertexCount = bodyVertexCount;
+				foreach (var part in rigid) vertexCount += part.Vertices.Length;
 
 				// Pack (frame*vertexCount + vertexId) as a flat array wrapped into a fixed-width texture,
 				// so texture width no longer depends on vertex count (which can exceed the 16384 limit).
@@ -162,12 +184,27 @@ namespace Crowds.EditorTools
 
 							bake.GetVertices(vbuf);
 							bake.GetNormals(nbuf);
+							if (nbuf.Count != vbuf.Count) { nbuf.Clear(); for (int v = 0; v < vbuf.Count; v++) nbuf.Add(Vector3.up); }
+							for (int i = 0; i < vbuf.Count; i++)
+							{
+								vbuf[i] = toRoot.MultiplyPoint3x4(vbuf[i]);
+								nbuf[i] = toRoot.MultiplyVector(nbuf[i]).normalized;
+							}
+							foreach (var part in rigid)
+							{
+								Matrix4x4 partToRoot = instance.transform.worldToLocalMatrix * part.Transform.localToWorldMatrix;
+								for (int i = 0; i < part.Vertices.Length; i++)
+								{
+									vbuf.Add(partToRoot.MultiplyPoint3x4(part.Vertices[i]));
+									nbuf.Add(partToRoot.MultiplyVector(part.Normals[i]).normalized);
+								}
+							}
 
 							int row = start + f;
 							for (int v = 0; v < vertexCount; v++)
 							{
-								Vector3 p = toRoot.MultiplyPoint3x4(vbuf[v]);
-								Vector3 n = nbuf.Count == vertexCount ? toRoot.MultiplyVector(nbuf[v]).normalized : Vector3.up;
+								Vector3 p = vbuf[v];
+								Vector3 n = nbuf[v];
 
 								int idx = row * vertexCount + v;
 								posColors[idx] = new Color(p.x, p.y, p.z, 1f);
@@ -183,8 +220,8 @@ namespace Crowds.EditorTools
 								meshNormals = new Vector3[vertexCount];
 								for (int v = 0; v < vertexCount; v++)
 								{
-									meshVerts[v] = toRoot.MultiplyPoint3x4(vbuf[v]);
-									meshNormals[v] = nbuf.Count == vertexCount ? toRoot.MultiplyVector(nbuf[v]).normalized : Vector3.up;
+									meshVerts[v] = vbuf[v];
+									meshNormals[v] = nbuf[v];
 								}
 							}
 						}
@@ -196,7 +233,7 @@ namespace Crowds.EditorTools
 				}
 
 				// --- Write output assets ---
-				string mobName = prefab.name;
+				string mobName = string.IsNullOrEmpty(assetName) ? prefab.name : assetName;
 				string folder = EnsureFolder(outputFolder, mobName);
 
 				Texture2D posMap = CreateVatTexture(posColors, width, height, $"{mobName}_VAT_Pos");
@@ -204,12 +241,13 @@ namespace Crowds.EditorTools
 				AssetDatabase.CreateAsset(posMap, $"{folder}/{mobName}_VAT_Pos.asset");
 				if (nrmMap != null) AssetDatabase.CreateAsset(nrmMap, $"{folder}/{mobName}_VAT_Nrm.asset");
 
-				Mesh renderMesh = BuildRenderMesh(smr.sharedMesh, meshVerts, meshNormals, vertexCount, boundsMin, boundsMax);
+				Mesh renderMesh = BuildRenderMesh(smr.sharedMesh, rigid, meshVerts, meshNormals, vertexCount, boundsMin, boundsMax);
 				renderMesh.name = $"{mobName}_VAT_Mesh";
 				AssetDatabase.CreateAsset(renderMesh, $"{folder}/{mobName}_VAT_Mesh.asset");
 
 				Material material = BuildMaterial(smr, posMap, nrmMap, bakeNormals, width, height, vertexCount);
 				material.name = $"{mobName}_VAT_Mat";
+				if (rigid.Count > 0) material.EnableKeyword("_VERTEX_TINT"); else material.DisableKeyword("_VERTEX_TINT");
 				AssetDatabase.CreateAsset(material, $"{folder}/{mobName}_VAT_Mat.mat");
 
 				var clips = new List<CrowdClip>();
@@ -221,11 +259,12 @@ namespace Crowds.EditorTools
 
 				var library = CreateInstance<CrowdAnimationLibrary>();
 				library.EditorAssign(renderMesh, posMap, nrmMap, material, vertexCount, totalFrames, width, height, fps, clips);
+				library.EditorSetBakedHeadwear(rigid.Count > 0 ? headwear : null);
 				AssetDatabase.CreateAsset(library, $"{folder}/{mobName}_CrowdLibrary.asset");
 
 				AssetDatabase.SaveAssets();
 				AssetDatabase.Refresh();
-				Debug.Log($"[VAT] Baked '{mobName}': {vertexCount} verts x {totalFrames} frames, {clips.Count} clips -> {folder}", library);
+				Debug.Log($"[VAT] Baked '{mobName}': {vertexCount} verts ({bodyVertexCount} skinned + {vertexCount - bodyVertexCount} rigid) x {totalFrames} frames, {clips.Count} clips, {width}x{height} -> {folder}", library);
 				Selection.activeObject = library;
 				return library;
 			}
@@ -281,13 +320,19 @@ namespace Crowds.EditorTools
 			return tex;
 		}
 
-		private static Mesh BuildRenderMesh(Mesh source, Vector3[] verts, Vector3[] normals, int vertexCount, Vector3 boundsMin, Vector3 boundsMax)
+		private static Mesh BuildRenderMesh(Mesh source, List<RigidPart> rigid, Vector3[] verts, Vector3[] normals, int vertexCount,
+			Vector3 boundsMin, Vector3 boundsMax)
 		{
-			var mesh = new Mesh { indexFormat = source.indexFormat };
+			var mesh = new Mesh { indexFormat = vertexCount > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : source.indexFormat };
 			mesh.SetVertices(verts);
 			mesh.SetNormals(normals);
-			if (source.uv != null && source.uv.Length == vertexCount)
-				mesh.SetUVs(0, new List<Vector2>(source.uv));
+
+			int body = source.vertexCount;
+			var uv = new List<Vector2>(vertexCount);
+			if (source.uv != null && source.uv.Length == body) uv.AddRange(source.uv);
+			else for (int v = 0; v < body; v++) uv.Add(Vector2.zero);
+			for (int v = body; v < vertexCount; v++) uv.Add(Vector2.zero);
+			mesh.SetUVs(0, uv);
 
 			// uv2.x = raw vertex index; the shader turns it into a texel via linear = frame*vertexCount + index.
 			var vertexColumns = new Vector2[vertexCount];
@@ -295,14 +340,76 @@ namespace Crowds.EditorTools
 				vertexColumns[v] = new Vector2(v, 0f);
 			mesh.SetUVs(1, new List<Vector2>(vertexColumns));
 
-			mesh.subMeshCount = source.subMeshCount;
-			for (int s = 0; s < source.subMeshCount; s++)
-				mesh.SetTriangles(source.GetTriangles(s), s);
+			if (rigid.Count == 0)
+			{
+				mesh.subMeshCount = source.subMeshCount;
+				for (int s = 0; s < source.subMeshCount; s++)
+					mesh.SetTriangles(source.GetTriangles(s), s);
+			}
+			else
+			{
+				// One submesh (the crowd draws submesh 0 only): body + rigid parts. Body vertices: white, alpha 1
+				// (texture); rigid: their material colour, alpha 0 (colour instead of texture, see CrowdVat _VERTEX_TINT).
+				var colors = new Color[vertexCount];
+				var tris = new List<int>();
+				for (int v = 0; v < body; v++) colors[v] = Color.white;
+				for (int s = 0; s < source.subMeshCount; s++) tris.AddRange(source.GetTriangles(s));
+				int offset = body;
+				foreach (var part in rigid)
+				{
+					for (int s = 0; s < part.Mesh.subMeshCount; s++)
+					{
+						Color c = part.SubmeshColor(s);
+						c.a = 0f;
+						foreach (int i in part.Mesh.GetTriangles(s))
+						{
+							colors[offset + i] = c;
+							tris.Add(offset + i);
+						}
+					}
+					offset += part.Vertices.Length;
+				}
+				mesh.SetColors(colors);
+				mesh.subMeshCount = 1;
+				mesh.SetTriangles(tris, 0);
+			}
 
 			Vector3 center = (boundsMin + boundsMax) * 0.5f;
 			Vector3 size = boundsMax - boundsMin;
 			mesh.bounds = new Bounds(center, size);
 			return mesh;
+		}
+
+		/// <summary>A rigid (non-skinned) mesh baked along with the body — e.g. a helmet parented to the Head bone.</summary>
+		private sealed class RigidPart
+		{
+			public readonly Transform Transform;
+			public readonly Mesh Mesh;
+			public readonly Vector3[] Vertices;
+			public readonly Vector3[] Normals;
+			private readonly Material[] _materials;
+
+			public RigidPart(MeshFilter filter, MeshRenderer renderer)
+			{
+				Transform = filter.transform;
+				Mesh = filter.sharedMesh;
+				Vertices = Mesh.vertices;
+				Normals = Mesh.normals;
+				if (Normals == null || Normals.Length != Vertices.Length)
+				{
+					Normals = new Vector3[Vertices.Length];
+					for (int i = 0; i < Normals.Length; i++) Normals[i] = Vector3.up;
+				}
+				_materials = renderer.sharedMaterials;
+			}
+
+			public Color SubmeshColor(int submesh)
+			{
+				var m = _materials.Length == 0 ? null : _materials[Mathf.Min(submesh, _materials.Length - 1)];
+				if (m == null) return Color.gray;
+				if (m.HasProperty("_BaseColor")) return m.GetColor("_BaseColor");
+				return m.HasProperty("_Color") ? m.GetColor("_Color") : Color.gray;
+			}
 		}
 
 		private static Material BuildMaterial(SkinnedMeshRenderer smr, Texture2D posMap, Texture2D nrmMap, bool bakeNormals,

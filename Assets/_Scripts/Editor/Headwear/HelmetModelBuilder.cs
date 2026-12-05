@@ -48,7 +48,12 @@ namespace Crowds.EditorTools
 			var webbing = GetOrCreateMaterial("Helmet_Webbing", new Color(0.06f, 0.06f, 0.07f), 0f, 0.08f);
 
 			// Unit shells (radius 1); parts scale them into ellipsoids.
-			var hardHatDome = SaveMesh("HardHat_Dome", BuildShell(frontMaxDeg: 90f, backMaxDeg: 90f, flare: 0f, thickness: 0.07f));
+			// The hard hat is baked into the ToxicHelmet VAT (every vertex is a texel per frame) → coarser grids than the
+			// PASGT: 12×28 dome, 10×16 for the thin ridge/ribs (they only show a crest along the curvature).
+			var hardHatDome = SaveMesh("HardHat_Dome", BuildShell(frontMaxDeg: 90f, backMaxDeg: 90f, flare: 0f, thickness: 0.07f,
+				rings: 12, segments: 28));
+			var hardHatStrip = SaveMesh("HardHat_Strip", BuildShell(frontMaxDeg: 90f, backMaxDeg: 90f, flare: 0f, thickness: 0.07f,
+				rings: 10, segments: 16));
 			// PASGT: brow cut high and nearly straight across the forehead, drops at the temples over the ears, nape a
 			// bit lower still; the skirt flares out in the last third (visor lip at the front, bulge over the ears).
 			var pasgtDome = SaveMesh("PASGT_Dome", BuildShell(frontMaxDeg: 68f, backMaxDeg: 112f, flare: 0.15f, thickness: 0.06f,
@@ -65,9 +70,9 @@ namespace Crowds.EditorTools
 				Primitive("Brim", root, PrimitiveType.Cylinder, orange, V(0, 0.117f, 0.03f), Quaternion.identity, V(0.27f, 0.004f, 0.33f));
 				// Raised centre ridge + two side ribs: narrow copies of the dome slightly taller than it, so only a crest
 				// following the curvature sticks out (the rest stays inside the dome).
-				MeshPart("Ridge", root, hardHatDome, orangeDark, V(0, 0.115f, 0.008f), Quaternion.identity, V(0.028f, 0.116f, 0.14f));
-				MeshPart("RibL", root, hardHatDome, orangeDark, V(0, 0.115f, 0.008f), Quaternion.Euler(0, 0, 27f), V(0.016f, 0.115f, 0.138f));
-				MeshPart("RibR", root, hardHatDome, orangeDark, V(0, 0.115f, 0.008f), Quaternion.Euler(0, 0, -27f), V(0.016f, 0.115f, 0.138f));
+				MeshPart("Ridge", root, hardHatStrip, orangeDark, V(0, 0.115f, 0.008f), Quaternion.identity, V(0.028f, 0.116f, 0.14f));
+				MeshPart("RibL", root, hardHatStrip, orangeDark, V(0, 0.115f, 0.008f), Quaternion.Euler(0, 0, 27f), V(0.016f, 0.115f, 0.138f));
+				MeshPart("RibR", root, hardHatStrip, orangeDark, V(0, 0.115f, 0.008f), Quaternion.Euler(0, 0, -27f), V(0.016f, 0.115f, 0.138f));
 			});
 
 			// --- PASGT ---
@@ -263,11 +268,8 @@ namespace Crowds.EditorTools
 		/// the forehead, drops to <paramref name="sideMaxDeg"/> over the temples/ears and blends to the nape behind.
 		/// <paramref name="flareStart"/> = fraction of the rim polar angle where the flare begins.</remarks>
 		private static Mesh BuildShell(float frontMaxDeg, float backMaxDeg, float flare, float thickness,
-			float bandWidthDeg = 0f, float sideMaxDeg = -1f, float flareStart = 0.55f)
+			float bandWidthDeg = 0f, float sideMaxDeg = -1f, float flareStart = 0.55f, int rings = 18, int segments = 40)
 		{
-			const int rings = 18;
-			const int segments = 40;
-
 			var verts = new List<Vector3>();
 			var normals = new List<Vector3>();
 			var tris = new List<int>();

@@ -19,8 +19,16 @@ public class GrenadierMobConfig : MobConfig
 	[Tooltip("Cooldown between throws (sec). During it the mob stops (throw_cooldown animation).")]
 	[SerializeField, MinValue(0f)] private float _throwCooldown = 3f;
 
-	[Tooltip("Wind-up time of the throw animation before the grenade is released (sec).")]
-	[SerializeField, MinValue(0f)] private float _throwWindup = 0.5f;
+	[Tooltip("Time from the start of the \"throw\" clip to the moment the hand lets go (sec): the grenade appears " +
+		"then, in the right hand. Measure it on the clip (GrenadierZombie@Throw: frame 22 of 30 fps = 0.70 s).")]
+	[SerializeField, MinValue(0f)] private float _throwWindup = 0.7f;
+
+	[Tooltip("After the release the \"throw\" clip keeps playing this long (the follow-through) before " +
+		"\"throw_cooldown\" starts. Counted inside ThrowCooldown. 0 = switch right at the release.")]
+	[SerializeField, MinValue(0f)] private float _throwFollowThrough = 1f;
+
+	[Tooltip("Release height above the mob's feet when the view has no right hand bone (m).")]
+	[SerializeField, MinValue(0f)] private float _releaseHeight = 1.8f;
 
 	[Required, Tooltip("Grenade type the mob throws.")]
 	[SerializeField] private GrenadeConfig _grenadeConfig;
@@ -29,5 +37,7 @@ public class GrenadierMobConfig : MobConfig
 	public float ThrowMinDistance => _throwMinDistance;
 	public float ThrowCooldown => _throwCooldown;
 	public float ThrowWindup => _throwWindup;
+	public float ThrowFollowThrough => _throwFollowThrough;
+	public float ReleaseHeight => _releaseHeight;
 	public GrenadeConfig GrenadeConfig => _grenadeConfig;
 }

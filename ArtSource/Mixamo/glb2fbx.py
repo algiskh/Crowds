@@ -1,10 +1,13 @@
 # Blender (4.5) batch script: unrigged GLB -> FBX ready for Mixamo auto-rigging.
-# Usage: blender -b --python glb2fbx.py -- <src.glb> <dst.fbx> <preview.png>
+# Usage: blender -b --python glb2fbx.py -- <src.glb> <dst.fbx> <preview.png> [flip]
+# "flip" turns the result 180 deg when the facing auto-detection is fooled (cap brim, backpack); check the previews.
 # Rotates the model so it faces -Y (Mixamo front), scales it to 1.8 m, feet at origin,
 # embeds textures in the FBX and renders front/side previews.
 import bpy, sys, math, mathutils
 
-src, dst, png = sys.argv[sys.argv.index("--") + 1:]
+args = sys.argv[sys.argv.index("--") + 1:]
+src, dst, png = args[:3]
+flip = "flip" in args[3:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
 mesh = [o for o in bpy.context.scene.objects if o.type == 'MESH'][0]
@@ -39,6 +42,8 @@ print("DEPTH AXIS", "XY"[depth], "feet +/-", feet, "head +/-", head)
 score = (feet[0] - feet[1]) + (head[0] - head[1])
 facing = mathutils.Vector((0, 0, 0))
 facing[depth] = 1 if score > 0 else -1
+if flip:
+    facing = -facing
 print("FACING", tuple(facing))
 
 ang = math.atan2(facing.x, -facing.y)
