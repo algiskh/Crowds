@@ -38,6 +38,7 @@ namespace Crowds.EditorTools
 		internal static readonly Color VoidColor = new(0.02f, 0.02f, 0.025f, 1f);
 
 		internal const string TutorialPath = "Assets/_Prefabs/Levels/Level_00_Tutorial.prefab";
+		internal const string Tutorial2Path = "Assets/_Prefabs/Levels/Level_00b_Tutorial2.prefab";
 		internal const string KeyPath = "Assets/_Prefabs/Levels/Level_02_Key.prefab";
 		internal const string MallPath = "Assets/_Prefabs/Levels/Level_07_Mall.prefab";
 		internal const string ColdStoragePath = "Assets/_Prefabs/Levels/Level_08_ColdStorage.prefab";
@@ -59,6 +60,8 @@ namespace Crowds.EditorTools
 			// Tutorial: the toxic lane between the two collapsed blocks (hazard bands at its ends).
 			new() { Path = TutorialPath, Floor = FloorKind.Tile, ToxicRooms = new[] { R(-76.6f, -65.4f, -5f, 5f) }, Void = true },
 			// Key: P2, the long hall with the six hatches.
+			// Tutorial 2: broken tiles in the toxic-zombie room R3.
+			new() { Path = Tutorial2Path, Floor = FloorKind.Tile, ToxicRooms = new[] { R(-120f, -84f, -5f, 5f) }, Void = true },
 			new() { Path = KeyPath, Floor = FloorKind.Tile, ToxicRooms = new[] { R(-30f, 14f, -12f, 12f) }, Void = true },
 			new() { Path = MallPath, Floor = FloorKind.StoreTile, Void = true },
 			// Cold Storage: P4, the service corridor with the hatches. P6 parking: asphalt via Cold_ParkingFloor.
@@ -77,6 +80,19 @@ namespace Crowds.EditorTools
 				ApplyLevel(spec, save: false);
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Done: textured materials + {Levels.Length} closed levels.");
+		}
+
+		/// <summary>
+		/// Batch mode: <c>-executeMethod Crowds.EditorTools.LevelSurfaces.ApplyFromCommandLine -surfaceLevel &lt;prefab&gt;</c>
+		/// (repeatable) — re-applies the surfaces to just those level prefabs.
+		/// </summary>
+		public static void ApplyFromCommandLine()
+		{
+			var args = System.Environment.GetCommandLineArgs();
+			for (int i = 0; i + 1 < args.Length; i++)
+				if (args[i] == "-surfaceLevel")
+					ApplyLevel(args[i + 1]);
+			AssetDatabase.SaveAssets();
 		}
 
 		/// <summary>For the level builders: re-applies the surfaces to one freshly rebuilt level prefab.</summary>
@@ -126,9 +142,43 @@ namespace Crowds.EditorTools
 			Tex(Mat("Cold_ParkingFloor", new Color(0.30f, 0.31f, 0.32f), 0f, 0.3f), LevelTextures.Asphalt,
 				new Color(0.30f, 0.31f, 0.32f), 3f);
 
+			ApplyGrass();
 			_void = VoidMaterial();
 			AssetDatabase.SaveAssets();
 		}
+
+		// Every lawn / verge / field material and its average colour (the colour its builder gives it).
+		private static readonly (string path, Color average)[] GrassMaterials =
+		{
+			("Assets/_Materials/Suburb/Suburb_Grass.mat", new Color(0.34f, 0.56f, 0.25f)),
+			("Assets/_Materials/Suburb/Suburb_GrassAlt.mat", new Color(0.30f, 0.51f, 0.22f)),
+			("Assets/_Materials/Level/Diner_Grass.mat", new Color(0.22f, 0.36f, 0.16f)),
+			("Assets/_Materials/Level/Ball_Grass.mat", new Color(0.24f, 0.5f, 0.2f)),
+			("Assets/_Materials/Level/Ball_GrassAlt.mat", new Color(0.3f, 0.58f, 0.24f)),
+		};
+
+		/// <summary>
+		/// Grass texture (LevelTextures.Grass, 256) on every grass material, 3 m per tile, world UVs — tinted so each
+		/// keeps its colour. Called by ApplyMaterials and SuburbBuilder (which resets the suburb colours on every run).
+		/// </summary>
+		[MenuItem("Tools/Crowds/Apply Grass Texture")]
+		internal static void ApplyGrass()
+		{
+			foreach (var (path, average) in GrassMaterials)
+			{
+				var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+				if (m == null)
+				{
+					Debug.LogWarning($"{Log} {path} not found — no grass texture.");
+					continue;
+				}
+				Tex(m, LevelTextures.Grass, average, 3f);
+			}
+			AssetDatabase.SaveAssets();
+		}
+
+		/// <summary>Batch mode: <c>-executeMethod Crowds.EditorTools.LevelSurfaces.ApplyGrassFromCommandLine</c>.</summary>
+		public static void ApplyGrassFromCommandLine() => ApplyGrass();
 
 		/// <summary>Texture tinted to keep <paramref name="average"/>, world UVs, <paramref name="metresPerTile"/>.</summary>
 		private static void Tex(Material m, string texture, Color average, float metresPerTile)

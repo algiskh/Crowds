@@ -214,12 +214,32 @@ def painted_wood():
     save(make_seamless(a), "Wood_PaintedWhite.jpg", grey=True, size=256)
 
 
+def grass():
+    """Lawn grass (all grass materials: suburb lawns, Dinery verges, Baseball field): 256, light on detail. Colour is
+    divided by its own mean (≈ neutral grey on average) and the hue spread halved, so the material tint still sets the
+    green while the texture keeps a hint of dry/yellow vs lush patches. Contrast is damped: from the top-down camera
+    a sharp blade pattern turns into noise."""
+    a = load("grass.jpg")                        # 554×554, already roughly tileable
+    a = flatten(a, 40, keep=0.12)   # low-frequency blotches would repeat visibly every tile
+    mean = a.reshape(-1, 3).mean(0)
+    L = lum(a)[..., None]
+    chroma = a / mean - lum(a / mean)[..., None]  # per-pixel hue offset from the average green
+    a = L / L.mean() * 0.8 + chroma * 0.5 * 0.8
+    m = a.mean()
+    a = np.clip(m + (a - m) * 0.8, 0, 1)
+    a = make_seamless(a)
+    # Downsample in two steps with a slight blur: the 256 texture should hold patches, not single blades.
+    img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))
+    save(np.asarray(img, dtype=np.float32) / 255.0, "Grass.jpg", grey=False, size=256)
+
+
 ALL = {
     "concrete": concrete,
     "asphalt": asphalt,
     "tile_white": tile_white,       # white square tiles, 8×8 per texture
     "tile_broken": tile_broken,     # yellow glazed tiles with broken cells (brick / plaster), 8×8, colour kept
     "painted_wood": painted_wood,   # white-painted old wood, 256
+    "grass": grass,                 # lawn grass, colour-neutralised (tinted per material), 256
 }
 
 if __name__ == "__main__":

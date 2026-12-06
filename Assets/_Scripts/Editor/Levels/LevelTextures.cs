@@ -29,6 +29,9 @@ namespace Crowds.EditorTools
 		internal const string Asphalt = Folder + "/Asphalt.jpg";                 // fine aggregate, greyscale
 		internal const string TileWhite = Folder + "/Tile_White.jpg";            // 8×8 square tiles, greyscale
 		internal const string TileBroken = Folder + "/Tile_Broken.jpg";          // 8×8 glazed tiles, some broken; colour
+		// Lawn grass (ArtSource/make_level_textures.py `grass`, ref Assets/REFs/grass.jpg): 256, colour divided by its mean
+		// (≈ grey on average, a hint of hue variation), tinted per material — LevelSurfaces.ApplyGrass.
+		internal const string Grass = Folder + "/Grass.jpg";
 
 		/// <summary>Mean brightness (sRGB, 0..1) of each greyscale texture: tint = wanted average colour / mean.</summary>
 		internal static float Mean(string path) => path switch
@@ -42,6 +45,7 @@ namespace Crowds.EditorTools
 			Asphalt => 0.697f,
 			TileWhite => 0.775f,
 			TileBroken => 0.664f,
+			Grass => 0.793f,
 			_ => 1f,
 		};
 

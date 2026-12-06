@@ -6,7 +6,7 @@ and the Dinery builder calls `ApplyMaterials()`.
 
 ## Textures
 
-All four textures are seamless, 512² and stored in `Assets/Textures`. `ArtSource/make_level_textures.py` makes them
+The textures are seamless, 512² (grass 256²) and stored in `Assets/Textures`. `ArtSource/make_level_textures.py` makes them
 from the photos in `Assets/REFs`. To run it: `py -I ArtSource/make_level_textures.py` from the repo root (needs
 Pillow + numpy).
 
@@ -15,6 +15,7 @@ Pillow + numpy).
 | `Concrete.jpg` (grey) | `NEW_Floor_Texture.jpg` | square crop, low-frequency light flattened, half-roll blend per axis | `Level_Wall`, `Level_WallCap`, `Cold_Concrete`, `Diner_Concrete` — 3 m per texture |
 | `Asphalt.jpg` (grey) | `asphalt.jpg` | same, +35 % contrast | parking: `Diner_Asphalt`, `Diner_AsphaltPatch`, `Cold_ParkingFloor` (Cold Storage P6) — 3 m |
 | `Tile_White.jpg` (grey) | `old-white-tile-wall.jpg` | **regular 8×8 grid**: each cell is a real tile cut out of the photo (cells that straddle a joint are dropped), randomly rotated, light-grey grout on the cell borders, so it wraps by construction | `Surface_FloorTile` (0.5 m tiles), `Surface_FloorTileStore` (Mall, 0.6 m) |
+| `Grass.jpg` (colour-neutral, **256²**) | `grass.jpg` | lighting flattened, colour divided by its mean (≈ grey on average, hue spread halved), contrast ×0.8, slight blur — patches, not single blades | every grass material: `Suburb_Grass`/`Suburb_GrassAlt` (lawns, Infinite Scroll + suburb levels + menu backdrop), `Diner_Grass`, `Ball_Grass`/`Ball_GrassAlt` — 3 m, via `LevelSurfaces.ApplyGrass` (**Tools ▸ Crowds ▸ Apply Grass Texture**; also run by `ApplyMaterials` and `SuburbBuilder`, which resets the suburb colours) |
 | `Tile_Broken.jpg` (colour) | `tile_wall_broken.jpg` | same grid, cells sorted by how yellow (intact) they are: 72 % intact glazed, 28 % broken (brick or plaster showing), toned down for a floor | `Surface_TileBroken` — the floor and walls of rooms with sewer hatches |
 
 The greyscale textures are tinted per material (`LevelTextures.TintFor`, means in `LevelTextures.Mean`), so each
