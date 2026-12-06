@@ -59,8 +59,7 @@ progress in UI.
   `ActiveMobLimit`.
 - **`SpawnPointSystem.cs:47-51`** — during the inter-spawn cooldown all point timers freeze.
 - **Null checks**: `SpawnPointSystem.cs:84` (invalid `MobId`), `MobSpawnSystem.cs:201`
-  (`ValueBar`), `PlayerSystem.cs:69,72` (`MeleeConfig` used before the check),
-  `AgentDebugger.cs:192` (+ `Debug.Log` every frame at :217).
+  (`ValueBar`), `PlayerSystem.cs:69,72` (`MeleeConfig` used before the check).
 - **`PathRecalculationRequest` of formation followers is never consumed** (the pathfinding
   filter requires `PathRecalculation`) — harmless, a dead state.
 - **System order (`EntryPoint.RegisterSystems`)** — `InputSystem`/`PlayerSystem` run after the
@@ -100,9 +99,8 @@ progress in UI.
 - **`UILogSlot.cs:52,58`** — `Time.deltaTime`: the log "freezes" on pause.
 - **`LocalizationHolder.cs:83`** — `GetKey` throws when `_entries == null`, no fallback to
   `Text`.
-- **`using Unity.VisualScripting`** in `LocalizationManager.cs`, `Utils.cs:3`,
-  `Utils/Extensions.cs:5`, `Components.cs` — an unnecessary dependency on the package;
-  `LocalizationManager` is dead code.
+- **`using Unity.VisualScripting`** in `Utils.cs:3`, `Utils/Extensions.cs:5`, `Components.cs` —
+  an unnecessary dependency on the package.
 - **`VatBakerWindow.cs`** — `CeilToInt((float)totalTexels / width)` loses precision beyond
   ~16.7M texels (:113); two `Color[]` arrays up to 16384² (:120-121) → OOM; `Shader.Find`
   without a null check (:297).
@@ -132,7 +130,7 @@ progress in UI.
    computes crowd/avoidance for nothing and fights the manual movement. Remove or disable it.
 2. **`Debug.Log` in hot paths** — `UISystem.cs:106,111` (every frame),
    `FragsConditionWrapper.cs:22,32,48` (every frame), `Modifier.cs:130` (every DoT tick),
-   `AgentDebugger`, `DifficultyTimerView.cs:22,32`, `WeaponReloadSystem.StartShuttering`.
+   `DifficultyTimerView.cs:22,32`, `WeaponReloadSystem.StartShuttering`.
    Allocation + stack trace, in builds too.
 3. **`Utils/Extensions.cs:287,299` — `.mesh` instead of `.sharedMesh`** — clones floor meshes
    (leak, breaks batching) and recomputes bounds on every call (every frame + per decal/loot/mob

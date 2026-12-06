@@ -11,7 +11,8 @@ namespace ECS
 	///   movement  PlayerInputComponent.Move (world) → player-local → MoveX/MoveY + MoveSpeed
 	///   weapon    WeaponComponent.GunConfig.AnimationSet → WeaponSet (Rifle/Pistol)
 	///   firing    WeaponComponent.IsFiring → IsFiring;  ShotCounter changed → Fire trigger
-	///   reload    ReloadingComponent.ReloadTime > 0 → IsReloading (+ ReloadSpeed from GunConfig.ReloadTime)
+	///   reload    ReloadingComponent.ReloadTime > 0 → IsReloading (+ ReloadSpeed from GunConfig.ReloadTime);
+	///             single-load guns (shotgun) → SetShellReload: procedural left-hand shell loading + pump, no clip
 	///   melee     PlayerInputComponent.IsMeleeing (one frame) → Melee trigger
 	///   grenade   GrenadeStateComponent.IsCharging → IsChargingThrow;  ThrowCounter changed → Throw trigger
 	///   hit       player health went down (and still alive) → Hit trigger
@@ -99,8 +100,27 @@ namespace ECS
 			}
 
 			// --- Reload ---
-			bool reloading = world.TryGetAsSingleton<ReloadingComponent>(out var reload) && reload.ReloadTime > 0f;
-			view.SetReloading(reloading, weapon.GunConfig != null ? weapon.GunConfig.ReloadTime : 0f);
+			bool hasReload = world.TryGetAsSingleton<ReloadingComponent>(out var reload);
+			bool reloading = hasReload && reload.ReloadTime > 0f;
+			var gun = weapon.GunConfig;
+			if (view.UsesProceduralReload(gun))
+			{
+				// Shotgun: no reload clip, the left hand loads shell by shell (IK) and pumps at the end. Between two
+				// shells ReloadTime is 0 for a frame while the next RequestReloadComponent waits — still loading.
+				bool queued = world.Filter<RequestReloadComponent>().End().GetEntitiesCount() > 0;
+				bool shell = reloading || (queued && hasReload && reload.ShutteringTime <= 0f);
+				float shellProgress = reloading && gun.ReloadTime > 0.01f ? 1f - reload.ReloadTime / gun.ReloadTime : 0f;
+				float pump = hasReload && reload.ShutteringTime > 0f && gun.ShutterTime > 0.01f
+					? 1f - reload.ShutteringTime / gun.ShutterTime
+					: -1f;
+				view.SetReloading(false, 0f);
+				view.SetShellReload(shell, shellProgress, pump);
+			}
+			else
+			{
+				view.SetShellReload(false, 0f, -1f);
+				view.SetReloading(reloading, gun != null ? gun.ReloadTime : 0f);
+			}
 
 			// --- Melee ---
 			if (input.IsMeleeing)

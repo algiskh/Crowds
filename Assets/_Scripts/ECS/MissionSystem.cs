@@ -72,6 +72,7 @@ namespace ECS
 					mission.CollectedKeys.Add(key.KeyId);
 					Log(world, key.PickupMessage);
 					Effect(world, "collect", key.transform.position);
+					DismissMarkersAt(mission, key.transform.position);
 				}
 			}
 
@@ -136,6 +137,20 @@ namespace ECS
 			var map = world.TryGetAsSingleton<InputActionsComponent>(out var input) ? input.ActionMap : null;
 			_objective = InputHintFormatter.Format(stage.Objective, map);
 			_banner.SetText(_objective);
+		}
+
+		// A marker arrow floats over the key and is shown for a whole stage, which may go on after the pickup (Cold
+		// Storage: the hall wave ends on entering the next platform) — the arrow must not point at an empty spot.
+		private const float KeyMarkerRadius = 2.5f;
+
+		private static void DismissMarkersAt(in MissionComponent mission, Vector3 position)
+		{
+			if (mission.Arrows == null)
+				return;
+			foreach (var arrow in mission.Arrows)
+				if (arrow != null && arrow.ArrowStyle == TutorialArrow.Style.Marker &&
+				    FlatDistance(arrow.transform.position, position) <= KeyMarkerRadius)
+					arrow.Dismiss();
 		}
 
 		private static void OpenGate(EcsWorld world, ref MissionComponent mission, LevelGate gate)

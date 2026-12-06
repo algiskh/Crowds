@@ -36,6 +36,13 @@ namespace ECS
 					continue;
 				}
 
+				// The impact frame: strike along the attacker's facing now, not at the button press.
+				if (spawnRequest.FollowSource != null)
+				{
+					var source = spawnRequest.FollowSource;
+					spawnRequest.Position = source.GetForwardPosition(spawnRequest.Config.Range);
+					spawnRequest.Rotation = source.eulerAngles.y;
+				}
 
 				// Attacker's melee strength (Rage bonus, MeleeStrengthModifier): 1 when there's none.
 				float strength = modifierPool.Has(spawnRequest.SourceEntity)
@@ -43,12 +50,14 @@ namespace ECS
 					: 1f;
 				bool rage = !Mathf.Approximately(strength, 1f);
 				float strikeDamage = spawnRequest.Config.Damage * strength;
+				if (world.GetPool<PlayerComponent>().Has(spawnRequest.SourceEntity))
+					strikeDamage *= world.GetPerk(PerkStat.MeleeDamage); // run perk (Docs/PerkFeature.md)
 
 				ref var effectRequest = ref world.CreateSimpleEntity<RequestEffectComponent>();
 				effectRequest.EffectId = rage && !string.IsNullOrEmpty(spawnRequest.Config.RageEffectId)
 					? spawnRequest.Config.RageEffectId
 					: spawnRequest.Config.Id;
-				effectRequest.Position = spawnRequest.Position;
+				effectRequest.Position = spawnRequest.HasEffectPosition ? spawnRequest.EffectPosition : spawnRequest.Position;
 				effectRequest.Rotation = spawnRequest.Rotation;
 
 				// Strike sound (configured in MeleeConfig, like weapon sounds). Positional through SfxPlayer:

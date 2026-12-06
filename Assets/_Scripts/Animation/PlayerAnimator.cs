@@ -123,6 +123,32 @@ public class PlayerAnimator : MonoBehaviour
 	[BoxGroup("Procedural kicks")]
 	[SerializeField, Min(0.02f)] private float _flinchDuration = 0.35f;
 
+	[BoxGroup("Shotgun reload")]
+	[Tooltip("Single-load guns (GunConfig.SingleLoad: the shotgun) skip the rifle reload clip: the arms stay in the aim " +
+	         "pose and the left hand (WeaponHandIK) goes forend → pocket → loading port for every shell, then pumps " +
+	         "the forend. Needs _leftHandIK.")]
+	[SerializeField] private bool _proceduralShellReload = true;
+	[BoxGroup("Shotgun reload")]
+	[Tooltip("Shell pocket in the body's space, metres from the hips bone (x = right, y = up, z = forward): left hip.")]
+	[SerializeField] private Vector3 _pocketOffset = new(-0.2f, -0.02f, 0.1f);
+	[BoxGroup("Shotgun reload")]
+	[Tooltip("Loading port: this far from the grip toward the forend (0..1), and this far below the gun (m).")]
+	[SerializeField, Range(0f, 1f)] private float _portAlong = 0.3f;
+	[BoxGroup("Shotgun reload")]
+	[SerializeField, Min(0f)] private float _portDrop = 0.05f;
+	[BoxGroup("Shotgun reload")]
+	[Tooltip("Pump stroke: the hand slides back along the underside of the gun this far (m) and forward again.")]
+	[SerializeField, Min(0f)] private float _pumpStroke = 0.12f;
+	[BoxGroup("Shotgun reload")]
+	[Tooltip("Pump after every shot of a single-load gun: delay after the shot and length (s). 0 length = none.")]
+	[SerializeField, Min(0f)] private float _shotPumpDelay = 0.15f;
+	[BoxGroup("Shotgun reload")]
+	[SerializeField, Min(0f)] private float _shotPumpDuration = 0.4f;
+	[BoxGroup("Shotgun reload")]
+	[Tooltip("Smoothing of the hand path, 1/s (higher = snappier). The path is smoothed in the body's space, so the " +
+	         "hand doesn't trail behind while running.")]
+	[SerializeField, Min(1f)] private float _handSharpness = 18f;
+
 	private readonly HashSet<int> _parameters = new();
 	private int _upperBodyLayer = -1;
 	private bool _isPaused;
@@ -136,6 +162,13 @@ public class PlayerAnimator : MonoBehaviour
 	private Transform _rUpperArm, _lUpperArm, _rHand, _lHand, _spine, _chest;
 	private readonly HashSet<int> _freeBarrelHashes = new();
 	private float _aimWeight;
+	private Transform _hips;
+	private bool _shellActive;
+	private float _shellProgress;
+	private float _pumpProgress = -1f;
+	private float _shotPumpTime = float.MaxValue;
+	private Vector3 _handLocal;
+	private bool _handDriven;
 
 	public Animator Animator => _animator;
 	/// <summary>The gun model shown in the hand right now (GunConfig.Model), or null.</summary>
@@ -157,6 +190,7 @@ public class PlayerAnimator : MonoBehaviour
 			_lHand = _animator.GetBoneTransform(HumanBodyBones.LeftHand);
 			_spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
 			_chest = _animator.GetBoneTransform(HumanBodyBones.Chest);
+			_hips = _animator.GetBoneTransform(HumanBodyBones.Hips);
 		}
 	}
 
@@ -191,6 +225,105 @@ public class PlayerAnimator : MonoBehaviour
 		}
 
 		AimBarrel(r, _isPaused ? 0f : Time.deltaTime);
+		UpdateShellHand(dt);
+	}
+
+	/// <summary>True when the current gun reloads procedurally (shell by shell, left-hand IK) instead of a clip.</summary>
+	public bool UsesProceduralReload(GunConfig gun) =>
+		_proceduralShellReload && _leftHandIK != null && gun != null && gun.SingleLoad;
+
+	/// <summary>
+	/// Procedural shotgun reload state, every frame (PlayerAnimationSystem).
+	/// <paramref name="shellActive"/>: a shell is being loaded (or the next one is queued);
+	/// <paramref name="shellProgress"/>: 0..1 through the current shell (GunConfig.ReloadTime per shell);
+	/// <paramref name="pumpProgress"/>: 0..1 through the closing pump (GunConfig.ShutterTime), −1 = none.
+	/// </summary>
+	public void SetShellReload(bool shellActive, float shellProgress, float pumpProgress)
+	{
+		_shellActive = shellActive;
+		_shellProgress = Mathf.Clamp01(shellProgress);
+		_pumpProgress = pumpProgress;
+	}
+
+	/// <summary>
+	/// Left hand of the procedural shotgun reload: the path is keyed in gun/body points (forend, loading port under the
+	/// receiver, pocket on the left hip), smoothed in body space and handed to WeaponHandIK as a target override.
+	/// Back on the forend the override fades out, so the regular forend IK takes over without a snap.
+	/// </summary>
+	private void UpdateShellHand(float dt)
+	{
+		_shotPumpTime += dt;
+		var target = _gunModel != null ? _gunModel.LeftHandTarget : null;
+		if (!UsesProceduralReload(_gun) || target == null || !_gunModel.gameObject.activeInHierarchy)
+		{
+			_handDriven = false;
+			return;
+		}
+
+		var gun = _gunModel.transform;
+		Vector3 forend = target.position;
+		Vector3 grip = _gunModel.Grip != null ? _gunModel.Grip.position : gun.position;
+		Vector3 port = Vector3.Lerp(grip, forend, _portAlong) - gun.up * _portDrop;
+		Vector3 pocket = (_hips != null ? _hips.position : transform.position + Vector3.up) + transform.rotation * _pocketOffset;
+		Vector3 pumpBack = forend - gun.forward * _pumpStroke;
+
+		bool active = true;
+		Vector3 want;
+		float shotPump = _shotPumpDuration > 0f ? (_shotPumpTime - _shotPumpDelay) / _shotPumpDuration : -1f;
+		if (_shellActive)
+			want = ShellPath(_shellProgress, port, pocket);
+		else if (_pumpProgress >= 0f)
+			want = PumpPath(_pumpProgress, port, forend, pumpBack);
+		else if (shotPump >= 0f && shotPump < 1f)
+			want = PumpPath(shotPump, forend, forend, pumpBack);
+		else
+		{
+			active = false;
+			want = forend;
+		}
+
+		Vector3 wantLocal = transform.InverseTransformPoint(want);
+		if (!_handDriven)
+		{
+			if (!active)
+				return;
+			_handDriven = true;
+			_handLocal = transform.InverseTransformPoint(forend); // starts where the forend IK holds it
+		}
+		float k = dt > 0f ? 1f - Mathf.Exp(-_handSharpness * dt) : 0f;
+		_handLocal = Vector3.Lerp(_handLocal, wantLocal, k);
+		Vector3 hand = transform.TransformPoint(_handLocal);
+		if (!active && (hand - forend).sqrMagnitude < 0.0001f)
+		{
+			_handDriven = false; // home: the plain forend IK again
+			return;
+		}
+		_leftHandIK.SetTargetOverride(hand, 1f);
+	}
+
+	/// <summary>One shell: from the port to the pocket, grab, back under the gun, push it into the port.</summary>
+	private static Vector3 ShellPath(float p, Vector3 port, Vector3 pocket)
+	{
+		if (p < 0.4f) return Vector3.Lerp(port, pocket, Ease(p / 0.4f));
+		if (p < 0.5f) return pocket;
+		Vector3 below = port + Vector3.down * 0.06f; // the shell goes in from below
+		if (p < 0.85f) return Vector3.Lerp(pocket, below, Ease((p - 0.5f) / 0.35f));
+		return Vector3.Lerp(below, port, Ease((p - 0.85f) / 0.15f));
+	}
+
+	/// <summary>Pump: to the forend, slide back along the underside, forward again, hold.</summary>
+	private static Vector3 PumpPath(float s, Vector3 from, Vector3 forend, Vector3 back)
+	{
+		if (s < 0.3f) return Vector3.Lerp(from, forend, Ease(s / 0.3f));
+		if (s < 0.6f) return Vector3.Lerp(forend, back, Ease((s - 0.3f) / 0.3f));
+		if (s < 0.9f) return Vector3.Lerp(back, forend, Ease((s - 0.6f) / 0.3f));
+		return forend;
+	}
+
+	private static float Ease(float t)
+	{
+		t = Mathf.Clamp01(t);
+		return t * t * (3f - 2f * t);
 	}
 
 	/// <summary>
@@ -336,6 +469,7 @@ public class PlayerAnimator : MonoBehaviour
 	{
 		if (Has(Fire)) _animator.SetTrigger(Fire);
 		if (_proceduralRecoilSets.Contains(_weaponSet)) _recoilTime = 0f;
+		if (UsesProceduralReload(_gun)) _shotPumpTime = 0f; // pump-action: rack the forend after the shot
 	}
 
 	/// <param name="gunReloadTime">GunConfig.ReloadTime — the clip is time-scaled to it.</param>

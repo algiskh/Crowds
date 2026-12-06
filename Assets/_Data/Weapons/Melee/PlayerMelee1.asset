@@ -18,7 +18,7 @@ MonoBehaviour:
   _radius: 1.4
   _modifiers: []
   _targetType: 5
-  _delay: 0.2
+  _delay: 0.4
   _cooldown: 1.5
   _attackSoundId: melee1
   _debuffs:

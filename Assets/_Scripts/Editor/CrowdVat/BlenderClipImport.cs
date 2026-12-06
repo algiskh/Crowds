@@ -36,7 +36,7 @@ namespace Crowds.EditorTools
 			RebakeZombie1Vat();
 		}
 
-		// Zombie1 is the visual of the first zombie: Mob.prefab (nests RAW/model@Zombie Running.prefab with
+		// Zombie1 is the visual of the first zombie: Mob.prefab (the Zombie Running model with
 		// Zombie1.controller) → configs Slow/SlowStrong render it via Mob_CrowdLibrary. The VAT bake takes every
 		// controller state named after an AnimationType, so a new state needs a re-bake (assets overwritten in place,
 		// GUIDs kept — the configs keep their library reference).

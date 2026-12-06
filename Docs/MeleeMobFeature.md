@@ -116,6 +116,28 @@ Already existed for the player; now also used by mobs. Phase timings clarified w
 - `SO/MeleeConfig.cs` — added tooltips clarifying `Delay` = pre-attack and `Cooldown` = recovery.
 - `Animation/AnimationType.cs` — uses the existing `AnimationType.Attack` (`"attack"` state). No change.
 
+## Syncing the strike to the clip (Fatman)
+
+`MeleeMobConfig` has three fields that make the hit land where and when the animation does:
+
+| Field | Fatman | Meaning |
+|---|---|---|
+| `ImpactTime` | 1.07 s | Seconds from the start of the `attack` clip to the hit frame. The windup lasts this long (0 = `MeleeConfig.Delay`). Measured on the hand bones in Blender: the right-hand haymaker is furthest forward at frame 33 of 30 fps (the clip starts at frame 1). The VAT clip starts at time 0 when `attack` is requested and plays at speed 1; the timer uses `world.GameDeltaTime()`, the same clock as `CrowdRenderSystem`. |
+| `CommitTime` | 0.3 s | The mob stops turning toward the player this long before the hit. The strike goes along its facing, not toward the player's current position, so a side step dodges it. |
+| `EffectOffset` | (0, 1.1, 0.5) | The hit effect (`MeleeConfig.Id`) plays here in mob space × `Scale`: the fist at the impact frame, not on the ground 2 m ahead. Zero = at the damage point. Uses `RequestMeleeComponent.HasEffectPosition/EffectPosition`. |
+
+Damage, effect and sound (`MeleeSpawnSystem`) all fire on the same frame. `FatmanMelee`: `Range` 1.2, `Radius` 1.5
+(the arm's reach, 0…2.7 m ahead, was 0…4 m), `Delay` 1.07 (= the fallback). `FatmanStrong.AttackRange` 3 → 2.5, so
+a player standing still at the attack distance is within reach. The recovery (`Cooldown` 0.65) ends at clip time
+1.72 s; the arm is back by ~1.5 s. `FxHolder` has a second, unused `FatmanMelee` entry (`Melee1.prefab`); the first
+one wins.
+
+**The player's punch** follows the same rule: `PlayerMelee1.Delay` = 0.4 s = frame 13 of the 30 fps
+`Melee Rifle Punch` clip (both hands furthest forward; was 0.2 s, while the arms were still drawn back). The player's
+request carries `RequestMeleeComponent.FollowSource` = the player transform: when the delay runs out, `MeleeSpawnSystem`
+recomputes `Position`/`Rotation` from the player's facing, so turning during the swing hits where the swing goes, not
+where the button was pressed. Under Rage the delay and the clip are both ×3 faster, so they stay in sync.
+
 ## Unity setup checklist
 
 1. Create a **`MeleeConfig`** asset (right-click → Create → Scriptable Objects → MeleeConfig). Set

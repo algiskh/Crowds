@@ -23,6 +23,18 @@ public static class Utils
 	}
 
 	/// <summary>Product of MeleeStrengthModifier.AttackSpeed (Rage bonus); 1 when there is none.</summary>
+	/// <summary>Product of MeleeStrengthModifier.RecoveryScale (1 without the bonus): the strike cooldown multiplier.</summary>
+	public static float GetMeleeRecoveryScale(this ModifierOwnerComponent modifiers)
+	{
+		float scale = 1f;
+		if (modifiers.Modifiers == null)
+			return scale;
+		for (int i = 0; i < modifiers.Modifiers.Count; i++)
+			if (modifiers.Modifiers[i] is MeleeStrengthModifier strength && strength.RecoveryScale > 0f)
+				scale *= strength.RecoveryScale;
+		return scale;
+	}
+
 	public static float GetMeleeAttackSpeed(this ModifierOwnerComponent modifiers)
 	{
 		float speed = 1f;

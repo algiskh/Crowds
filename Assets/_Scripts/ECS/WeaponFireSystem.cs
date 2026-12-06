@@ -56,9 +56,10 @@ namespace ECS
 				requestSpawnBullet.Position = GetBulletOrigin(weapon.Weapon.Muzzle, heldModel);
 				requestSpawnBullet.GunConfig = weapon.GunConfig;
 				requestSpawnBullet.Team = BulletTeam.Player;
+				AimAtLowTarget(world, ref requestSpawnBullet);
 
 				weapon.IsFiring = true;
-				weapon.CoolDown = weapon.GunConfig.FireCoolDown;
+				weapon.CoolDown = weapon.GunConfig.FireCoolDown / Mathf.Max(0.01f, world.GetPerk(PerkStat.FireRate));
 				weapon.CurrentMagazineCount--;
 				weapon.ShotCounter++;
 				SpawnMuzzleFlash(world, weapon.Weapon.Muzzle, heldModel);
@@ -75,6 +76,70 @@ namespace ECS
 
 			IterateCooldown(ref weapon);
 			world.DeleteAllWith<RequestFireComponent>();
+		}
+
+		// Low-target aim: how far (degrees, flat) the target may be off the barrel line and the cursor pick radius (m).
+		private const float LowAimMaxAngle = 20f;
+		private const float CursorPickRadius = 0.3f;
+		private const float MinLowAimDistance = 0.6f;
+		private static readonly RaycastHit[] CursorHits = new RaycastHit[16];
+
+		/// <summary>
+		/// Shots at a target lower than the line of fire (small blobs roll under the muzzle-height bullets): when the
+		/// auto-aim target, or the mob under the cursor, is wholly below the muzzle and roughly ahead, the shot is pitched
+		/// down through its centre (the flat aim stays exact). Such a bullet ends on the floor with a wall-like spark
+		/// (BulletOverlapSystem) instead of flying on.
+		/// </summary>
+		private static void AimAtLowTarget(EcsWorld world, ref RequestSpawnBulletComponent shot)
+		{
+			var flat = new Vector3(shot.Direction.x, 0f, shot.Direction.z);
+			if (flat.sqrMagnitude < 1e-6f || !world.TryGetAsSingleton<PlayerComponent>(out var player) || player.Value == null)
+				return;
+			flat.Normalize();
+
+			Collider target = null;
+			var mobPool = world.GetPool<MobComponent>();
+			if (world.TryGetAsSingleton<AutoAimComponent>(out var auto) && auto.Engaged && auto.HasTarget &&
+			    auto.Target.Unpack(world, out int targetEntity) && mobPool.Has(targetEntity))
+			{
+				var mob = mobPool.Get(targetEntity).Value;
+				target = mob != null ? mob.Collider : null;
+			}
+			else if (world.TryGetAsSingleton<CameraComponent>(out var cam) && cam.Value != null &&
+			         world.TryGetAsSingleton<VirtualAimCursorComponent>(out var cursor) &&
+			         world.TryGetAsSingleton<MainHolderComponent>(out var holder) && holder.Value != null)
+			{
+				// The mob mask also holds Default (floors, props): take the nearest hit that belongs to a mob.
+				var ray = cam.Value.ScreenPointToRay(cursor.ScreenPosition);
+				int hits = Physics.SphereCastNonAlloc(ray, CursorPickRadius, CursorHits, 200f, holder.Value.MobLayerMask,
+					QueryTriggerInteraction.Collide);
+				float best = float.MaxValue;
+				for (int i = 0; i < hits; i++)
+				{
+					var hit = CursorHits[i];
+					if (hit.distance < best && hit.collider.GetComponentInParent<Mob>() != null)
+					{
+						best = hit.distance;
+						target = hit.collider;
+					}
+				}
+			}
+			if (target == null || !target.enabled)
+				return;
+
+			var bounds = target.bounds;
+			if (bounds.max.y >= shot.Position.y - 0.05f)
+				return; // tall enough: the level shot goes through it anyway
+			Vector3 to = bounds.center - shot.Position;
+			float drop = -to.y;
+			to.y = 0f;
+			float distance = to.magnitude;
+			if (distance < MinLowAimDistance || drop <= 0f || Vector3.Angle(flat, to / distance) > LowAimMaxAngle)
+				return;
+
+			shot.Direction = (flat * distance + Vector3.down * drop).normalized;
+			shot.HitsFloor = true;
+			shot.FloorY = player.Value.transform.position.y;
 		}
 
 		// Max rise of the bullet above the gameplay muzzle: guards against odd poses (barrel pointing up mid-clip).

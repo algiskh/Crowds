@@ -44,7 +44,7 @@ namespace ECS
 			var animPool = world.GetPool<AnimationStateComponent>();
 			var meleeRequestPool = world.GetPool<RequestMeleeComponent>();
 
-			float dt = Time.deltaTime;
+			float dt = world.GameDeltaTime(); // same clock as the VAT clip time (CrowdRenderSystem)
 
 			var filter = world.Filter<MeleeAttackerComponent>().Inc<MobComponent>().Inc<MoveComponent>().End();
 			foreach (var entity in filter)
@@ -73,11 +73,13 @@ namespace ECS
 
 					case MeleeAttackerState.Windup:
 						StopMovement(entity, movePool, pathPool);
-						FacePlayer(mob, mobPos, playerPos);
+						// Tracks the player through the windup, then commits to the swing (a side step dodges it).
+						if (attacker.Timer > attacker.Config.CommitTime)
+							FacePlayer(mob, mobPos, playerPos);
 						attacker.Timer -= dt;
 						if (attacker.Timer <= 0f)
 						{
-							Strike(world, meleeRequestPool, entity, meleeConfig, mob, mobPos, playerPos);
+							Strike(world, meleeRequestPool, entity, attacker.Config, mob, mobPos);
 							EnterCooldown(ref attacker);
 						}
 						break;
@@ -98,7 +100,8 @@ namespace ECS
 			Vector3 mobPos, Vector3 playerPos, EcsPool<AnimationStateComponent> animPool)
 		{
 			attacker.State = MeleeAttackerState.Windup;
-			attacker.Timer = attacker.Config.MeleeConfig.Delay;
+			// The clip starts now (ClipTime 0), so the blow lands ImpactTime from here — on the clip's hit frame.
+			attacker.Timer = attacker.Config.ImpactTime;
 			FacePlayer(mob, mobPos, playerPos);
 			// One "attack" animation for all three phases (windup → strike → recovery).
 			RequestAnimation(animPool, entity, AnimationType.Attack);
@@ -127,24 +130,30 @@ namespace ECS
 		#region Attack
 
 		/// <summary>
-		/// The strike moment: creates a RequestMeleeComponent at the point in front of the mob (toward
-		/// the player). Damage/radius/targets/debuffs come from MeleeConfig — the same model as the player's
-		/// attack (see MeleeSpawnSystem). Delay=0: hit right away, the windup was already played by the Windup phase.
+		/// The strike moment (the clip's impact frame): creates a RequestMeleeComponent MeleeConfig.Range ahead along
+		/// the mob's facing — where the swing actually goes, not where the player is now (the mob committed to it).
+		/// Damage/radius/targets/debuffs come from MeleeConfig — the same model as the player's attack (see
+		/// MeleeSpawnSystem). The hit effect plays at the fist (MeleeMobConfig.EffectOffset). Delay=0: hit right away.
 		/// </summary>
 		private void Strike(EcsWorld world, EcsPool<RequestMeleeComponent> meleeRequestPool, int entity,
-			MeleeConfig meleeConfig, in MobComponent mob, Vector3 mobPos, Vector3 playerPos)
+			MeleeMobConfig config, in MobComponent mob, Vector3 mobPos)
 		{
-			Vector3 toPlayer = playerPos - mobPos;
-			toPlayer.y = 0f;
-			Vector3 dir = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : mob.Value.transform.forward;
+			var meleeConfig = config.MeleeConfig;
+			var t = mob.Value.transform;
+			Vector3 dir = t.forward;
+			dir.y = 0f;
+			dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.forward;
 
 			var requestEntity = world.NewEntity();
 			ref var request = ref meleeRequestPool.Add(requestEntity);
 			request.SourceEntity = entity;
 			request.Config = meleeConfig;
 			request.Position = mobPos + dir * meleeConfig.Range;
-			request.Rotation = mob.Value.transform.eulerAngles.y;
+			request.Rotation = t.eulerAngles.y;
 			request.Delay = 0f;
+			request.FollowSource = null; // the mob committed to its facing; Position is final
+			request.HasEffectPosition = config.EffectOffset != Vector3.zero;
+			request.EffectPosition = mobPos + Quaternion.LookRotation(dir) * (config.EffectOffset * config.Scale);
 		}
 
 		#endregion

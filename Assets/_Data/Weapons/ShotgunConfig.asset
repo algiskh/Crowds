@@ -32,7 +32,7 @@ MonoBehaviour:
   _pierceCount: 0
   _bulletColor: {r: 1, g: 1, b: 1, a: 0}
   _reloadTime: 0.5
-  _shutterTime: 0.1
+  _shutterTime: 0.4
   _speedModifier: 0.9
   _accuracy: 0.78
   _singleLoad: 1

@@ -87,6 +87,8 @@ a **looping** particle so it lasts the bonus duration; its `FxWrapper.Duration` 
 
 ## UI
 
+> **Layout now:** the bonus bars are separate popups in a row right of the health strip (`HudBonusRow`, seconds caption shown), built by Neon UI ▸ 5. HUD Layout — see `Docs/MinimapFeature.md` (HUD column). The notes below describe the bar API, which is unchanged.
+
 - `ValueBar` gained an **optional** `[SerializeField] UniText _valueText` and `SetText(string)`
   (`IValueBar`). Empty string hides it. Used to show seconds left; no-op when unassigned.
 - `PlayerStats`:
@@ -142,10 +144,13 @@ a **looping** particle so it lasts the bonus duration; its `FxWrapper.Duration` 
 ## Rage (melee strength) — `rage`
 
 - `Assets/_Data/Bonuses/rage.asset`: `Type = Strength`, **`MeleeStrengthModifier`** (`Id = StrengthMeleeRage`,
-  `Value = 3` = melee damage x3, `AttackSpeed = 2.5` = strikes 2.5× faster, `Lifetime = 15` — same as the shield).
+  `Value = 4.5` = melee damage ×4.5 (25 → 112: one strike kills a Slow / SlowRotten, 100 HP), `AttackSpeed = 3` =
+  windup and swing clip 3× faster, `RecoveryScale = 0.6` = the recovery shorter still, `Lifetime = 15` — same as the
+  shield).
   No follow-VFX yet (`HasEffect = 0`).
-- Attack speed: `PlayerSystem` divides `MeleeConfig.Cooldown` and `Delay` by `Utils.GetMeleeAttackSpeed()`
-  (1.5 s → 0.6 s, 0.2 s → 0.08 s); `PlayerAnimationSystem` → `PlayerAnimator.TriggerMelee(speed)` sets the
+- Attack speed: `PlayerSystem` divides `MeleeConfig.Cooldown` and `Delay` by `Utils.GetMeleeAttackSpeed()`, and
+  multiplies the cooldown by `Utils.GetMeleeRecoveryScale()` (`MeleeStrengthModifier.RecoveryScale`):
+  1.5 s → 0.3 s between strikes, 0.4 s → 0.13 s windup; the 0.87 s swing clip plays in 0.29 s, so it fits the gap; `PlayerAnimationSystem` → `PlayerAnimator.TriggerMelee(speed)` sets the
   `MeleeSpeed` float, the speed multiplier of the `Melee` state in `Player.controller` (default 1; also in
   `PlayerAnimatorControllerBuilder`).
 - Consumer: `MeleeSpawnSystem` — strike damage (mobs and breakables) = `MeleeConfig.Damage *

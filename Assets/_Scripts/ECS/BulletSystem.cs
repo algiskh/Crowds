@@ -128,11 +128,17 @@ namespace ECS
 			bulletComponent.Modifiers = bulletRequest.GunConfig.ShotDebuffs;
 			bulletComponent.PiercedTargets = default;
 			bulletComponent.Gun = bulletRequest.GunConfig;
+			bulletComponent.HitsFloor = bulletRequest.HitsFloor;
+			bulletComponent.FloorY = bulletRequest.FloorY;
 			// Per-gun pierce wins over the prefab: the bullet pool is shared between calibers,
 			// so a pooled prefab's own MaxPierceCount isn't a reliable property of this shot.
 			bulletComponent.MaxPierce = bulletRequest.GunConfig.PierceCount > 0
 				? Mathf.Min(bulletRequest.GunConfig.PierceCount, GunConfig.MaxPierceCount)
 				: bullet.MaxPierceCount;
+			// Pierce perk (Docs/PerkFeature.md): player bullets go through extra mobs.
+			if (bulletRequest.Team == BulletTeam.Player)
+				bulletComponent.MaxPierce = Mathf.Min(GunConfig.MaxPierceCount,
+					bulletComponent.MaxPierce + Mathf.RoundToInt(world.GetPerk(PerkStat.Pierce)));
 			ref var moveComponent = ref movePool.Add(bulletEntity);
 			ref var disposeComponent = ref disposePool.Add(bulletEntity);
 			ref var modifierComponent = ref modifierPool.Add(bulletEntity);

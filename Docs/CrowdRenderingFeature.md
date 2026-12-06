@@ -200,6 +200,6 @@ is trimmed; hips yaw vs the reference clip is checked (a 90°-multiple export ax
 grounded (forward kinematics from the curves + model bind pose, no scene sampling; hips shifted so the lowest foot/toe point over the
 clip stands where the reference clip's feet do — Blender's rest pose may keep the hips at the origin). Then it makes the
 clip in-place, validates bindings and logs the hip height next to a reference clip
-(`[BlenderClip]`); `SetState` adds/repoints one controller state. Used for `Zombie1_skid.anim` → `Zombie1.controller`; Zombie1 is the first zombie's visual (`Mob.prefab` nests
-`RAW/model@Zombie Running.prefab`, configs Slow/SlowStrong), so the import menu then re-bakes its VAT
+(`[BlenderClip]`); `SetState` adds/repoints one controller state. Used for `Zombie1_skid.anim` → `Zombie1.controller`; Zombie1 is the first zombie's visual (`Mob.prefab` with the
+`Model/Zombie1` "Zombie Running" model, configs Slow/SlowStrong), so the import menu then re-bakes its VAT
 (`Mob_CrowdLibrary`, also **Tools ▸ Crowds ▸ Zombie1 ▸ Rebake Mob VAT**).

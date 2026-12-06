@@ -88,7 +88,6 @@ for any new modifier-carrying field.
 |--------|------|--------|-------|
 | `ModifierOwnerComponent` | per-entity | `int Entity; Transform Transform; List<Modifier> Modifiers; bool ReadyToRemove;` | The bag of active modifiers on an entity. `Transform` lets effect/DoT find the owner. `ReadyToRemove` is currently unused. |
 | `TryApplyModifierComponent` | request | `EcsPackedEntity Target; Modifier Modifier;` | "Apply this modifier to that entity." Consumed by `ModifiersSystem`. `Target` is packed (`world.PackEntity`): the request lives into the next frame and the target (e.g. a mob killed by the same shot) may be deleted/recycled meanwhile — such requests are dropped. |
-| `ApplyModifierResponseComponent` | — | `int TargetEntity; Modifier Modifier;` | Defined but **currently unused** (reserved). |
 
 **Entities that own a `ModifierOwnerComponent`:** player + camera follower (`EntryPoint`), every mob
 (`MobSpawnSystem`), every bullet (`BulletSystem`). Each initializes `Modifiers = new()`.

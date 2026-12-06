@@ -17,6 +17,8 @@ public static class ModifierConstants
 	public static string SpeedOilSlick = "SpeedOilSlick";
 	public static string SpeedHedge = "SpeedHedge";
 	public static string SpeedWater = "SpeedWater";
+	public static string SpeedMoldSlime = "SpeedMoldSlime";
+	public static string SpeedBloodSlime = "SpeedBloodSlime";
 
 	public static string TractionIce = "TractionIce";
 	public static string TractionBlood = "TractionBlood";
@@ -27,6 +29,7 @@ public static class ModifierConstants
 	public static string DamageShotBleeding = "DamageShotBleeding";
 	public static string DamagePoisoning = "DamagePoisoning";
 	public static string DamageSewerStench = "DamageSewerStench";
+	public static string DamageMoldSpores = "DamageMoldSpores";
 
 	public static string HealthBleeding = "HealthBleeding";
 	public static string HealthPoisoning = "HealthPoisoning";
@@ -196,4 +199,7 @@ public class MeleeStrengthModifier : Modifier
 {
 	[UnityEngine.Tooltip("Melee rate multiplier: 2.5 = windup and recovery 2.5× shorter, the swing animation 2.5× faster.")]
 	public float AttackSpeed = 1f;
+	[UnityEngine.Tooltip("Extra multiplier on the recovery after a strike (on top of AttackSpeed): 0.6 = the gap between " +
+	                     "strikes 40% shorter still. The swing clip is sped up to fit the gap. 1 = only AttackSpeed.")]
+	public float RecoveryScale = 1f;
 }

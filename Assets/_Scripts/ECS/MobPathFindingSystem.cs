@@ -40,6 +40,11 @@ namespace ECS
 
 		private Camera _camera;
 		private readonly List<int> _toRemove = new List<int>();
+		// Pause (world frozen by the UI): Time.time keeps running, so the per-mob timers (PathRecalculation.LastTime)
+		// are shifted by the paused span on resume — otherwise a long pause reads as "no progress" for every mob and the
+		// stranded watchdog teleports them away, on screen included (StrandedForceTime).
+		private bool _frozen;
+		private float _frozenSince;
 
 		public void Run(IEcsSystems systems)
 		{
@@ -47,6 +52,27 @@ namespace ECS
 			var mobPool = world.GetPool<MobComponent>();
 			var pathPool = world.GetPool<MovePath>();
 			var recalcPool = world.GetPool<PathRecalculation>();
+
+			if (world.IsWorldFrozen())
+			{
+				if (!_frozen)
+				{
+					_frozen = true;
+					_frozenSince = Time.time;
+				}
+				return; // nothing moves: no paths, no watchdog
+			}
+			if (_frozen)
+			{
+				_frozen = false;
+				float paused = Time.time - _frozenSince;
+				foreach (int entity in world.Filter<PathRecalculation>().End())
+				{
+					ref var r = ref recalcPool.Get(entity);
+					if (r.LastTime > 0f) // 0 = "recalculate now" (FormationSystem)
+						r.LastTime += paused;
+				}
+			}
 			var requestPool = world.GetPool<PathRecalculationRequest>();
 			var movePool = world.GetPool<MoveComponent>();
 			var inertiaPool = world.GetPool<InertiaComponent>();

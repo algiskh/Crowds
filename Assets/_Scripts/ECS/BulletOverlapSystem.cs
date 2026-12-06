@@ -12,6 +12,8 @@ namespace ECS
 		// registered ColliderComponent, so the target is checked by distance
 		// (bullet.Radius + this) — like mob contact damage in CollisionSystem.PlayerVsMob.
 		private const float PLAYER_HIT_RADIUS = 0.4f;
+		// Pitched shot (low target) reaching the floor: the same spark as a wall hit.
+		private const string FloorImpactEffect = "wall_spark";
 
 		private readonly Collider[] _overlapBuffer = new Collider[BUFFER_SIZE];
 		private readonly RaycastHit[] _raycastBuffer = new RaycastHit[BUFFER_SIZE];
@@ -103,6 +105,8 @@ namespace ECS
 
 				var position = move.Transform.position;
 				bool isEnemyBullet = bullet.Team == BulletTeam.Enemy;
+				// Enemy bullets pass mobs unless their gun has friendly fire (elite grenadier shrapnel).
+				bool hitsMobs = !isEnemyBullet || (bullet.Gun != null && bullet.Gun.FriendlyFireScale > 0f);
 
 				// Level walls / closed gates (BulletBlocker) stop bullets of both teams: test this frame's path.
 				if (blockers.Count > 0 && TryHitBlocker(blockers, position - move.Direction * (move.Speed * dt), position,
@@ -120,6 +124,18 @@ namespace ECS
 					}
 					continue;
 				}
+				// Pitched shot at a low target (WeaponFireSystem.AimAtLowTarget): stop at the floor, test hits there.
+				var sweepFrom = position - move.Direction * (move.Speed * dt);
+				bool floorHit = false;
+				if (bullet.HitsFloor && position.y <= bullet.FloorY)
+				{
+					float span = sweepFrom.y - position.y;
+					float ft = span > 1e-5f ? Mathf.Clamp01((sweepFrom.y - bullet.FloorY) / span) : 0f;
+					position = Vector3.Lerp(sweepFrom, position, ft);
+					position.y = bullet.FloorY;
+					floorHit = true;
+				}
+
 				int hitCount = 0;
 
 				switch (bullet.CheckType)
@@ -142,6 +158,24 @@ namespace ECS
 						for (int i = 0; i < hitCount; i++)
 							_overlapBuffer[i] = _raycastBuffer[i].collider;
 						break;
+				}
+
+				// Pitched shots cross a low target in a frame or two: sweep the whole path, not just its end.
+				if (bullet.HitsFloor && hitCount < _overlapBuffer.Length)
+				{
+					var path = position - sweepFrom;
+					float pathLength = path.magnitude;
+					if (pathLength > 1e-4f)
+					{
+						int swept = Physics.SphereCastNonAlloc(sweepFrom, Mathf.Max(0.01f, bullet.Radius), path / pathLength,
+							_raycastBuffer, pathLength, layerMask, QueryTriggerInteraction.Collide);
+						for (int i = 0; i < swept && hitCount < _overlapBuffer.Length; i++)
+						{
+							var col = _raycastBuffer[i].collider;
+							if (System.Array.IndexOf(_overlapBuffer, col, 0, hitCount) < 0)
+								_overlapBuffer[hitCount++] = col;
+						}
+					}
 				}
 
 				bool hasAnyMobHit = false;
@@ -178,8 +212,8 @@ namespace ECS
 				{
 					var col = _overlapBuffer[i];
 					if (col == null) continue;
-					// Player bullets hit mobs; Enemy bullets don't (no friendly fire on mobs).
-					if (!isEnemyBullet && _mobColliderMap.TryGetValue(col, out var mobEntityId))
+					// Player bullets hit mobs; Enemy bullets only with GunConfig.FriendlyFireScale > 0.
+					if (hitsMobs && _mobColliderMap.TryGetValue(col, out var mobEntityId))
 					{
 						// FixedList128Bytes<int>: ~31 elements max — headroom for a single bullet.
 						if (mobHits.Length < mobHits.Capacity)
@@ -214,6 +248,18 @@ namespace ECS
 					float reach = bullet.Radius + PLAYER_HIT_RADIUS;
 					if ((pl - closest).sqrMagnitude <= reach * reach)
 						playerHit = true;
+				}
+
+				if (floorHit && !hasAnyMobHit && !hasAnyBreakableHit && !playerHit)
+				{
+					disposePool.Get(bulletEntity).IsDisposed = true;
+					move.Transform.position = position;
+					if (overlapPool.Has(bulletEntity))
+						overlapPool.Del(bulletEntity);
+					ref var fx = ref world.CreateSimpleEntity<RequestEffectComponent>();
+					fx.EffectId = FloorImpactEffect;
+					fx.Position = position;
+					continue;
 				}
 
 				if (hasAnyMobHit || hasAnyBreakableHit || playerHit)

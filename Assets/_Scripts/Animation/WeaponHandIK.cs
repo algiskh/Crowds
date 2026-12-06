@@ -47,6 +47,9 @@ public class WeaponHandIK : MonoBehaviour
 	private float _currentWeight;
 	private int _layerIndex;
 	private bool _resolved;
+	private Vector3 _overridePos;
+	private float _overrideWeight;
+	private int _overrideFrame = -1;
 
 	private void Awake()
 	{
@@ -68,6 +71,18 @@ public class WeaponHandIK : MonoBehaviour
 			}
 		}
 		Resolve();
+	}
+
+	/// <summary>
+	/// For this frame only, pull the hand from the forend toward <paramref name="position"/> (weight 0..1). The player's
+	/// procedural shotgun reload uses it (PlayerAnimator: forend → pocket → loading port, pump). Call before LateUpdate
+	/// of this component (PlayerAnimator runs at execution order −50).
+	/// </summary>
+	public void SetTargetOverride(Vector3 position, float weight)
+	{
+		_overridePos = position;
+		_overrideWeight = Mathf.Clamp01(weight);
+		_overrideFrame = Time.frameCount;
 	}
 
 	/// <summary>Explicit weapon (player: PlayerAnimator passes the current gun model). Ignored while a Mob has one.</summary>
@@ -137,7 +152,10 @@ public class WeaponHandIK : MonoBehaviour
 		if (target == null || _currentWeight <= 0.001f)
 			return;
 
-		Solve(_upper, _lower, _hand, target.position, _currentWeight);
+		Vector3 goal = target.position;
+		if (_overrideFrame == Time.frameCount && _overrideWeight > 0f)
+			goal = Vector3.Lerp(goal, _overridePos, _overrideWeight);
+		Solve(_upper, _lower, _hand, goal, _currentWeight);
 		if (_rotationWeight > 0f)
 			_hand.rotation = Quaternion.Slerp(_hand.rotation, target.rotation, _rotationWeight * _currentWeight);
 	}
