@@ -41,6 +41,16 @@ public interface ILevelStatsRemote
 }
 
 /// <summary>
+/// Remote survival leaderboard (Docs/OnlineBackendFeature.md). Gets every new local best; keeps what it couldn't
+/// send and retries in FlushAsync (called from LevelProgress.SyncAsync).
+/// </summary>
+public interface ISurvivalRecordRemote
+{
+	void Submit(LevelStats best);
+	UniTask FlushAsync();
+}
+
+/// <summary>
 /// One JSON string per level under "&lt;prefix&gt;&lt;LevelId&gt;": "progress.level.v1." for the campaign,
 /// "progress.survival.v1." for the survival records.
 /// </summary>
@@ -98,6 +108,7 @@ public static class LevelProgress
 	private static ILevelStatsStore _store = new PlayerPrefsLevelStatsStore();
 	private static ILevelStatsStore _survivalStore = new PlayerPrefsLevelStatsStore(PlayerPrefsLevelStatsStore.SurvivalKeyPrefix);
 	private static ILevelStatsRemote _remote;
+	private static ISurvivalRecordRemote _survivalRemote;
 
 	public static ILevelStatsStore Store => _store;
 	public static ILevelStatsStore SurvivalStore => _survivalStore;
@@ -117,6 +128,9 @@ public static class LevelProgress
 
 	/// <summary>Plug in (or remove with null) a remote source.</summary>
 	public static void SetRemote(ILevelStatsRemote remote) => _remote = remote;
+
+	/// <summary>Plug in (or remove with null) the remote survival leaderboard.</summary>
+	public static void SetSurvivalRemote(ISurvivalRecordRemote remote) => _survivalRemote = remote;
 
 	public static LevelStats Get(string levelId) => _store.Load(levelId);
 
@@ -149,8 +163,8 @@ public static class LevelProgress
 
 	/// <summary>
 	/// A survival run ended (death, or the last stage of a finite survival level). The best run is kept: longer
-	/// survival time wins, kills break a tie. Completions counts every finished run. Local only — survival records
-	/// are not pushed to the remote. Returns true for a new record.
+	/// survival time wins, kills break a tie. Completions counts every finished run. A new record also goes to the
+	/// survival remote (leaderboard), if one is plugged in. Returns true for a new record.
 	/// </summary>
 	public static bool RecordSurvival(string levelId, int kills, float timeSeconds, string weaponId)
 	{
@@ -168,6 +182,8 @@ public static class LevelProgress
 			best.UpdatedAtUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 		}
 		_survivalStore.Save(best);
+		if (record)
+			_survivalRemote?.Submit(best.Clone());
 		return record;
 	}
 
@@ -177,6 +193,17 @@ public static class LevelProgress
 	/// </summary>
 	public static async UniTask<bool> SyncAsync(IReadOnlyList<string> levelIds)
 	{
+		if (_survivalRemote != null)
+		{
+			try
+			{
+				await _survivalRemote.FlushAsync();
+			}
+			catch (Exception e)
+			{
+				Debug.LogWarning($"[LevelProgress] Survival flush failed: {e.Message}");
+			}
+		}
 		if (_remote == null || levelIds == null || levelIds.Count == 0)
 			return false;
 		IReadOnlyList<LevelStats> remote;
