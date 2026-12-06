@@ -116,3 +116,11 @@ only code change — it then appears in every `GunConfig` / ammo-loot dropdown a
 2. (Optional) Wire **`WeaponUIView._caliberText`** (a `UniText`) to show the current caliber.
 3. For caliber-specific ammo pickups, set the ammo loot's **AmmoCaliber**; leave `None` for
    "ammo for the current weapon".
+
+## .45 (револьвер)
+
+`Caliber.Acp45` (подпись «.45»; имя члена прежнее — сериализуется число 5) — свой запас только у револьвера.
+`Assets/_Data/Ammo/45.asset` (зелёная иконка патрона «44 rem mag»), снаряд `Bullet45.prefab` (короткий толстый,
+**Build Projectile Models**). Создаётся **Tools ▸ Crowds ▸ Build Revolver .45 Ammo** (`EliteGrenadierRevolverBuilder.BuildAmmo45`,
+вызывается и из **Build Revolver**). Отдельных таблиц дропа нет: патроны мобов без калибра (`None`) становятся .45,
+пока револьвер в руках.

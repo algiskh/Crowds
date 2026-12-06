@@ -359,6 +359,7 @@ MonoBehaviour:
   - AR
   - Rifle
   - Shotgun
+  - Revolver
   _bannedMobAmmoCalibers: 
   _bannedMobBonusIds: []
   _allowBloodPools: 0

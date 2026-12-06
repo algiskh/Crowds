@@ -14,6 +14,10 @@ namespace ECS
 	public sealed class ExplosionSystem : IEcsRunSystem
 	{
 		private const int BUFFER_SIZE = 64;
+		// Shrapnel flies at this height above the blast point (mob capsules span the ground up to ~1 m).
+		private const float SHRAPNEL_HEIGHT = 0.6f;
+		// …and starts this far from the centre, so the bullets fan out instead of all overlapping one spot.
+		private const float SHRAPNEL_START_OFFSET = 0.25f;
 
 		private readonly Collider[] _overlapBuffer = new Collider[BUFFER_SIZE];
 		private readonly Dictionary<Collider, int> _mobColliderMap = new Dictionary<Collider, int>(64);
@@ -143,7 +147,30 @@ namespace ECS
 					}
 				}
 
+				SpawnShrapnel(world, request);
 				world.DelEntity(entity);
+			}
+		}
+
+		// Shrapnel: bullets of the given gun in random flat directions — through the regular bullet pipeline
+		// (RequestSpawnBulletComponent → BulletSystem), so hits, pierce, walls and colour work like any shot.
+		private static void SpawnShrapnel(EcsWorld world, in RequestExplosionComponent request)
+		{
+			if (request.ShrapnelGun == null || request.ShrapnelCount <= 0)
+				return;
+			var bulletPool = world.GetPool<RequestSpawnBulletComponent>();
+			float step = 360f / request.ShrapnelCount;
+			float phase = Random.Range(0f, 360f);
+			for (int i = 0; i < request.ShrapnelCount; i++)
+			{
+				// Evenly spread with jitter: random, but no big empty sectors.
+				float angle = phase + step * i + Random.Range(-0.4f, 0.4f) * step;
+				var dir = Quaternion.Euler(0f, angle, 0f) * Vector3.forward;
+				ref var bullet = ref bulletPool.Add(world.NewEntity());
+				bullet.Position = request.Position + Vector3.up * SHRAPNEL_HEIGHT + dir * SHRAPNEL_START_OFFSET;
+				bullet.Direction = dir;
+				bullet.GunConfig = request.ShrapnelGun;
+				bullet.Team = request.ShrapnelTeam;
 			}
 		}
 	}

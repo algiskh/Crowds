@@ -125,7 +125,7 @@ namespace Crowds.EditorTools
 			SetField(config, "_activeSectorRadius", 1);
 			SetField(config, "_spawnDistance", new Vector2(6f, 70f));
 			// No shotguns / 12ga / shield on this level.
-			SetField(config, "_allowedMobWeaponDrops", new[] { "Pistol", "SMG", "AR", "Rifle", "MachineGun" });
+			SetField(config, "_allowedMobWeaponDrops", new[] { "Pistol", "SMG", "AR", "Rifle", "MachineGun", "Revolver" });
 			SetField(config, "_bannedMobAmmoCalibers", new[] { Caliber.Gauge12 });
 			SetField(config, "_bannedMobBonusIds", new[] { "shield" });
 			SetField(config, "_allowBloodPools", false); // the rink is slippery enough

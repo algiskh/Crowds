@@ -35,6 +35,7 @@ namespace Crowds.EditorTools
 			yield return new ProjectileSpec("Bullet", "556", 0.07f, 0.20f);   // 5.56 + MainHolder fallback
 			yield return new ProjectileSpec("Bullet9mm", "9mm", 0.07f, 0.14f);
 			yield return new ProjectileSpec("Bullet762", "762", 0.09f, 0.26f);
+			yield return new ProjectileSpec("Bullet45", "45", 0.09f, 0.15f);   // revolver: short and fat
 			yield return new ProjectileSpec("Shell", "12g", 0.12f, 0f);       // buckshot pellet
 		}
 

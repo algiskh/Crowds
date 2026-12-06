@@ -76,7 +76,7 @@ namespace Crowds.EditorTools
 				Finish(),
 			};
 			var config = Config($"{ConfigFolder}/{AssetName}.asset", stages, new Vector2(6f, 60f),
-				new[] { "Pistol", "SMG", "AR", "Shotgun" }, new[] { "speedup" });
+				new[] { "Pistol", "SMG", "AR", "Shotgun", "Revolver" }, new[] { "speedup" });
 			SetField(config, "_allowBloodPools", false); // narrow aisles: no slippery blood pools
 			EditorUtility.SetDirty(config);
 

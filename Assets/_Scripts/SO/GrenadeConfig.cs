@@ -39,6 +39,12 @@ public class GrenadeConfig : ScriptableObject
 	[Tooltip("Damage fraction against the player (0 = doesn't hit the player, 1 = full damage). The blast hits everyone in radius.")]
 	[SerializeField, Range(0f, 1f)] private float _playerDamageScale = 1f;
 
+	[Title("Shrapnel")]
+	[Tooltip("Bullets of this gun fly out of the blast in random flat directions (its damage, speed, lifetime, colour). " +
+	         "Team = the thrower's: a mob's shrapnel hurts the player (and mobs by GunConfig.FriendlyFireScale). Empty = none.")]
+	[SerializeField] private GunConfig _shrapnelGun;
+	[SerializeField, MinValue(0)] private int _shrapnelCount;
+
 	[Title("Trail / escort effect")]
 	[Tooltip("Id of an effect from EffectsHolder that becomes a child of the grenade on throw " +
 	         "and follows it in flight; on explosion it returns to the pool. Empty = no effect.")]
@@ -56,4 +62,6 @@ public class GrenadeConfig : ScriptableObject
 	public float PlayerDamageScale => _playerDamageScale;
 	public string ExplosionEffectId => _explosionEffectId;
 	public string TrailEffectId => _trailEffectId;
+	public GunConfig ShrapnelGun => _shrapnelGun;
+	public int ShrapnelCount => _shrapnelCount;
 }

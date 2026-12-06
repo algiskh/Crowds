@@ -40,17 +40,26 @@ MonoBehaviour:
     Count: 1
     Chance: 0.03
     AmmoCaliber: 0
+  - LootType: 2
+    Id: Revolver
+    Count: 1
+    Chance: 0.03
+    AmmoCaliber: 0
   _targetType: 0
   _attackModifiers: []
   _damageDecals: []
   _deathEffectId: zombie_dead_fatman
   _crowdLibrary: {fileID: 11400000, guid: 4fc16cae38093004e8879773a1942367, type: 2}
+  _skidAnimationSpeed: 1
   _tint: {r: 1, g: 1, b: 1, a: 1}
   _scale: 1
   _headwear: {fileID: 0}
   _deathAnimationTime: 0
   _attackRange: 2
   _meleeConfig: {fileID: 11400000, guid: d73222c4e3bcfe94d8d45c553f01df34, type: 2}
+  _impactTime: 1.07
+  _commitTime: 0.3
+  _effectOffset: {x: 0, y: 1.1, z: 0.5}
   references:
     version: 2
     RefIds: []

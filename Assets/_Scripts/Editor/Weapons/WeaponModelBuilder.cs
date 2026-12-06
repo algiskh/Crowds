@@ -68,6 +68,28 @@ namespace Crowds.EditorTools
 			Debug.Log("[WeaponModelBuilder] Weapon models built.");
 		}
 
+		/// <summary>Builds one spec by name (e.g. "Revolver") without touching the other gun prefabs.</summary>
+		public static WeaponModel BuildOne(string name)
+		{
+			EnsureFolder(PrefabFolder);
+			EnsureFolder(MaterialFolder);
+			var materials = new Dictionary<Mat, Material>();
+			foreach (var pair in Materials)
+				materials[pair.Key] = GetOrCreateMaterial(pair.Value.name, pair.Value.color, pair.Value.metallic, pair.Value.smoothness);
+			foreach (var spec in Specs())
+			{
+				if (spec.Name != name)
+					continue;
+				var model = BuildPrefab(spec, materials);
+				if (model != null && !string.IsNullOrEmpty(spec.Config))
+					AssignToConfig(spec.Config, model);
+				AssetDatabase.SaveAssets();
+				return model;
+			}
+			Debug.LogError($"[WeaponModelBuilder] No spec named {name}.");
+			return null;
+		}
+
 		// ------------------------------------------------------------------ specs
 
 		private static IEnumerable<Spec> Specs()
@@ -138,6 +160,22 @@ namespace Crowds.EditorTools
 				.Box("Hammer", Mat.Steel, V(0, 0.03f, -0.045f), V(0.01f, 0.02f, 0.012f))
 				.Box("FrontSight", Mat.Steel, V(0, 0.059f, 0.165f), V(0.005f, 0.008f, 0.008f))
 				.Box("RearSight", Mat.Steel, V(0, 0.059f, -0.03f), V(0.02f, 0.008f, 0.008f));
+
+			// Heavy six-shot revolver: blued steel frame, swing-out cylinder and full-lug barrel, wooden grip. The rounds sit
+			// in the cylinder → nothing to hide on reload. Held two-handed like the pistol (same left-hand point).
+			yield return new Spec("Revolver", typeof(WeaponModel), "RevolverConfig", muzzle: V(0, 0.045f, 0.245f), leftHand: V(-0.055f, -0.065f, -0.02f))
+				.Box("Grip", Mat.Wood, V(0, -0.05f, -0.03f), V(0.032f, 0.10f, 0.042f), pitch: 25)
+				.Box("Backstrap", Mat.Steel, V(0, -0.002f, -0.035f), V(0.026f, 0.03f, 0.03f), pitch: 25)
+				.Box("Frame", Mat.Steel, V(0, 0.03f, 0.02f), V(0.026f, 0.05f, 0.085f))
+				.Cyl("Cylinder", Mat.Steel, V(0, 0.034f, 0.035f), 0.046f, 0.048f)
+				.Box("TopStrap", Mat.Steel, V(0, 0.062f, 0.04f), V(0.018f, 0.008f, 0.065f))
+				.Cyl("Barrel", Mat.Steel, V(0, 0.045f, 0.155f), 0.02f, 0.17f)
+				.Box("BarrelLug", Mat.Steel, V(0, 0.027f, 0.15f), V(0.012f, 0.016f, 0.15f))
+				.Box("Hammer", Mat.Steel, V(0, 0.06f, -0.022f), V(0.01f, 0.026f, 0.014f), pitch: -20)
+				.Box("TriggerGuard", Mat.Steel, V(0, -0.016f, 0.035f), V(0.008f, 0.008f, 0.045f))
+				.Box("TriggerGuardFront", Mat.Steel, V(0, -0.004f, 0.056f), V(0.008f, 0.022f, 0.008f))
+				.Box("FrontSight", Mat.Steel, V(0, 0.061f, 0.228f), V(0.005f, 0.012f, 0.012f))
+				.Box("RearSight", Mat.Steel, V(0, 0.068f, 0.012f), V(0.016f, 0.006f, 0.008f));
 
 			// Remington 870: black polymer stock & pump, blued barrel + magazine tube. Tube magazine → nothing to hide.
 			yield return new Spec("Shotgun", typeof(WeaponModel), "ShotgunConfig", muzzle: V(0, 0.045f, 0.625f), leftHand: V(-0.035f, -0.02f, 0.32f))

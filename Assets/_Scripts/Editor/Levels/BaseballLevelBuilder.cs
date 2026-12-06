@@ -49,7 +49,7 @@ namespace Crowds.EditorTools
 				Finish(),
 			};
 			var config = Config($"{ConfigFolder}/{AssetName}.asset", stages, new Vector2(6f, 70f),
-				new[] { "Pistol", "SMG", "Shotgun" }, new[] { "speedup" });
+				new[] { "Pistol", "SMG", "Shotgun", "Revolver" }, new[] { "speedup" });
 
 			var prefab = BuildLevel(config);
 			Definition(prefab, AssetName, DisplayName);

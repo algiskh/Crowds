@@ -99,7 +99,10 @@ namespace ECS
 			ref var player = ref world.GetAsSingleton<PlayerComponent>();
 			Vector3 start = player.Value.transform.position;
 
-			GrenadeLauncher.Launch(world, mainHolder, grenadeConfig, start, landing);
+			// Shrapnel perk (Docs/PerkFeature.md): the player's grenades scatter SMG bullets.
+			int shrapnel = Mathf.RoundToInt(world.GetPerk(PerkStat.Shrapnel));
+			var shrapnelGun = shrapnel > 0 && mainHolder.PerkConfigHolder != null ? mainHolder.PerkConfigHolder.ShrapnelGun : null;
+			GrenadeLauncher.Launch(world, mainHolder, grenadeConfig, start, landing, BulletTeam.Player, shrapnel, shrapnelGun);
 		}
 
 		/// <summary>

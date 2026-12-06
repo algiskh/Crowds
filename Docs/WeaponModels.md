@@ -32,6 +32,7 @@ Because every gun shares it, one hand pose fits all (`Mob.ReplaceWeapon` keeps t
 | `Shotgun` | shotgun.png (Remington 870) | `ShotgunConfig` | polymer + blued | — (tube) | pump |
 | `SawedOff` | sawedoff shotgun.png | `SawedOffConfig` | wood + blued | — (break action) | forend |
 | `MachineGun` | machinegun m60.jpg (M60) | `MachineGunConfig` | polymer + blued, olive ammo box, brass belt | ammo box + belt | handguard |
+| `Revolver` | — (heavy six-shot) | `RevolverConfig` (**Tools ▸ Crowds ▸ Build Revolver**: 6 rounds, 0.9 s/shot, 160 dmg, 2.8 s reload, 9mm, on-hit `SpeedModifier` ×0.35 for 0.5 s; drops from Slow/SlowStrong/Fatman/GrenadierElite) | wood grip, blued steel | — (cylinder) | as the pistol |
 
 `Mini14` **is** the former `MobRifle.prefab` (renamed by the builder with the same guid, so `Gunner.prefab` and
 `Gunner_ModelSetup` keep the reference and the pose override; the root and its component survive a rebuild).
@@ -77,7 +78,7 @@ radius preserved), the legacy root ball mesh is removed (root scale → 1), visu
 Gun barrels are 14–22 mm, the old balls were 0.5 m (pellets 0.25 m). Trail head width = 0.9 × diameter, tapering to 0.
 Bullets keep their old material and are tinted by `GunConfig.BulletColor` (`Bullet.SetColor` now tints every child
 `MeshRenderer`); the grenade uses `Weapon_Olive/Aluminum/Brass/Polymer` (run Build Weapon Models first).
-`762Piercer.prefab` is unreferenced and left as is.
+The old unreferenced `762Piercer.prefab` was deleted.
 
 ### Tracers
 

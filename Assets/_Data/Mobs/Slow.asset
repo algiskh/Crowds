@@ -65,6 +65,11 @@ MonoBehaviour:
     Count: 1
     Chance: 0.03
     AmmoCaliber: 0
+  - LootType: 2
+    Id: Revolver
+    Count: 1
+    Chance: 0.02
+    AmmoCaliber: 0
   _targetType: 1
   _attackModifiers: []
   _damageDecals: []

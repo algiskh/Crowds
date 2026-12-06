@@ -201,6 +201,7 @@ MonoBehaviour:
   - SMG
   - Shotgun
   - AR
+  - Revolver
   _bannedMobAmmoCalibers: 
   _bannedMobBonusIds: []
   _allowBloodPools: 1

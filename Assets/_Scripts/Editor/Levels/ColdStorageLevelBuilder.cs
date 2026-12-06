@@ -161,7 +161,7 @@ namespace Crowds.EditorTools
 				VenueKit.Finish(),
 			};
 			var config = Config($"{ConfigFolder}/{AssetName}.asset", stages, new Vector2(4f, 50f),
-				new[] { "Pistol", "SMG", "AR", "Rifle", "Shotgun" }, System.Array.Empty<string>());
+				new[] { "Pistol", "SMG", "AR", "Rifle", "Shotgun", "Revolver" }, System.Array.Empty<string>());
 			SetField(config, "_allowBloodPools", false); // corridors + ice: no slippery blood pools on top
 			EditorUtility.SetDirty(config);
 			return config;

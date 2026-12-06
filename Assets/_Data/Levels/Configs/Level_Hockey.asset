@@ -201,6 +201,7 @@ MonoBehaviour:
   - AR
   - Rifle
   - MachineGun
+  - Revolver
   _bannedMobAmmoCalibers: 04000000
   _bannedMobBonusIds:
   - shield

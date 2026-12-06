@@ -96,6 +96,11 @@ public class GunConfig : ScriptableObject
 	         "Alpha 0 = keep the prefab's own look.")]
 	[SerializeField] private Color _bulletColor = new Color(1f, 1f, 1f, 0f);
 
+	[LabelText("Friendly fire (enemy)"), Range(0f, 1f),
+	 Tooltip("Enemy bullets only (mob guns, the elite grenadier's shrapnel): share of the damage they deal to mobs " +
+	         "they fly through. 0 = they pass mobs (default).")]
+	[SerializeField] private float _friendlyFireScale;
+
 	[LabelText("Reload time"), MinValue(0f)]
 	[SerializeField] private float _reloadTime = 1f;
 
@@ -152,5 +157,6 @@ public class GunConfig : ScriptableObject
 	public bool SingleLoad => _singleLoad;
 	public bool FireOnDemand => _fireOnDemand;
 	public Modifier[] ShotDebuffs => _shotDebuffs;
+	public float FriendlyFireScale => _friendlyFireScale;
 	public Modifier[] ReloadDebuffs => _reloadDebuffs;
 }

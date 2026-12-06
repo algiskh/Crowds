@@ -29,6 +29,7 @@ MonoBehaviour:
   _attackModifiers: []
   _damageDecals: []
   _deathEffectId: zombie_dead
+  _scale: 0.8
   _throwMaxDistance: 10
   _throwMinDistance: 5
   _throwCooldown: 2

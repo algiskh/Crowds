@@ -91,7 +91,7 @@ namespace ECS
 						if (grenadier.Timer <= 0f)
 						{
 							GrenadeLauncher.Launch(world, mainHolder, config.GrenadeConfig,
-								ReleasePoint(grenadier, mob, mobPos), playerPos);
+								ReleasePoint(grenadier, mob, mobPos), playerPos, BulletTeam.Enemy);
 							EnterCooldown(entity, ref grenadier, animPool);
 						}
 						break;

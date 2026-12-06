@@ -12,7 +12,7 @@ public enum Caliber
 	[InspectorName("5.56mm")] Cal556,
 	[InspectorName("7.62mm")] Cal762,
 	[InspectorName("12gauge")] Gauge12,
-	[InspectorName(".45 ACP")] Acp45,
+	[InspectorName(".45")] Acp45, // revolver (.45 Colt); enum name kept, the value is serialized
 	[InspectorName(".50 cal")] Cal50,
 }
 

@@ -178,6 +178,20 @@ modifiers — because its config inherits from `MobConfig`.
 4. Verify in Play mode: approach band, throw/cooldown stops, flee on getting too close, and that the
    blast actually hurts the player.
 
+## Shrapnel + elite grenadier
+
+- `GrenadeConfig._shrapnelGun/_shrapnelCount` → `GrenadeProjectileComponent` → `RequestExplosionComponent.Shrapnel*`:
+  on detonation `ExplosionSystem.SpawnShrapnel` fires that many `RequestSpawnBulletComponent`s of the gun in evenly
+  jittered random flat directions (0.6 m above the blast, 0.25 m out), team = the thrower's (`GrenadeLauncher.Launch(…, team)`).
+  The player's Shrapnel perk adds bullets via `extraShrapnel` (Docs/PerkFeature.md).
+- `GunConfig._friendlyFireScale` (enemy guns only): share of damage enemy bullets deal to mobs they fly through
+  (`BulletOverlapSystem` lets them collect `MobHits`, `CollisionSystem` scales the damage, no shot debuffs,
+  `RequestDamageComponent.FriendlyFire` skips the player's DamageDealt perk).
+- **GrenadierElite** (**Tools ▸ Crowds ▸ Build Elite Grenadier**, `EliteGrenadierRevolverBuilder`): variant of
+  `Grenadier.prefab` with a red-tinted, red-emissive material (`GrenadierZombieEliteMaterial`), `MobConfig.Scale` 1.15,
+  260 HP, `MobShrapnelGrenadeConfig` = the mob grenade + 5 bullets of `ShrapnelRed` (red, 12 dmg, ~12 m, friendly fire
+  0.25). Spawns: Dinery level6/7 (next to the grenadier), Night Street level9 (street points).
+
 ## Reuse / extension notes
 
 - `RequestExplosionComponent` is grenade-agnostic — any system can request an explosion at a point (e.g. exploding mobs, barrels). Set `MobDamageScale`/`PlayerDamageScale` (`0–1`) to choose who it hurts and how much.

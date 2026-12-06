@@ -203,6 +203,7 @@ MonoBehaviour:
   - Pistol
   - SMG
   - Shotgun
+  - Revolver
   _bannedMobAmmoCalibers: 
   _bannedMobBonusIds:
   - speedup
