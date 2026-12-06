@@ -69,18 +69,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 41d4ab959e34caa45b58f2f62cedcb18, type: 2}
-  - {fileID: 2100000, guid: 79b5093f5cec8fb458d8d3f3a75bebd1, type: 2}
-  - {fileID: 2100000, guid: 4c79e48bcc758ab45bc54e4eccb30f37, type: 2}
-  - {fileID: 2100000, guid: ed2efbd439c05334183d1490be47b94e, type: 2}
-  - {fileID: 2100000, guid: a79a48d89ae22e24b898191757c903be, type: 2}
-  - {fileID: 2100000, guid: bbcf99d65fe04b4479d30c25c632ee93, type: 2}
-  - {fileID: 2100000, guid: 683f8aeb9de59bf419770c0681284758, type: 2}
-  - {fileID: 2100000, guid: c1e70acbb01fc1d41bf6acb02f1fde7d, type: 2}
-  - {fileID: 2100000, guid: 95d5ccbcf4e0a32468522ef804fa6741, type: 2}
-  - {fileID: 2100000, guid: 62de1e054efcc3e46989ee55c48fe448, type: 2}
-  - {fileID: 2100000, guid: c2f6bbb4ec5b5b246afe43b62a5dc216, type: 2}
-  - {fileID: 2100000, guid: ed00ebb47373b3e4395081bf6c4b87ba, type: 2}
+  - {fileID: 2100000, guid: 6fecd8c565e057241a7df84c6603b196, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -134,11 +123,11 @@ NavMeshObstacle:
   m_Enabled: 1
   serializedVersion: 3
   m_Shape: 1
-  m_Extents: {x: 1.1, y: 0.93, z: 2.8}
+  m_Extents: {x: 1.1506122, y: 0.8, z: 2.4699998}
   m_MoveThreshold: 0.1
   m_Carve: 1
   m_CarveOnlyStationary: 0
-  m_Center: {x: 0, y: 0.93, z: 0}
+  m_Center: {x: 0, y: 0.8, z: -0.7099999}
   m_TimeToStationary: 0.5
 --- !u!114 &2328233219660352953
 MonoBehaviour:
@@ -152,6 +141,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 77874947b09f80a479fa631291b0c3fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BulletBlocker
-  _center: {x: 0, y: 0.93, z: 0}
-  _size: {x: 2, y: 1.86, z: 5.4}
+  _center: {x: 0, y: 0.8, z: -0.7099999}
+  _size: {x: 2.1012244, y: 1.6, z: 4.74}
   _impactEffectId: wall_spark
