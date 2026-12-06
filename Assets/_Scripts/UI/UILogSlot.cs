@@ -17,11 +17,22 @@ public class UILogSlot : MonoBehaviour
 	private float _fadeRemaining;
 	private bool _running;
 	private Action<UILogSlot> _onDone;
+	private Color _defaultColor;
+	private bool _hasDefaultColor;
 
-	public void Show(string message, float lifetime, float fadeDuration, Action<UILogSlot> onDone)
+	/// <param name="color">Text colour for this line; alpha 0 = the prefab's colour.</param>
+	public void Show(string message, float lifetime, float fadeDuration, Action<UILogSlot> onDone, Color color = default)
 	{
 		if (_text != null)
+		{
+			if (!_hasDefaultColor)
+			{
+				_defaultColor = _text.color;
+				_hasDefaultColor = true;
+			}
+			_text.color = color.a > 0f ? color : _defaultColor;
 			_text.Text = message;
+		}
 
 		_fadeDuration = Mathf.Max(0f, fadeDuration);
 		_holdRemaining = Mathf.Max(0f, lifetime - _fadeDuration);

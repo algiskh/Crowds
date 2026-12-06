@@ -21,7 +21,12 @@ public class UILogView : MonoBehaviour
 
 	public void AddEntry(string message) => AddEntry(message, _defaultLifetime);
 
-	public void AddEntry(string message, float lifetime)
+	/// <summary>Coloured line; <paramref name="color"/> with alpha 0 keeps the slot's own text colour.</summary>
+	public void AddEntry(string message, Color color) => AddEntry(message, _defaultLifetime, color);
+
+	public void AddEntry(string message, float lifetime) => AddEntry(message, lifetime, default);
+
+	public void AddEntry(string message, float lifetime, Color color)
 	{
 		if (_slotPrefab == null || _container == null)
 		{
@@ -36,7 +41,7 @@ public class UILogView : MonoBehaviour
 		var slot = _pool.Count > 0 ? _pool.Pop() : Instantiate(_slotPrefab, _container);
 		slot.transform.SetAsFirstSibling(); // newest on top
 		_active.Add(slot);
-		slot.Show(message, lifetime, _fadeDuration, Recycle);
+		slot.Show(message, lifetime, _fadeDuration, Recycle, color);
 	}
 
 	private void Recycle(UILogSlot slot)

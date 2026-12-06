@@ -47,7 +47,7 @@ namespace ECS
 
 				ref var movement = ref movementPool.Get(entity);
 				ref var player = ref playerPool.Get(entity);
-				var speedMod = modifierOwner.GetModifier<SpeedModifier>();
+				var speedMod = modifierOwner.GetModifier<SpeedModifier>() * world.GetPerk(PerkStat.MoveSpeed);
 				Vector3 desired = hasInput ? dir.normalized * movement.Speed * speedMod : Vector3.zero;
 				var playerTransform = player.Value.transform;
 				playerTransform.position += inertial

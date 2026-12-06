@@ -34,9 +34,12 @@ namespace ECS
 					// Rage bonus: faster strikes — windup and recovery shortened by the attack-speed multiplier.
 					var modifierPool = world.GetPool<ModifierOwnerComponent>();
 					float attackSpeed = modifierPool.Has(entity) ? modifierPool.Get(entity).GetMeleeAttackSpeed() : 1f;
-					playerInput.MeleeCooldown = player.Value.MeleeConfig.Cooldown / attackSpeed;
+					float recovery = modifierPool.Has(entity) ? modifierPool.Get(entity).GetMeleeRecoveryScale() : 1f;
+					playerInput.MeleeCooldown = player.Value.MeleeConfig.Cooldown / attackSpeed * recovery;
 					var meleeEntity = world.NewEntity();
 					ref var requestMeleeComponent = ref world.GetPool<RequestMeleeComponent>().Add(meleeEntity);
+					requestMeleeComponent.HasEffectPosition = false;
+					requestMeleeComponent.FollowSource = player.Value.transform; // hit point at the impact frame
 					requestMeleeComponent.Position = player.Value.transform.GetForwardPosition(player.Value.MeleeConfig.Range);
 					requestMeleeComponent.SourceEntity = entity;
 					requestMeleeComponent.Rotation = player.Value.transform.eulerAngles.y;

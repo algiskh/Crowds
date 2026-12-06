@@ -17,6 +17,8 @@ public class MainHolder : ScriptableObject
 	[SerializeField, BoxGroup("Configs")] private AmmoConfigHolder _ammoConfigHolder;
 	[SerializeField, BoxGroup("Configs")] private BreakableConfigHolder _breakableConfigHolder;
 	[SerializeField, BoxGroup("Configs")] private LocalizationHolder _localizationHolder;
+	[SerializeField, BoxGroup("Configs"), Tooltip("Run perks (survival / Infinite Scroll). Empty = no perks. Docs/PerkFeature.md")]
+	private PerkConfigHolder _perkConfigHolder;
 
 	[SerializeField,BoxGroup("Prefabs")] private Mob _prefab;
 	[SerializeField, BoxGroup("Prefabs")] private Loot _lootPrefab;
@@ -123,6 +125,7 @@ public class MainHolder : ScriptableObject
 	public MobConfigHolder MobConfigHolder => _mobConfigHolder;
 	public GrenadeConfigHolder GrenadeConfigHolder => _grenadeConfigHolder;
 	public BonusConfigHolder BonusConfigHolder => _bonusConfigHolder;
+	public PerkConfigHolder PerkConfigHolder => _perkConfigHolder;
 	public AmmoConfigHolder AmmoConfigHolder => _ammoConfigHolder;
 	public BreakableConfigHolder BreakableConfigHolder => _breakableConfigHolder;
 	public LocalizationHolder Localization => _localizationHolder;

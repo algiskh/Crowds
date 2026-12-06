@@ -47,10 +47,16 @@ namespace ECS
 			foreach (var bulletEntity in bulletFilter)
 			{
 				ref var bulletComponent = ref bulletPool.Get(bulletEntity);
-				// Only Player bullets hit mobs. Enemy bullets (ranged mobs) don't come here
-				// (their MobHits is empty) — their hits on the player are handled in BulletVsPlayer.
-				if (bulletComponent.Team != BulletTeam.Player)
-					continue;
+				// Player bullets hit mobs. Enemy bullets (ranged mobs) have an empty MobHits — their hits on the player
+				// are handled in BulletVsPlayer — unless their gun has friendly fire (elite grenadier shrapnel): reduced damage.
+				bool friendly = bulletComponent.Team != BulletTeam.Player;
+				float damageScale = 1f;
+				if (friendly)
+				{
+					damageScale = bulletComponent.Gun != null ? bulletComponent.Gun.FriendlyFireScale : 0f;
+					if (damageScale <= 0f)
+						continue;
+				}
 
 				ref var overlap = ref bulletOverlapPool.Get(bulletEntity);
 				ref var disposed = ref disposedPool.Get(bulletEntity);
@@ -82,8 +88,9 @@ namespace ECS
 
 					ref var damage = ref world.CreateSimpleEntity<RequestDamageComponent>();
 					damage.Target = world.PackEntity(mobEntity);
-					damage.Damage = bulletComponent.Damage;
-					damage.DamageModifiers = BuildShotDebuffs(bulletComponent.Modifiers);
+					damage.Damage = bulletComponent.Damage * damageScale;
+					damage.DamageModifiers = friendly ? null : BuildShotDebuffs(bulletComponent.Modifiers);
+					damage.FriendlyFire = friendly;
 
 					ref var move = ref movePool.Get(bulletEntity);
 					ref var hitMob = ref mobPool.Get(mobEntity);
@@ -294,7 +301,8 @@ namespace ECS
 
 			#region PlayerVsLoot
 			var lootFilter = world.Filter<LootComponent>().Inc<DisposableComponent>().End();
-			float lootRadiusSqr = mainHolder.Value.LootRadius * mainHolder.Value.LootRadius;
+			float lootRadius = mainHolder.Value.LootRadius * world.GetPerk(PerkStat.PickupRadius);
+			float lootRadiusSqr = lootRadius * lootRadius;
 			// Optional mode (PlayerConfig.WeaponPickupRequiresInteract, off by default — future perk):
 			// a different weapon is picked up only on Interact (hold). Interact is set by InputSystem
 			// the previous frame. Off → weapons are picked up on contact like any loot.
@@ -337,19 +345,19 @@ namespace ECS
 							// Caliber from the loot; None means ammo for the current weapon.
 							var ammoInventory = world.GetAsSingleton<AmmoInventoryComponent>();
 							var ammoCaliber = loot.AmmoCaliber == Caliber.None ? muzzle.GunConfig.Caliber : loot.AmmoCaliber;
-							ammoInventory.Add(ammoCaliber, loot.Count);
+							ammoInventory.Add(ammoCaliber, Mathf.RoundToInt(loot.Count * world.GetPerk(PerkStat.AmmoPickup)));
 							world.CreateSimpleEntity<UpdateAmmoViewRequestComponent>();
 							break;
 						case LootType.Weapon:
 							var newConfig = mainHolder.Value.GunConfigHolder.GetConfig(loot.Id);
 							if (newConfig == null) continue;
 							muzzle.GunConfig = newConfig;
-							muzzle.CurrentMagazineCount = newConfig.MagazineCapacity;
+							muzzle.CurrentMagazineCount = world.MagazineCapacity(newConfig);
 							world.CreateSimpleEntity<UpdateWeaponViewRequestComponent>();
 							break;
 						case LootType.Health:
 							ref var healthComponent = ref healthPool.Get(player.Value.Entity);
-							healthComponent.CurrentHealth += loot.Count;
+							healthComponent.CurrentHealth += loot.Count * world.GetPerk(PerkStat.HealthPickup);
 							if (healthComponent.CurrentHealth > healthComponent.MaxHealth)
 								healthComponent.CurrentHealth = healthComponent.MaxHealth;
 							world.CreateSimpleEntity<UpdateHealthViewRequestComponent>();

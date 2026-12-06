@@ -22,6 +22,7 @@ MonoBehaviour:
   _ammoConfigHolder: {fileID: 11400000, guid: d7fc1fd54975fef4ba4b73448a97b4c9, type: 2}
   _breakableConfigHolder: {fileID: 11400000, guid: 84f9862a77564f949a59fa9f44ebf5df, type: 2}
   _localizationHolder: {fileID: 11400000, guid: 0f222b7c311cdf04a94261b5c0cc9bbd, type: 2}
+  _perkConfigHolder: {fileID: 11400000, guid: 441a0c8c57c394f4581232f17900eb4e, type: 2}
   _prefab: {fileID: 4635986969134950211, guid: d3e264603209c9c4d9bc3e4eecaa0243, type: 3}
   _lootPrefab: {fileID: 8950431889810804258, guid: d02615f5b7f7e5943a44c8d98bc5ca71, type: 3}
   _bulletPrefab: {fileID: 3834319163352093731, guid: 4ccad587412ec194e812f98752fa1afb, type: 3}
@@ -51,7 +52,11 @@ MonoBehaviour:
   _difficultyIncreaseTime: 240
   _activeMobLimit: 160
   _mobPrewarmPerType: 10
+  _effectPrewarmPerId: 2
   _decalPrewarmPerId: 120
+  _bulletPrewarmPerPrefab: 30
+  _lootPrewarm: 20
+  _shaderVariants: {fileID: 0}
   _playerConfig: {fileID: 11400000, guid: e76d675ca41bc2a4a9e6a9a2efd51893, type: 2}
   _gunConfigHolder: {fileID: 11400000, guid: ec2dc9cc0e8b712428c4a63f67295746, type: 2}
   _soundHolder: {fileID: 11400000, guid: 729264cdb4e2fb743802d88da75cc8e0, type: 2}

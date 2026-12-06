@@ -29,7 +29,7 @@ namespace ECS
 			var soundHolder = _sounds.Value;
 			#endregion
 
-			var capacity = weapon.GunConfig.MagazineCapacity;
+			var capacity = world.MagazineCapacity(weapon.GunConfig); // + MagazineSize perk
 			// Handle fire requests
 			var reloadFilter = world.Filter<RequestReloadComponent>().End();
 			var isFiring = weapon.IsFiring;
@@ -89,7 +89,7 @@ namespace ECS
 					sound = soundHolder.GetClip("Reload");
 				}
 				weapon.Weapon.AudioSource.PlayOneShot(sound);
-				reloading.ReloadTime = weapon.GunConfig.ReloadTime;
+				reloading.ReloadTime = weapon.GunConfig.ReloadTime * world.GetPerk(PerkStat.ReloadTime);
 				world.DeleteAllWith<RequestReloadComponent>();
 			}
 		}

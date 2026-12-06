@@ -9,6 +9,9 @@ namespace ECS
 		// Seconds left of the player's post-hit invulnerability (PlayerConfig.HitInvulnerabilityTime).
 		private float _playerInvulnerability;
 
+		// "Атака отражена" line in the UI log (Dodge perk): neon green.
+		private static readonly Color DodgeLogColor = new(0.35f, 1f, 0.45f, 1f);
+
 		// Injected by ecslite-di in EntryPoint.RegisterSystems (Docs/tasks/T-001.md). May stay null
 		// if MainHolder has no PlayerConfig — handled below.
 		private readonly EcsCustomInject<PlayerConfig> _playerConfig = default;
@@ -58,6 +61,18 @@ namespace ECS
 						continue;
 					}
 					_playerInvulnerability = hitInvulnerabilityTime;
+
+					// Dodge perk (Docs/PerkFeature.md): the hit is ignored. The invulnerability window above still
+					// starts, so the rest of a crowd's simultaneous hits are dodged with it (one attack, one roll).
+					float dodge = world.GetPerk(PerkStat.Dodge);
+					if (dodge > 0f && Random.value < dodge)
+					{
+						ref var log = ref world.CreateSimpleEntity<RequestUILogComponent>();
+						log.Message = "Атака отражена";
+						log.Color = DodgeLogColor;
+						requestDamagePool.Del(requestEntity);
+						continue;
+					}
 				}
 
 				ref var healthComponent = ref healthPool.Get(target);
@@ -66,6 +81,11 @@ namespace ECS
 				var damage = requestDamageComponent.Damage;
 				if (modifierPool.Has(target))
 					damage *= modifierPool.Get(target).GetModifier<ShieldModifier>();
+				// Run perks (Docs/PerkFeature.md): armour on the player, damage on mobs (direct hits, not DoT ticks).
+				if (isPlayer && damage > 0f)
+					damage *= world.GetPerk(PerkStat.DamageTaken);
+				else if (!requestDamageComponent.IsPeriodic && !requestDamageComponent.FriendlyFire && mobPool.Has(target))
+					damage *= world.GetPerk(PerkStat.DamageDealt);
 
 				// Apply damage to health
 				healthComponent.CurrentHealth -= damage;
@@ -163,6 +183,15 @@ namespace ECS
 					else
 					{
 						DyingMobSystem.ReturnToPool(world, deadMob);
+					}
+
+					// Mold blob: split into smaller blobs / pop into gas (MoldBlobSystem, same frame).
+					if (mobComponent.Config is MoldBlobConfig blobConfig)
+					{
+						ref var split = ref world.CreateSimpleEntity<MoldSplitRequestComponent>();
+						split.Config = blobConfig;
+						split.Position = position;
+						split.Scale = blobConfig.Scale;
 					}
 
 					//Request Effect (per-mob-type death effect, fallback to the shared "zombie_dead")

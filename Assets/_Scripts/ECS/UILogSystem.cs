@@ -25,7 +25,7 @@ namespace ECS
 			{
 				ref var request = ref pool.Get(entity);
 				if (!string.IsNullOrEmpty(request.Message))
-					logView.Value.AddEntry(request.Message);
+					logView.Value.AddEntry(request.Message, request.Color);
 			}
 
 			world.DeleteAllWith<RequestUILogComponent>();

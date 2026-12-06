@@ -87,6 +87,7 @@ namespace ECS
 				Debug.LogError($"BonusConfig '{config.Id}' has no modifier assigned.");
 				return;
 			}
+			modifier.Lifetime *= world.GetPerk(PerkStat.BonusDuration); // run perk (Docs/PerkFeature.md)
 
 			if (!modifierPool.Has(playerEntity))
 				return;

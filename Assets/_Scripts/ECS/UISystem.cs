@@ -85,6 +85,8 @@ namespace ECS
 				{
 					ref var weaponRequest = ref world.GetPool<UpdateWeaponViewRequestComponent>().Get(weaponRequestEntity);
 					weaponView.Value.SetWeaponView(weapon.GunConfig, ammoInventory.Get(weapon.GunConfig.Caliber));
+					// The config's capacity isn't the real one with the MagazineSize perk: show the live magazine.
+					weaponView.Value.UpdateMagazine(weapon.CurrentMagazineCount, ammoInventory.Get(weapon.GunConfig.Caliber));
 				}
 			}
 
@@ -100,7 +102,7 @@ namespace ECS
 			if (healthUpdateFilter.GetEntitiesCount() > 0)
 			{
 				var health = healthPool.Get(player.Value.Entity);
-				playerStats.Value.SetHealthValue(health.CurrentHealth);
+				playerStats.Value.SetHealthValue(health.CurrentHealth, health.MaxHealth);
 			}
 
 			if (fragCountUpdateFilter.GetEntitiesCount() > 0)
