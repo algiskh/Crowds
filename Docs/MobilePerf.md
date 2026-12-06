@@ -215,6 +215,61 @@ particles off, Toxic → ToxicHelmet → FastToxic gave +6 / +22 / +15 ms per 20
 Toxic) +9 / +2 / +8 ms. So the three VAT toxics cost about the same as other VAT mobs; the helmet variant (+30 % verts)
 isn't noticeably dearer. The fog clouds now cost little (40 Toxic: 60 vs 50 ms).
 
+### Status per factor (`status_night` / `status_tutorial`, 2026-12-05, dev build 9ff76d3a)
+
+`pin=1`, empty level first, each key alone, then a crowd (20 Slow + 20 Toxic). Battery 21 °C, thermal 0.
+Frames snap to 60 Hz vsync steps (17/34/51 ms).
+
+| Stage | Night avg ms (fps) | Tutorial avg ms (fps) |
+|---|---|---|
+| base (empty) | 39.3 (25.5) | 32.1 (31.1) |
+| `lights=0` | 34.1 | 32.0 |
+| `decals=0` (renderer feature off — **level goes black**, number invalid) | 35.4 | 29.0 |
+| `shadows=0` | 38.3 | 30.9 |
+| `post=0` | **30.0** | **25.7** |
+| `texlimit=1` | 39.2 | 32.0 |
+| `scale=0.7` | 32.6 | 28.2 |
+| all cheap (lights, decals, shadows, post off) | 25.6 (39) | 25.6 (39) |
+| + 20 Slow | 41.8 | 36.4 |
+| + 20 Toxic (40 mobs) | 43.0 | 49.2 → 93 (grows, see below) |
+
+- **Mobs are cheap now:** Night 40 mobs +3.7 ms over empty.
+- **Decals grow without a cap.** Blood stains are URP `DecalProjector`s with a 60 s lifetime (`DecalsConfigHolder`)
+  and no count limit. On levels without blood pools (`LevelConfig.AllowBloodPools` = 0: Tutorial, Key, Hockey, Mall,
+  ColdStorage) a crowd on the (god-mode) player piles ~28 stains/s: entities 74 → 1 400, frame 49 → 93 ms (GPU:
+  `waitPresent` 24 → 63 ms). Night (pools on) stays at ~108 entities and 38–43 ms.
+- **Post** = the biggest fixed cost left (6–9 ms); bloom/tonemapping alone were free, so it's the uber/FXAA pass and HDR.
+- Lights (Night) 5 ms after the range fix; shadows ~1 ms; texture mip limit 0 ms (not bandwidth-bound).
+- 200–1 900 ms spikes every ~9.4 s are the bench's own stage switches (screenshot, settings, texture reload).
+
+### Decal budget + no post on the game camera (2026-12-05)
+
+**Decals.** `DecalsConfigHolder` Budget: on mobile max 150 live decals (the oldest start fading early), lifetime
+×0.35 (60 → 21 s); PC 400, ×1. Bench `decals_new` vs `decals_old` (`base=decalcap=0,decallife=1`), Tutorial (no
+blood pools), 40 mobs on the god-mode player, 8 s slices:
+
+| Slice | old ms | new ms |
+|---|---|---|
+| empty | 25.6 | 25.6 |
+| 40 mobs t1 | 33.2 | 30.4 |
+| t3 | 61.0 | 29.8 |
+| t5 | **87.1** (1 537 entities, growing) | **29.9** (~260, flat) |
+
+**Post.** `post_mobile_*` (what the post pass costs): the pass itself is the cost — `post=0` −9.3 ms Night /
+−6.4 Tutorial; `hdr=0` −0.8/0; `aa=none` (FXAA off) −2.5/−0.6; bloom / vignette / tonemapping off: 0 (bloom off on
+Night even +3.5 ms, noise or a different path). Screenshot without post: barely different (a bit lighter, no FXAA).
+Decision: `MobileRenderDefaults` turns post off on the game camera on mobile (`GamePostProcessing`, the main menu keeps
+it; `NightLighting` no longer forces it on), edges from MSAA. `post_msaa_*`:
+
+| Stage | Night ms | Tutorial ms |
+|---|---|---|
+| no post, MSAA 1 | 30.1 / 31.8 | 25.7 / 25.6 |
+| no post, MSAA 2 | 30.1 / 30.4 | 25.6 / 25.6 |
+| no post, MSAA 4 | 34.1 / 34.5 | 25.6 / 25.6 |
+| old: post + FXAA | 39.5 / 39.5 | 32.2 / 32.2 |
+
+→ `Mobile_RPAsset` MSAA ×2 (free). Net: Night 39.5 → 30.4 ms (25 → 33 fps), Tutorial 32.2 → 25.6 ms (31 → 39 fps).
+
 ### Blob shadows were invisible on the device (fixed 2026-12-04)
 
 Diagnosed with temporary bench keys (magenta / no-depth / no-fog modes, `Builds/Bench/20261204-16*-blobs`): the discs

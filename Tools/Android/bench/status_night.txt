@@ -1,0 +1,21 @@
+# Current state per factor (2026-12-05): lights, decals, shadows, post, textures, resolution, then a mixed crowd.
+level=NightScroll
+warmup=8
+settle=3
+measure=6
+radius=8
+pin=1
+stage=base
+stage=nolights|lights=0
+stage=nodecals|decals=0
+stage=noshadows|shadows=0
+stage=nopost|post=0
+stage=texlimit1|texlimit=1
+stage=scale07|scale=0.7
+stage=allcheap|lights=0,decals=0,shadows=0,post=0
+stage=slow20|crowd=20,mob=Slow
+stage=mix40|crowd=40,mob=Toxic
+stage=mix40-nolights|lights=0
+stage=mix40-nodecals|decals=0
+stage=mix40-noshadows|shadows=0
+stage=mix40-noparticles|particles=0

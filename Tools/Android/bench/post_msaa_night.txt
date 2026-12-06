@@ -1,0 +1,12 @@
+# Mobile post off + MSAA (2026-12-05): new default (no post, MSAA 1) vs MSAA 2/4 vs the old post+FXAA.
+level=NightScroll
+warmup=8
+settle=3
+measure=6
+radius=8
+pin=1
+repeat=2
+stage=nopost
+stage=msaa2|msaa=2
+stage=msaa4|msaa=4
+stage=old-post-fxaa|post=1

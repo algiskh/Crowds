@@ -44,3 +44,4 @@ obj
 **/StreamingAssets/*
 **/StreamingAssets.meta
 
+.utmp/

@@ -1,0 +1,16 @@
+# Which part of the post pass costs on mobile (2026-12-05): HDR, FXAA, volume effects, the pass itself.
+level=NightScroll
+warmup=8
+settle=3
+measure=6
+radius=8
+pin=1
+repeat=2
+stage=base
+stage=nopost|post=0
+stage=nohdr|hdr=0
+stage=noaa|aa=none
+stage=noaa-nohdr|aa=none,hdr=0
+stage=nobloom|fx.Bloom=0
+stage=novignette|fx.Vignette=0
+stage=notonemap|fx.Tonemapping=0

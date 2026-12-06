@@ -1,0 +1,15 @@
+# Decal budget A/B (2026-12-05): a crowd chewing on the god-mode player piles blood stains; Tutorial has no blood pools.
+level=Level_Tutorial
+warmup=8
+settle=2
+measure=8
+radius=8
+pin=1
+# defaults: mobile cap 150, lifetime x0.35
+stage=empty
+stage=mix40|crowd=20,mob=Slow
+stage=t1|crowd=40,mob=Toxic
+stage=t2
+stage=t3
+stage=t4
+stage=t5

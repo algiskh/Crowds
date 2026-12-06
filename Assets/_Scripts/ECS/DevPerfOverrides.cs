@@ -34,6 +34,9 @@ namespace ECS
 	/// <item><c>cut=0</c> — every see-through renderer cut-free (no hole, no discard); <c>cut=1</c> — always the cutting
 	/// material (the behaviour before SeeThroughCulling, for A/B); without the key SeeThroughCulling decides;
 	/// <c>cloudthin=0</c> — mob clouds at full rate (no MobCloudThinningSystem);
+	/// <c>decalcap=N</c> — active decal cap (0 = none) instead of DecalsConfigHolder's; <c>decallife=k</c> — decal
+	/// lifetime multiplier instead of the platform one (applies to new decals);
+	/// <c>msaa=1|2|4</c> — pipeline MSAA sample count;
 	/// <c>texlimit=1</c> — QualitySettings.globalTextureMipmapLimit (skip the top N mip levels).</item>
 	/// </list>
 	/// The current state goes into every HitchMonitor "[Perf]" summary (<see cref="Describe"/>), so each 5 s line says
@@ -77,6 +80,7 @@ namespace ECS
 		private readonly Dictionary<Light, float> _rangeOriginal = new();
 		private int _perObject;
 		private int _texLimit;
+		private int _msaa;
 		// particles= override: renderer → its original enabled flag.
 		private readonly Dictionary<ParticleSystemRenderer, bool> _particleOriginal = new();
 
@@ -138,6 +142,7 @@ namespace ECS
 				.Append('@').Append(urp.mainLightShadowmapResolution)
 				.Append(", post ").Append(post ? 1 : 0)
 				.Append(", aa ").Append(cam != null ? cam.GetUniversalAdditionalCameraData().antialiasing.ToString() : "?")
+				.Append(", msaa ").Append(urp.msaaSampleCount)
 				.Append(", decals ").Append(m._decals != null && m._decals.isActive ? 1 : 0)
 				.Append(", fps cap ").Append(Application.targetFrameRate);
 			foreach (var kv in m._fxOriginal)
@@ -226,6 +231,7 @@ namespace ECS
 			_fps = Application.targetFrameRate;
 			_perObject = _urp.maxAdditionalLightsCount;
 			_texLimit = QualitySettings.globalTextureMipmapLimit;
+			_msaa = _urp.msaaSampleCount;
 
 			_path = Path.Combine(Application.persistentDataPath, FileName);
 			Debug.Log($"[PerfTweak] watching {_path}");
@@ -277,6 +283,7 @@ namespace ECS
 		private void Restore()
 		{
 			_urp.renderScale = _scale;
+			_urp.msaaSampleCount = _msaa;
 			_urp.upscalingFilter = _upscale;
 			_urp.supportsHDR = _hdr;
 			_urp.shadowDistance = _shadowDistance;
@@ -306,6 +313,8 @@ namespace ECS
 			_particleOriginal.Clear();
 			SeeThroughCulling.Force = null;
 			MobCloudThinningSystem.Disabled = false;
+			DecalSystem.CapOverride = -1;
+			DecalSystem.LifetimeScaleOverride = -1f;
 			QualitySettings.globalTextureMipmapLimit = _texLimit;
 			_post = null;
 			_aa = null;
@@ -336,6 +345,9 @@ namespace ECS
 						case "scale": _urp.renderScale = ParseFloat(value); break;
 						case "cut": SeeThroughCulling.Force = !ParseBool(value); break;
 						case "cloudthin": MobCloudThinningSystem.Disabled = !ParseBool(value); break;
+						case "decalcap": DecalSystem.CapOverride = int.Parse(value, CultureInfo.InvariantCulture); break;
+						case "decallife": DecalSystem.LifetimeScaleOverride = ParseFloat(value); break;
+						case "msaa": _urp.msaaSampleCount = int.Parse(value, CultureInfo.InvariantCulture); break;
 						case "texlimit": QualitySettings.globalTextureMipmapLimit = int.Parse(value, CultureInfo.InvariantCulture); break;
 						case "upscale": _urp.upscalingFilter = ParseFilter(value); break;
 						case "hdr": _urp.supportsHDR = ParseBool(value); break;
