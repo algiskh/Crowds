@@ -1037,6 +1037,7 @@ namespace Crowds.EditorTools
 			_doorBlack = SMat("Suburb_Door_Black", new Color(0.08f, 0.08f, 0.09f), 0.4f);
 
 			TextureHouses();
+			LevelSurfaces.ApplyGrass(); // lawns: grass texture, tint re-derived from the colours SMat just reset
 		}
 
 		// Walls, roofs, foundations, white trims and fences: small greyscale textures (Assets/Textures, 256), tinted so each material keeps

@@ -216,6 +216,14 @@ compile in the menu, not on the first gameplay frame:
 The skinned walkers have their particle systems switched off, menu only. This removes the toxic fog cloud of the
 toxic zombies.
 
+Walker helmets are scene objects parented to the prefab's Head bone. A model swap (new rig) breaks that bone reference
+and the helmet hangs at the wrong place (the 5k Toxic swap: hard hats between the legs). **Neon UI ▸ Refit Backdrop
+Helmets** (`MenuBackdropHelmetFixer`) re-attaches every walker's `MobConfig.Headwear` without rebuilding the menu.
+Toxic, FastToxic and ToxicHelmet (5k VAT models, the hard hat baked into ToxicHelmet's library) run in the VAT crowd
+(`FillCrowdKinds` weights); kind scale = `MobConfig.Scale`, as in gameplay. `PlaceSkinnedWalkers` takes only mobs
+without a VAT library (GunnerMob, Grenadier). **Neon UI ▸ Refresh Backdrop Crowd** re-applies the kinds and drops
+skinned walkers whose mob got a VAT library, without rebuilding the menu.
+
 Mob prefabs carry an extra empty `Animator` (no controller) besides the model's one. `MenuBackdrop.FindAnimator`
 takes the animator that has a controller. Taking the first animator left fast toxics and grenadiers gliding without a
 run, and the victory fatmen running in place.

@@ -105,8 +105,9 @@ public sealed class NightLighting : MonoBehaviour
 		{
 			camera.clearFlags = CameraClearFlags.SolidColor;
 			camera.backgroundColor = _fogColor;
+			// Bloom/tonemapping volume below; on phones the game camera stays without post (MobileRenderDefaults).
 			if (camera.TryGetComponent<UniversalAdditionalCameraData>(out var data))
-				data.renderPostProcessing = true;
+				data.renderPostProcessing = !Application.isMobilePlatform || MobileRenderDefaults.GamePostProcessing;
 		}
 
 		if (_profile != null)

@@ -26,7 +26,7 @@ missing (min == max) the occluder counts as tall.
 Not converted:
 
 - characters, because a mob in front of the player would get a hole: `Model/*`, `GunnerBody`, `Headwear`, `Npc`;
-- weapons: `Weapons/*`, `Lit.mat` (on `762Piercer`);
+- weapons: `Weapons/*`;
 - `GrenadeTrace`;
 - the unlit `Level_TunnelBlack`.
 

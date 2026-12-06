@@ -1540,15 +1540,19 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>
-		/// Vehicles/Truck_Hazmat.prefab: a variant of Truck_Mail (same step van, solid, stops bullets) repainted hazmat
-		/// yellow with black/orange bands and biohazard emblems on both sides and the roof.
+		/// Vehicles/Truck_Hazmat.prefab: a variant of Truck_Mail (same postal van, solid, stops bullets) with the hazmat
+		/// palette material from VehicleBuilder (yellow body, black band, orange stripe) and biohazard emblems on both
+		/// sides and the roof. Also re-run at the end of every VehicleBuilder build.
 		/// </summary>
-		private static void BuildHazmatTruck()
+		internal static void BuildHazmatTruck()
 		{
+			if (_biohazard == null)
+				CreateHazmatMaterials();
 			var source = AssetDatabase.LoadAssetAtPath<GameObject>($"{VehicleFolder}/Truck_Mail.prefab");
-			if (source == null)
+			var paint = AssetDatabase.LoadAssetAtPath<Material>(VehicleBuilder.HazmatMaterialPath);
+			if (source == null || paint == null)
 			{
-				Debug.LogWarning($"{Log} Truck_Mail not found (run Build Street Vehicles first) - no hazmat truck.");
+				Debug.LogWarning($"{Log} Truck_Mail or its hazmat material not found (run Build Street Vehicles first) - no hazmat truck.");
 				return;
 			}
 			var go = (GameObject)PrefabUtility.InstantiatePrefab(source);
@@ -1559,23 +1563,16 @@ namespace Crowds.EditorTools
 				{
 					var mats = r.sharedMaterials;
 					for (int i = 0; i < mats.Length; i++)
-					{
-						if (mats[i] == null) continue;
-						switch (mats[i].name)
-						{
-							case "Veh_Truck_White": mats[i] = _hazYellow; break;
-							case "Veh_Mail_Blue": mats[i] = _hazBlack; break;
-							case "Veh_Mail_Red": mats[i] = _hazOrange; break;
-						}
-					}
+						mats[i] = paint;
 					r.sharedMaterials = mats;
 				}
-				// Van frame (VehicleBuilder.BuildVan): half width 1.1, box z -2.6..1.95, roof cap top ~2.83.
+				// Van frame (VehicleBuilder.BuildMailVan): sides at x ±0.93, cargo box z -2.15..0.4, blue band top 1.36,
+				// roof cap top 2.12.
 				var emblems = new GameObject("Emblems");
 				emblems.transform.SetParent(go.transform, false);
 				foreach (float s in new[] { -1f, 1f })
-					Emblem(emblems, new Vector3(s * 1.125f, 1.85f, -0.9f), new Vector3(s, 0, 0), 1.15f);
-				Emblem(emblems, new Vector3(0, 2.845f, -0.4f), Vector3.up, 1.8f);
+					Emblem(emblems, new Vector3(s * 0.945f, 1.7f, -0.9f), new Vector3(s, 0, 0), 0.62f);
+				Emblem(emblems, new Vector3(0, 2.125f, -1.0f), Vector3.up, 1.5f);
 				foreach (var r in emblems.GetComponentsInChildren<MeshRenderer>())
 					r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 				PrefabUtility.SaveAsPrefabAsset(go, $"{VehicleFolder}/{HazmatTruckName}.prefab", out bool ok);

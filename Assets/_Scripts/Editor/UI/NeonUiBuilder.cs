@@ -306,6 +306,61 @@ namespace Crowds.EditorTools
 			}
 		}
 
+		// ================================================================== backdrop crowd refresh
+
+		/// <summary>
+		/// Re-applies the backdrop's VAT crowd kinds (FillCrowdKinds) in MainMenu and drops the skinned walkers whose mob
+		/// now has a VAT library (they run in the VAT crowd instead) — without rebuilding the menu.
+		/// </summary>
+		[MenuItem(Menu + "Refresh Backdrop Crowd", priority = 31)]
+		public static void RefreshBackdropCrowd()
+		{
+			var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(MainMenuScenePath);
+			bool wasOpen = scene.IsValid() && scene.isLoaded;
+			if (!wasOpen)
+				scene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Additive);
+			var backdrop = FindRoot(scene, "MenuBackdrop")?.GetComponent<MenuBackdrop>();
+			if (backdrop == null)
+			{
+				Debug.LogError($"{Log} MainMenu: MenuBackdrop not found.");
+				return;
+			}
+
+			var vatIds = new HashSet<string>();
+			foreach (var config in Assets<MobConfig>())
+				if (config.CrowdLibrary != null)
+					vatIds.Add(config.Id);
+
+			var so = new SerializedObject(backdrop);
+			var walkers = so.FindProperty("_skinnedWalkers");
+			var speeds = so.FindProperty("_skinnedSpeeds");
+			int removed = 0;
+			for (int i = walkers.arraySize - 1; i >= 0; i--)
+			{
+				var walker = walkers.GetArrayElementAtIndex(i).objectReferenceValue as Transform;
+				int cut = walker != null ? walker.name.LastIndexOf('_') : -1;
+				if (walker != null && (cut <= 0 || !vatIds.Contains(walker.name.Substring(0, cut))))
+					continue;
+				if (walker != null)
+					Object.DestroyImmediate(walker.gameObject);
+				walkers.GetArrayElementAtIndex(i).objectReferenceValue = null;
+				walkers.DeleteArrayElementAtIndex(i);
+				if (i < speeds.arraySize)
+					speeds.DeleteArrayElementAtIndex(i);
+				removed++;
+			}
+			FillCrowdKinds(so.FindProperty("_kinds"));
+			int kinds = so.FindProperty("_kinds").arraySize;
+			so.ApplyModifiedPropertiesWithoutUndo();
+
+			EditorSceneManager.MarkSceneDirty(scene);
+			EditorSceneManager.SaveScene(scene);
+			if (!wasOpen)
+				EditorSceneManager.CloseScene(scene, removeScene: true);
+			Debug.Log($"{Log} Backdrop crowd: {kinds} VAT kinds, {removed} skinned walkers moved to the VAT crowd, " +
+			          $"{walkers.arraySize} skinned left.");
+		}
+
 		// ================================================================== 3. main menu
 
 		[MenuItem(Menu + "3. Build Main Menu (UI + 3D backdrop)", priority = 22)]
@@ -1206,6 +1261,7 @@ namespace Crowds.EditorTools
 		private static List<Transform> PlaceSkinnedWalkers(Transform root, List<float> speeds)
 		{
 			var result = new List<Transform>();
+			// Only mobs without a VAT library (the rest run in the VAT crowd, FillCrowdKinds).
 			var counts = new Dictionary<string, int>
 			{
 				{ "GunnerMob", 2 }, { "ToxicHelmet", 3 }, { "Grenadier", 1 }, { "FastToxic", 2 }, { "Toxic", 2 },
@@ -1257,6 +1313,8 @@ namespace Crowds.EditorTools
 			var weights = new Dictionary<string, float>
 			{
 				{ "Slow", 6f }, { "SlowStrong", 1.2f }, { "Fast", 1.4f }, { "Fatman", 1f }, { "FatmanStrong", 0.6f }, { "CheerZombie", 0.5f },
+				// 5k-tri VAT models (helmet baked into ToxicHelmet's library); were skinned walkers before.
+				{ "Toxic", 0.8f }, { "FastToxic", 0.6f }, { "ToxicHelmet", 0.6f }, { "Grenadier", 0.4f },
 			};
 			var list = new List<MobConfig>();
 			foreach (var config in Assets<MobConfig>())
@@ -1269,7 +1327,8 @@ namespace Crowds.EditorTools
 				var kind = kinds.GetArrayElementAtIndex(i);
 				kind.FindPropertyRelative("Library").objectReferenceValue = config.CrowdLibrary;
 				kind.FindPropertyRelative("Tint").colorValue = config.Tint;
-				kind.FindPropertyRelative("Scale").vector3Value = config.Prefab != null ? config.Prefab.transform.localScale : Vector3.one;
+				// Gameplay sets the mob root to MobConfig.Scale (MobSpawnSystem): same size here.
+				kind.FindPropertyRelative("Scale").vector3Value = Vector3.one * config.Scale;
 				kind.FindPropertyRelative("Weight").floatValue = weights[config.Id];
 				// Like gameplay: every mob runs its run clip at its config speed (a little spread so the crowd isn't in step).
 				kind.FindPropertyRelative("Run").boolValue = true;
@@ -1353,7 +1412,7 @@ namespace Crowds.EditorTools
 			int panels = 0, labels = 0;
 			foreach (var name in new[] { "WeaponPanel", "GrenadePanel", "HealthPanel", "DifficultyTimerView" })
 			{
-				var panel = canvas.transform.Find(name)?.GetComponent<MPImage>();
+				var panel = FindDeep(canvas.transform, name)?.GetComponent<MPImage>();
 				if (panel == null)
 					continue;
 				float height = panel.rectTransform.rect.height;
@@ -1384,13 +1443,15 @@ namespace Crowds.EditorTools
 					icons++;
 				}
 			}
-			var kills = canvas.transform.Find("HealthPanel/KillsPanel")?.GetComponent<MPImage>();
+			var kills = FindDeep(canvas.transform, "KillsPanel")?.GetComponent<MPImage>();
 			if (kills != null)
 				NeonUi.StylePanel(kills, Mathf.Min(kills.rectTransform.rect.height * 0.5f, 22f), 0.85f);
 
 			// Bonus/health bars: dark track, neon fill (HP pink, shield cyan, speed violet, rage amber).
 			foreach (var bar in canvas.GetComponentsInChildren<ValueBar>(true))
 			{
+				if (bar.GetComponentInParent<HudTopLeft>(true) != null)
+					continue; // laid out and coloured by 5. HUD Layout (HudLayoutBuilder)
 				var track = bar.GetComponent<Image>();
 				if (track != null)
 					track.color = NeonPalette.WithAlpha(NeonPalette.Shade, 0.85f);
@@ -1431,6 +1492,15 @@ namespace Crowds.EditorTools
 		}
 
 		// ================================================================== helpers
+
+		/// <summary>Depth-first search by name (HUD panels may sit inside the HudTopLeft column).</summary>
+		private static Transform FindDeep(Transform root, string name)
+		{
+			foreach (var t in root.GetComponentsInChildren<Transform>(true))
+				if (t.name == name)
+					return t;
+			return null;
+		}
 
 		private static GameObject FindRoot(UnityEngine.SceneManagement.Scene scene, string name) =>
 			scene.GetRootGameObjects().FirstOrDefault(g => g.name == name);
