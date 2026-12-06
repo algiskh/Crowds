@@ -32,6 +32,9 @@ public sealed class TutorialArrow : MonoBehaviour
 	private Vector3 _basePosition;
 	private Vector3 _baseScale;
 	private bool _cached;
+	private bool _dismissed;
+
+	public Style ArrowStyle => _style;
 
 	public bool IsShownOn(DifficultyLevel stage)
 	{
@@ -46,9 +49,16 @@ public sealed class TutorialArrow : MonoBehaviour
 	/// <summary>Show / hide for the stage that has just started.</summary>
 	public void ApplyStage(DifficultyLevel stage)
 	{
-		bool show = IsShownOn(stage);
+		bool show = !_dismissed && IsShownOn(stage);
 		if (gameObject.activeSelf != show)
 			gameObject.SetActive(show);
+	}
+
+	/// <summary>Hide for the rest of the run (its target is gone, e.g. the key under a marker was picked up).</summary>
+	public void Dismiss()
+	{
+		_dismissed = true;
+		gameObject.SetActive(false);
 	}
 
 	private void Cache()

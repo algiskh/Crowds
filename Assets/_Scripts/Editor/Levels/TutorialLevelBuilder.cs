@@ -44,7 +44,7 @@ namespace Crowds.EditorTools
 		private const string CrateId = "TutorialCrate";
 
 		// Tunnel: z ∈ [−HalfW, HalfW]; rooms along −X. Gate lines (x) between the rooms.
-		private const float HalfW = 5f;
+		internal const float HalfW = 5f;
 		private const float XStart = 0f, XEnd = -160f;
 		private const float G1 = -16f, G2 = -40f, G3 = -60f, G4 = -88f, G5 = -116f, G6 = -150f;
 		private const float LaneX0 = -76f, LaneX1 = -66f, LaneHalf = 1.5f;
@@ -83,7 +83,7 @@ namespace Crowds.EditorTools
 
 		// ================================================================== config
 
-		private static SmartConditionWrapper LootCollected(string name, LootType type, string id) =>
+		internal static SmartConditionWrapper LootCollected(string name, LootType type, string id) =>
 			Condition<LootCollectedConditionWrapper>(name, p =>
 			{
 				p.FindPropertyRelative("_lootType").enumValueIndex = (int)type;
@@ -162,7 +162,7 @@ namespace Crowds.EditorTools
 			return config;
 		}
 
-		private static DifficultyStage Quota(DifficultyLevel level, float rest, float interSpawn,
+		internal static DifficultyStage Quota(DifficultyLevel level, float rest, float interSpawn,
 			SmartConditionWrapper[] end, string objective, params (string id, int count)[] quota)
 		{
 			var entries = new MobQuotaEntry[quota.Length];
@@ -375,7 +375,7 @@ namespace Crowds.EditorTools
 				Chain(floorArrow, arrows, DifficultyLevel.level9, -126f, -131f, -136f, -141f, -146f, -150.5f);
 
 				// --- Tunnel dressing (visual only) ---
-				BuildDressing(root.transform);
+				BuildDressing(root.transform, XStart, XEnd, new[] { G1, G2, G3, G4, G5, G6 });
 
 				// --- LevelRoot wiring ---
 				var rso = new SerializedObject(levelRoot);
@@ -397,13 +397,13 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		private static void TunnelGate(GameObject prefab, Transform parent, float x, string id, DifficultyLevel stage,
+		internal static void TunnelGate(GameObject prefab, Transform parent, float x, string id, DifficultyLevel stage,
 			string message) =>
 			Gate(prefab, parent, $"Gate_{id}", new Vector3(x, FloorY, 0f), 90f, id, LevelGate.OpenMode.OnStage, stage,
 				null, message, null, null);
 
 		// Open pipe in the north (side +1) or south (−1) wall at x, with a spawn point in front of its mouth.
-		private static void PipeSpawn(Transform props, Transform spawns, string area, float x, float side, MobEntry[] mobs)
+		internal static void PipeSpawn(Transform props, Transform spawns, string area, float x, float side, MobEntry[] mobs)
 		{
 			var wall = new Vector3(x, FloorY, side * HalfW);
 			var inward = side > 0 ? Vector3.back : Vector3.forward;
@@ -426,7 +426,7 @@ namespace Crowds.EditorTools
 		// ================================================================== arrows
 
 		// Floor chevrons along the tunnel centre pointing −X (up the screen), pulsing one after another.
-		private static void Chain(GameObject prefab, Transform parent, DifficultyLevel stage, params float[] xs)
+		internal static void Chain(GameObject prefab, Transform parent, DifficultyLevel stage, params float[] xs)
 		{
 			for (int i = 0; i < xs.Length; i++)
 			{
@@ -438,7 +438,7 @@ namespace Crowds.EditorTools
 		}
 
 		// Floating arrow above a lesson target, tip ~1.7 m above the floor (over the loot icon).
-		private static void Marker(GameObject prefab, Transform parent, DifficultyLevel stage, Vector3 target)
+		internal static void Marker(GameObject prefab, Transform parent, DifficultyLevel stage, Vector3 target)
 		{
 			var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
 			go.name = $"Marker_{stage}";
@@ -457,7 +457,7 @@ namespace Crowds.EditorTools
 			go.SetActive(false); // MissionSystem shows it on its stage
 		}
 
-		private static GameObject BuildFloorArrowPrefab()
+		internal static GameObject BuildFloorArrowPrefab()
 		{
 			// Chevron (two parallelogram arms) lying flat, pointing +Z, ~1.9 m wide.
 			var polys = new List<Vector2[]>
@@ -469,7 +469,7 @@ namespace Crowds.EditorTools
 			return ArrowPrefab(ArrowFloorPath, mesh, TutorialArrow.Style.Floor, Vector3.zero, 1.1f, 0.35f);
 		}
 
-		private static GameObject BuildMarkerArrowPrefab()
+		internal static GameObject BuildMarkerArrowPrefab()
 		{
 			// Standing arrow pointing down (tip at the local origin), spun around Y by TutorialArrow.
 			var polys = new List<Vector2[]>
@@ -593,7 +593,9 @@ namespace Crowds.EditorTools
 
 		// ================================================================== dressing
 
-		private static void BuildDressing(Transform root)
+		/// <summary>Tunnel dressing (visual only) for a tunnel along −X from <paramref name="xStart"/> to <paramref name="xEnd"/>
+		/// (10 m wide): painted lines, cable trays, service pipes, caged wall lamps, hazard stripes under the gate lines.</summary>
+		internal static void BuildDressing(Transform root, float XStart, float XEnd, float[] gateLines)
 		{
 			var decor = Child(root, "Dressing");
 			decor.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
@@ -635,7 +637,7 @@ namespace Crowds.EditorTools
 			}
 
 			// Hazard stripes on the floor under every gate line.
-			foreach (float g in new[] { G1, G2, G3, G4, G5, G6 })
+			foreach (float g in gateLines)
 			{
 				const int n = 8;
 				float w = GateWidth / n;
@@ -646,7 +648,7 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		private static void CreateTutorialMaterials()
+		internal static void CreateTutorialMaterials()
 		{
 			_arrow = Mat("Tutorial_Arrow", new Color(1f, 0.62f, 0.08f), 0f, 0.3f, new Color(2.4f, 1.25f, 0.1f));
 			_lamp = Mat("Tutorial_LampGlow", new Color(1f, 0.95f, 0.8f), 0f, 0.2f, new Color(2.2f, 2.0f, 1.5f));

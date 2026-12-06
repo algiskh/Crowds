@@ -73,15 +73,55 @@ Config rules:
 | Piece | File | Role |
 |---|---|---|
 | `TutorialArrow` | `Mission/TutorialArrow.cs` | A scene hint visible only during its `_stages`. `Floor` style: a flat orange chevron that swells and nudges forward. Chains pulse one after another (`_phase`). `Marker` style: a big arrow floating above a target, pointing down, bobbing and spinning. The object is simply switched on and off, so hidden arrows cost nothing. The prefabs are saved inactive. |
+| Key markers | `MissionSystem.DismissMarkersAt` | When a key is picked up, every `Marker` arrow within 2.5 m of it is dismissed for the rest of the run (`TutorialArrow.Dismiss`, `ApplyStage` won't show it again). Cold Storage's key marker belongs to a stage that goes on after the pickup. |
 | `MissionComponent.Arrows` | `Components.cs`, `EntryPoint.RegisterMissionObjects` | Found together with the gates, keys, zones and stage loot, including inactive objects. `MissionSystem.OnStageStart` calls `ApplyStage(level)` on each arrow. |
 | `InputHintFormatter` | `UI/InputHintFormatter.cs` | Replaces `{ActionName}` tokens in the objective text with the current key names. Rebinds are respected. Keyboard and mouse are preferred; if the gamepad was used last, its bindings are shown. Examples: `{Move}` → "WASD", `{Attack}` → "ЛКМ", `{Melee}` → "СКМ (колесо)", `{Reload}` → "R". `MissionSystem` formats the text once per stage, and the "Осталось: N" counter reuses the formatted text. Unknown tokens are left as they are. |
 | `LootCollectedCondition` | `SmartConditions/LootCollectedConditionWrapper.cs` | Fulfilled once matching map or stage loot (`_lootType`, optional `_id`) has appeared and none is left. Mob drops are ignored, since they carry a `LifeTimeComponent` and may simply expire. It uses the same latch as `BreakablesCleared`, which covers the frames before the stage loot actually spawns. |
+
+## Tutorial 2 "Учебный полигон"
+
+The second campaign level teaches what the first one skips: slippery and slowing floors, grenades, toxic zombies and
+the Rage bonus. Build it with **Tools ▸ Crowds ▸ Build Tutorial 2 Level** (`Editor/Levels/Tutorial2LevelBuilder.cs`).
+It reuses the first tutorial's kit (`TutorialLevelBuilder` helpers are `internal`: `Quota`, `LootCollected`,
+`TunnelGate`, `PipeSpawn`, `Chain`, `Marker`, `BuildDressing(root, xStart, xEnd, gateLines)`).
+
+| Output | Path |
+|---|---|
+| Level prefab | `_Prefabs/Levels/Level_00b_Tutorial2.prefab` (+ floor / void mask / merged meshes in `Meshes/`) |
+| Level config | `_Data/Levels/Configs/Level_Tutorial2.asset` |
+| Menu entry | `_Data/Levels/Definitions/Level_Tutorial2.asset`, **second** in the campaign (`CampaignSetup.KnownOrder`) |
+| Logo | `Assets/Sprites/LevelIcons/Level_Tutorial2.png` (grenade over a crate barricade and an ice patch) |
+| Barricade crate | `_Data/Breakables/TutorialBarricade.asset` (a copy of `Crate`, 30 HP = the grenade's edge damage, explosions only, no loot) |
+| Conditions | `PlayerInZone_Tut2*`, `LootCollected_Grenade`, `LootCollected_Rage`, `BreakablesCleared_TutorialBarricade`, `NoGrenades_TutorialBarricade` |
+
+The tunnel is the same 10 m wide, x 0 … −170, gates at −16 / −56 / −84 / −120 / −156.
+
+| Stage | Room | Objective / what happens | Ends when |
+|---|---|---|---|
+| tutorial | S0 | walk to the gate | in `t2_move` |
+| level1 | R1 | an ice patch x −20…−34 (`IceRink` zone, grip 3 like the hockey rink, pale glossy slab); 9mm × 30 behind it | in `t2_ice_exit` |
+| level2 | R1 | 5 oil slicks (−25 % speed for everybody) in front of 2 pipes: 3 Fast wade through them | quota + `MobsCleared` |
+| level3 | R2 | 3 grenades appear at x −61 | `LootCollected` Grenade |
+| level4 | R2 | a barricade of 9 grenade-only crates in two staggered rows at x −76 / −77.3 fills the tunnel; "hold {Throw}, aim, release" | `BreakablesCleared` TutorialBarricade |
+| level5 | R3 | AR + 5.56 × 90 + medkit 40 + a grenade; 3 Toxic from two pipes (broken tiles in this room) | quota + `MobsCleared` |
+| level6 | R4 | Rage at x −125 | `LootCollected` Bonus `rage` |
+| level7 | R4 | 10 Slow from six pipes: melee under Rage (one strike each) | quota + `MobsCleared` |
+| level8 | exit | walk out | in `t2_exit` |
+
+**No softlock on the barricade.** `NoGrenadesCondition` (`SmartConditions/NoGrenadesConditionWrapper.cs`): no grenade
+in hand, none lying on the map, and a breakable with `_whileBreakableId` still stands. It latches on only after the
+player has had a grenade, so nothing drops before the lesson. It is an `AdditionalLoot` entry next to the ammo fallback
+→ one grenade at a free `AdditionalSpawn` point.
+
+**Void.** Both tutorials are in `LevelSurfaces.Levels` and `LevelRenderOptimizer.LevelPaths`. The first tutorial's
+prefab had been built before the surfaces pass and had no void; it was re-applied with
+`LevelSurfaces.ApplyFromCommandLine -surfaceLevel <prefab>` (batch mode, one level only).
 
 ## Campaign order and level logos
 
 `Editor/Levels/CampaignSetup.cs` adds the menu item **Tools ▸ Crowds ▸ Update Campaign (Order + Icons)**. It also runs at the end of the tutorial and suburb-level builders. It does two things:
 
-- **Order.** Levels are sorted by difficulty using `KnownOrder`: Tutorial → Key → Baseball → Mall → Hockey → Cul-de-sac → Backyards → Cold Storage → Infinite Scroll (the finale). A level is included if it is built or already in the library. Any other library entries follow in their current order.
+- **Order.** Levels are sorted by difficulty using `KnownOrder`: Tutorial → Tutorial 2 → Key → Baseball → Mall → Hockey → Cul-de-sac → Backyards → Cold Storage → Infinite Scroll (the finale). A level is included if it is built or already in the library. Any other library entries follow in their current order.
 - **Icons.** `Assets/Sprites/LevelIcons/<DefinitionAssetName>.png` (256², drawn logos) is imported as a single sprite (no mips, uncompressed) and assigned to the matching `LevelDefinition`. Current logos:
   - `Level_Tutorial`: a tunnel with orange chevrons and a hazard gate;
   - `LevelDefinition` (Infinite Scroll): a suburban street with an ∞ badge;
