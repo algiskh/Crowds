@@ -14,13 +14,53 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _configs:
   - _id: Blood
-    _size: 1
+    _size: 1.2
     _lifetime: 60
     _materials: []
     _atlasMaterial: {fileID: 2100000, guid: 177f25eb880775a4d883b6e6b94027e0, type: 2}
-    _atlasColumns: 2
-    _atlasRows: 2
+    _atlasColumns: 4
+    _atlasRows: 4
     _randomRoll: 1
     _scaleJitter: {x: 0.85, y: 1.1}
     _randomMirror: 1
   _prefab: {fileID: 7792998123683358362, guid: 7ec4d157cae863b47ab829237cf1ea70, type: 3}
+  _fadeOutTime: 0.5
+  _bloodPool:
+    Enabled: 1
+    DecalIds:
+    - Blood
+    Threshold: 12
+    ClusterRadius: 2
+    StainRadius: 0.55
+    RadiusScale: 1
+    MaxRadius: 4
+    NoDecalZone: 0.7
+    Separation: 1.5
+    MaxPools: 8
+    GrowTime: 4
+    AbsorbStagger: 0.5
+    AbsorbDuration: {x: 0.3, y: 0.5}
+    AbsorbShrink: 0.3
+    AbsorbEnd: 0.15
+    AbsorbSwirl: 40
+    FeedStain: 0.35
+    FeedSpreadSpeed: 0.12
+    SlipFrom: 0.5
+    PlayerGrip: 8
+    MobGrip: 3
+    Linger: 0.15
+    Blob: {fileID: 11400000, guid: b80dc79cc9cf24249a8e0d2d761a818b, type: 2}
+    BlobFeedCount: 20
+    BlobFeedZone: 1.1
+    BlobsPerPool: 3
+    BlobKeep: 0.55
+    BlobShrinkSpeed: 0.8
+    BlobEffectId: blood
+    EdgeColor: {r: 0.36, g: 0.015, b: 0.015, a: 1}
+    CoreColor: {r: 0.2, g: 0.005, b: 0.005, a: 1}
+    TextureSize: 128
+    ProjectionHeight: 0.05
+    DrawOrder: -1
+  _maxActive: 400
+  _mobileMaxActive: 150
+  _mobileLifetimeScale: 0.35

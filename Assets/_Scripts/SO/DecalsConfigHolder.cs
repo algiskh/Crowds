@@ -91,8 +91,21 @@ public class DecalsConfigHolder : ScriptableObject
     [Tooltip("Blood pools: a crowd of blood decals merges into one big slippery pool. See Docs/BloodPoolFeature.md.")]
     [SerializeField] private BloodPoolSettings _bloodPool = new();
 
+    [Header("Budget")]
+    [Tooltip("Most decals on screen at once (not counting ones already fading or being sucked into a blood pool). " +
+        "Over it the oldest start fading out. Each is a URP DecalProjector: 1 400 of them cost ~60 ms on a Moto G31. 0 = no cap.")]
+    [SerializeField, Min(0)] private int _maxActive = 400;
+    [Tooltip("The cap on mobile platforms (Application.isMobilePlatform).")]
+    [SerializeField, Min(0)] private int _mobileMaxActive = 150;
+    [Tooltip("Decal lifetimes × this on mobile platforms (60 s × 0.35 ≈ 21 s).")]
+    [SerializeField, Range(0.05f, 1f)] private float _mobileLifetimeScale = 0.35f;
+
     public Decal Prefab => _prefab;
     public float FadeOutTime => _fadeOutTime;
+    /// <summary>Active decal cap for this platform (0 = none).</summary>
+    public int MaxActive => Application.isMobilePlatform ? _mobileMaxActive : _maxActive;
+    /// <summary>Lifetime multiplier for this platform.</summary>
+    public float LifetimeScale => Application.isMobilePlatform ? _mobileLifetimeScale : 1f;
     public BloodPoolSettings BloodPool => _bloodPool;
     public System.Collections.Generic.IReadOnlyList<DecalConfig> Configs => _configs;
 

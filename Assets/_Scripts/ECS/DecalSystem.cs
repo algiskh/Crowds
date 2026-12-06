@@ -6,6 +6,15 @@ namespace ECS
 {
 	public class DecalSystem : IEcsRunSystem
 	{
+		/// <summary>Bench A/B (DevPerfOverrides <c>decalcap=N</c>): overrides DecalsConfigHolder.MaxActive; -1 = config, 0 = none.</summary>
+		public static int CapOverride = -1;
+		/// <summary>Bench A/B (DevPerfOverrides <c>decallife=k</c>): overrides the platform lifetime multiplier; ≤ 0 = config.</summary>
+		public static float LifetimeScaleOverride = -1f;
+
+		// Live decals that count against the cap (not fading yet, not being absorbed): (remaining lifetime, entity).
+		private readonly List<(float life, int entity)> _active = new(256);
+		private static readonly System.Comparison<(float life, int entity)> ByLife = (a, b) => a.life.CompareTo(b.life);
+
 		public void Run(IEcsSystems systems)
 		{
 			var world = systems.GetWorld();
@@ -26,13 +35,31 @@ namespace ECS
 			var filter = world.Filter<DecalComponent>().Inc<LifeTimeComponent>().Inc<DisposableComponent>().End();
 
 			#region IteratingDecals
+			int cap = CapOverride >= 0 ? CapOverride : decalHolder.Value.MaxActive;
+			_active.Clear();
 			foreach (var entity in filter)
 			{
 				ref var lt = ref lifetimePool.Get(entity);
 				lt.Value -= world.GameDeltaTime();
-				// Fade out over the last seconds (stains being sucked into a blood pool: BloodPoolSystem fades them).
-				if (fadeOutTime > 0f && lt.Value < fadeOutTime && !absorbPool.Has(entity))
+				if (absorbPool.Has(entity))
+					continue; // being sucked into a blood pool: BloodPoolSystem fades it
+				// Fade out over the last seconds.
+				if (fadeOutTime > 0f && lt.Value < fadeOutTime)
 					decalPool.Get(entity).Value.SetFade(Mathf.Clamp01(lt.Value / fadeOutTime));
+				else if (cap > 0)
+					_active.Add((lt.Value, entity));
+			}
+
+			// Budget: over the cap the oldest (least lifetime left) start their fade-out now, so they leave without a pop.
+			if (cap > 0 && _active.Count > cap)
+			{
+				_active.Sort(ByLife);
+				int excess = _active.Count - cap;
+				for (int i = 0; i < excess; i++)
+				{
+					ref var lt = ref lifetimePool.Get(_active[i].entity);
+					lt.Value = Mathf.Min(lt.Value, fadeOutTime > 0f ? fadeOutTime : 0f);
+				}
 			}
 			#endregion
 
@@ -58,6 +85,7 @@ namespace ECS
 
 			#region CreatingEffects
 			var requestFilter = world.Filter<RequestDecalComponent>().End();
+			float lifetimeScale = LifetimeScaleOverride > 0f ? LifetimeScaleOverride : decalHolder.Value.LifetimeScale;
 			foreach (var entity in requestFilter)
 			{
 				ref var request = ref requetDecalPool.Get(entity);
@@ -84,7 +112,7 @@ namespace ECS
 					ref var disposableComponent = ref disposablePool.Add(newEntity);
 
 					effectComponent.Value = decal;
-					lifetimeComponent.Value = config.LifeTime;
+					lifetimeComponent.Value = config.LifeTime * lifetimeScale;
 					disposableComponent.IsDisposed = false; // EcsLite doesn't reset a reused component
 
 					// Blood: BloodPoolSystem registers it in its grid next frame (may merge it into a pool).
