@@ -39,6 +39,9 @@ public abstract class ModifierZone : MonoBehaviour
 	/// <summary>True when <paramref name="worldPosition"/> is inside the zone (height ignored).</summary>
 	public abstract bool Contains(Vector3 worldPosition);
 
+	/// <summary>How the player's steps sound inside the zone (FootstepSystem); None = the ground under it.</summary>
+	public virtual FootstepSurface FootstepSurface => FootstepSurface.None;
+
 	// Per-frame transform cache: ModifierZoneSystem tests (player + every mob) × every zone each frame, so the
 	// world→local matrix and the XZ bounding circle are read from the transform once per frame, not per test.
 	// A zone moved later in the same frame (sector carry-over) is seen at its new place from the next frame.

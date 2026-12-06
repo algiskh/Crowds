@@ -44,6 +44,8 @@ public sealed class ShallowWater : ModifierZone
 
 	protected override float LocalReach => _size.magnitude * 0.5f;
 
+	public override FootstepSurface FootstepSurface => FootstepSurface.Water;
+
 	public override bool Contains(Vector3 worldPosition)
 	{
 		Vector3 local = ToLocal(worldPosition);

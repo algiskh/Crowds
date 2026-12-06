@@ -44,13 +44,86 @@ public class SfxClusterSettings
 	[Min(1)] public int MaxVoices = 16;
 }
 
+/// <summary>One surface's footstep clips (Docs/FootstepsFeature.md). Filled by Tools ▸ Crowds ▸ Setup Footstep Sounds.</summary>
+[Serializable]
+public class FootstepSurfaceSet
+{
+	public FootstepSurface Surface;
+	public AudioClip[] Clips;
+	[Range(0f, 2f)] public float Volume = 1f;
+	[Range(0.5f, 1.5f)] public float Pitch = 1f;
+}
+
+/// <summary>Player footsteps: distance-driven steps, surface from zones / baked FootstepSurfaceMap (FootstepSystem).</summary>
+[Serializable]
+public class FootstepSettings
+{
+	public bool Enabled = true;
+	public FootstepSurfaceSet[] Surfaces = Array.Empty<FootstepSurfaceSet>();
+	[Tooltip("Surface where no zone / map says otherwise.")]
+	public FootstepSurface DefaultSurface = FootstepSurface.Concrete;
+
+	[Header("Cadence")]
+	[Tooltip("Metres per step at full run speed (PlayerConfig speed). Slower movement = shorter steps.")]
+	[Min(0.2f)] public float StrideAtRun = 1.45f;
+	[Min(0.2f)] public float StrideAtWalk = 0.8f;
+	[Tooltip("Below this speed (m/s) no steps (sliding on ice, shuffling in place).")]
+	[Min(0f)] public float MinSpeed = 0.6f;
+	[Range(0f, 0.3f), Tooltip("Random ± stride change per step: no metronome.")]
+	public float StrideJitter = 0.07f;
+
+	[Header("Variation")]
+	[Range(0f, 1f)] public float Volume = 0.3f;
+	[Range(0f, 0.3f)] public float VolumeJitter = 0.12f;
+	[Range(0f, 0.3f)] public float PitchJitter = 0.07f;
+	[Range(0f, 0.5f), Tooltip("Left / right foot stereo offset.")]
+	public float FootPan = 0.12f;
+	[Range(0f, 1f), Tooltip("Volume at the walk speed relative to the run.")]
+	public float WalkVolume = 0.65f;
+}
+
+/// <summary>
+/// Running zombies around the player (CrowdRunAudioSystem): no per-mob sounds, two loops crossfaded by a
+/// proximity-weighted count of humanoid mobs — a lone runner for a few, a stampede for a crowd.
+/// </summary>
+[Serializable]
+public class CrowdRunSettings
+{
+	public bool Enabled = true;
+	public AudioClip RunnerLoop;
+	public AudioClip CrowdLoop;
+	[Tooltip("Mobs within this distance (m) count fully.")]
+	[Min(0f)] public float NearRadius = 5f;
+	[Tooltip("Mobs further than this (m) don't count. Between Near and Far the weight fades out.")]
+	[Min(1f)] public float FarRadius = 17f;
+	[Tooltip("Mob speed (m/s) counted as weight 1 (faster mobs = louder, shamblers quieter).")]
+	[Min(0.1f)] public float ReferenceSpeed = 3.5f;
+	[Tooltip("Weighted count at which the lone runner is at full volume.")]
+	[Min(0.1f)] public float RunnerFull = 1.5f;
+	[Tooltip("Weighted count where the stampede starts to fade in / reaches full volume (the runner fades out).")]
+	[Min(0f)] public float CrowdFrom = 4f;
+	[Min(0.1f)] public float CrowdFull = 14f;
+	[Range(0f, 1f)] public float RunnerVolume = 0.35f;
+	[Range(0f, 1f)] public float CrowdVolume = 0.5f;
+	[Tooltip("Seconds between mob scans (the loops glide toward the scanned target in between).")]
+	[Min(0.02f)] public float ScanInterval = 0.15f;
+	[Tooltip("Volume glide speed, per second.")]
+	[Min(0.1f)] public float Fade = 2.5f;
+	[Range(0f, 1f), Tooltip("How far the loops pan toward the side the mobs come from.")]
+	public float Pan = 0.55f;
+}
+
 [CreateAssetMenu(fileName = "SoundHolder", menuName = "Scriptable Objects/SoundHolder")]
 public class SoundHolder : ScriptableObject
 {
 	[SerializeField] private AudioWrapper[] _audioWrappers;
 	[SerializeField] private SfxClusterSettings _clustering = new();
+	[SerializeField] private FootstepSettings _footsteps = new();
+	[SerializeField] private CrowdRunSettings _crowdRun = new();
 
 	public SfxClusterSettings Clustering => _clustering;
+	public FootstepSettings Footsteps => _footsteps;
+	public CrowdRunSettings CrowdRun => _crowdRun;
 
 	public AudioClip GetClip(string id)
 	{

@@ -72,6 +72,19 @@ public sealed class OilSlick : ModifierZone
 	/// <summary>True when <paramref name="worldPosition"/> is over the slick (height ignored).</summary>
 	protected override float LocalReach => _radius * (1f + _irregularity);
 
+	// IcePuddle (cold storage) is an OilSlick shape with a TractionModifier: sounds like ice, real oil like mud.
+	public override FootstepSurface FootstepSurface
+	{
+		get
+		{
+			if (Modifiers != null)
+				foreach (var modifier in Modifiers)
+					if (modifier is TractionModifier)
+						return FootstepSurface.Ice;
+			return FootstepSurface.Mud;
+		}
+	}
+
 	public override bool Contains(Vector3 worldPosition)
 	{
 		Vector3 local = ToLocal(worldPosition);

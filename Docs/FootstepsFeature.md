@@ -1,0 +1,67 @@
+# Шаги игрока и бег зомби (Footsteps)
+
+Статус: v1 (2026-12-06). Не проверено в play mode на момент написания — см. «Проверить».
+
+## Шаги игрока — `FootstepSystem`
+
+- Шаг считается по **пройденному расстоянию**, а не по событиям анимации: длина шага от `StrideAtWalk` до
+  `StrideAtRun` по скорости (`PlayerConfig.Speed` = бег), ± `StrideJitter`. Первый шаг после остановки — через 0.6
+  шага. Ниже `MinSpeed` шагов нет (скольжение по льду по инерции тоже даёт шаги только пока есть скорость).
+- Против «штамповки»: клип поверхности не из двух последних, высота ±`PitchJitter`, громкость ±`VolumeJitter`,
+  левая/правая нога — два 2D `AudioSource` с панорамой ±`FootPan`; при ходьбе тише (`WalkVolume`).
+- Поверхность определяется **только в кадр шага**, по порядку:
+  1. `ModifierZone.FootstepSurface` под ногами: `IceRink` → Ice, `ShallowWater` → Water, `BloodPoolZone`/`MoldTrail` → Mud,
+     `Hedge` → Grass, `OilSlick` → Mud (с `TractionModifier`, т.е. ледяная лужа Cold Storage → Ice).
+  2. Запечённая карта `FootstepSurfaceMap` (самая высокая поверхность в окне ноги −1.5 … +0.5 м среди карт).
+  3. `FootstepSettings.DefaultSurface` (Concrete).
+- Mud = клипы воды ниже и тише; Ice без своих клипов падает на Concrete.
+
+## Карта поверхностей — `FootstepSurfaceMap` + `FootstepSurfaceBaker`
+
+**Tools ▸ Crowds ▸ Bake Footstep Surfaces**: для каждого префаба `Assets/_Prefabs/Levels/*.prefab` растеризует сверху
+вниз «полы» (грани с |normal.y| ≥ 0.5) всех мешей, чей материал распознан `FootstepSurfaces.Classify` (по имени:
+asphalt/concrete/sidewalk/… → Concrete, но с префиксом `Mall_`/`Cold_`/`Level_`/`Tutorial`/`Surface_` → Tile (эхо зала);
+tile → Tile; grass/lawn/soil → Grass; gravel/dirt/warningtrack/chalk → Gravel; wood/deck/porch/pallet → Wood;
+ice/frost/glaze → Ice; water/sludge → Water; oil/blood → Mud; `Veh_*` никогда). Сетка 0.5 м, побеждает самая высокая
+распознанная грань в ячейке; хранится `byte` поверхности + высота в см. Одна карта на каждый `FloorSector` (в его
+локальных координатах — едет вместе с сектором Infinite Scroll) + одна на корне уровня для остального.
+Визуальные меши без коллайдеров (газоны/дорога пригорода) тоже учитываются. Цена в рантайме: проверка границ и чтение
+массива раз в шаг. **Перезапекать после правки геометрии уровня** (или перед сборкой).
+
+## Бег зомби — `CrowdRunAudioSystem`
+
+Звуков на каждого моба нет. Каждые `ScanInterval` (0.15 с) проход по мобам (`MobComponent` + `MoveComponent`, без
+`MoldBlobConfig`): вес = близость (1 до `NearRadius`, плавно 0 к `FarRadius`) × скорость моба / `ReferenceSpeed`
+(0.35…1.5). Две петли (2D):
+- **одиночный бегун** (`zombie_run_loop`, из `0deb38….mp3`): полная громкость при весе `RunnerFull`, гаснет на 75 % под толпой;
+- **топот толпы** (`crowd_run_loop`, из `bd1ff….mp3`): от `CrowdFrom` до `CrowdFull`, большая толпа чуть ниже по тону.
+Панорама — в сторону, откуда идут мобы (проекция на `camera.right`). Громкость скользит между сканами; петля
+останавливается при тишине (стартует с случайного места), гаснет на паузе/картах перков (`IsWorldFrozen`) и после смерти.
+
+## Звуки
+
+`ArtSource/make_footstep_sounds.py` (ffmpeg + numpy) из `ArtSource/Sounds`: шаги из записей с несколькими шагами
+нарезаются по атакам (concrete 10, tile 8 c хвостом эха, grass 8), одиночные шаги дают варианты по высоте/эквалайзеру
+(gravel ← snow-step, wood ← heels, water ← swamp mud, по 4), ice = concrete выше и без низа (6). Пик −6 dBFS,
+громкости выравниваются в `FootstepSoundSetup.Mix`. Петли — ровная середина записи с equal-power кроссфейдом шва.
+Импорт (`FootstepSoundSetup : AssetPostprocessor`): шаги — mono ADPCM, Decompress On Load; петли — mono Vorbis 0.5,
+Compressed In Memory. **Tools ▸ Crowds ▸ Setup Footstep Sounds** раскладывает клипы в `SoundHolder` (`_footsteps`,
+`_crowdRun`); там же все настройки.
+
+## Файлы
+
+| Файл | Что |
+|---|---|
+| `_Scripts/Audio/FootstepSurface.cs` | `FootstepSurface`, классификатор материалов |
+| `_Scripts/Audio/FootstepSurfaceMap.cs` | запечённая сетка, `Active`, `TryGet` |
+| `_Scripts/SO/SoundHolder.cs` | `FootstepSettings`, `FootstepSurfaceSet`, `CrowdRunSettings` |
+| `_Scripts/ECS/FootstepSystem.cs`, `CrowdRunAudioSystem.cs` | после `PlayerAnimationSystem` |
+| `_Scripts/ModifierZone.cs` (+ подклассы) | `virtual FootstepSurface` |
+| `_Scripts/Editor/Audio/FootstepSoundSetup.cs`, `FootstepSurfaceBaker.cs` | импорт, настройка, запекание; batch: `-executeMethod Crowds.EditorTools.FootstepSoundSetup.SetupFromCommandLine` (импорт + setup + bake + Build Perks) |
+
+## Проверить / дальше
+
+- Баланс громкостей на телефоне (шаги не должны спорить со стрельбой; толпа — фон).
+- Шаги мобов поштучно не делаются намеренно (производительность); при желании можно добавить 1–2 one-shot шага
+  ближайшего моба через `SfxPlayer`.
+- Металл (люки, решётки) пока = Concrete.

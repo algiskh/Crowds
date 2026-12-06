@@ -35,3 +35,115 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: ba218f580d4c32040b5968d22998f859, type: 3}
   - Id: whoosh
     Clip: {fileID: 8300000, guid: fc77493a55ff9b04ca6d5d2e51f188d8, type: 3}
+  - Id: blob_squelch
+    Clip: {fileID: 8300000, guid: c85275caad6335546a19d0e25e71aaba, type: 3}
+  _clustering:
+    ClusterRadius: 5
+    RetriggerWindow: 0.06
+    VolumeGainPerDoubling: 0.35
+    MaxVolumeScale: 2.2
+    MassCount: 8
+    MassPitch: 0.92
+    MassSpread: 120
+    PitchJitter: 0.03
+    MaxVoices: 16
+  _footsteps:
+    Enabled: 1
+    Surfaces:
+    - Surface: 1
+      Clips:
+      - {fileID: 8300000, guid: dae44eedd1431204da0e4ccff5f32781, type: 3}
+      - {fileID: 8300000, guid: a2973f3e4b3281b48b22eee5d02ba0fe, type: 3}
+      - {fileID: 8300000, guid: 4fa3d47fd14ffd54aa041a0c8a092385, type: 3}
+      - {fileID: 8300000, guid: 614a7fa85b12fcc438f794abd5b4f95b, type: 3}
+      - {fileID: 8300000, guid: 8c79365a4d2ab824cacd902e11365b52, type: 3}
+      - {fileID: 8300000, guid: 54772b38270a1744f8d87944a61b5e81, type: 3}
+      - {fileID: 8300000, guid: ae619e2bf5fdfb44ab5b737077ebf022, type: 3}
+      - {fileID: 8300000, guid: 60f934fb7f59b804a8c07777337b0871, type: 3}
+      - {fileID: 8300000, guid: 6ca21a1d43725b14b864747b2c0f9288, type: 3}
+      - {fileID: 8300000, guid: 4ff0f9d34cc47b945ad6031fc4eb90d7, type: 3}
+      Volume: 1
+      Pitch: 1
+    - Surface: 2
+      Clips:
+      - {fileID: 8300000, guid: 75c5b1b0ed62f4d448dbe3cc3fd517e0, type: 3}
+      - {fileID: 8300000, guid: ae9b15fdcf7839145bcfab85df87f080, type: 3}
+      - {fileID: 8300000, guid: 48a4656d45cd45a41ab803066e24893f, type: 3}
+      - {fileID: 8300000, guid: b723cd098c1b99a47a35c356913132fd, type: 3}
+      - {fileID: 8300000, guid: 0090b51daf81f0446ac2d3f9e23923f2, type: 3}
+      - {fileID: 8300000, guid: 01a48baa9b1b07947b0f85627cfedb41, type: 3}
+      - {fileID: 8300000, guid: 7c11b6bb9f2b32d4aadc80725fa1d81b, type: 3}
+      - {fileID: 8300000, guid: 61bb62e6b13cb824088a9250d84c8a89, type: 3}
+      Volume: 1.1
+      Pitch: 1
+    - Surface: 3
+      Clips:
+      - {fileID: 8300000, guid: f294d10b779a99548b69da9114e02171, type: 3}
+      - {fileID: 8300000, guid: 9e4a9e53cfed0d548b841ed601b4b005, type: 3}
+      - {fileID: 8300000, guid: 5113e3082b4d963489fa2e2cfc9be3db, type: 3}
+      - {fileID: 8300000, guid: 1ade9a1c77e0d4b4d8621164dbb5c2ef, type: 3}
+      - {fileID: 8300000, guid: 9f6c8618f41f0c94c8c5d74bce1600e3, type: 3}
+      - {fileID: 8300000, guid: 568d3f6617ebbd0419f0bd3da433053f, type: 3}
+      - {fileID: 8300000, guid: 9ce90a3dfed3c4c4088be3eb0c018c79, type: 3}
+      - {fileID: 8300000, guid: 10cb42b46c8c8464aabcbca4f77127e9, type: 3}
+      Volume: 0.55
+      Pitch: 1
+    - Surface: 4
+      Clips:
+      - {fileID: 8300000, guid: c4428cd79b3fe6e4980708a095fc3137, type: 3}
+      - {fileID: 8300000, guid: 488acde0b4338fb41a08bffe1527b5bc, type: 3}
+      - {fileID: 8300000, guid: 35b8562cf6185dc40ac439dbc9cd4117, type: 3}
+      - {fileID: 8300000, guid: 0a808c1c0a47fab419114e8a9c7367a2, type: 3}
+      Volume: 0.5
+      Pitch: 1.05
+    - Surface: 5
+      Clips:
+      - {fileID: 8300000, guid: 0016a22648461ae46a61e8612f829a50, type: 3}
+      - {fileID: 8300000, guid: 846fbe3ac82aff34eaab9f2305c9e39f, type: 3}
+      - {fileID: 8300000, guid: 2c40585a50a18574980b6fda48e43296, type: 3}
+      - {fileID: 8300000, guid: c8873c52ee1a9e6458cc96fd13374cc4, type: 3}
+      Volume: 0.5
+      Pitch: 0.95
+    - Surface: 6
+      Clips:
+      - {fileID: 8300000, guid: bf7259fb5c658cc4da02a4b387567bfb, type: 3}
+      - {fileID: 8300000, guid: 2125e4a4190f2e945a68749d8520ff52, type: 3}
+      - {fileID: 8300000, guid: 4dfea9ec25026a3439e4bd0d0220b3c5, type: 3}
+      - {fileID: 8300000, guid: 9584f3e5aa75a0e4d83782616f4841ea, type: 3}
+      - {fileID: 8300000, guid: f9da62bbb9253ff4f973ea05f8a3c424, type: 3}
+      - {fileID: 8300000, guid: e03adb3c5fc7d764287c6e5c403f83f8, type: 3}
+      Volume: 0.85
+      Pitch: 1
+    - Surface: 7
+      Clips:
+      - {fileID: 8300000, guid: 1659a48412532a64fbd3c06e2409e063, type: 3}
+      - {fileID: 8300000, guid: 27c2983006e071c4f9fba7dee5492aae, type: 3}
+      - {fileID: 8300000, guid: 08fb86f3478f91241bc14afacf17fa4c, type: 3}
+      - {fileID: 8300000, guid: 93e496e983e73ae4f95a498f42b99c25, type: 3}
+      Volume: 0.85
+      Pitch: 1
+    DefaultSurface: 1
+    StrideAtRun: 1.45
+    StrideAtWalk: 0.8
+    MinSpeed: 0.6
+    StrideJitter: 0.07
+    Volume: 0.3
+    VolumeJitter: 0.12
+    PitchJitter: 0.07
+    FootPan: 0.12
+    WalkVolume: 0.65
+  _crowdRun:
+    Enabled: 1
+    RunnerLoop: {fileID: 8300000, guid: dd5aa9662fd6fba47a9da73fa8ba5c24, type: 3}
+    CrowdLoop: {fileID: 8300000, guid: de6ef4aec79808e42a24642682019e84, type: 3}
+    NearRadius: 5
+    FarRadius: 17
+    ReferenceSpeed: 3.5
+    RunnerFull: 1.5
+    CrowdFrom: 4
+    CrowdFull: 14
+    RunnerVolume: 0.35
+    CrowdVolume: 0.5
+    ScanInterval: 0.15
+    Fade: 2.5
+    Pan: 0.55

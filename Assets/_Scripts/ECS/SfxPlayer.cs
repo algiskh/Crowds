@@ -40,6 +40,8 @@ namespace ECS
 		private readonly SfxClusterSettings _settings;
 		private readonly List<Request> _requests = new(32);
 		private readonly Voice[] _voices;
+		private bool _paused;
+		private float _pausedAt;
 
 		public SfxPlayer(Transform parent, SfxClusterSettings settings)
 		{
@@ -69,6 +71,33 @@ namespace ECS
 			if (clip == null)
 				return;
 			_requests.Add(new Request { Key = key ?? clip.name, Clip = clip, Position = position, Template = template, Owner = owner });
+		}
+
+		/// <summary>
+		/// Freezes / resumes every pooled voice (pause menu, perk cards: the world is frozen but timeScale stays 1, so
+		/// a 3.7 s blob squelch would play on). Voice timings shift by the paused time so stealing/joining stay right.
+		/// </summary>
+		public void SetPaused(bool paused)
+		{
+			if (paused == _paused)
+				return;
+			_paused = paused;
+			float now = Time.unscaledTime;
+			if (paused)
+				_pausedAt = now;
+			float shift = now - _pausedAt;
+			for (int i = 0; i < _voices.Length; i++)
+			{
+				var v = _voices[i];
+				if (paused)
+				{
+					v.Source.Pause();
+					continue;
+				}
+				v.StartTime += shift;
+				v.EndTime += shift;
+				v.Source.UnPause();
+			}
 		}
 
 		public void Flush()

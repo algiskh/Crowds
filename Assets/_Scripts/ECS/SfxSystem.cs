@@ -13,7 +13,11 @@ namespace ECS
 
 		public void Run(IEcsSystems systems)
 		{
-			_sfx.Value?.Flush();
+			if (_sfx.Value == null)
+				return;
+			// Pause / perk cards: hold the playing voices (blob squelches etc.) until the world runs again.
+			_sfx.Value.SetPaused(systems.GetWorld().IsWorldFrozen());
+			_sfx.Value.Flush();
 		}
 	}
 }

@@ -30,6 +30,8 @@ public sealed class Hedge : ModifierZone
 
 	protected override float LocalReach => _size.magnitude * 0.5f;
 
+	public override FootstepSurface FootstepSurface => FootstepSurface.Grass;
+
 	public override bool Contains(Vector3 worldPosition)
 	{
 		Vector3 local = ToLocal(worldPosition);

@@ -1,0 +1,62 @@
+using System;
+
+/// <summary>What the player's feet sound like (Docs/FootstepsFeature.md). Stored as a byte in FootstepSurfaceMap.</summary>
+public enum FootstepSurface : byte
+{
+	None = 0, // unknown: next source (zone → map → FootstepSettings.DefaultSurface)
+	Concrete = 1,
+	Tile = 2,  // indoor hard floor, echoing
+	Grass = 3,
+	Gravel = 4,
+	Wood = 5,
+	Ice = 6,
+	Water = 7,
+	Mud = 8,   // oil, blood, mold: the water set, lower and quieter
+}
+
+/// <summary>Ground material name → footstep surface, used by the editor baker (FootstepSurfaceBaker).</summary>
+public static class FootstepSurfaces
+{
+	// Material name prefixes of closed / indoor levels: their concrete echoes like a hall.
+	private static readonly string[] IndoorPrefixes = { "mall_", "cold_", "tutorial", "level_", "surface_" };
+
+	public static FootstepSurface Classify(string materialName)
+	{
+		if (string.IsNullOrEmpty(materialName))
+			return FootstepSurface.None;
+		string n = materialName.ToLowerInvariant();
+		if (n.StartsWith("veh_", StringComparison.Ordinal)) // vehicle palettes (Veh_Truck_IceCream): never ground
+			return FootstepSurface.None;
+		if (Has(n, "water", "sludge", "puddle"))
+			return FootstepSurface.Water;
+		if (Has(n, "_oil", "blood"))
+			return FootstepSurface.Mud;
+		if (n.StartsWith("ice") || Has(n, "_ice", "frost", "glaze"))
+			return FootstepSurface.Ice;
+		if (Has(n, "grass", "lawn", "turf", "soil"))
+			return FootstepSurface.Grass;
+		if (Has(n, "gravel", "dirt", "sand", "warningtrack", "chalk"))
+			return FootstepSurface.Gravel;
+		if (Has(n, "wood", "deck", "porch", "pallet", "plank"))
+			return FootstepSurface.Wood;
+		if (Has(n, "tile"))
+			return FootstepSurface.Tile;
+		if (Has(n, "asphalt", "concrete", "sidewalk", "driveway", "curb", "floor", "ground", "parking", "foundation",
+			    "line", "coping", "patch", "pavement"))
+		{
+			foreach (var prefix in IndoorPrefixes)
+				if (n.StartsWith(prefix, StringComparison.Ordinal))
+					return FootstepSurface.Tile;
+			return FootstepSurface.Concrete;
+		}
+		return FootstepSurface.None;
+	}
+
+	private static bool Has(string name, params string[] keys)
+	{
+		foreach (var key in keys)
+			if (name.Contains(key))
+				return true;
+		return false;
+	}
+}

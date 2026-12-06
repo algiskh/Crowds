@@ -32,6 +32,12 @@ melee strikes used `AudioSource.PlayClipAtPoint` (a new GameObject per sound).
 
 `spatialBlend` is deliberately not changed with the count: the 2D part is not attenuated and would jump in loudness.
 
+## Pause
+
+`SfxSystem` calls `SfxPlayer.SetPaused(world.IsWorldFrozen())` every frame: the pooled voices (e.g. the 3.7 s blob
+squelch) are `Pause()`d on the pause menu / perk cards and resumed after, voice start/end times shifted by the paused
+time. Lone effect-owned sounds and `PlayClipAtPoint` are short and not held.
+
 ## Settings
 
 `SoundHolder.Clustering` (`SfxClusterSettings`): `ClusterRadius` 5 m, `RetriggerWindow` 0.06 s,
