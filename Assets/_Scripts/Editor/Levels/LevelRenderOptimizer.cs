@@ -38,6 +38,7 @@ namespace Crowds.EditorTools
 		internal static readonly string[] LevelPaths =
 		{
 			"Assets/_Prefabs/Levels/Level_00_Tutorial.prefab",
+			"Assets/_Prefabs/Levels/Level_00b_Tutorial2.prefab",
 			"Assets/_Prefabs/Levels/Level_02_Key.prefab",
 			"Assets/_Prefabs/Levels/Level_03_Hockey.prefab",
 			"Assets/_Prefabs/Levels/Level_06_Baseball.prefab",
@@ -55,7 +56,11 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>For the level builders: optimizes one freshly saved level prefab.</summary>
-		internal static void Optimize(string prefabPath) => Optimize(prefabPath, save: true);
+		internal static void Optimize(string prefabPath)
+		{
+			Optimize(prefabPath, save: true);
+			MinimapBaker.Bake(prefabPath); // a rebuilt level gets its pixel minimap back (Docs/MinimapFeature.md)
+		}
 
 		private readonly struct GroupKey : System.IEquatable<GroupKey>
 		{
