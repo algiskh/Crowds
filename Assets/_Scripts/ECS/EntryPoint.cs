@@ -694,6 +694,7 @@ namespace ECS
 				.Add(new GrenadeProjectileSystem())
 				.Add(new ExplosionSystem())
 				.Add(new DamageSystem())
+				.Add(new MoldBlobSystem()) // after DamageSystem: splits of blobs that died this frame
 				.Add(new DamageFeedbackSystem())
 				.Add(new DyingMobSystem())
 				.Add(new BreakableSystem())
@@ -711,6 +712,8 @@ namespace ECS
 				.Add(new PlayerSystem())
 				.Add(new PlayerMovementSystem())
 				.Add(new PlayerAnimationSystem())
+				.Add(new FootstepSystem()) // player steps by distance, surface from zones / baked FootstepSurfaceMap
+				.Add(new CrowdRunAudioSystem()) // running-zombie loops (lone runner ↔ stampede) by nearby mob weight
 				.Add(new CheckEndSystem())
 				.Add(new FailSequenceSystem())
 				.Add(new ScoreboardSystem()) // level scoreboards: deaths:frags (after the fail sequence starts)
@@ -720,6 +723,8 @@ namespace ECS
 				.Add(new AimVisualizerSystem())
 				.Add(new UISystem())
 				.Add(new UILogSystem())
+				.Add(new MinimapSystem()) // baked pixel minimap (finite levels): player, keys, closed gates
+				.Add(new PerkSystem()) // run perks between stages (survival / Infinite Scroll): pauses for the cards
 				.Add(new PauseMenuSystem())
 				.Add(new PauseSystem())
 				.Add(new WorldFreezeSystem())
@@ -732,7 +737,8 @@ namespace ECS
 					_sfxPlayer,
 					_mainHolder.EffectsHolder,
 					_mainHolder.SoundHolder,
-					_mainHolder.PlayerConfig)
+					_mainHolder.PlayerConfig,
+					_mainHolder.PerkConfigHolder) // null-safe: an unmatched/null inject leaves the field empty
 				.Init();
 			#endregion
 		}

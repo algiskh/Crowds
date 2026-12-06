@@ -180,6 +180,8 @@ public struct RequestDamageComponent
 	// DamageFeedbackSystem shows a directional hit marker toward it. HasSource=false → no marker.
 	public bool HasSource;
 	public Vector3 SourcePosition;
+	// Enemy fire hurting a mob (shrapnel of the elite grenadier): no player perks (DamageDealt) apply.
+	public bool FriendlyFire;
 }
 
 /// <summary>
@@ -329,6 +331,9 @@ public struct BulletComponent
 	public FixedList32Bytes<int> PiercedTargets;
 	// Gun that fired the bullet (pierce blood trail settings, explicit pierce count).
 	public GunConfig Gun;
+	// Pitched-down shot at a low target: swept hit test + dies on the floor (BulletOverlapSystem).
+	public bool HitsFloor;
+	public float FloorY;
 }
 
 public struct BulletOverlapComponent
@@ -390,17 +395,6 @@ public struct LootPoolComponent
 {
 	public Stack<Loot> Value;
 	public Transform Parent;
-}
-
-public struct AmmoCounterComponent
-{
-	public AmmoCounter Value;
-}
-
-public struct BorderComponent
-{
-	public Transform Transform;
-	public bool IsPlayerNearBy;
 }
 
 public struct EffectComponent
@@ -520,12 +514,6 @@ public struct CameraViewComponent
 	public float BaseThreshold;
 	/// <summary>GameSettings.Version last applied (−1 = never).</summary>
 	public int AppliedVersion;
-}
-
-public struct Looker
-{
-	public Transform Value;
-	public bool FlatBillboard;
 }
 
 public struct LookerAtCamera
@@ -725,6 +713,8 @@ public struct UILogViewComponent
 public struct RequestUILogComponent
 {
 	public string Message;
+	// Text colour; alpha 0 (default) = the log slot's own colour.
+	public Color Color;
 }
 #endregion
 
@@ -788,6 +778,9 @@ public struct RequestSpawnBulletComponent
 	public GunConfig GunConfig;
 	// Who is firing: Player (WeaponFireSystem) or Enemy (RangedAttackerSystem). default = Player.
 	public BulletTeam Team;
+	// Shot pitched down at a low target (WeaponFireSystem): the bullet dies on the floor at FloorY with a spark.
+	public bool HitsFloor;
+	public float FloorY;
 }
 
 public struct SmartConditionComponent
@@ -935,11 +928,18 @@ public struct TryApplyModifierComponent
 	public Modifier Modifier;
 }
 
-public struct ApplyModifierResponseComponent
+#region Daily bonus
+// Singleton: the daily login bonus of this run (DailyBonusSystem.Init). Absent = no bonus today / excluded level.
+// SKELETON — see Docs/DailyBonusFeature.md.
+public struct DailyBonusComponent
 {
-	public int TargetEntity;
-	public Modifier Modifier;
+	public DailyBonusConfig Config;
+	// Player-state snapshot for the effect conditions, refreshed every frame by DailyBonusSystem.Run.
+	public DailyBonusContext Context;
+	public float LastKillTime;
+	public float LastDamageTime;
 }
+#endregion
 
 #region Bonus
 // Request to apply a bonus to the player (raised when Bonus loot is picked up).
@@ -976,6 +976,12 @@ public struct RequestMeleeComponent
 	public float Delay;
 	public MeleeConfig Config;
 	public float Rotation;
+	// Hit effect elsewhere than Position (a mob's fist, MeleeMobConfig.EffectOffset). Set explicitly on every Add.
+	public bool HasEffectPosition;
+	public Vector3 EffectPosition;
+	// Strike from this transform's facing at the hit moment (Position/Rotation recomputed when Delay runs out):
+	// the player turns during the windup, the hit lands where the swing actually goes. Null = Position as given.
+	public Transform FollowSource;
 }
 
 #region Grenade
@@ -1043,6 +1049,10 @@ public struct GrenadeProjectileComponent
 	public float PlayerDamageScale;
 	// escorting trail effect (child of the grenade); returned to the effect pool on explosion.
 	public SceneEffect TrailEffect;
+	// Shrapnel scattered on explosion (GrenadeConfig + the player's Shrapnel perk), see RequestExplosionComponent.
+	public GunConfig ShrapnelGun;
+	public int ShrapnelCount;
+	public BulletTeam ShrapnelTeam;
 }
 
 /// <summary>
@@ -1068,6 +1078,10 @@ public struct RequestExplosionComponent
 	// Share of damage to mobs / to the player (0..1). The explosion hits everyone in radius; 0 = doesn't touch that target.
 	public float MobDamageScale;
 	public float PlayerDamageScale;
+	// On detonation: ShrapnelCount bullets of ShrapnelGun fly out in random flat directions (team ShrapnelTeam).
+	public GunConfig ShrapnelGun;
+	public int ShrapnelCount;
+	public BulletTeam ShrapnelTeam;
 }
 
 /// <summary>
@@ -1081,6 +1095,33 @@ public enum GrenadierState : byte
 	Throw,
 	Cooldown,
 	Flee
+}
+
+/// <summary>
+/// <summary>
+/// Per-entity: a mold blob (MoldBlobConfig) on top of the regular MobComponent. MoldBlobSystem rolls Ball,
+/// squashes Body and drops trail puddles. See Docs/MoldBlobFeature.md.
+/// </summary>
+public struct MoldBlobComponent
+{
+	public MoldBlobConfig Config;
+	public Transform Body;     // squash-and-stretch (no rotation)
+	public Transform Ball;     // rolls with the distance travelled
+	public Vector3 LastPosition;
+	public float Phase;        // bounce phase, radians
+	public float TrailTimer;
+	public float SoundTimer;   // next squelch while moving
+	public float Age;          // seconds since spawn (grow-in)
+	public Vector3 Eject;      // split piece flying out of the dead blob: flat velocity, m/s
+	public float EjectTime;    // seconds of the fly-out left
+}
+
+/// <summary>Request (DamageSystem → MoldBlobSystem): a mold blob died here — split / pop gas.</summary>
+public struct MoldSplitRequestComponent
+{
+	public MoldBlobConfig Config;
+	public Vector3 Position;
+	public float Scale;
 }
 
 /// <summary>
@@ -1296,5 +1337,26 @@ public struct CheerleaderQuestComponent
 {
 	public bool Forgotten;
 	public bool Saved;
+}
+#endregion
+
+#region Perks
+/// <summary>
+/// Run perks (Docs/PerkFeature.md), singleton created by PerkSystem.Init only where perks are on (survival /
+/// Infinite Scroll): aggregated stat values, index = (int)PerkStat (1 = neutral for multiplicative stats, 0 for
+/// additive), and stacks taken per perk id. Read through PerkExtensions.GetPerk, never directly.
+/// </summary>
+public struct PerkStateComponent
+{
+	public float[] Values;
+	public Dictionary<string, int> Stacks;
+	public int Picks;
+	// Regeneration perk (PerkSystem.Regenerate): healing accumulated below 1 HP, pause after a hit, last seen HP.
+	public float RegenPool;
+	public float RegenDelay;
+	public float RegenLastHealth;
+	// Bullet Fan perk (PerkSystem.BulletFan): seconds until the next ring, player's HitCounter seen last frame.
+	public float FanCooldown;
+	public int FanLastHits;
 }
 #endregion
