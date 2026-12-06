@@ -83,7 +83,7 @@ namespace Crowds.EditorTools
 				},
 			};
 			return Config($"{ConfigFolder}/{AssetName}.asset", stages, new Vector2(12f, 75f),
-				new[] { "Pistol", "SMG", "Shotgun", "AR" }, System.Array.Empty<string>());
+				new[] { "Pistol", "SMG", "Shotgun", "AR", "Revolver" }, System.Array.Empty<string>());
 		}
 
 		// Timed survival stage: spawning speeds up by speedUp over the stage (SpawnPointSystem lerps the cooldown).
@@ -117,6 +117,11 @@ namespace Crowds.EditorTools
 			Mob("Grenadier", 0.4f, (DifficultyLevel.level5, 16f), (DifficultyLevel.level6, 12f), (DifficultyLevel.level7, 8f)),
 			Mob("FatmanStrong", 0.6f, (DifficultyLevel.level5, 14f), (DifficultyLevel.level6, 10f), (DifficultyLevel.level7, 5f)),
 			Mob("GunnerMob", 0.5f, (DifficultyLevel.level6, 12f), (DifficultyLevel.level7, 6f)),
+			// Elite grenadier (red shrapnel grenades): Tools ▸ Crowds ▸ Build Elite Grenadier.
+			Mob("GrenadierElite", 0.3f, (DifficultyLevel.level6, 20f), (DifficultyLevel.level7, 10f)),
+			// Mold blob (rolls, sticky toxic trail, splits on death): Tools ▸ Crowds ▸ Build Mold Blob.
+			Mob(MoldBlobBuilder.BigId, 0.5f, (DifficultyLevel.level2, 18f), (DifficultyLevel.level3, 14f),
+				(DifficultyLevel.level4, 12f), (DifficultyLevel.level5, 10f), (DifficultyLevel.level6, 9f), (DifficultyLevel.level7, 7f)),
 		};
 
 		// ================================================================== level
@@ -158,6 +163,9 @@ namespace Crowds.EditorTools
 
 			// --- The diner + its apron ---
 			Diner(l.Props, paint);
+			// Mobs also come out of the diner: kitchen back door and front entrance (same mob list as the gates).
+			foreach (var (area, xz) in DineryDoorSpawns.DoorSpawns)
+				Spawn(l.Spawns, area, V(xz.x, xz.y), mobs);
 			PylonSign(l.Props, new Vector2(-24f, 9.5f));
 
 			// --- Parking: bay rows, parked cars, light poles, lane paint ---
@@ -166,6 +174,10 @@ namespace Crowds.EditorTools
 			Parking(l.Props, paint, cars, poles.transform);
 			Combine(poles, l.Props, $"{Name}_LightPoles", castShadows: true);
 			LooseVehicles(l.Props);
+			// No "looks open, is closed" gaps between cars (carved obstacles + 0.5 m agent radius).
+			int removedCars = VehicleGapFixer.Resolve(l.Props, t => t.parent != null && t.parent.name == "ParkedCars");
+			if (removedCars > 0)
+				Debug.Log($"{Log} {removedCars} parked cars dropped: misleading gaps.");
 
 			// Asphalt patches (repairs) — darker blobs breaking up the huge flat floor.
 			int seed = 11;
@@ -467,7 +479,8 @@ namespace Crowds.EditorTools
 				}
 				// Mid-row light poles at the cross aisles (on the divider).
 				foreach (float a in crossAisles)
-					if (a > x0 + 4f && a < x1 - 4f)
+					// Not in line with a N/S gate on the outer rows: mobs leaving the gate read as coming out of the lamp.
+					if (a > x0 + 4f && a < x1 - 4f && !DineryDoorSpawns.IsRemovedPole(new Vector2(a, zc)))
 					{
 						LightPole(poles, new Vector2(a, zc));
 						Solid(Child(parent, "Solid_PoleBase").gameObject, new Vector3(a, FloorY + 0.4f, zc), new Vector3(0.8f, 0.8f, 0.8f), blocksBullets: true);

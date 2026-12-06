@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b92f14c5a77ad1c4080153699b286b0b, type: 3}
+  m_Name: MoldBlob
+  m_EditorClassIdentifier: Assembly-CSharp::MoldBlobConfig
+  _id: MoldBlob
+  _health: 240
+  _speed: 2.2
+  _damage: 12
+  _collisionRadius: 0.9
+  _hitCooldown: 0.6
+  _prefab: {fileID: 4290179817643459698, guid: b2ca9be138fd15f4aae514de71cf65e1, type: 3}
+  _possibleLoots:
+  - LootType: 0
+    Id: 
+    Count: 10
+    Chance: 0.35
+    AmmoCaliber: 0
+  - LootType: 1
+    Id: 
+    Count: 15
+    Chance: 0.08
+    AmmoCaliber: 0
+  - LootType: 3
+    Id: Grenade
+    Count: 1
+    Chance: 0.05
+    AmmoCaliber: 0
+  _targetType: 1
+  _attackModifiers: []
+  _damageDecals: []
+  _deathEffectId: zombie_dead_poison
+  _crowdLibrary: {fileID: 0}
+  _skidAnimationSpeed: 1
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _scale: 1.3
+  _headwear: {fileID: 0}
+  _deathAnimationTime: 0
+  _bodyRadius: 0.55
+  _wobble: 0.14
+  _stride: 1.2
+  _trail: {fileID: 2730660259750467241, guid: a3bc470974c3bf642a0364ad9ee0cdee, type: 3}
+  _trailInterval: 0.55
+  _trailLifetime: 3.5
+  _trailRadius: 0.55
+  _soundId: blob_squelch
+  _soundGap: {x: 0.5, y: 2.5}
+  _soundVolume: 0.55
+  _splitInto: {fileID: 11400000, guid: 260db07c06067384384d619fd92fb2fb, type: 2}
+  _splitCount: 2
+  _splitSpread: 1.2
+  _popGas: 0
+  _gasRadius: 1.6
+  _gasLifetime: 3
+  references:
+    version: 2
+    RefIds: []

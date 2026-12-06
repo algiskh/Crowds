@@ -43,10 +43,12 @@ namespace Crowds.EditorTools
 			("CheerZombie", 1f, 4f),
 			("FatmanStrong", 0.8f, 6f),
 			("GunnerMob", 0.8f, 5f),
+			("GrenadierElite", 0.5f, 9f), // Tools ▸ Crowds ▸ Build Elite Grenadier
 		};
 		private static readonly (string id, float weight, float cooldown)[] HatchMobs =
 		{
 			("ToxicHelmet", 1f, 6f),
+			(MoldBlobBuilder.BigId, 0.6f, 10f), // Tools ▸ Crowds ▸ Build Mold Blob
 		};
 
 		[MenuItem("Tools/Crowds/Build Night Infinite Scroll")]

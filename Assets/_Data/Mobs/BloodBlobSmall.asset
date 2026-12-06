@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b92f14c5a77ad1c4080153699b286b0b, type: 3}
+  m_Name: BloodBlobSmall
+  m_EditorClassIdentifier: Assembly-CSharp::MoldBlobConfig
+  _id: BloodBlobSmall
+  _health: 60
+  _speed: 3.6
+  _damage: 5
+  _collisionRadius: 0.55
+  _hitCooldown: 0.6
+  _prefab: {fileID: 3939239858327872026, guid: 23175c2695fff584ebddb307f4018198, type: 3}
+  _possibleLoots:
+  - LootType: 0
+    Id: 
+    Count: 5
+    Chance: 0.15
+    AmmoCaliber: 0
+  _targetType: 1
+  _attackModifiers: []
+  _damageDecals: []
+  _deathEffectId: zombie_dead
+  _crowdLibrary: {fileID: 0}
+  _skidAnimationSpeed: 1
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _scale: 0.65
+  _headwear: {fileID: 0}
+  _deathAnimationTime: 0
+  _bodyRadius: 0.55
+  _wobble: 0.18
+  _stride: 0.8
+  _trail: {fileID: 1341146815040446813, guid: 67f6cc6415bd9f244ae03f23c562bfd8, type: 3}
+  _trailInterval: 0.55
+  _trailLifetime: 3.5
+  _trailRadius: 0.55
+  _soundId: blob_squelch
+  _soundGap: {x: 0.5, y: 2.5}
+  _soundVolume: 0.55
+  _splitInto: {fileID: 0}
+  _splitCount: 0
+  _splitSpread: 1.2
+  _popGas: 1
+  _gasRadius: 1.2
+  _gasLifetime: 3
+  references:
+    version: 2
+    RefIds: []

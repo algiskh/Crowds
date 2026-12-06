@@ -112,6 +112,9 @@ public sealed class BloodPool
 	public int AbsorbTotal;
 	public int Absorbed;
 	public float AbsorbProgress;
+	/// <summary>Blood drops swallowed since the last blob (BloodPoolSettings.BlobFeedCount) and blobs spawned so far.</summary>
+	public int Fed;
+	public int Blobs;
 
 	public Vector3 Center => Root.transform.position;
 

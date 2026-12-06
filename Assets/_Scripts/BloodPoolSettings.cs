@@ -62,6 +62,24 @@ public class BloodPoolSettings
 	public float MobGrip = 3f;
 	[Min(0.05f)] public float Linger = 0.15f;
 
+	[Header("Blood blob")]
+	[Tooltip("Mob that rises from a grown pool fed with BlobFeedCount more blood drops (BloodBlob, Tools ▸ Crowds ▸ " +
+	         "Build Blood Blob). Null = pools never spawn anything.")]
+	public MobConfig Blob;
+	[Min(1), Tooltip("Blood decal requests swallowed by a grown pool before a blob rises from its centre.")]
+	public int BlobFeedCount = 20;
+	[Range(0.3f, 1.5f), Tooltip("Blood drops landing within this × pool radius feed the blob counter (the inner " +
+	         "NoDecalZone part is also swallowed; the rest still leaves stains).")]
+	public float BlobFeedZone = 1.1f;
+	[Min(0), Tooltip("Blobs one pool may spawn per match (0 = none).")]
+	public int BlobsPerPool = 3;
+	[Range(0.1f, 1f), Tooltip("Blood the pool keeps when a blob rises (fraction of its stains): the pool shrinks.")]
+	public float BlobKeep = 0.55f;
+	[Min(0.01f), Tooltip("How fast the pool shrinks after giving birth, metres per second.")]
+	public float BlobShrinkSpeed = 0.8f;
+	[Tooltip("Effect (EffectsHolder) at the pool centre when the blob rises.")]
+	public string BlobEffectId = "blood";
+
 	[Header("Look")]
 	public Color EdgeColor = new(0.36f, 0.015f, 0.015f, 1f);
 	public Color CoreColor = new(0.2f, 0.005f, 0.005f, 1f);

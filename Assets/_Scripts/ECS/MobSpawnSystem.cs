@@ -121,6 +121,22 @@ namespace ECS
 				anim.Requested = rangedMobConfig.ChaseAnimation;
 			}
 
+			// Mold blob: bone-less roll/squash animation, trail, split on death (MoldBlobSystem).
+			if (mobConfig is MoldBlobConfig blobConfig)
+			{
+				ref var blob = ref world.GetPool<MoldBlobComponent>().Add(mobEntity);
+				blob.Config = blobConfig;
+				blob.Body = mob.transform.Find("Body");
+				blob.Ball = blob.Body != null ? blob.Body.Find("Ball") : null;
+				blob.LastPosition = position;
+				blob.Phase = Random.Range(0f, Mathf.PI * 2f);
+				blob.TrailTimer = Random.Range(0f, blobConfig.TrailInterval);
+				blob.SoundTimer = Random.Range(0.3f, 2f);
+				blob.Age = 0f;
+				blob.Eject = Vector3.zero;
+				blob.EjectTime = 0f;
+			}
+
 			// Crowd rendering: this mob is drawn GPU-instanced from a baked VAT (CrowdRenderSystem)
 			// instead of its SkinnedMeshRenderer+Animator, which we switch off here.
 			if (mobConfig.CrowdLibrary != null)

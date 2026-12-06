@@ -17,7 +17,7 @@ The builder is safe to re-run: assets are rewritten in place and keep their guid
 The lot is x −65…65 by z −50…50. The diner sits at the origin, with its entrance facing +X (toward the camera).
 
 - **Perimeter.** A concrete sound barrier. The far sides (−X/−Z) are 2.4 m high; the camera sides (+X/+Z) are 1.3 m, so they don't hide the player.
-- **Spawns (10).** Mobs enter through 10 alley gaps, each 4 m wide: 3 on each long side (x −40/0/40) and 2 on each short side (z ±25). Each gap leads to a dark `VenueKit.MobDoor` vestibule on the MobOnly area, and has yellow keep-clear hatching in front of it.
+- **Spawns (12).** Mobs enter through 10 alley gaps, each 4 m wide: 3 on each long side (x −40/0/40) and 2 on each short side (z ±25). Each gap leads to a dark `VenueKit.MobDoor` vestibule on the MobOnly area, and has yellow keep-clear hatching in front of it. Two more spawns sit just outside the diner doors — kitchen back door (−12.5, −1.2) and front entrance (12.5, 0) — with the gates' mob list (`DineryDoorSpawns.DoorSpawns`). The outer-row light poles in line with the N/S gates (x −40/0/40, z ±38.5) are gone: mobs leaving a gate walked right past them and looked like they spawned from the lamps. **Tools ▸ Crowds ▸ Dinery ▸ Diner Door Spawns** (`DineryDoorSpawns`) patches the built prefab in place (copies a gate's spawn list, deletes the pole bases and the pole triangles from the combined mesh, re-bakes the minimap); the builder does the same on a rebuild.
 - **Diner.**
   - About 18 × 10 m: a steel skirt with red stripes, a band of warm windows with chrome mullions, a barrel roof with AC units, a kitchen block at the back (−X) and an entrance vestibule with a red awning and an "OPEN" neon.
   - The neon **"DINERY"** roof sign uses a 5×7 block font made of cubes. It faces +X, so it reads left to right on screen.
@@ -29,6 +29,7 @@ The lot is x −65…65 by z −50…50. The diner sits at the origin, with its 
   - Cross aisles at x −40/−20/0/20/40. Lanes between the rows are about 7 m wide.
   - About 22% of bays hold a parked car (`Sedan_*` / `Pickup_*`, deterministic hash), so most of the lot stays open for running.
   - 6 abandoned cars sit askew in the lanes, plus the mail van and the ice-cream truck. All vehicles are solid (see `Docs/VehiclesFeature.md`).
+  - No false passages: `VehicleGapFixer` removes a parked car when two vehicle obstacles leave a gap of 0.15–1.15 m (looks open, but carving + the 0.5 m agent radius shut it). It runs in the builder and as **Tools ▸ Crowds ▸ Fix Dinery Car Gaps** on the existing prefab (+ minimap re-bake).
   - Light poles stand on the row-end islands and at the cross aisles. Their visuals are one combined mesh (`Level_S_Dinery_LightPoles`); each base is a small solid.
 - **Paint** (`Level_S_Dinery_Paint`, decal-receiving `GroundPainter`): bay lines, row dividers, lane arrows, the apron, and darker asphalt patches.
 

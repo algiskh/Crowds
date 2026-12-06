@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Leopotam.EcsLite;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.Rendering.Universal;
 
 namespace ECS
@@ -115,10 +116,12 @@ namespace ECS
 				if (pool.Root == null)
 					continue;
 				bool spreading = pool.Radius < pool.TargetRadius;
-				if (pool.Grow >= 1f && !spreading)
+				bool shrinking = pool.Radius > pool.TargetRadius; // gave birth to a blood blob
+				if (pool.Grow >= 1f && !spreading && !shrinking)
 					continue;
-				if (spreading)
-					pool.Radius = Mathf.MoveTowards(pool.Radius, pool.TargetRadius, s.FeedSpreadSpeed * dt);
+				if (spreading || shrinking)
+					pool.Radius = Mathf.MoveTowards(pool.Radius, pool.TargetRadius,
+						(shrinking ? s.BlobShrinkSpeed : s.FeedSpreadSpeed) * dt);
 				pool.Age += dt;
 				// Grows with the sucked-in stains (a stain disposed some other way: the age fallback finishes it).
 				float target = pool.AbsorbTotal > 0 ? (pool.Absorbed + pool.AbsorbProgress) / pool.AbsorbTotal : 1f;
@@ -152,13 +155,58 @@ namespace ECS
 				for (int i = 0; i < pools.Count; i++)
 				{
 					var pool = pools[i];
-					if (pool.Root == null || !Within(request.Position, pool.Center, pool.Radius * s.NoDecalZone))
+					// Blob feeding counts every drop landing on the pool (BlobFeedZone × radius); only the ones deep
+					// inside (NoDecalZone) are swallowed — the rim keeps its regular stains.
+					if (pool.Root == null || !Within(request.Position, pool.Center,
+						    pool.Radius * Mathf.Max(s.NoDecalZone, s.BlobFeedZone)))
 						continue;
-					pool.Stains += s.FeedStain;
-					pool.TargetRadius = s.RadiusFor(pool.Stains);
-					world.DelEntity(entity);
+					if (Within(request.Position, pool.Center, pool.Radius * s.NoDecalZone))
+					{
+						pool.Stains += s.FeedStain;
+						pool.TargetRadius = s.RadiusFor(pool.Stains);
+						world.DelEntity(entity);
+					}
+					if (s.Blob != null && pool.Grow >= 1f && pool.Blobs < s.BlobsPerPool)
+					{
+						pool.Fed++;
+#if UNITY_EDITOR
+						if (pool.Fed % 5 == 0)
+							Debug.Log($"[BloodPool] Pool at {pool.Center} fed {pool.Fed}/{s.BlobFeedCount}.");
+#endif
+						if (pool.Fed >= s.BlobFeedCount)
+							SpawnBlob(world, pool, s);
+					}
 					break;
 				}
+			}
+		}
+
+		// A blood blob rises from the pool's centre (Docs/MoldBlobFeature.md): the pool gives up part of its blood.
+		private static void SpawnBlob(EcsWorld world, BloodPool pool, BloodPoolSettings s)
+		{
+			// The pool's root hangs at the stains' height (decals spawn at mob/bullet height and project down, up to
+			// ~2 m above the floor): look for the navmesh under it, not around it. No navmesh: retry on the next drop.
+			var centre = pool.Center;
+			var below = centre + Vector3.down * Mathf.Max(0f, pool.Depth - 0.25f);
+			if (!NavMesh.SamplePosition(below, out var hit, 1f, NavMesh.AllAreas) &&
+			    !NavMesh.SamplePosition(centre, out hit, pool.Depth + 1f, NavMesh.AllAreas))
+			{
+				Debug.LogWarning($"[BloodPool] No navmesh under the pool at {centre}: the blood blob can't rise.");
+				return;
+			}
+			pool.Fed = 0;
+			pool.Blobs++;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+			Debug.Log($"[BloodPool] A blood blob rises at {hit.position} ({pool.Blobs}/{s.BlobsPerPool}).");
+#endif
+			pool.Stains = Mathf.Max(1f, pool.Stains * s.BlobKeep);
+			pool.TargetRadius = s.RadiusFor(pool.Stains);
+			MobSpawnSystem.CreateMob(world, s.Blob, hit.position);
+			if (!string.IsNullOrEmpty(s.BlobEffectId))
+			{
+				ref var fx = ref world.CreateSimpleEntity<RequestEffectComponent>();
+				fx.EffectId = s.BlobEffectId;
+				fx.Position = hit.position;
 			}
 		}
 
@@ -232,6 +280,9 @@ namespace ECS
 			var pool = CreatePool(state.Parent, s, material, template, centre, radius);
 			int poolIndex = state.Pools.Count;
 			state.Pools.Add(pool);
+#if UNITY_EDITOR
+			Debug.Log($"[BloodPool] Pool {state.Pools.Count}/{s.MaxPools} starts at {centre} (R {radius:0.0} m).");
+#endif
 
 			// The stains get sucked into the pool one by one (SuckStains); the pool grows with them.
 			var bloodPool = world.GetPool<BloodDecalComponent>();
