@@ -1,6 +1,7 @@
 using Leopotam.EcsLite;
 using Unity.VisualScripting;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace ECS
 {
@@ -28,8 +29,16 @@ namespace ECS
 			IterateSpawnPoints(world);
 		}
 
+		// Path checks of spawn points: re-checked this often, at most this many per frame (cached in SpawnPointComponent).
+		private const float ReachRecheckInterval = 1.5f;
+		private const int ReachChecksPerFrame = 4;
+		private const float ReachSnapRadius = 2f;
+		private int _reachBudget;
+		private readonly NavMeshPath _reachPath = new();
+
 		private void IterateSpawnPoints(EcsWorld world)
 		{
+			_reachBudget = ReachChecksPerFrame;
 			var mainHolder = world.GetAsSingleton<MainHolderComponent>().Value;
 			var spawnPointPool = world.GetPool<SpawnPointComponent>();
 			var player = world.GetAsSingleton<PlayerComponent>().Value;
@@ -83,6 +92,10 @@ namespace ECS
 					continue; // Skip spawning
 				}
 
+				// No complete path to the player (a closed gate behind them, a sealed-off platform): don't spawn there.
+				if (!IsReachable(ref spawnPoint, playerPos))
+					continue;
+
 				var stage = difficulty.Stage;
 				var level = difficulty.Stage.DifficultyLevel;
 
@@ -125,6 +138,34 @@ namespace ECS
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// True when the point has a complete navmesh path to the player (all areas: mobs may use MobOnly). Cached for
+		/// <see cref="ReachRecheckInterval"/>; with this frame's check budget spent, an unchecked or stale point waits.
+		/// No navmesh under the point or the player → reachable (old behaviour: the spawn decides by itself).
+		/// </summary>
+		private bool IsReachable(ref SpawnPointComponent point, Vector3 playerPos)
+		{
+			float now = Time.time;
+			if (point.ReachCheckTime > 0f && now - point.ReachCheckTime < ReachRecheckInterval)
+				return point.Reachable;
+			if (_reachBudget <= 0)
+				return point.ReachCheckTime > 0f && point.Reachable;
+			_reachBudget--;
+			bool was = point.Reachable, first = point.ReachCheckTime <= 0f;
+			point.ReachCheckTime = now;
+			if (!NavMesh.SamplePosition(point.Value.transform.position, out var from, ReachSnapRadius, NavMesh.AllAreas)
+			    || !NavMesh.SamplePosition(playerPos, out var to, ReachSnapRadius, NavMesh.AllAreas))
+				point.Reachable = true;
+			else
+				point.Reachable = NavMesh.CalculatePath(from.position, to.position, NavMesh.AllAreas, _reachPath)
+				                  && _reachPath.status == NavMeshPathStatus.PathComplete;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+			if (!point.Reachable && (first || was))
+				Debug.Log($"[Spawn] {point.Value.name} paused: no path to the player");
+#endif
+			return point.Reachable;
 		}
 	}
 }

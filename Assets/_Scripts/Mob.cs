@@ -35,6 +35,24 @@ public class Mob: MonoBehaviour
 
 
 	private NavMeshAgent _agent;
+	private bool _agentLooked;
+
+	/// <summary>
+	/// Puts the mob at <paramref name="position"/>. An active NavMeshAgent is warped: a plain transform write makes the
+	/// agent slide there along the navmesh from where it stands, and stop at the first closed gate / wall on the way
+	/// (fresh instances come out of Instantiate at the origin, so they got stuck at the first platform's gate).
+	/// </summary>
+	public void Teleport(Vector3 position)
+	{
+		if (!_agentLooked)
+		{
+			_agentLooked = true;
+			_agent = GetComponent<NavMeshAgent>();
+		}
+		if (_agent != null && _agent.enabled && _agent.gameObject.activeInHierarchy && _agent.Warp(position))
+			return;
+		transform.position = position;
+	}
 
 	private void Awake()
 	{

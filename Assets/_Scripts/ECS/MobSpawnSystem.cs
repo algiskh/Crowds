@@ -223,6 +223,7 @@ namespace ECS
 				return stack.Pop();
 
 			var mob = Object.Instantiate(mobConfig.Prefab, mobPool.Parent);
+			mob.gameObject.SetActive(false); // like pooled ones: the agent enables at the spawn position (InitializeMobGameObject)
 			HitchMonitor.NoteInstantiate("mob", mobConfig.Prefab);
 			SetupNewInstance(mob, mobConfig);
 			return mob;

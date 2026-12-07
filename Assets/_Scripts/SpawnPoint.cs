@@ -33,6 +33,19 @@ public class SpawnPoint : MonoBehaviour
 
 	public MobSpawnConfig[] SpawnConfigs => _spawnConfigs;
 
+	/// <summary>True when any mob of this point has a preset for <paramref name="level"/> (it spawns in that stage).</summary>
+	public bool HasLevel(DifficultyLevel level)
+	{
+		if (_spawnConfigs == null)
+			return false;
+		foreach (var c in _spawnConfigs)
+			if (c != null && c.SpawnPresets != null)
+				foreach (var p in c.SpawnPresets)
+					if (p.DifficultyLevel == level)
+						return true;
+		return false;
+	}
+
 	public bool TryGetRandomSpawnConfig(DifficultyLevel level, out MobSpawnConfig config)
 	{
 		config = null;

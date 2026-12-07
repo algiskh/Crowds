@@ -132,7 +132,9 @@ namespace ECS
 					continue;
 				}
 
-				float elapsed = Mathf.Max(0f, now - recalc.LastTime);
+				// LastTime 0 = "recalculate now" (FormationSystem): not a real timestamp, so no elapsed time either —
+				// otherwise the whole game time counted as "no progress" and the mob was relocated at once.
+				float elapsed = recalc.LastTime > 0f ? Mathf.Max(0f, now - recalc.LastTime) : 0f;
 				recalc.LastTime = now;
 				if (forced) requestPool.Del(entity);
 
@@ -193,7 +195,7 @@ namespace ECS
 						{
 							Debug.Log($"[Stranded] {mobId} at {mobPos} ({(noProgress ? "no progress" : "no path")}, " +
 							          $"{recalc.StrandedTime:0.#} s) relocated to {spot}");
-							mobGO.transform.position = spot;
+							mob.Value.Teleport(spot); // warps the agent (a transform write slid it back to the closed gate)
 							if (inertiaPool.Has(entity))
 								inertiaPool.Del(entity);
 							recalc.StrandedTime = 0f;
@@ -298,13 +300,31 @@ namespace ECS
 				return false;
 			level.Value.GetSpawnDistance(manager.Value.DistanceBetweenSectors, out float minDistance, out float maxDistance);
 
+			// Only points of the current wave (a preset for this difficulty level): an old platform's point may still be
+			// reachable through a gate that closes a moment later — the mob would be locked in behind it. Levels whose
+			// current stage has no point at all (a walk-to step) fall back to any point.
+			bool hasLevel = world.TryGetAsSingleton<DifficultyComponent>(out var difficulty) && difficulty.Stage != null;
+			var currentLevel = hasLevel ? difficulty.Stage.DifficultyLevel : default;
 			var spawnPool = world.GetPool<SpawnPointComponent>();
+			bool anyForLevel = false;
+			if (hasLevel)
+				foreach (var e in world.Filter<SpawnPointComponent>().End())
+				{
+					var point = spawnPool.Get(e).Value;
+					if (point != null && point.isActiveAndEnabled && point.HasLevel(currentLevel))
+					{
+						anyForLevel = true;
+						break;
+					}
+				}
 			float best = float.MaxValue;
 			bool any = false, bestOnScreen = true;
 			foreach (var e in world.Filter<SpawnPointComponent>().End())
 			{
 				var point = spawnPool.Get(e).Value;
 				if (point == null || !point.isActiveAndEnabled)
+					continue;
+				if (anyForLevel && !point.HasLevel(currentLevel))
 					continue;
 				var pos = point.transform.position;
 				float d = Vector3.Distance(pos, target);
