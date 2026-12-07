@@ -25,6 +25,8 @@ namespace ECS
 
 		private readonly Collider[] _contactBuffer = new Collider[CONTACT_BUFFER];
 		private readonly Dictionary<Collider, int> _mobColliderMap = new Dictionary<Collider, int>(64);
+		// Loot tables without their weapon entries (cached per table): at most one weapon per broken object.
+		private readonly Dictionary<PossibleLoot[], PossibleLoot[]> _noWeaponTables = new();
 
 		public void Run(IEcsSystems systems)
 		{
@@ -239,7 +241,8 @@ namespace ECS
 					// The Breakable entity is deleted the same frame — don't attach a source (LootSystem
 					// doesn't dereference SourceEntity for non-AdditionalSpawn sources).
 					lootRequest.SourceEntity = -1;
-					lootRequest.PossibleLoots = lootTable;
+					// Only the first roll may give a weapon: several guns out of one crate / dumpster flood the floor.
+					lootRequest.PossibleLoots = i == 0 ? lootTable : WithoutWeapons(lootTable);
 					lootRequest.Position = pos;
 				}
 			}
@@ -299,6 +302,19 @@ namespace ECS
 				if (!recalcRequestPool.Has(mobEntity))
 					recalcRequestPool.Add(mobEntity);
 			}
+		}
+	
+		private PossibleLoot[] WithoutWeapons(PossibleLoot[] table)
+		{
+			if (_noWeaponTables.TryGetValue(table, out var filtered))
+				return filtered;
+			var list = new List<PossibleLoot>(table.Length);
+			foreach (var loot in table)
+				if (loot != null && loot.LootType != LootType.Weapon)
+					list.Add(loot);
+			filtered = list.Count == table.Length ? table : list.ToArray();
+			_noWeaponTables[table] = filtered;
+			return filtered;
 		}
 	}
 }

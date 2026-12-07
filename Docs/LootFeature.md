@@ -70,7 +70,7 @@ lifetime countdown, and return-to-pool. Each `Run`:
                         c. build the loot entity (LootComponent + ColliderComponent + DisposableComponent
                            + LookerAtCamera billboard)
                         d. resolve the sprite by type, position it (ResolveSpawnPosition: a point inside a
-                           navmesh hole — vehicle, breakable, gate, wall — moves to the nearest walkable
+                           navmesh hole — vehicle, breakable, gate, wall — or on the MobOnly area (mob doorways, aprons) moves to the nearest player-walkable
                            point within 5 m, X/Z only; no navmesh nearby → as is), (for Mob) attach LifeTimeComponent
                         e. fire LootSpawnedEventComponent, delete the request
 ```

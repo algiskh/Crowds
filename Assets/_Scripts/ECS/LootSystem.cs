@@ -299,18 +299,25 @@ namespace ECS
 
 		// How far around a blocked drop point to look for a reachable spot (a van is 2.2 m wide + carve margin).
 		private const float FreeSpotSearchRadius = 5f;
+		private static int _playerAreas; // NavMesh.AllAreas minus MobOnly, resolved on first use
 		// Horizontal shift below this = the point already is on the navmesh (only the height differs).
 		private const float FreeSpotTolerance = 0.05f;
 
 		/// <summary>
-		/// Keeps loot out of obstacles: a drop point inside a navmesh hole (carving vehicles, breakables, gates, baked
-		/// walls) moves to the nearest walkable point within <see cref="FreeSpotSearchRadius"/>, so the player can reach
+		/// Keeps loot out of obstacles and mob-only areas: a drop point inside a navmesh hole (carving vehicles, breakables,
+		/// gates, baked walls) or on the MobOnly area (doorways, aprons) moves to the nearest player-walkable point within <see cref="FreeSpotSearchRadius"/>, so the player can reach
 		/// it. Only X/Z change (the floor height of the request is kept). No navmesh nearby (e.g. an inactive Sliding
 		/// sector) → the point is used as is.
 		/// </summary>
 		private static Vector3 ResolveSpawnPosition(Vector3 position)
 		{
-			if (!NavMesh.SamplePosition(position, out var hit, FreeSpotSearchRadius, NavMesh.AllAreas))
+			// Player-walkable areas only: a mob killed in a MobOnly doorway / vestibule drops its loot out on the floor.
+			if (_playerAreas == 0)
+			{
+				int mobOnly = NavMesh.GetAreaFromName("MobOnly");
+				_playerAreas = mobOnly >= 0 ? NavMesh.AllAreas & ~(1 << mobOnly) : NavMesh.AllAreas;
+			}
+			if (!NavMesh.SamplePosition(position, out var hit, FreeSpotSearchRadius, _playerAreas))
 				return position;
 			float dx = hit.position.x - position.x, dz = hit.position.z - position.z;
 			if (dx * dx + dz * dz <= FreeSpotTolerance * FreeSpotTolerance)

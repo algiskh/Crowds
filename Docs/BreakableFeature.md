@@ -123,7 +123,9 @@ same frame). For each breakable at `CurrentHealth <= 0`:
      destruction effects).
 2. **Loot spread** — `LootCount` × `RequestLootSpawn { Source = Breakable, PossibleLoots = LootTable }` at
    Vogel-spiral offsets (`r = spread * sqrt(i)`, golden-angle) around the center, giving ~`LootSpread`
-   min spacing. Each request rolls the table independently in `LootSystem`. Breakable loot **persists**
+   min spacing. Each request rolls the table independently in `LootSystem`. **At most one weapon:** only the
+   first request carries the full table, the others get it without `LootType.Weapon` entries
+   (`BreakableSystem.WithoutWeapons`, cached per table). Breakable loot **persists**
    (only `Source == Mob` gets a despawn timer).
 3. **Outcome** — `Vanish` → `Breakable.Vanish()` (obstacle off, object deactivated), and if the instance
    was pooled (runtime-spawned) it returns to `BreakablePoolComponent`; `Debris` →
