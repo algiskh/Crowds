@@ -52,6 +52,7 @@ PerkSystem: ролл 3 карточек (вес по редкости, без п
 | BonusDuration | × | `BonusSystem` (Lifetime подобранного бонуса) |
 | MeleeDamage | × | `MeleeSpawnSystem` (только удары игрока) |
 | Grenades | + | разово в `PerkSystem` (+N гранат, тип по умолчанию, если гранат ещё не было) |
+| GrenadeCapacity | по уровню (×2, ×4) | `PerkExtensions.GrenadeCapacity` = `GrenadeConfigHolder.MaxCarried` (3) × стат: `CollisionSystem` — граната на пределе остаётся лежать (разовая строка «Гранат больше не унести»), подбор сверх предела обрезается. Перк `grenadier` (+2 сразу) предел не проверяет |
 | Shrapnel | по уровню | `GrenadeThrowSystem` → `GrenadeLauncher` (`extraShrapnel`, пушка `PerkConfigHolder.ShrapnelGun` = SMG) → `ExplosionSystem.SpawnShrapnel` |
 | Dodge | по уровню | `DamageSystem`: после окна неуязвимости бросок шанса; уворот = удар отброшен + зелёная строка «Атака отражена» в логе (`RequestUILogComponent.Color`) |
 | Regeneration | по уровню (HP/с) | `PerkSystem.Regenerate` каждый кадр: копит игровое время в `PerkStateComponent.RegenPool`, лечит целыми HP до максимума; любая потеря HP (удар, яд) ставит паузу `PerkConfigHolder.RegenDelayAfterHit` (3 с) |
@@ -84,6 +85,7 @@ Number / Integer). `PerkConfig.ValueAt(stacks)` считает итог (ValuePe
 | `energy_drink` | Энергетик | бонусы ×1.5 дольше | обычн. | 2 |
 | `heavy_fist` | Тяжёлый кулак | ближний бой ×1.5 | обычн. | 2 |
 | `grenadier` | Гренадёр | +2 гранаты сразу | редк. | 5 |
+| `grenade_bag` | Подсумок для гранат | запас гранат ×2 / ×4 (3 → 6 → 12) | обычн. | 2 |
 | `shrapnel` | Осколочные гранаты | взрыв гранаты игрока выпускает 5 / 10 пуль SMG во все стороны | редк. | 2 |
 | `dodge` | Уворот | шанс отразить атаку 5 % / 10 % / 20 % (DoT не считается атакой) | редк. | 3 |
 | `regeneration` | Регенерация | 0.5 / 1 / 2 HP в секунду, если 3 с не получать урон (при 100 HP: полное лечение за 200 / 100 / 50 с) | редк. | 3 |
@@ -93,6 +95,26 @@ Number / Integer). `PerkConfig.ValueAt(stacks)` считает итог (ValuePe
 
 Веса: обычные 10, редкие 4. Иконки: белый атлас Modern GDR (`*_Bright`) и белые иконки Navidtbt (128 px),
 тонируются цветом редкости.
+
+## Карточки в кампании (LootType.PerkCard)
+
+В кампании перков между стадиями нет. Вместо этого каждая **волна** (стадия с квотой мобов или стадия со спавном по
+таймеру; стадии «дойди до зоны» не считаются) один раз роняет лут-карточку (розовое кольцо, иконка
+`Assets/Sprites/Bonuses/PerkCard.png`).
+
+- **Откуда:** с моба, чьё убийство доходит до случайной доли квоты волны (`PerkConfigHolder.CardQuotaShare`,
+  0.3–0.75). Для волн без квоты — после `CardKillsNoQuota` (8–18) убийств. Раньше карточка может выпасть из
+  разбитого ящика или контейнера: шанс `CardBreakableChance` (35 %) на каждый разбитый объект.
+- **Как устроено:** это отдельный запрос лута с источником `Quest`, поэтому карточка не исчезает со временем, а моб
+  или ящик сохраняют свой обычный дроп. Логика — в `PerkCardSystem` (после `BreakableSystem`, перед `LootSystem`).
+- **Подбор:** `CollisionSystem` создаёт `RequestPerkOfferComponent`. В момент подбора звучит звук бонуса «Collect»
+  (`PerkChoiceWindow.PlayPickupCue`, 2D, играет и в паузе; при появлении окна он не повторяется). `PerkSystem` через
+  0.25 с открывает то же окно с тремя карточками (переброс за рекламу тоже работает). `PerkStateComponent` в кампании создаётся, только если
+  карточки на уровне включены.
+- **Где выключено:**
+  - survival и Infinite Scroll (`PerkSystem.IsPerkRun`): там перки и так даются на каждой стадии;
+  - уровни с `LevelConfig.AllowPerkCards = false`: туториалы. Флаг ставят `Build Perks` и билдеры туториалов.
+    Чтобы выключить на другом уровне, снимите галку в конфиге.
 
 ## Как добавить перк
 

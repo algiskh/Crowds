@@ -252,6 +252,12 @@ namespace ECS
 										? bonusCfg.Preview
 										: mainHolder.Value.SpriteHolder.GetSpriteById(selectedLoot.LootType.ToString());
 								break;
+							case LootType.PerkCard:
+								var perkHolder = mainHolder.Value.PerkConfigHolder;
+								sprite = perkHolder != null && perkHolder.CardLootIcon != null
+									? perkHolder.CardLootIcon
+									: mainHolder.Value.SpriteHolder.GetSpriteById(selectedLoot.LootType.ToString());
+								break;
 							default:
 								sprite = mainHolder.Value.SpriteHolder.GetSpriteById(selectedLoot.LootType.ToString());
 								break;

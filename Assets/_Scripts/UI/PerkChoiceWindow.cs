@@ -140,6 +140,26 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 		_shownAt = Time.unscaledTime;
 		_animating = true;
 		Animate(0f);
+		if (_silentAppears > 0)
+			_silentAppears--;
+		else
+			PlayCue();
+	}
+
+	private int _silentAppears;
+
+	/// <summary>
+	/// The bonus pickup sound right now (2D, plays through the pause), e.g. when a campaign perk card is picked up;
+	/// the window's next appear stays silent so the cue isn't heard twice.
+	/// </summary>
+	public void PlayPickupCue()
+	{
+		PlayCue();
+		_silentAppears++;
+	}
+
+	private void PlayCue()
+	{
 		if (_audio != null && _appearSound != null)
 			_audio.PlayOneShot(_appearSound);
 	}

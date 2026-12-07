@@ -12,7 +12,8 @@ namespace ECS
 	/// (<see cref="SignalSource.UI"/>) and <see cref="PerkChoiceWindow"/> shows the cards. Picking one folds its stat
 	/// into <see cref="PerkStateComponent"/> (consumers read it via <see cref="PerkExtensions.GetPerk"/>) and applies
 	/// the one-shot stats (max HP, grenades, weapon grant). Also runs the Regeneration perk (HP/s while not hit
-	/// recently). Reroll = a rewarded ad (<see cref="RewardedAds"/>).
+	/// recently). Reroll = a rewarded ad (<see cref="RewardedAds"/>). On campaign levels with perk cards
+	/// (<see cref="PerkCardSystem"/>) there are no stage offers: each picked-up card (RequestPerkOfferComponent) is one.
 	/// Registered before PauseMenuSystem/PauseSystem, so the pause request applies the same frame.
 	/// </summary>
 	public sealed class PerkSystem : IEcsInitSystem, IEcsRunSystem
@@ -29,6 +30,7 @@ namespace ECS
 		private int _queued;
 		private float _delay;
 		private bool _open;
+		private bool _stageOffers; // survival / Infinite Scroll: an offer on every stage change; campaign: cards only
 		private int _rerollsLeft;
 		private int _rerollResult; // 0 none, 1 rewarded, -1 failed (ad callbacks may come later than the click)
 
@@ -36,7 +38,10 @@ namespace ECS
 		{
 			var world = systems.GetWorld();
 			var holder = _holder.Value;
-			if (holder == null || holder.Perks.Count == 0 || !IsPerkRun(world))
+			if (holder == null || holder.Perks.Count == 0)
+				return;
+			_stageOffers = IsPerkRun(world);
+			if (!_stageOffers && !PerkCardSystem.IsCardRun(world))
 				return;
 
 			ref var state = ref world.CreateSimpleEntity<PerkStateComponent>();
@@ -76,8 +81,18 @@ namespace ECS
 				return;
 			}
 
+			// A picked-up campaign perk card (CollisionSystem): one more offer, opens almost at once.
+			foreach (var e in world.Filter<RequestPerkOfferComponent>().End())
+			{
+				world.DelEntity(e);
+				if (_queued < MaxQueuedOffers && _window != null)
+					_window.PlayPickupCue(); // the bonus pickup sound on the card itself, not 0.25 s later
+				_queued = Mathf.Min(_queued + 1, MaxQueuedOffers);
+				_delay = _delay > 0f ? Mathf.Min(_delay, 0.25f) : 0.25f;
+			}
+
 			var difficulty = world.GetAsSingleton<DifficultyComponent>();
-			if (difficulty.Stage != _lastStage)
+			if (_stageOffers && difficulty.Stage != _lastStage)
 			{
 				_lastStage = difficulty.Stage;
 				if (difficulty.Stage != null && difficulty.Stage.DifficultyLevel != DifficultyLevel.finish)
@@ -428,7 +443,7 @@ namespace ECS
 	/// <summary>Read side of the run perks: neutral values when perks are off (campaign) or not taken.</summary>
 	public static class PerkExtensions
 	{
-		public const int StatCount = (int)PerkStat.BulletFan + 1;
+		public const int StatCount = (int)PerkStat.GrenadeCapacity + 1;
 
 		public static bool IsAdditive(PerkStat stat) =>
 			stat is PerkStat.Pierce or PerkStat.Grenades or PerkStat.Shrapnel or PerkStat.Dodge
@@ -443,6 +458,18 @@ namespace ECS
 		}
 
 		/// <summary>Magazine size of <paramref name="gun"/> with the MagazineSize perk (rounded, at least +1 per stack).</summary>
+		/// <summary>
+		/// How many grenades the player can carry from pickups: <see cref="GrenadeConfigHolder.MaxCarried"/> × the
+		/// GrenadeCapacity perk (×2, ×4). 0 in the holder = no limit (int.MaxValue).
+		/// </summary>
+		public static int GrenadeCapacity(this EcsWorld world, GrenadeConfigHolder holder)
+		{
+			int baseCap = holder != null ? holder.MaxCarried : 0;
+			if (baseCap <= 0)
+				return int.MaxValue;
+			return Mathf.Max(1, Mathf.RoundToInt(baseCap * world.GetPerk(PerkStat.GrenadeCapacity)));
+		}
+
 		public static int MagazineCapacity(this EcsWorld world, GunConfig gun)
 		{
 			int baseCapacity = gun.MagazineCapacity;

@@ -9,7 +9,7 @@ also despawns on a per-type timer. This doc is the source of truth so the code d
 
 | Thing | Where |
 |---|---|
-| `LootType` enum | `LootType.cs` — `Ammo`, `Health`, `Weapon`, `Grenade`, `Bonus` |
+| `LootType` enum | `LootType.cs` — `Ammo`, `Health`, `Weapon`, `Grenade`, `Bonus`, `PerkCard` (campaign perk card, `Docs/PerkFeature.md`) |
 | `Loot` MonoBehaviour | `Loot.cs` — billboard `Canvas` + `Image`; `SetSprite(sprite)` |
 | `LootComponent` | `ECS/Components.cs` — `Loot` ref, `LootType`, `Id`, `Radius`, `Count`, `AmmoCaliber` |
 | `RequestLootSpawn` | `ECS/Components.cs` — `SourceEntity`, `PossibleLoots[]`, `Position`, `Source` |
@@ -115,6 +115,7 @@ The billboard itself is the `LookerAtCamera` component (`FlatBillboard = true`) 
 | `Health` | `CurrentHealth += Count` (clamped to `MaxHealth`) → `UpdateHealthViewRequestComponent` |
 | `Grenade` | set `GrenadeStateComponent.CurrentConfig` (`Default` if `Id` empty), `Count += Count` → `UpdateGrenadeViewRequestComponent` |
 | `Bonus` | `RequestApplyBonusComponent { ConfigId = Id }` (consumed by `BonusSystem`, see `Docs/BonusFeature.md`) |
+| `PerkCard` | `RequestPerkOfferComponent` → `PerkSystem` opens the perk choice. The cards are spawned by `PerkCardSystem` (source `Quest`, no despawn) |
 
 Setting `IsDisposed` is all that pickup does to the lifecycle; the actual deactivate/pool/effect/delete
 happens in `LootSystem.CheckingDisposed` on the same frame. Pickup plays the collect effect; a lifetime

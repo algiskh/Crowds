@@ -134,6 +134,12 @@ public class LevelConfig : SerializedScriptableObject
 	private bool _allowBloodPools = true;
 	public bool AllowBloodPools => _allowBloodPools;
 
+	[SerializeField, BoxGroup("Perks"),
+	 Tooltip("Campaign perk cards (LootType.PerkCard): one per wave from a mob or a crate, picking it opens the perk " +
+	         "choice. Off on tutorials; never on survival / Infinite Scroll (they get perks on every stage change).")]
+	private bool _allowPerkCards = true;
+	public bool AllowPerkCards => _allowPerkCards;
+
 	[SerializeField, BoxGroup("Bonuses"),
 	 Tooltip("Per-level bonus overrides: loot icon and extra modifiers by BonusConfig.Id (map, crate and mob loot alike).")]
 	private BonusLevelOverride[] _bonusOverrides = System.Array.Empty<BonusLevelOverride>();

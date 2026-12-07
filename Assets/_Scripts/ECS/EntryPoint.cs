@@ -698,6 +698,7 @@ namespace ECS
 				.Add(new DamageFeedbackSystem())
 				.Add(new DyingMobSystem())
 				.Add(new BreakableSystem())
+				.Add(new PerkCardSystem()) // campaign perk cards: one per wave from a mob kill / crate (before LootSystem)
 				.Add(new BonusSystem())
 				// Other spawning systems
 				.Add(new LootSystem())

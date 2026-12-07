@@ -34,6 +34,9 @@ public static class LootLogFormatter
 			case LootType.Health:
 				return $"Picked up Health (+{loot.Count})";
 
+			case LootType.PerkCard:
+				return "Карточка улучшения!";
+
 			default:
 				return $"Picked up {loot.LootType}";
 		}

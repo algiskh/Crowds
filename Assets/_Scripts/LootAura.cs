@@ -42,6 +42,7 @@ public sealed class LootAura : MonoBehaviour
 		LootType.Weapon => new Color(1f, 0.52f, 0.15f),
 		LootType.Grenade => new Color(1f, 0.32f, 0.25f),
 		LootType.Bonus => new Color(0.35f, 0.85f, 1f),
+		LootType.PerkCard => new Color(1f, 0.35f, 0.85f),
 		_ => Color.white,
 	};
 

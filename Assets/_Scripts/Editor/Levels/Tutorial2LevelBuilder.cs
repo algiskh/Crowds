@@ -141,6 +141,7 @@ namespace Crowds.EditorTools
 			SetField(config, "_activeSectorRadius", 1);
 			SetField(config, "_spawnDistance", new Vector2(2.5f, 40f));
 			SetField(config, "_allowBloodPools", false); // tight tunnel, and the ice/oil lesson needs a clean floor
+			SetField(config, "_allowPerkCards", false); // lessons first: no campaign perk cards
 			SetField(config, "_allowedMobWeaponDrops", new[] { "__none__" });
 			SetField(config, "_bannedMobBonusIds", new[] { "shield", "speedup", "rage" });
 			EditorUtility.SetDirty(config);

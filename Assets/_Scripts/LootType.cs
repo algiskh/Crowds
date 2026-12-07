@@ -6,5 +6,7 @@ public enum LootType
     Health,
 	Weapon,
 	Grenade,
-	Bonus
+	Bonus,
+	// Campaign perk card: picking it up opens the perk choice (PerkSystem), like a stage change in survival.
+	PerkCard
 }

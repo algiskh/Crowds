@@ -155,6 +155,7 @@ namespace Crowds.EditorTools
 			SetField(config, "_activeSectorRadius", 1);
 			SetField(config, "_spawnDistance", new Vector2(2.5f, 40f));
 			SetField(config, "_allowBloodPools", false); // tight tunnel: no slippery blood pools
+			SetField(config, "_allowPerkCards", false); // lessons first: no campaign perk cards
 			// Lesson loot is placed by hand: mobs drop no weapons and no bonuses here (ammo / health drops stay).
 			SetField(config, "_allowedMobWeaponDrops", new[] { "__none__" });
 			SetField(config, "_bannedMobBonusIds", new[] { "shield", "speedup", "rage" });

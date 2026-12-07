@@ -118,6 +118,7 @@ MonoBehaviour:
       \u2014 \u0446\u0435\u043B\u0438\u0442\u044C\u0441\u044F. \u0418\u0434\u0438
       \u043F\u043E \u0441\u0442\u0440\u0435\u043B\u043A\u0430\u043C \u043A \u0432\u043E\u0440\u043E\u0442\u0430\u043C"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 1
     DifficultyTimer: 1.5
     SpeedMultiplier: 1
@@ -133,6 +134,7 @@ MonoBehaviour:
     MobQuota:
     - MobId: Slow
       Count: 3
+    NoLootDrops: 0
   - DifficultyLevel: 2
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -147,6 +149,7 @@ MonoBehaviour:
       \u0441 \u043F\u0430\u0442\u0440\u043E\u043D\u0430\u043C\u0438. \u041F\u0435\u0440\u0435\u0437\u0430\u0440\u044F\u0434\u043A\u0430
       \u2014 {Reload}"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 3
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -161,6 +164,7 @@ MonoBehaviour:
       \u0432\u043F\u043B\u043E\u0442\u043D\u0443\u044E \u0438 \u0443\u0434\u0430\u0440\u044C
       \u2014 {Melee}"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 4
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -175,6 +179,7 @@ MonoBehaviour:
       \u0438\u0445 \u043D\u0435\u043B\u044C\u0437\u044F. \u041F\u0440\u043E\u0431\u0435\u0433\u0438
       \u2014 \u043D\u0435 \u0437\u0430\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u0439\u0441\u044F"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 5
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -187,6 +192,7 @@ MonoBehaviour:
     Objective: "\u042F\u0434 \u043E\u0442\u043D\u044F\u043B \u0437\u0434\u043E\u0440\u043E\u0432\u044C\u0435
       \u2014 \u043F\u043E\u0434\u0431\u0435\u0440\u0438 \u0430\u043F\u0442\u0435\u0447\u043A\u0443"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 6
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -200,6 +206,7 @@ MonoBehaviour:
       \u0443\u0440\u043E\u043D \u2014 \u043F\u043E\u0434\u0431\u0435\u0440\u0438
       \u0435\u0433\u043E"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 7
     DifficultyTimer: 3
     SpeedMultiplier: 1
@@ -217,6 +224,7 @@ MonoBehaviour:
       Count: 6
     - MobId: Fast
       Count: 2
+    NoLootDrops: 0
   - DifficultyLevel: 8
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -229,6 +237,7 @@ MonoBehaviour:
     Objective: "\u0423\u0441\u043A\u043E\u0440\u0435\u043D\u0438\u0435 \u2014 \u043F\u043E\u0434\u0431\u0435\u0440\u0438
       \u0435\u0433\u043E, \u0432\u043F\u0435\u0440\u0435\u0434\u0438 \u0437\u0430\u0431\u0435\u0433"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 9
     DifficultyTimer: 12
     SpeedMultiplier: 2
@@ -243,6 +252,7 @@ MonoBehaviour:
       \u2014 \u0447\u0435\u0440\u043B\u0438\u0434\u0435\u0440\u0448\u0438 \u043D\u0435
       \u043E\u0442\u0441\u0442\u0430\u043D\u0443\u0442"
     MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 13
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -253,6 +263,7 @@ MonoBehaviour:
     SpawnOnlyWhileTimer: 1
     Objective: 
     MobQuota: []
+    NoLootDrops: 0
   _sectorMode: 1
   _activeSectorRadius: 1
   _spawnDistance: {x: 2.5, y: 40}
@@ -264,6 +275,7 @@ MonoBehaviour:
   - speedup
   - rage
   _allowBloodPools: 0
+  _allowPerkCards: 0
   _bonusOverrides: []
   references:
     version: 2

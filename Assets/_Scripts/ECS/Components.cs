@@ -218,10 +218,19 @@ public struct SpawnRequestComponent
 	public bool IsBlocked;
 }
 
+/// <summary>One-frame request: open a perk choice (a picked-up campaign perk card). Consumed by PerkSystem.</summary>
+public struct RequestPerkOfferComponent
+{
+}
+
 public struct SpawnPointComponent
 {
 	public float Timer;
 	public SpawnPoint Value;
+	// Reachability cache (SpawnPointSystem): a point with no complete navmesh path to the player (e.g. behind a gate
+	// that closed) doesn't spawn. ReachCheckTime = Time.time of the last check, 0 = never checked.
+	public float ReachCheckTime;
+	public bool Reachable;
 }
 
 public struct SpawnTimer

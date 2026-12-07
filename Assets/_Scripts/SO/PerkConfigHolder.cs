@@ -31,6 +31,7 @@ public enum PerkStat
 	Regeneration = 16,  // per level (HP per second), paused after a hit → PerkSystem.Regenerate
 	WeaponGrant = 17,   // once on pick: PerkConfig.Gun in hands with a full magazine + Magazines spare → PerkSystem
 	BulletFan = 18,     // per level (bullets): a hit on the player fires a ring of FanGun bullets, FanCooldown → PerkSystem
+	GrenadeCapacity = 19, // per level (×2, ×4): multiplier of GrenadeConfigHolder.MaxCarried → CollisionSystem (Grenade loot)
 	// Keep the last member in PerkExtensions.StatCount.
 }
 
@@ -148,6 +149,18 @@ public class PerkConfigHolder : ScriptableObject
 	[SerializeField, MinValue(0.5f), Tooltip("Bullet Fan perk: seconds between two rings.")]
 	private float _fanCooldown = 15f;
 
+	[Title("Campaign perk cards")]
+	[SerializeField, Tooltip("Loot icon of the perk card (LootType.PerkCard) dropped once per wave on campaign levels.")]
+	private Sprite _cardLootIcon;
+	[SerializeField, MinMaxSlider(0f, 1f, true),
+	 Tooltip("The card drops from the mob whose kill reaches this share of the wave's quota (random in the range). " +
+	         "Waves without a quota: CardKillsNoQuota kills.")]
+	private Vector2 _cardQuotaShare = new(0.3f, 0.75f);
+	[SerializeField, MinMaxSlider(1, 60, true)]
+	private Vector2 _cardKillsNoQuota = new(8f, 18f);
+	[SerializeField, Range(0f, 1f), Tooltip("Chance that a destroyed crate / dumpster gives the wave's card first.")]
+	private float _cardBreakableChance = 0.35f;
+
 	public IReadOnlyList<PerkConfig> Perks => _perks;
 	public int CardsPerOffer => _cardsPerOffer;
 	public float OfferDelay => _offerDelay;
@@ -156,6 +169,10 @@ public class PerkConfigHolder : ScriptableObject
 	public GunConfig ShrapnelGun => _shrapnelGun;
 	public GunConfig FanGun => _fanGun;
 	public float FanCooldown => _fanCooldown;
+	public Sprite CardLootIcon => _cardLootIcon;
+	public Vector2 CardQuotaShare => _cardQuotaShare;
+	public Vector2 CardKillsNoQuota => _cardKillsNoQuota;
+	public float CardBreakableChance => _cardBreakableChance;
 
 	public float Weight(PerkRarity rarity) => rarity == PerkRarity.Rare ? _rareWeight : _commonWeight;
 
@@ -172,5 +189,6 @@ public class PerkConfigHolder : ScriptableObject
 	public void SetPerks(List<PerkConfig> perks) => _perks = perks;
 	public void SetShrapnelGun(GunConfig gun) => _shrapnelGun = gun;
 	public void SetFanGun(GunConfig gun) => _fanGun = gun;
+	public void SetCardLootIcon(Sprite icon) => _cardLootIcon = icon;
 #endif
 }

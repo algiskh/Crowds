@@ -318,6 +318,20 @@ namespace ECS
 
 				if ((playerTransform.position - loot.Loot.transform.position).sqrMagnitude <= lootRadiusSqr)
 				{
+					// Grenades are capped (GrenadeConfigHolder.MaxCarried × the GrenadeCapacity perk): at the limit the
+					// grenade stays on the ground, with a one-time hint.
+					if (loot.LootType == LootType.Grenade &&
+					    world.GetAsSingleton<GrenadeStateComponent>().Count >= world.GrenadeCapacity(mainHolder.Value.GrenadeConfigHolder))
+					{
+						if (!loot.PickupHintShown)
+						{
+							loot.PickupHintShown = true;
+							ref var fullRequest = ref world.CreateSimpleEntity<RequestUILogComponent>();
+							fullRequest.Message = "Гранат больше не унести";
+						}
+						continue;
+					}
+
 					if (pickupRequiresInteract && loot.LootType == LootType.Weapon && !IsCurrentWeapon(loot, muzzle))
 					{
 						// One weapon per press: with several guns underfoot the first one wins.
@@ -373,7 +387,8 @@ namespace ECS
 								if (pickedConfig != null)
 									grenadeState.CurrentConfig = pickedConfig;
 							}
-							grenadeState.Count += loot.Count;
+							grenadeState.Count = Mathf.Min(grenadeState.Count + loot.Count,
+								Mathf.Max(grenadeState.Count, world.GrenadeCapacity(grenadeHolder)));
 							world.CreateSimpleEntity<UpdateGrenadeViewRequestComponent>();
 							break;
 						case LootType.Bonus:
@@ -382,6 +397,9 @@ namespace ECS
 								ref var bonusRequest = ref world.CreateSimpleEntity<RequestApplyBonusComponent>();
 								bonusRequest.ConfigId = loot.Id;
 							}
+							break;
+						case LootType.PerkCard:
+							world.CreateSimpleEntity<RequestPerkOfferComponent>(); // PerkSystem opens the cards
 							break;
 					}
 				}

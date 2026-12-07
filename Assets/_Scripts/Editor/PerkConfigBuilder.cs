@@ -38,7 +38,9 @@ namespace Crowds.EditorTools
 			if (fanGun == null)
 				Debug.LogError($"[Perks] {FanGunPath} not found: the Bullet Fan perk has no bullets.");
 			holder.SetFanGun(fanGun);
+			holder.SetCardLootIcon(LoadSprite(CardIconPath));
 			EditorUtility.SetDirty(holder);
+			DisablePerkCards(TutorialConfigs);
 
 			var mainHolder = AssetDatabase.LoadAssetAtPath<MainHolder>(MainHolderPath);
 			if (mainHolder != null)
@@ -54,6 +56,47 @@ namespace Crowds.EditorTools
 			AssetDatabase.SaveAssets();
 			int missing = holder.Perks.Count(p => p.Icon == null);
 			Debug.Log($"[Perks] {holder.Perks.Count} perks → {HolderPath}" + (missing > 0 ? $", {missing} without icon" : ""));
+		}
+
+		// Campaign perk card (LootType.PerkCard): loot icon, levels without cards (tutorials teach the basics).
+		private const string CardIconPath = "Assets/Sprites/Bonuses/PerkCard.png";
+		private static readonly string[] TutorialConfigs =
+		{
+			"Assets/_Data/Levels/Configs/Level_Tutorial.asset", "Assets/_Data/Levels/Configs/Level_Tutorial2.asset",
+		};
+
+		private static Sprite LoadSprite(string path)
+		{
+			if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
+			    (importer.textureType != TextureImporterType.Sprite || !importer.alphaIsTransparency))
+			{
+				importer.textureType = TextureImporterType.Sprite;
+				importer.spriteImportMode = SpriteImportMode.Single;
+				importer.alphaIsTransparency = true;
+				importer.mipmapEnabled = false;
+				importer.SaveAndReimport();
+			}
+			var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+			if (sprite == null)
+				Debug.LogError($"[Perks] {path} not found: the perk card loot falls back to SpriteHolder 'PerkCard'.");
+			return sprite;
+		}
+
+		private static void DisablePerkCards(string[] configPaths)
+		{
+			foreach (var path in configPaths)
+			{
+				var config = AssetDatabase.LoadAssetAtPath<LevelConfig>(path);
+				if (config == null)
+				{
+					Debug.LogWarning($"[Perks] {path} not found — perk cards stay as they are there.");
+					continue;
+				}
+				var so = new SerializedObject(config);
+				so.FindProperty("_allowPerkCards").boolValue = false;
+				so.ApplyModifiedPropertiesWithoutUndo();
+				EditorUtility.SetDirty(config);
+			}
 		}
 
 		/// <summary>Batch mode: -executeMethod Crowds.EditorTools.PerkConfigBuilder.BuildFromCommandLine</summary>
@@ -90,6 +133,9 @@ namespace Crowds.EditorTools
 				PerkRarity.Common, 2, PerkStat.MeleeDamage, 1.5f, Weapon("HandGun", "Knife", "0°")), "{0} урона кулаком"),
 			Perk("grenadier", "Гренадёр", "+2 гранаты прямо сейчас",
 				PerkRarity.Rare, 5, PerkStat.Grenades, 2f, Weapon("Grenade", "M-67", "0°")),
+			Line(Levels(Perk("grenade_bag", "Подсумок для гранат", "Носишь больше гранат",
+				PerkRarity.Common, 2, PerkStat.GrenadeCapacity, 0f, Weapon("Grenade", "MK-3 High Explosive", "30°")), 2f, 4f),
+				"×{0} к запасу гранат", PerkValueStyle.Integer),
 			Line(Levels(Perk("shrapnel", "Осколочные гранаты", "Взрыв твоей гранаты выпускает пули SMG во все стороны",
 				PerkRarity.Rare, 2, PerkStat.Shrapnel, 0f, Weapon("Grenade", "Pineapple", "0°")), 5f, 10f),
 				"{0} пуль из каждой гранаты", PerkValueStyle.Integer),
