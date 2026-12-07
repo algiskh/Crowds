@@ -128,6 +128,21 @@ namespace ECS
 				return;
 
 			var bounds = target.bounds;
+			// Above the line of fire (a tick on a wall, Docs/TickMobFeature.md): pitch up through its centre. The flag
+			// HitsFloor also turns on the path sweep in BulletOverlapSystem; a rising bullet never reaches the floor.
+			if (bounds.min.y > shot.Position.y + 0.05f)
+			{
+				Vector3 up = bounds.center - shot.Position;
+				float rise = up.y;
+				up.y = 0f;
+				float reach = up.magnitude;
+				if (reach < MinLowAimDistance || Vector3.Angle(flat, up / reach) > LowAimMaxAngle)
+					return;
+				shot.Direction = (flat * reach + Vector3.up * rise).normalized;
+				shot.HitsFloor = true;
+				shot.FloorY = player.Value.transform.position.y;
+				return;
+			}
 			if (bounds.max.y >= shot.Position.y - 0.05f)
 				return; // tall enough: the level shot goes through it anyway
 			Vector3 to = bounds.center - shot.Position;

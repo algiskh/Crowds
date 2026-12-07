@@ -11,7 +11,7 @@ public class MobsClearedConditionWrapper : SmartConditionWrapper<MobsClearedCond
 }
 
 /// <summary>
-/// "Wave cleared": no live mob and no pending spawn request. Pair with DifficultyStage.SpawnOnlyWhileTimer —
+/// "Wave cleared": no live mob and no pending spawn request (extras such as ticks don't count). Pair with DifficultyStage.SpawnOnlyWhileTimer —
 /// the timer is the spawn window, after it the stage waits until the player kills the rest.
 /// </summary>
 [Serializable]
@@ -24,11 +24,11 @@ public sealed class MobsClearedCondition : SmartCondition<MobsClearedCondition>
 
 	public override void Iterate()
 	{
-		int alive = _world.Filter<MobComponent>().Inc<HealthComponent>().End().GetEntitiesCount();
-		int pending = _world.Filter<MobSpawnRequestComponent>().End().GetEntitiesCount();
+		// Live mobs + pending spawns; extras (ticks, MobConfig.CountsTowardClear) don't hold the wave.
+		int alive = WaveQuota.AliveRequired(_world, out int pending);
 		// Wave quota stages: not cleared while mobs are still due to spawn.
 		var difficultyStage = _world.TryGetAsSingleton<DifficultyComponent>(out var difficulty) ? difficulty.Stage : null;
-		int due = WaveQuota.RemainingTotal(_world, difficultyStage);
+		int due = WaveQuota.RemainingRequired(_world, difficultyStage);
 		IsFulfilled = alive <= _maxAlive && pending == 0 && due == 0;
 	}
 

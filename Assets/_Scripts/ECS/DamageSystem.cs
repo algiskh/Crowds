@@ -32,6 +32,7 @@ namespace ECS
 			var playerPool = world.GetPool<PlayerComponent>();
 			var modifierPool = world.GetPool<ModifierOwnerComponent>();
 			var crowdPool = world.GetPool<CrowdInstanceComponent>();
+			var tickPool = world.GetPool<TickComponent>();
 			List<int> entitiesWithLoot = new();
 
 			#region Handling DamageRequests
@@ -86,6 +87,13 @@ namespace ECS
 					damage *= world.GetPerk(PerkStat.DamageTaken);
 				else if (!requestDamageComponent.IsPeriodic && !requestDamageComponent.FriendlyFire && mobPool.Has(target))
 					damage *= world.GetPerk(PerkStat.DamageDealt);
+				// A tick on its back (missed leap, knocked off a wall) is vulnerable (Docs/TickMobFeature.md).
+				if (tickPool.Has(target))
+				{
+					ref var tick = ref tickPool.Get(target);
+					if (tick.State == TickState.Stunned && tick.Config != null)
+						damage *= tick.Config.StunDamageMultiplier;
+				}
 
 				// Apply damage to health
 				healthComponent.CurrentHealth -= damage;
@@ -130,6 +138,9 @@ namespace ECS
 						mobLoot.Source = RequestSpawnSource.Mob;
 						mobLoot.PossibleLoots = mob.Config.PossibleLoots;
 						mobLoot.Position = mob.Value.transform.position;
+						// A tick killed on a wall / in a leap / on the player: the drop goes to the floor under it.
+						if (tickPool.Has(target))
+							mobLoot.Position = TickSystem.GroundSpot(tickPool.Get(target), mobLoot.Position);
 					}
 
 				}

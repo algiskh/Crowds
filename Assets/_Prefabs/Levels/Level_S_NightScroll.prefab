@@ -2423,7 +2423,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.size
-      value: 5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._mobId
@@ -2434,6 +2434,10 @@ PrefabInstance:
       value: MoldBlob
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._mobId
+      value: Tick
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._weight
       value: 1
       objectReference: {fileID: 0}
@@ -2442,11 +2446,19 @@ PrefabInstance:
       value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._weight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -2458,11 +2470,19 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].Cooldown
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.data[0].DifficultyLevel
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 4548182088342902468, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -2529,7 +2549,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.size
-      value: 5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._mobId
@@ -2540,6 +2560,10 @@ PrefabInstance:
       value: MoldBlob
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._mobId
+      value: Tick
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._weight
       value: 1
       objectReference: {fileID: 0}
@@ -2548,11 +2572,19 @@ PrefabInstance:
       value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._weight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -2564,11 +2596,19 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].Cooldown
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.data[0].DifficultyLevel
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 4548182088342902468, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -5920,7 +5960,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.size
-      value: 5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._mobId
@@ -5931,6 +5971,10 @@ PrefabInstance:
       value: MoldBlob
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._mobId
+      value: Tick
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._weight
       value: 1
       objectReference: {fileID: 0}
@@ -5939,11 +5983,19 @@ PrefabInstance:
       value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._weight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -5955,11 +6007,19 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].Cooldown
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.data[0].DifficultyLevel
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 4548182088342902468, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -6026,7 +6086,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.size
-      value: 5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._mobId
@@ -6037,6 +6097,10 @@ PrefabInstance:
       value: MoldBlob
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._mobId
+      value: Tick
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._weight
       value: 1
       objectReference: {fileID: 0}
@@ -6045,11 +6109,19 @@ PrefabInstance:
       value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._weight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -6061,11 +6133,19 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].Cooldown
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.data[0].DifficultyLevel
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 4548182088342902468, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -6637,7 +6717,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.size
-      value: 5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._mobId
@@ -6648,6 +6728,10 @@ PrefabInstance:
       value: MoldBlob
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._mobId
+      value: Tick
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._weight
       value: 1
       objectReference: {fileID: 0}
@@ -6656,11 +6740,19 @@ PrefabInstance:
       value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._weight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -6672,11 +6764,19 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].Cooldown
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.data[0].DifficultyLevel
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 4548182088342902468, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -7308,7 +7408,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.size
-      value: 5
+      value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._mobId
@@ -7319,6 +7419,10 @@ PrefabInstance:
       value: MoldBlob
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._mobId
+      value: Tick
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._weight
       value: 1
       objectReference: {fileID: 0}
@@ -7327,11 +7431,19 @@ PrefabInstance:
       value: 0.6
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._weight
+      value: 0.35
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.size
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
@@ -7343,11 +7455,19 @@ PrefabInstance:
       value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].Cooldown
+      value: 12
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[3]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
       propertyPath: _spawnConfigs.Array.data[4]._spawnPresets.Array.data[0].DifficultyLevel
+      value: 9
+      objectReference: {fileID: 0}
+    - target: {fileID: 3729470561305261062, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}
+      propertyPath: _spawnConfigs.Array.data[5]._spawnPresets.Array.data[0].DifficultyLevel
       value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 4548182088342902468, guid: e893019ffa0869d4fb0f38efc271a9d1, type: 3}

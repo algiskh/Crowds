@@ -14643,6 +14643,13 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
+    - DifficultyLevel: 5
+      Cooldown: 7
 --- !u!1 &4337158376324152629
 GameObject:
   m_ObjectHideFlags: 0
@@ -21332,6 +21339,13 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
+    - DifficultyLevel: 5
+      Cooldown: 7
 --- !u!1 &6243247374416227010
 GameObject:
   m_ObjectHideFlags: 0
@@ -22738,6 +22752,13 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
+    - DifficultyLevel: 5
+      Cooldown: 7
 --- !u!1 &6518101572559401695
 GameObject:
   m_ObjectHideFlags: 0
@@ -25595,6 +25616,13 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
+    - DifficultyLevel: 5
+      Cooldown: 7
 --- !u!1 &7414322748415669400
 GameObject:
   m_ObjectHideFlags: 0
@@ -26089,6 +26117,13 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
+    - DifficultyLevel: 5
+      Cooldown: 7
 --- !u!1 &7630172116956747843
 GameObject:
   m_ObjectHideFlags: 0
@@ -27068,6 +27103,13 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
+    - DifficultyLevel: 5
+      Cooldown: 7
 --- !u!1 &7785768930229746006
 GameObject:
   m_ObjectHideFlags: 0
@@ -28831,6 +28873,13 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
+    - DifficultyLevel: 5
+      Cooldown: 7
 --- !u!1 &8566550665342844300
 GameObject:
   m_ObjectHideFlags: 0

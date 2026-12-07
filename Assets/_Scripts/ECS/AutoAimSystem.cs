@@ -23,6 +23,7 @@ namespace ECS
 
 		private EcsFilter _mobs;
 		private EcsPool<MobComponent> _mobPool;
+		private EcsPool<TickComponent> _tickPool;
 		private EcsPool<HealthComponent> _healthPool;
 
 		public void Init(IEcsSystems systems)
@@ -31,6 +32,7 @@ namespace ECS
 			_mobs = world.Filter<MobComponent>().Inc<HealthComponent>().End();
 			_mobPool = world.GetPool<MobComponent>();
 			_healthPool = world.GetPool<HealthComponent>();
+			_tickPool = world.GetPool<TickComponent>();
 
 			ref var state = ref world.CreateSimpleEntity<AutoAimComponent>();
 			state.Direction = Vector3.forward;
@@ -193,6 +195,14 @@ namespace ECS
 			var mob = _mobPool.Get(entity).Value;
 			if (mob == null || !mob.gameObject.activeInHierarchy || _healthPool.Get(entity).CurrentHealth <= 0f)
 				return false;
+			// Ticks (Docs/TickMobFeature.md): never the one on the player's back; one waiting on a wall only once it
+			// winds up — otherwise auto-aim would clear every ambush by itself.
+			if (_tickPool.Has(entity))
+			{
+				var state = _tickPool.Get(entity).State;
+				if (state == TickState.Latched || state == TickState.Perched)
+					return false;
+			}
 			toTarget = mob.transform.position - origin;
 			toTarget.y = 0f;
 			float sqr = toTarget.sqrMagnitude;

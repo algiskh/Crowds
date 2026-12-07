@@ -153,6 +153,8 @@ MonoBehaviour:
       Count: 6
     - MobId: ToxicHelmet
       Count: 6
+    - MobId: Tick
+      Count: 3
     NoLootDrops: 0
   - DifficultyLevel: 4
     DifficultyTimer: 12
@@ -189,6 +191,8 @@ MonoBehaviour:
       Count: 2
     - MobId: GunnerBare
       Count: 3
+    - MobId: Tick
+      Count: 4
     NoLootDrops: 0
   - DifficultyLevel: 13
     DifficultyTimer: 0
@@ -214,6 +218,7 @@ MonoBehaviour:
   _bannedMobBonusIds:
   - speedup
   _allowBloodPools: 0
+  _allowPerkCards: 1
   _bonusOverrides: []
   references:
     version: 2

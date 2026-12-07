@@ -47,7 +47,16 @@ namespace ECS
 			float now = Time.time;
 
 			Mob mob = SpawnMob(ref mobPool, mobConfig);
-			mob.transform.position = position;
+			// A tick may have gone back to the pool while riding the player (parented to a bone, agent off).
+			if (mob.transform.parent != mobPool.Parent)
+				mob.transform.SetParent(mobPool.Parent, false);
+			if (mobConfig is TickMobConfig)
+			{
+				mob.transform.rotation = Quaternion.identity;
+				if (mob.TryGetComponent<NavMeshAgent>(out var tickAgent))
+					tickAgent.enabled = true;
+			}
+			mob.Teleport(position); // not transform.position: an active agent would slide there along the navmesh
 			// Per-config size: one prefab can back many configs of different scale. Applied every spawn,
 			// so pooled reuse always re-establishes the right size. Scales render + collider together.
 			mob.transform.localScale = Vector3.one * mobConfig.Scale;
@@ -135,6 +144,23 @@ namespace ECS
 				blob.Age = 0f;
 				blob.Eject = Vector3.zero;
 				blob.EjectTime = 0f;
+			}
+
+			// Not needed to clear a wave (MobsClearedCondition / the "Осталось" counter skip it).
+			if (!mobConfig.CountsTowardClear)
+				world.GetPool<ExtraMobComponent>().Add(mobEntity);
+
+			// Tick jumper: leap / latch / wall ambush state machine (TickSystem).
+			if (mobConfig is TickMobConfig tickConfig)
+			{
+				ref var tick = ref world.GetPool<TickComponent>().Add(mobEntity);
+				tick.Config = tickConfig;
+				tick.State = TickState.Crawl;
+				tick.Cooldown = Random.Range(0.5f, 1.5f);
+				tick.LastHealth = tickConfig.Health;
+				tick.Slot = -1;
+				tick.Agent = mob.GetComponent<NavMeshAgent>();
+				tick.Animator = mob.Animator != null ? mob.Animator.GetComponent<Animator>() : null;
 			}
 
 			// Crowd rendering: this mob is drawn GPU-instanced from a baked VAT (CrowdRenderSystem)

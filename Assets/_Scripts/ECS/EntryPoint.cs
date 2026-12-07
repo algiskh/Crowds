@@ -666,6 +666,7 @@ namespace ECS
 				.Add(new GrenadierSystem())
 				.Add(new MeleeAttackerSystem())
 				.Add(new RangedAttackerSystem())
+				.Add(new TickSystem()) // tick jumper: leap / latch / wall ambush (after the attackers, before MoveSystem)
 				.Add(new MoveSystem())
 				.Add(new MobSkidSystem()) // after MoveSystem (overrides its facing), before AnimationSystem/CrowdRenderSystem
 				.Add(new CameraShakeSystem(apply: false)) // remove last frame's shake before following

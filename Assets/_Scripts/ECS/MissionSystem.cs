@@ -210,10 +210,10 @@ namespace ECS
 			if (!quotaWave && (!stage.SpawnOnlyWhileTimer || difficulty.DifficultyTimer > 0f))
 				return;
 
-			int remaining = world.Filter<MobComponent>().Inc<HealthComponent>().End().GetEntitiesCount();
+			// Extras (ticks, MobConfig.CountsTowardClear) aren't needed to clear the wave — not counted.
+			int remaining = WaveQuota.AliveRequired(world, out int pending);
 			if (quotaWave)
-				remaining += WaveQuota.RemainingTotal(world, stage) +
-				             world.Filter<MobSpawnRequestComponent>().End().GetEntitiesCount();
+				remaining += WaveQuota.RemainingRequired(world, stage) + pending;
 			if (remaining == _shownRemaining)
 				return;
 			_shownRemaining = remaining;

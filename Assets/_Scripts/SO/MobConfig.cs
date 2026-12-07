@@ -90,6 +90,12 @@ public class MobConfig: ScriptableObject
 	public float DeathAnimationTime => _deathAnimationTime;
 
 	/// <summary>
+	/// False = an "extra" mob: it is not needed to clear a wave — MobsClearedCondition, the wave quota total and the
+	/// "Осталось" counter ignore it (it still spawns from the quota and fights). Ticks (Docs/TickMobFeature.md).
+	/// </summary>
+	public virtual bool CountsTowardClear => true;
+
+	/// <summary>
 	/// Random decal id for the given damage source, or null if no pool is configured
 	/// for that source (the caller applies a fallback).
 	/// </summary>

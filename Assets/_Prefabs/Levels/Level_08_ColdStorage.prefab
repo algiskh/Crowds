@@ -70,6 +70,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 7
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 5
+      Cooldown: 8
 --- !u!1 &39660161023226158
 GameObject:
   m_ObjectHideFlags: 0
@@ -969,6 +974,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 3
       Cooldown: 6
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
 --- !u!1 &368493319489682588
 GameObject:
   m_ObjectHideFlags: 0
@@ -3236,6 +3246,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 8
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 8
+      Cooldown: 7
 --- !u!1 &943228535847972068
 GameObject:
   m_ObjectHideFlags: 0
@@ -5700,6 +5715,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 7
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 5
+      Cooldown: 8
 --- !u!1 &1814716546990853066
 GameObject:
   m_ObjectHideFlags: 0
@@ -5828,6 +5848,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 3
       Cooldown: 6
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
 --- !u!1 &1888566747032455289
 GameObject:
   m_ObjectHideFlags: 0
@@ -5898,6 +5923,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 7
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 5
+      Cooldown: 8
 --- !u!1 &1895638594234079120
 GameObject:
   m_ObjectHideFlags: 0
@@ -7640,6 +7670,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 8
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 8
+      Cooldown: 7
 --- !u!1 &2516251849304441749
 GameObject:
   m_ObjectHideFlags: 0
@@ -8739,6 +8774,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 7
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 5
+      Cooldown: 8
 --- !u!1 &2809874896552975111
 GameObject:
   m_ObjectHideFlags: 0
@@ -11360,6 +11400,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 3
       Cooldown: 6
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
 --- !u!1 &3675976238306931796
 GameObject:
   m_ObjectHideFlags: 0
@@ -12973,6 +13018,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 3
       Cooldown: 6
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
 --- !u!1 &4166344637142252592
 GameObject:
   m_ObjectHideFlags: 0
@@ -14999,6 +15049,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 8
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 8
+      Cooldown: 7
 --- !u!1 &4618937858935537596
 GameObject:
   m_ObjectHideFlags: 0
@@ -16489,6 +16544,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 8
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 8
+      Cooldown: 7
 --- !u!1 &5126418566121273974
 GameObject:
   m_ObjectHideFlags: 0
@@ -17286,6 +17346,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 7
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 5
+      Cooldown: 8
 --- !u!1 &5391085590857697273
 GameObject:
   m_ObjectHideFlags: 0
@@ -18577,6 +18642,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 7
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 5
+      Cooldown: 8
 --- !u!1 &5752337155838805218
 GameObject:
   m_ObjectHideFlags: 0
@@ -21287,6 +21357,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 8
       Cooldown: 8
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 8
+      Cooldown: 7
 --- !u!1 &6607809667998160480
 GameObject:
   m_ObjectHideFlags: 0
@@ -26319,6 +26394,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 3
       Cooldown: 6
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
 --- !u!1 &7948198118268755484
 GameObject:
   m_ObjectHideFlags: 0
@@ -27590,6 +27670,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 3
       Cooldown: 6
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 3
+      Cooldown: 8
 --- !u!1 &8363230774133524973
 GameObject:
   m_ObjectHideFlags: 0
@@ -30754,6 +30839,11 @@ MonoBehaviour:
     _spawnPresets:
     - DifficultyLevel: 5
       Cooldown: 7
+  - _mobId: Tick
+    _weight: 0.5
+    _spawnPresets:
+    - DifficultyLevel: 5
+      Cooldown: 8
 --- !u!1 &9135357531783649539
 GameObject:
   m_ObjectHideFlags: 0

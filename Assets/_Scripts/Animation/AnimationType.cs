@@ -15,7 +15,10 @@ namespace Scene.Animation
 		Shoot, // ranged shot: recoil, played when the bullet leaves the muzzle
 		Skid,  // ice skid: off-balance wobble while gliding (MobSkidSystem); falls back to Idle if the view lacks it
 		Victory, // celebration loop (Fatman); optional, not played by gameplay systems yet
-		Charge   // cutscene charge (Fatman); optional, not played by gameplay systems
+		Charge,  // cutscene charge (Fatman); optional, not played by gameplay systems
+		Jump,    // tick leap (TickSystem): crouch → push → tucked flight → landing
+		Fallen,  // tick on its back, legs kicking (missed leap / knocked off a wall / shaken off)
+		Parasite // tick latched on the player, sucking
 	}
 
 	/// <summary>
@@ -38,7 +41,10 @@ namespace Scene.Animation
 			"shoot",           // Shoot
 			"skid",            // Skid
 			"victory",         // Victory
-			"charge"           // Charge
+			"charge",          // Charge
+			"jump",            // Jump
+			"fallen",          // Fallen
+			"parasite"         // Parasite
 		};
 
 		private static readonly int[] _hashes = BuildHashes();

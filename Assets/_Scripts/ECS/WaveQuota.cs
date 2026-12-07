@@ -26,7 +26,12 @@ namespace ECS
 			quota.Stage = stage;
 			quota.Remaining ??= new Dictionary<string, int>();
 			quota.Remaining.Clear();
+			quota.Extras ??= new HashSet<string>();
+			quota.Extras.Clear();
 			quota.RemainingTotal = 0;
+			quota.RemainingRequired = 0;
+			var holder = world.TryGetAsSingleton<MainHolderComponent>(out var main) && main.Value != null
+				? main.Value.MobConfigHolder : null;
 			foreach (var entry in stage.MobQuota)
 			{
 				if (entry == null || string.IsNullOrEmpty(entry.MobId) || entry.Count <= 0)
@@ -34,8 +39,40 @@ namespace ECS
 				quota.Remaining.TryGetValue(entry.MobId, out int count);
 				quota.Remaining[entry.MobId] = count + entry.Count;
 				quota.RemainingTotal += entry.Count;
+				var config = holder != null ? holder.GetConfigById(entry.MobId) : null;
+				if (config != null && !config.CountsTowardClear)
+					quota.Extras.Add(entry.MobId);
+				else
+					quota.RemainingRequired += entry.Count;
 			}
 			return true;
+		}
+
+		/// <summary>
+		/// Mobs still to spawn in <paramref name="stage"/> that are needed to clear it (extras like ticks left out).
+		/// </summary>
+		public static int RemainingRequired(EcsWorld world, DifficultyStage stage)
+		{
+			if (!Sync(world, stage))
+				return 0;
+			return world.GetAsSingleton<WaveQuotaComponent>().RemainingRequired;
+		}
+
+		/// <summary>
+		/// Live mobs needed to clear a wave and pending spawn requests for such mobs (extras like ticks left out).
+		/// </summary>
+		public static int AliveRequired(EcsWorld world, out int pending)
+		{
+			int alive = world.Filter<MobComponent>().Inc<HealthComponent>().Exc<ExtraMobComponent>().End().GetEntitiesCount();
+			pending = 0;
+			var requestPool = world.GetPool<MobSpawnRequestComponent>();
+			foreach (int e in world.Filter<MobSpawnRequestComponent>().End())
+			{
+				var config = requestPool.Get(e).Config;
+				if (config == null || config.CountsTowardClear)
+					pending++;
+			}
+			return alive;
 		}
 
 		/// <summary>Mobs still to spawn in <paramref name="stage"/> (0 for stages without a quota).</summary>
@@ -55,6 +92,8 @@ namespace ECS
 				return;
 			quota.Remaining[mobId] = count - 1;
 			quota.RemainingTotal--;
+			if (quota.Extras == null || !quota.Extras.Contains(mobId))
+				quota.RemainingRequired--;
 		}
 	}
 }

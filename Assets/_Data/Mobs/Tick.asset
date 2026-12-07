@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ffbff72ce3b43634cbc3900371927d5c, type: 3}
+  m_Name: Tick
+  m_EditorClassIdentifier: Assembly-CSharp::TickMobConfig
+  _id: Tick
+  _health: 60
+  _speed: 1.5
+  _damage: 0
+  _collisionRadius: 0.5
+  _hitCooldown: 1
+  _prefab: {fileID: 7543823318291458456, guid: 0dd6e09a55142e44d9f63e24a793a585, type: 3}
+  _possibleLoots:
+  - LootType: 1
+    Id: 
+    Count: 15
+    Chance: 0.03
+    AmmoCaliber: 0
+  - LootType: 4
+    Id: shield
+    Count: 1
+    Chance: 0.01
+    AmmoCaliber: 0
+  - LootType: 4
+    Id: speedup
+    Count: 1
+    Chance: 0.01
+    AmmoCaliber: 0
+  _targetType: 1
+  _attackModifiers: []
+  _damageDecals: []
+  _deathEffectId: zombie_dead
+  _crowdLibrary: {fileID: 0}
+  _skidAnimationSpeed: 1
+  _tint: {r: 1, g: 1, b: 1, a: 1}
+  _scale: 1
+  _headwear: {fileID: 0}
+  _deathAnimationTime: 0
+  _leapRange: {x: 3.5, y: 7.5}
+  _windup: 0.65
+  _flightTime: 0.5
+  _arcHeight: 1.1
+  _landRadius: 1
+  _leapCooldown: 3.5
+  _missStun: 1.5
+  _knockStun: 2
+  _dropStun: 1
+  _stunDamageMultiplier: 2
+  _maxLatched: 3
+  _latchDamage: 2
+  _latchInterval: 0.5
+  _latchSlow: 0.8
+  _latchDuration: 5
+  _latchedScale: 0.5
+  _perchTrigger: 8
+  _perchWindup: 0.8
+  _perchMaxTime: 30
+  _perchSpawnDistance: 10
+  _moveClipSpeed: 0.4
+  _targetRing: {fileID: 865313972070065434, guid: cac34a8fd15440240a2631a850adcbdd, type: 3}
+  _leapSoundId: 
+  references:
+    version: 2
+    RefIds: []

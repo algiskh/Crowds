@@ -921,7 +921,13 @@ public struct WaveQuotaComponent
 	public DifficultyStage Stage;
 	public Dictionary<string, int> Remaining;
 	public int RemainingTotal;
+	// Part of RemainingTotal that counts toward clearing the wave (without MobConfig.CountsTowardClear == false ids).
+	public int RemainingRequired;
+	public HashSet<string> Extras;  // quota ids that don't count toward clearing (ticks)
 }
+
+/// <summary>Tag: a mob that is not needed to clear a wave (MobConfig.CountsTowardClear == false, e.g. ticks).</summary>
+public struct ExtraMobComponent { }
 
 public struct ModifierOwnerComponent
 {
@@ -1124,6 +1130,51 @@ public struct MoldBlobComponent
 	public Vector3 Eject;      // split piece flying out of the dead blob: flat velocity, m/s
 	public float EjectTime;    // seconds of the fly-out left
 }
+
+public enum TickState
+{
+	Crawl,    // regular pathfinding toward the player
+	Windup,   // telegraph: standing, ring on the floor at the landing point
+	Leap,     // flying along the arc (no navmesh agent)
+	Latched,  // riding the player (back / head slot)
+	Stunned,  // on its back: missed leap, knocked off a wall, shaken off
+	Perched,  // clinging to a wall (TickPerch), above the line of fire
+	PerchWindup // telegraph on the wall before leaping down
+}
+
+public enum TickLanding
+{
+	Latch,   // attack leap: latches on the player in the ring, otherwise a miss (stun)
+	Crawl,   // climb-down off a wall: just lands and crawls
+	Knocked  // shot off a wall: lands on its back (stun)
+}
+
+/// <summary>
+/// Per-entity: a tick jumper (TickMobConfig) on top of the regular MobComponent. TickSystem runs its state machine.
+/// See Docs/TickMobFeature.md.
+/// </summary>
+public struct TickComponent
+{
+	public TickMobConfig Config;
+	public TickState State;
+	public float Timer;           // time left in the current state (windup / leap / stun / latch); perched: time on the wall
+	public float Cooldown;        // until the next leap is allowed
+	public float Age;             // perched: total time on the wall (Timer counts only while the player is near)
+	public Vector3 From, To;      // leap arc
+	public float FlightTime;      // duration of the current leap
+	public TickLanding Landing;   // what the current leap ends in
+	public float LastHealth;      // damage detection (knocked off the wall, shaken off by a blast)
+	public int Slot;              // latched: 0, 1 = back, 2 = head
+	public float DotTimer;        // latched: next poison tick
+	public Vector3 WallNormal;    // perched: outward normal of the wall
+	public SpeedModifier Slow;    // latched: the speed modifier kept on the player (refreshed every frame)
+	public Animator Animator;     // move clip speed (MoveSpeed parameter)
+	public GameObject Ring;       // telegraph ring (pooled by TickSystem), null when none
+	public UnityEngine.AI.NavMeshAgent Agent;
+}
+
+/// <summary>Event (MeleeSpawnSystem → TickSystem): the player's melee swing landed this frame (shakes a tick off).</summary>
+public struct PlayerMeleeStrikeEventComponent { }
 
 /// <summary>Request (DamageSystem → MoldBlobSystem): a mold blob died here — split / pop gas.</summary>
 public struct MoldSplitRequestComponent

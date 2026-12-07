@@ -1,0 +1,217 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 1600 1080" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <radialGradient id="belly" cx="45%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#d9b3a8"/>
+      <stop offset="0.55" stop-color="#9c6f6a"/>
+      <stop offset="1" stop-color="#4a2f33"/>
+    </radialGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b2a22"/>
+      <stop offset="1" stop-color="#2a1410"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff5a3c" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ff5a3c" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="brick" width="40" height="20" patternUnits="userSpaceOnUse">
+      <rect width="40" height="20" fill="#6b3a30"/>
+      <path d="M0 0H40M0 10H40M20 0V10M0 10V20M40 10V20" stroke="#3b201b" stroke-width="2"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#e8e3f0"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#ff4d6d"/>
+    </marker>
+
+    <!-- The tick, side view, facing left; origin at the belly centre, ~1 m long = 260 px -->
+    <g id="tick">
+      <!-- far legs (darker) -->
+      <g stroke="#2a1a1c" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="-95,20 -150,-35 -205,95"/>
+        <polyline points="-45,30 -75,-40 -110,100"/>
+        <polyline points="10,35 45,-35 95,100"/>
+      </g>
+      <!-- abdomen -->
+      <ellipse cx="30" cy="0" rx="130" ry="85" fill="url(#belly)" stroke="#2a1a1c" stroke-width="4"/>
+      <!-- veins / folds -->
+      <path d="M-20 -60 Q30 -30 20 40 M50 -75 Q90 -20 70 60 M110 -45 Q130 0 110 45" stroke="#6e4448" stroke-width="3" fill="none" opacity="0.8"/>
+      <!-- windup glow spots on the belly -->
+      <circle cx="40" cy="45" r="12" fill="#ff5a3c" opacity="0.85"/>
+      <circle cx="85" cy="35" r="9" fill="#ff5a3c" opacity="0.85"/>
+      <circle cx="0" cy="55" r="8" fill="#ff5a3c" opacity="0.85"/>
+      <!-- shield (scutum) -->
+      <path d="M-120 -5 Q-115 -70 -40 -78 Q15 -80 25 -30 Q20 20 -40 25 Q-110 28 -120 -5z" fill="url(#shield)" stroke="#170b09" stroke-width="4"/>
+      <path d="M-95 -40 Q-60 -62 -10 -55" stroke="#8a4a3a" stroke-width="3" fill="none"/>
+      <!-- head + mouthparts -->
+      <path d="M-120 -10 L-165 -2 L-178 12 L-160 18 L-118 14z" fill="#3a1c17" stroke="#170b09" stroke-width="3"/>
+      <path d="M-170 8 L-200 0 M-170 14 L-198 22" stroke="#170b09" stroke-width="5" stroke-linecap="round"/>
+      <!-- eyes -->
+      <circle cx="-140" cy="-6" r="5" fill="#ff2a2a"/>
+      <circle cx="-128" cy="-10" r="4" fill="#ff2a2a"/>
+      <!-- near legs -->
+      <g stroke="#3d2326" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="-100,25 -165,-45 -230,105"/>
+        <polyline points="-50,35 -90,-50 -140,110"/>
+        <polyline points="5,40 55,-45 120,110"/>
+      </g>
+      <g fill="#170b09">
+        <circle cx="-165" cy="-45" r="7"/><circle cx="-90" cy="-50" r="7"/><circle cx="55" cy="-45" r="7"/>
+      </g>
+    </g>
+  </defs>
+
+  <rect width="1600" height="1080" fill="#14101c"/>
+  <text x="40" y="48" fill="#ffd166" font-size="30" font-weight="700">Клещ-прыгун (Tick): концепт</text>
+  <text x="560" y="48" fill="#a99fc0" font-size="18">низкополигональная модель из твёрдых частей, анимация процедурная, без скелета</text>
+
+  <!-- ================= Panel A: look ================= -->
+  <rect x="30" y="70" width="580" height="570" rx="18" fill="#1d1729" stroke="#3a2f52" stroke-width="2"/>
+  <text x="50" y="105" fill="#7ee8fa" font-size="22" font-weight="700">A. Как выглядит</text>
+
+  <ellipse cx="330" cy="420" rx="230" ry="18" fill="#000" opacity="0.35"/>
+  <use href="#tick" transform="translate(340 310)"/>
+
+  <!-- size -->
+  <path d="M110 470 H470" stroke="#a99fc0" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="250" y="495" fill="#a99fc0" font-size="16">≈ 1.0–1.1 м</text>
+
+  <!-- callouts -->
+  <g fill="#e8e3f0" font-size="15">
+    <path d="M440 260 L520 180" stroke="#e8e3f0" stroke-width="1.5"/>
+    <text x="440" y="150">Body / Abdomen:</text>
+    <text x="440" y="170">раздувается при замахе</text>
+    <path d="M300 255 L270 150" stroke="#e8e3f0" stroke-width="1.5"/>
+    <text x="200" y="125">Scutum: панцирь,</text>
+    <text x="200" y="143">тёмный, блестит</text>
+    <path d="M200 300 L95 210" stroke="#e8e3f0" stroke-width="1.5"/>
+    <text x="50" y="180">Head + красные глаза</text>
+    <text x="50" y="198">(видны и на стене)</text>
+    <path d="M385 355 L470 395" stroke="#ff8a6a" stroke-width="1.5"/>
+    <text x="440" y="415" fill="#ff8a6a">пятна светятся</text>
+    <text x="440" y="433" fill="#ff8a6a">на замахе</text>
+  </g>
+
+  <!-- rig notes -->
+  <g font-size="15" fill="#c9c2da">
+    <text x="50" y="535">Иерархия частей (пивот каждой ноги в тазобедренном суставе):</text>
+    <text x="50" y="560" font-family="Consolas, monospace" fill="#7ee8fa">Tick ▸ Body ▸ { Shield, Head, Abdomen, Leg_L1..L3, Leg_R1..R3 }</text>
+    <text x="50" y="590">Ходьба: ноги качаются по синусу через одну («треножник»), тело покачивается.</text>
+    <text x="50" y="612">≈ 1.5–2.5 тыс. треугольников, один материал (атлас Tripo).</text>
+  </g>
+
+  <!-- ================= Panel B: wall ambush ================= -->
+  <rect x="640" y="70" width="930" height="570" rx="18" fill="#1d1729" stroke="#3a2f52" stroke-width="2"/>
+  <text x="660" y="105" fill="#7ee8fa" font-size="22" font-weight="700">B. Засада на стене (вид сбоку, 1 м = 80 px)</text>
+
+  <!-- floor -->
+  <rect x="660" y="580" width="890" height="40" fill="#2a2436"/>
+  <line x1="660" y1="580" x2="1550" y2="580" stroke="#5a4f70" stroke-width="3"/>
+  <!-- wall -->
+  <rect x="1400" y="150" width="90" height="430" fill="url(#brick)" stroke="#2a1410" stroke-width="3"/>
+  <text x="1497" y="170" fill="#a99fc0" font-size="14">стена</text>
+  <!-- height marks -->
+  <g fill="#7a7090" font-size="13">
+    <line x1="1500" y1="484" x2="1540" y2="484" stroke="#7a7090"/><text x="1505" y="478">1.2 м</text>
+    <line x1="1500" y1="324" x2="1540" y2="324" stroke="#7a7090"/><text x="1505" y="318">3.2 м</text>
+  </g>
+
+  <!-- player -->
+  <g>
+    <rect x="740" y="436" width="40" height="144" rx="20" fill="#3fb6a8"/>
+    <circle cx="760" cy="420" r="20" fill="#3fb6a8"/>
+    <rect x="770" y="478" width="40" height="10" rx="3" fill="#cfd6e0"/>
+    <text x="672" y="560" fill="#3fb6a8" font-size="15">игрок</text>
+  </g>
+
+  <!-- normal line of fire -->
+  <line x1="812" y1="484" x2="1398" y2="484" stroke="#ffd166" stroke-width="3" stroke-dasharray="12 8"/>
+  <g fill="#ffd166"><circle cx="1398" cy="484" r="6"/><path d="M1398 484 l-14 -10 M1398 484 l-14 10 M1398 484 l-16 0" stroke="#ffd166" stroke-width="2"/></g>
+  <text x="830" y="510" fill="#ffd166" font-size="15">обычный выстрел (высота ствола ~1.2 м) проходит под клещом</text>
+
+  <!-- aimed shot -->
+  <line x1="812" y1="482" x2="1355" y2="330" stroke="#7ee8fa" stroke-width="3"/>
+  <g stroke="#7ee8fa" stroke-width="2" fill="none">
+    <circle cx="1362" cy="328" r="26"/><line x1="1362" y1="292" x2="1362" y2="308"/><line x1="1362" y1="348" x2="1362" y2="364"/>
+    <line x1="1326" y1="328" x2="1342" y2="328"/><line x1="1382" y1="328" x2="1398" y2="328"/>
+  </g>
+  <text x="900" y="440" fill="#7ee8fa" font-size="15" transform="rotate(-15.6 900 440)">прицел на клеща: выстрел наклоняется вверх</text>
+
+  <!-- tick on the wall (rotated: belly to the wall, head down) -->
+  <use href="#tick" transform="translate(1345 330) rotate(-90) scale(0.42)"/>
+  <circle cx="1352" cy="330" r="60" fill="url(#glow)" opacity="0.35"/>
+
+  <!-- leap arc -->
+  <path d="M1335 360 Q1080 170 800 570" stroke="#ff4d6d" stroke-width="3" fill="none" stroke-dasharray="4 7" marker-end="url(#arrRed)"/>
+  <ellipse cx="770" cy="582" rx="62" ry="13" fill="none" stroke="#ff4d6d" stroke-width="3"/>
+  <ellipse cx="770" cy="582" rx="62" ry="13" fill="#ff4d6d" opacity="0.18"/>
+  <text x="880" y="150" fill="#ff4d6d" font-size="15">прыжок со стены, если игрок ближе 8 м и клещ его видит</text>
+  <text x="880" y="170" fill="#ff4d6d" font-size="15">замах 0.8 с; точка приземления фиксируется в начале замаха</text>
+
+  <!-- knocked down -->
+  <path d="M1352 372 V548" stroke="#c9c2da" stroke-width="2" stroke-dasharray="3 6" marker-end="url(#arr)"/>
+  <use href="#tick" transform="translate(1330 560) rotate(180) scale(0.2)"/>
+  <text x="1150" y="548" fill="#c9c2da" font-size="14">сбит → падает брюхом</text>
+  <text x="1150" y="565" fill="#c9c2da" font-size="14">вверх, оглушён 2 с</text>
+
+  <!-- trigger radius -->
+  <path d="M760 628 H1400" stroke="#a99fc0" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <rect x="990" y="619" width="180" height="18" fill="#1d1729"/>
+  <text x="1000" y="633" fill="#a99fc0" font-size="14">радиус срабатывания 8 м</text>
+
+  <!-- ================= Panel C: states ================= -->
+  <rect x="30" y="660" width="1540" height="400" rx="18" fill="#1d1729" stroke="#3a2f52" stroke-width="2"/>
+  <text x="50" y="695" fill="#7ee8fa" font-size="22" font-weight="700">C. Состояния</text>
+
+  <g font-size="16" fill="#e8e3f0" text-anchor="middle">
+    <!-- row 1 -->
+    <rect x="60" y="720" width="220" height="70" rx="12" fill="#2b2240" stroke="#8a7bb0" stroke-width="2"/>
+    <text x="170" y="750">На стене</text><text x="170" y="772" font-size="13" fill="#a99fc0">ждёт, шевелит лапками</text>
+
+    <rect x="340" y="720" width="220" height="70" rx="12" fill="#3a1f2e" stroke="#ff4d6d" stroke-width="2"/>
+    <text x="450" y="750">Замах со стены</text><text x="450" y="772" font-size="13" fill="#ffb3c0">0.8 с, круг на полу</text>
+
+    <!-- row 2 -->
+    <rect x="340" y="835" width="220" height="70" rx="12" fill="#22303a" stroke="#c9c2da" stroke-width="2"/>
+    <text x="450" y="865">Сбит</text><text x="450" y="887" font-size="13" fill="#a99fc0">падение, оглушён 2 с, урон ×2</text>
+
+    <rect x="640" y="835" width="220" height="70" rx="12" fill="#3a1f2e" stroke="#ff4d6d" stroke-width="2"/>
+    <text x="750" y="865">Прыжок по дуге</text><text x="750" y="887" font-size="13" fill="#ffb3c0">0.5 с, на 4–8 м</text>
+
+    <!-- row 3 -->
+    <rect x="60" y="950" width="220" height="70" rx="12" fill="#2b2240" stroke="#8a7bb0" stroke-width="2"/>
+    <text x="170" y="980">Ползёт</text><text x="170" y="1002" font-size="13" fill="#a99fc0">по навмешу, скорость 2.0</text>
+
+    <rect x="340" y="950" width="220" height="70" rx="12" fill="#3a1f2e" stroke="#ff4d6d" stroke-width="2"/>
+    <text x="450" y="980">Замах</text><text x="450" y="1002" font-size="13" fill="#ffb3c0">0.6 с в 4–7 м от игрока</text>
+
+    <!-- outcomes -->
+    <rect x="960" y="720" width="280" height="70" rx="12" fill="#3a1630" stroke="#ff4d6d" stroke-width="2"/>
+    <text x="1100" y="750">Присосался</text><text x="1100" y="772" font-size="13" fill="#ffb3c0">яд 2 HP / 0.5 с, замедление ×0.8</text>
+
+    <rect x="960" y="950" width="280" height="70" rx="12" fill="#22303a" stroke="#c9c2da" stroke-width="2"/>
+    <text x="1100" y="980">Промах</text><text x="1100" y="1002" font-size="13" fill="#a99fc0">на спине, оглушён 1.5 с, урон ×2</text>
+
+    <rect x="1300" y="835" width="240" height="70" rx="12" fill="#2b2240" stroke="#8a7bb0" stroke-width="2"/>
+    <text x="1420" y="865">Отвалился</text><text x="1420" y="887" font-size="13" fill="#a99fc0">удар ближним боем / через 5 с</text>
+  </g>
+
+  <g stroke="#e8e3f0" stroke-width="2" fill="none" marker-end="url(#arr)">
+    <path d="M280 755 H336"/>                       <!-- wall -> wall windup -->
+    <path d="M560 755 Q640 760 700 830"/>            <!-- wall windup -> leap -->
+    <path d="M200 790 Q240 870 336 870"/>            <!-- wall -> knocked -->
+    <path d="M280 985 H336"/>                       <!-- crawl -> windup -->
+    <path d="M560 985 Q640 980 700 910"/>            <!-- windup -> leap -->
+    <path d="M860 855 Q920 790 956 760"/>            <!-- leap -> latched -->
+    <path d="M860 885 Q920 950 956 980"/>            <!-- leap -> miss -->
+    <path d="M1240 755 Q1330 760 1380 831"/>         <!-- latched -> off -->
+    <path d="M400 905 Q300 935 284 960"/>            <!-- knocked -> crawl -->
+  </g>
+  <g font-size="13" fill="#c9c2da">
+    <text x="150" y="860">попадание</text>
+    <text x="830" y="790">попал в круг</text>
+    <text x="790" y="945">игрок ушёл</text>
+    <text x="1350" y="785">5 с или удар</text>
+  </g>
+  <text x="1000" y="1045" fill="#a99fc0" font-size="14">после «Промах» и «Отвалился» клещ снова ползёт; прыжок не чаще раза в 3.5 с</text>
+</svg>

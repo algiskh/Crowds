@@ -19,6 +19,7 @@ public static class ModifierConstants
 	public static string SpeedWater = "SpeedWater";
 	public static string SpeedMoldSlime = "SpeedMoldSlime";
 	public static string SpeedBloodSlime = "SpeedBloodSlime";
+	public static string SpeedTickLatch = "SpeedTickLatch";
 
 	public static string TractionIce = "TractionIce";
 	public static string TractionBlood = "TractionBlood";

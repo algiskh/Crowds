@@ -22,6 +22,7 @@ namespace ECS
 			var modifierPool = world.GetPool<ModifierOwnerComponent>();
 			var mobPool = world.GetPool<MobComponent>();
 			var breakablePool = world.GetPool<BreakableComponent>();
+			var tickPool = world.GetPool<TickComponent>();
 
 			var damageRequestPool = world.GetPool<RequestDamageComponent>();
 
@@ -51,7 +52,10 @@ namespace ECS
 				bool rage = !Mathf.Approximately(strength, 1f);
 				float strikeDamage = spawnRequest.Config.Damage * strength;
 				if (world.GetPool<PlayerComponent>().Has(spawnRequest.SourceEntity))
+				{
 					strikeDamage *= world.GetPerk(PerkStat.MeleeDamage); // run perk (Docs/PerkFeature.md)
+					world.CreateSimpleEntity<PlayerMeleeStrikeEventComponent>(); // shakes a latched tick off (TickSystem)
+				}
 
 				ref var effectRequest = ref world.CreateSimpleEntity<RequestEffectComponent>();
 				effectRequest.EffectId = rage && !string.IsNullOrEmpty(spawnRequest.Config.RageEffectId)
@@ -81,6 +85,11 @@ namespace ECS
 					{
 						continue;
 					}
+
+					// Ticks latched on the player sit inside the strike radius: the strike doesn't hurt them, it shakes off
+					// exactly one (TickSystem, PlayerMeleeStrikeEventComponent). Otherwise the damage would drop them all.
+					if (tickPool.Has(targetEntity) && tickPool.Get(targetEntity).State == TickState.Latched)
+						continue;
 
 					if (IsInRadius(targetEntity, moveComponentPool, spawnRequest))
 					{

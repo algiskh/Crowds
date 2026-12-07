@@ -240,13 +240,14 @@ namespace ECS
 			#region PlayerVsMob
 			var meleeAttackerPool = world.GetPool<MeleeAttackerComponent>();
 			var rangedAttackerPool = world.GetPool<RangedAttackerComponent>();
+			var tickPool = world.GetPool<TickComponent>();
 			var mobFilter = world.Filter<MobComponent>().End();
 			foreach (var mobEntity in mobFilter)
 			{
 				// Melee mobs (MeleeAttackerSystem) and ranged mobs (RangedAttackerSystem) deal damage
 				// with their telegraphed attack/shot, not by contact — otherwise player damage would double.
-				if (meleeAttackerPool.Has(mobEntity) || rangedAttackerPool.Has(mobEntity))
-					continue;
+				if (meleeAttackerPool.Has(mobEntity) || rangedAttackerPool.Has(mobEntity) || tickPool.Has(mobEntity))
+					continue; // ticks (TickSystem) hurt by latching on, not by contact
 
 				ref var mob = ref mobPool.Get(mobEntity);
 				var distance = mob.Value.transform.position.DistanceTo(playerPos);

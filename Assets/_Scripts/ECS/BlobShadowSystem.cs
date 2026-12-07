@@ -23,6 +23,7 @@ namespace ECS
 			var world = systems.GetWorld();
 			var mobPool = world.GetPool<MobComponent>();
 			var wadePool = world.GetPool<WadeComponent>();
+			var tickPool = world.GetPool<TickComponent>();
 
 			bool cull = world.TryGetAsSingleton<CameraComponent>(out var cameraSingleton) && cameraSingleton.Value != null;
 			if (cull)
@@ -35,6 +36,9 @@ namespace ECS
 				if (mob.Value == null || !mob.Value.gameObject.activeInHierarchy)
 					continue;
 				if (wadePool.Has(entity) && wadePool.Get(entity).Depth > WadeHideDepth)
+					continue;
+				// A tick on a wall, in flight or riding the player is off the floor: no disc under it.
+				if (tickPool.Has(entity) && !TickSystem.OnFloor(tickPool.Get(entity).State))
 					continue;
 				var feet = mob.Value.transform.position;
 				if (cull && !InView(feet))
