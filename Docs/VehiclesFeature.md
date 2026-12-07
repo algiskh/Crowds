@@ -34,7 +34,7 @@ compare) is the `/vehicle-ref` skill. Done so far: `Pickup` (C10), `Sedan`.
 | `Truck_Mail` | `Truck_Mail` | Postal delivery van (LLV), 4.45 × 1.9 × 2.12 m. One tall flat-sided box with a sloped windshield, short nose module with a black grille and square headlights, front wheel under the nose, heavy black bumpers, big mirrors on arms, door window, rear door with window and stacked round lights. White with a rub strip, a thin red stripe and a blue band (no eagle/lettering). |
 | `Truck_Hazmat` | `Truck_Mail` | Variant of `Truck_Mail` (SuburbLevelsBuilder): `Veh_Truck_Hazmat` palette (yellow, black band, orange stripe) + biohazard emblems on both sides and the roof. |
 | `Truck_IceCream` | `Truck_IceCream` | Step van, about 5.4 × 2.2 × 2.8 m. White body fading to blue in 3 bands. Serving window with an insect screen and counter on the **right (+X)** side, pink/white striped awning, menu tiles, and a giant waffle cone with two scoops on the roof. |
-| `Humvee_Olive` | `Humvee` | Military light utility truck, 4.6 × 2.18 × 1.86 m (+ antenna). Wide flat hood over the wheels with a raised panel and vent, vertical grille slots between round headlights, upright split windshield, 4 doors with hinges, slant-back hardtop with a rear window, big tyres in flat-topped arches, black bumpers/hardware. Monotone olive except glass, lights, tyres and black parts. **Not placed** — for other locations. |
+| `Humvee_Olive` | `Humvee` | Military light utility truck, 4.6 × 2.18 × 1.77 m (+ antenna), **remodelled by measurement** from `Humvee_models/Humvee.obj` scaled to 4.6 m (axles +1.72 / −1.58, sills 0.42, hood 1.29 → 1.09, windshield z 0.66…0.86, flat roof 1.77 to z −0.74, long slant to the 1.29 rear deck; IoU side 0.92 / front 0.84 / top 0.96). Wide flat hood over the wheels with a raised panel and vent, vertical grille slots between round headlights, upright split windshield, 4 doors with hinges, slant-back hardtop with a rear window, big tyres in flat-topped arches, black bumpers/hardware. Monotone olive except glass, lights, tyres and black parts. **Not placed** — for other locations. |
 
 Model local frame: the front faces +Z, ground at y = 0. New colour variant: add a `Variant("<Prefab>", overrides)` + `SaveVehicle` with the same mesh.
 
@@ -61,7 +61,7 @@ Sectors are sorted by Z (0 = z −50 / `Row_A`, 1 = z 0 / `Row_B` / player start
 | 2 | `Sedan_Silver` | Ranch driveway |
 | 2 | `PickupOld_Teal` | Kerb on the houses' side (−9.95, −2) |
 
-That is 3 vans on the road and 4 cars parked by the houses. `Sedan_Navy`, `Pickup_Red`, `PickupOld_Rust` and `Humvee_Olive` are not placed in `Level_01` (other levels use some of them).
+That is 3 vans on the road and 4 cars parked by the houses. `Sedan_Navy`, `Pickup_Red`, `PickupOld_Rust` and `Humvee_Olive` are not placed in `Level_01` (other levels use some of them: Humvees stand at the Main Street barricades).
 
 The spots keep clear of the sectors' spawn points, loot points, breakable spawns and the pre-placed loot. On every run the builder checks this again and logs a warning if any of those points is less than 2 m from a vehicle footprint. The `Placements` table at the top of `VehicleBuilder` sets the layout.
 

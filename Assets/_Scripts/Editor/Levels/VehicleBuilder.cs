@@ -799,10 +799,14 @@ namespace Crowds.EditorTools
 
 		// ================================================================== military utility truck (ref Humvee)
 
+		// Measured from ArtSource/3dREFS/Humvee_models/Humvee.obj scaled to 4.6 m (vref.py, /vehicle-ref): body half
+		// width 1.1, axles +1.72 / −1.58 (wheelbase 3.3), wheel r ≈ 0.47, sills 0.42, hood 1.29 at the cowl → 1.09 at the
+		// nose, near-upright windshield z 0.66…0.86, flat roof 1.77 back to z −0.74, a long slant back down to the rear
+		// deck (1.29 at z −2.28).
 		private static void BuildHumvee(Dictionary<string, VehicleInfo> vehicles)
 		{
 			var m = new VehicleMesh();
-			const float r = 0.47f, w = 0.32f, wx = 0.86f, zF = 1.58f, zR = -1.7f, hw = 1.08f;
+			const float r = 0.47f, w = 0.32f, wx = 0.86f, zF = 1.72f, zR = -1.58f, hw = 1.08f;
 			var archF = new Arch(zF, r, 0.52f, 4.5f);
 			var archR = new Arch(zR, r, 0.52f, 4.5f);
 			Wheels(m, r, w, wx, zF, zR, Sw.Rim, 0.27f, Sw.Black, 0.09f, seg: 12);
@@ -813,47 +817,47 @@ namespace Crowds.EditorTools
 			// Wide low body: the hood spans the full width over the wheels. Edges: 0 bottom, 1-3 sides, 4 top.
 			m.Body(new[]
 				{
-					new BodyKey(-2.28f, 0.62f, 1.22f, 1.06f, 1.05f, 0.04f, 0.04f),
-					new BodyKey(-2.2f, 0.58f, 1.23f, hw, 1.07f, 0.04f, 0.04f),
-					new BodyKey(0.7f, 0.55f, 1.25f, hw, 1.07f, 0.04f, 0.04f),
-					new BodyKey(2.0f, 0.6f, 1.12f, hw, 1.06f, 0.04f, 0.04f),
-					new BodyKey(2.16f, 0.7f, 1.06f, 1.04f, 1.01f, 0.04f, 0.06f),
+					new BodyKey(-2.3f, 0.62f, 1.27f, 1.06f, 1.05f, 0.04f, 0.04f),
+					new BodyKey(-2.22f, 0.48f, 1.29f, hw, 1.07f, 0.04f, 0.04f),
+					new BodyKey(0.86f, 0.43f, 1.29f, hw, 1.07f, 0.04f, 0.04f),
+					new BodyKey(2.0f, 0.55f, 1.14f, hw, 1.06f, 0.04f, 0.04f),
+					new BodyKey(2.16f, 0.68f, 1.08f, 1.04f, 1.01f, 0.04f, 0.06f),
 				}, new[] { archF, archR }, (edge, _) => edge == 0 ? Sw.Under : Sw.Paint, Sw.Paint, Sw.Paint);
 
-			// Hardtop: upright split windshield, flat roof, slant back. Edges: 1 side, 2 roof edge, 3 roof.
-			var roof = Ring3(1.24f, 1.06f, 1.81f, 1.05f, 1.86f, 1.0f);
+			// Hardtop: upright split windshield, flat roof, long slant back. Edges: 1 side, 2 roof edge, 3 roof.
+			var roof = Ring3(1.27f, 1.06f, 1.72f, 1.05f, 1.77f, 1.0f);
 			m.Loft(new[]
 			{
-				new Ring(-2.24f, Ring3(1.23f, 1.06f, 1.31f, 1.05f, 1.36f, 1.0f)),
-				new Ring(-0.98f, Ring3(1.24f, 1.06f, 1.72f, 1.05f, 1.77f, 1.0f)),
-				new Ring(-0.7f, roof), new Ring(-0.3f, roof), new Ring(-0.18f, roof), new Ring(0.48f, roof),
-				new Ring(0.52f, roof),
-				new Ring(0.72f, Ring3(1.25f, 1.06f, 1.251f, 1.05f, 1.252f, 1.02f)),
+				new Ring(-2.26f, Ring3(1.27f, 1.06f, 1.28f, 1.05f, 1.31f, 1.0f)),
+				new Ring(-0.9f, Ring3(1.27f, 1.06f, 1.67f, 1.05f, 1.72f, 1.0f)),
+				new Ring(-0.74f, roof), new Ring(-0.3f, roof), new Ring(-0.18f, roof), new Ring(0.6f, roof),
+				new Ring(0.66f, roof),
+				new Ring(0.86f, Ring3(1.29f, 1.06f, 1.291f, 1.05f, 1.292f, 1.02f)),
 			}, (seg, edge) => edge == 0 ? null : seg switch
 			{
 				1 or 2 or 4 => edge == 1 ? Sw.Glass : Sw.Paint, // door windows
 				6 => edge == 3 ? Sw.Glass : Sw.Paint,           // windshield
 				_ => Sw.Paint,
 			}, Sw.Paint, null);
-			m.Box(Sw.Paint, new Vector3(0, 1.555f, 0.63f), new Vector3(0.08f, 0.66f, 0.03f), Quaternion.Euler(-18.2f, 0, 0));
-			m.Box(Sw.Glass, new Vector3(0, 1.525f, -1.75f), new Vector3(1.3f, 0.012f, 0.5f), Quaternion.Euler(-18f, 0, 0));
+			m.Box(Sw.Paint, new Vector3(0, 1.53f, 0.765f), new Vector3(0.08f, 0.52f, 0.03f), Quaternion.Euler(-22.6f, 0, 0));
+			m.Box(Sw.Glass, new Vector3(0, 1.485f, -1.75f), new Vector3(1.3f, 0.012f, 0.5f), Quaternion.Euler(-19.4f, 0, 0));
 			// Door seams, hinges and handles.
-			foreach (float z in new[] { 0.5f, -0.24f, -0.98f })
-				m.BoxPair(Sw.Black, new Vector3(1.083f, 0.93f, z), new Vector3(0.008f, 0.6f, 0.015f));
-			foreach (float z in new[] { 0.42f, -0.32f })
-				foreach (float y in new[] { 0.95f, 1.5f })
+			foreach (float z in new[] { 0.6f, -0.22f, -0.92f })
+				m.BoxPair(Sw.Black, new Vector3(1.083f, 0.9f, z), new Vector3(0.008f, 0.66f, 0.015f));
+			foreach (float z in new[] { 0.52f, -0.3f })
+				foreach (float y in new[] { 0.92f, 1.45f })
 					m.BoxPair(Sw.Black, new Vector3(1.087f, y, z), new Vector3(0.02f, 0.08f, 0.06f));
-			foreach (float z in new[] { 0.18f, -0.58f })
+			foreach (float z in new[] { 0.24f, -0.56f })
 				m.BoxPair(Sw.Black, new Vector3(1.086f, 1.12f, z), new Vector3(0.012f, 0.04f, 0.12f));
-			m.BoxPair(Sw.Black, new Vector3(1.14f, 1.47f, 0.62f), new Vector3(0.12f, 0.025f, 0.025f));
-			m.BoxPair(Sw.Black, new Vector3(1.2f, 1.5f, 0.62f), new Vector3(0.03f, 0.24f, 0.18f));
+			m.BoxPair(Sw.Black, new Vector3(1.14f, 1.42f, 0.72f), new Vector3(0.12f, 0.025f, 0.025f));
+			m.BoxPair(Sw.Black, new Vector3(1.2f, 1.45f, 0.72f), new Vector3(0.03f, 0.24f, 0.18f));
 
 			// Hood: raised centre panel with a vent near the windshield.
-			float HoodY(float z) => Mathf.Lerp(1.25f, 1.12f, (z - 0.7f) / 1.3f);
-			var hoodTilt = Quaternion.Euler(Mathf.Atan2(0.13f, 1.3f) * Mathf.Rad2Deg, 0, 0);
-			m.Box(Sw.Paint, new Vector3(0, HoodY(1.38f) + 0.02f, 1.38f), new Vector3(1.0f, 0.05f, 1.3f), hoodTilt);
-			m.Box(Sw.Black, new Vector3(0, HoodY(1.0f) + 0.047f, 1.0f), new Vector3(0.7f, 0.008f, 0.28f), hoodTilt);
-			m.BoxPair(Sw.Paint, new Vector3(0.82f, HoodY(1.9f) + 0.01f, 1.9f), new Vector3(0.12f, 0.03f, 0.12f), hoodTilt); // lifting eyes
+			float HoodY(float z) => Mathf.Lerp(1.29f, 1.1f, (z - 0.86f) / 1.3f);
+			var hoodTilt = Quaternion.Euler(Mathf.Atan2(0.19f, 1.3f) * Mathf.Rad2Deg, 0, 0);
+			m.Box(Sw.Paint, new Vector3(0, HoodY(1.5f) + 0.02f, 1.5f), new Vector3(1.0f, 0.05f, 1.2f), hoodTilt);
+			m.Box(Sw.Black, new Vector3(0, HoodY(1.12f) + 0.047f, 1.12f), new Vector3(0.7f, 0.008f, 0.28f), hoodTilt);
+			m.BoxPair(Sw.Paint, new Vector3(0.82f, HoodY(1.95f) + 0.01f, 1.95f), new Vector3(0.12f, 0.03f, 0.12f), hoodTilt); // lifting eyes
 
 			// Front: slotted grille between round headlights, turn lamps, heavy bumper with shackles.
 			m.Decal("grille_humvee", new Vector3(0, 0.89f, 2.163f), new Vector2(0.62f, 0.24f), Vector3.forward);
@@ -863,11 +867,11 @@ namespace Crowds.EditorTools
 			m.BoxPair(Sw.Paint2, new Vector3(0.55f, 0.64f, 2.34f), new Vector3(0.05f, 0.1f, 0.06f));
 
 			// Rear: small light clusters, bumper, tow pintle; whip antenna on the rear corner.
-			m.DecalPair("tail_humvee", new Vector3(0.9f, 0.94f, -2.283f), new Vector2(0.14f, 0.18f), Vector3.back);
-			m.BoxMinMax(Sw.Black, new Vector3(-1.0f, 0.56f, -2.36f), new Vector3(1.0f, 0.7f, -2.26f));
-			m.Box(Sw.Black, new Vector3(0, 0.6f, -2.41f), new Vector3(0.12f, 0.08f, 0.1f));
-			m.Box(Sw.Black, new Vector3(-0.92f, 1.45f, -2.05f), new Vector3(0.07f, 0.07f, 0.07f));
-			m.Cyl(Sw.Black, null, new Vector3(-0.92f, 2.0f, -2.05f), 0.012f, 1.1f, Vector3.up, 4);
+			m.DecalPair("tail_humvee", new Vector3(0.9f, 0.94f, -2.303f), new Vector2(0.14f, 0.18f), Vector3.back);
+			m.BoxMinMax(Sw.Black, new Vector3(-1.0f, 0.56f, -2.38f), new Vector3(1.0f, 0.7f, -2.28f));
+			m.Box(Sw.Black, new Vector3(0, 0.6f, -2.43f), new Vector3(0.12f, 0.08f, 0.1f));
+			m.Box(Sw.Black, new Vector3(-0.92f, 1.4f, -2.05f), new Vector3(0.07f, 0.07f, 0.07f));
+			m.Cyl(Sw.Black, null, new Vector3(-0.92f, 1.95f, -2.05f), 0.012f, 1.1f, Vector3.up, 4);
 
 			var mesh = SaveMesh(m, "Humvee");
 			vehicles["Humvee_Olive"] = SaveVehicle("Humvee_Olive", mesh, Variant("Humvee_Olive", new()
@@ -876,7 +880,7 @@ namespace Crowds.EditorTools
 				[Sw.Paint2] = new(0.24f, 0.27f, 0.16f, 0.05f, 0.2f),
 				[Sw.Rim] = new(0.27f, 0.29f, 0.21f, 0.2f, 0.3f),
 				[Sw.Tire] = new(0.08f, 0.08f, 0.075f, 0f, 0.05f),
-			}), new Bounds(new Vector3(0, 0.93f, 0), new Vector3(2.18f, 1.86f, 4.62f)));
+			}), new Bounds(new Vector3(0, 0.89f, 0), new Vector3(2.18f, 1.78f, 4.66f)));
 		}
 
 		// ================================================================== parts
