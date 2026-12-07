@@ -22,7 +22,7 @@ The lot is x −65…65 by z −50…50. The diner sits at the origin, with its 
   - About 18 × 10 m: a steel skirt with red stripes, a band of warm windows with chrome mullions, a barrel roof with AC units, a kitchen block at the back (−X) and an entrance vestibule with a red awning and an "OPEN" neon.
   - The neon **"DINERY"** roof sign uses a 5×7 block font made of cubes. It faces +X, so it reads left to right on screen.
   - All the visuals are one combined mesh (`Level_S_Dinery_Diner`). Three solid boxes (body, kitchen, vestibule) carve the navmesh and stop bullets.
-  - Around it: a concrete apron with curbs and grass. Behind the kitchen are 2 dumpsters (solid) and 4 `Crate` breakables.
+  - Around it: a concrete apron with curbs and grass. Behind the kitchen are 2 reinforced `Dumpster` breakables (`DumpsterBuilder.Place`, 1500 HP, valuable loot — see `Docs/MainStreetLevelFeature.md`) and 4 `Crate` breakables. Sound barrier and kitchen are textured (concrete / painted brick, `Docs/LevelSurfacesFeature.md`).
 - **Pylon sign** at (−24, 9.5): a tall pole with a lit DINERY box. Only its foot is solid.
 - **Parking.**
   - Double bay rows at z ±20.5 and ±38.5 (x −58…58), plus one double row on each side of the diner in the middle band. Bays are 2.7 × 5.4 m.

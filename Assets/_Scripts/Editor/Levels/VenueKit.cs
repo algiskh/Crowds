@@ -229,11 +229,14 @@ namespace Crowds.EditorTools
 		/// Mob door in a wall: a dark vestibule outside the wall line (floor on the MobOnly navmesh area — mobs walk
 		/// out, the player's agent excludes it), black sides/back/ceiling, a portal frame on the inner face. The wall
 		/// itself must leave a gap of <paramref name="width"/> here. Returns the spawn point position (deep inside).
+		/// The lintel spans height … height + 0.3.
 		/// </summary>
 		internal static Vector3 MobDoor(Transform parent, string name, Vector3 wallPoint, Vector3 inward, float width,
-			float depth, float height, Material frame)
+			float depth, float height, Material frame, bool fatmen = true)
 		{
-			height = Mathf.Max(height, MobPassageMinHeight); // FatmanStrong must not poke through the ceiling
+			// FatmanStrong must not poke through the ceiling. fatmen = false: a low door — the caller keeps fatmen out of
+			// its spawn list (still well above the 2 m agent height).
+			height = fatmen ? Mathf.Max(height, MobPassageMinHeight) : Mathf.Max(height, 2.2f);
 			var root = Child(parent, name);
 			root.SetPositionAndRotation(new Vector3(wallPoint.x, FloorY, wallPoint.z), Quaternion.LookRotation(-inward));
 			var id = Quaternion.identity;

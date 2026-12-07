@@ -348,6 +348,8 @@ namespace Crowds.EditorTools
 			_boardLit = Mat("Ball_BoardLit", new Color(1f, 0.7f, 0.2f), 0f, 0.3f, new Color(2.2f, 1.3f, 0.25f));
 			_bench = Mat("Ball_BenchWood", new Color(0.55f, 0.38f, 0.22f), 0f, 0.2f);
 			_rubber = _chalk;
+			LevelSurfaces.ApplyGrass(); // Mat just reset the colours: re-derive the texture tints
+			LevelSurfaces.ApplyStreet();
 		}
 	}
 }

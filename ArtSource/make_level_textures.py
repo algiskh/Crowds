@@ -233,6 +233,238 @@ def grass():
     save(np.asarray(img, dtype=np.float32) / 255.0, "Grass.jpg", grey=False, size=256)
 
 
+# ---------------------------------------------------------------- town (Main Street level) + props
+
+ART = "ArtSource/Textures"
+
+
+def load_art(name):
+    return np.asarray(Image.open(os.path.join(ART, name)).convert("RGB"), dtype=np.float32) / 255.0
+
+
+def brick_red():
+    """Old red brick (ArtSource vintage-red-brick-wall diffuse, already tileable), colour kept, a bit calmer: 512.
+    Buildings use world UVs, 2 m per texture."""
+    a = load_art("vintage-red-brick-wall_boracity_1k/vintage-red-brick-wall_boracity/diffuse.png")
+    a = flatten(a, 120, keep=0.4)
+    g = lum(a)[..., None]
+    a = g + (a - g) * 0.85
+    save(a, "Brick_Red.jpg", grey=False)
+
+
+def brick_painted():
+    """Painted brick (white-bricks, tileable): greyscale, tinted per material (cream, sage green, slate), 256."""
+    a = load_art("white-bricks-pbr-texture-seamless.jpg")
+    a = np.repeat(lum(a)[..., None], 3, -1)
+    a = flatten(a, 50, keep=0.2)
+    a = 1 - (1 - a) * (0.2 / max(1e-3, 1 - a.mean()))   # light, keeps the mortar lines
+    save(a, "Brick_Painted.jpg", grey=True, size=256)
+
+
+def metal_corrugated():
+    """Corrugated sheet (metalwall): greyscale, ribs along V, tinted per material (shutters, garage doors), 256."""
+    a = load_art("metalwall.jpg")
+    a = np.repeat(lum(a)[..., None], 3, -1)
+    a = flatten(a, 60, keep=0.1)
+    save(make_seamless(a), "Metal_Corrugated.jpg", grey=True, size=256)
+
+
+def glass_frosted():
+    """Rippled glass (glass.jpg) for the shop windows: greyscale, low contrast, 256 (tinted dark per material)."""
+    a = load_art("glass.jpg")
+    a = np.repeat(lum(a)[..., None], 3, -1)
+    a = flatten(a, 40, keep=0.1)
+    m = a.mean()
+    a = np.clip(m + (a - m) * 0.6, 0, 1)
+    save(make_seamless(a), "Glass_Frosted.jpg", grey=True, size=256)
+
+
+def roof_clay():
+    """Clay roof tiles (roof2.png, top half: the orange tiles), colour kept, 256."""
+    im = Image.open(os.path.join(ART, "roof2.png")).convert("RGB")
+    w, h = im.size
+    a = np.asarray(im.crop((int(w * 0.03), int(h * 0.02), int(w * 0.97), int(h * 0.47))), dtype=np.float32) / 255.0
+    side = min(a.shape[0], a.shape[1])
+    a = a[:side, :side]
+    a = flatten(a, 40, keep=0.3)
+    save(make_seamless(a), "Roof_Clay.jpg", grey=False, size=256)
+
+
+def dumpster_lid(n=128, seed=5):
+    """One black plastic lid, drawn (the photo lids were a perspective trapezoid with grey background at the edges):
+    a raised rim, four stiffening ribs running front to back (along V = image rows), a moulded handle at the front edge
+    (bottom rows = v 0), worn speckles. Rows = along the lid, columns = across."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    a = np.full((n, n), 0.11, np.float32)
+    # Ribs: 4 raised bands across the width, lit on their left flank, shadowed on the right.
+    for c in np.linspace(n * 0.2, n * 0.8, 4):
+        d = x - c
+        a += np.where(np.abs(d) < 4, 0.05, 0)
+        a += np.where((d > -5) & (d <= -3), 0.05, 0)
+        a -= np.where((d >= 3) & (d < 5), 0.04, 0)
+    # Rim: lighter edge band with a dark groove inside it.
+    e = np.minimum(np.minimum(x, n - 1 - x), np.minimum(y, n - 1 - y))
+    a = np.where(e < 5, 0.17, a)
+    a = np.where((e >= 5) & (e < 7), 0.06, a)
+    # Handle: a recessed slot near the front edge (bottom rows).
+    hx = np.abs(x - n / 2) < n * 0.18
+    a = np.where(hx & (y > n - 20) & (y < n - 12), 0.05, a)
+    a = np.where(hx & (y >= n - 12) & (y < n - 10), 0.19, a)
+    a += rng.normal(0, 0.012, (n, n)).astype(np.float32)
+    a += (rng.random((n, n)) > 0.995).astype(np.float32) * 0.12  # scuffs
+    a = blur_wrap(a[..., None], 0.6)[..., 0]
+    return np.repeat(np.clip(a, 0, 1)[..., None], 3, -1)
+
+
+def dumpster():
+    """Dumpster atlas 512² (DumpsterBuilder UV rects): top half = front panel (Assets/REFs/dumpster.jpg, stickers and
+    graffiti), bottom-left = side panel (dumpster3.jpg plain green steel, colour-matched to the front), bottom-right
+    top = lid (the photo's ribbed black lids, stretched), bottom-right bottom = dark steel (rims, wheels, pockets)."""
+    front_src = Image.open(os.path.join(REFS, "dumpster.jpg")).convert("RGB")
+    front = np.asarray(front_src.crop((54, 182, 395, 336)).resize((512, 256), Image.LANCZOS), dtype=np.float32) / 255.0
+    lid = np.concatenate([dumpster_lid()] * 2, axis=1)  # two lids side by side, 128 px each
+    side_src = Image.open(os.path.join(REFS, "dumpster3.jpg")).convert("RGB")
+    side = np.asarray(side_src.crop((200, 318, 440, 440)).resize((256, 256), Image.LANCZOS), dtype=np.float32) / 255.0
+    # Match the side's average colour to the front's green body (the photos differ in hue/exposure).
+    body = front[60:200].reshape(-1, 3)
+    body = body[(body[:, 1] > body[:, 0]) & (body[:, 1] > body[:, 2])]
+    side = np.clip(side / side.reshape(-1, 3).mean(0) * body.mean(0) * 0.85, 0, 1)
+    dark = np.full((128, 256, 3), 0.16, np.float32)
+    rng = np.random.default_rng(3)
+    dark += rng.normal(0, 0.025, (128, 256, 1)).astype(np.float32)
+    dark = blur_wrap(dark, 1.2)
+    a = np.zeros((512, 512, 3), np.float32)
+    a[:256] = front
+    a[256:, :256] = side
+    a[256:384, 256:] = lid
+    a[384:, 256:] = np.clip(dark, 0, 1)
+    img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+    path = os.path.join(OUT, "Dumpster.jpg")
+    img.save(path, quality=92, optimize=True)
+    print(path)
+
+
+# Signboards (TownLevelBuilder.Signs uses the same order): text, sub-line, background, text colour, border.
+SIGNS = [
+    ("HARDWARE", "TOOLS  PAINT  SUPPLIES", (0.10, 0.24, 0.16), (0.95, 0.90, 0.74), (0.85, 0.75, 0.45)),
+    ("PHARMACY", "PRESCRIPTIONS", (0.94, 0.94, 0.92), (0.75, 0.08, 0.08), (0.75, 0.08, 0.08)),
+    ("BAKERY", "FRESH BREAD DAILY", (0.55, 0.30, 0.16), (0.98, 0.90, 0.72), (0.98, 0.90, 0.72)),
+    ("PAWN SHOP", "WE BUY GOLD", (0.95, 0.78, 0.12), (0.08, 0.08, 0.08), (0.08, 0.08, 0.08)),
+    ("LAUNDROMAT", "OPEN 24 HOURS", (0.12, 0.30, 0.62), (0.96, 0.96, 0.96), (0.96, 0.96, 0.96)),
+    ("BARBER", "SHAVE  CUT  STYLE", (0.10, 0.10, 0.12), (0.92, 0.92, 0.92), (0.80, 0.12, 0.12)),
+    ("LIQUOR", "BEER  WINE  SPIRITS", (0.62, 0.06, 0.06), (0.98, 0.96, 0.90), (0.98, 0.96, 0.90)),
+    ("MAPLE GARAGE", "AUTO REPAIR  TIRES  BRAKES", (0.78, 0.86, 0.84), (0.10, 0.20, 0.30), (0.10, 0.20, 0.30)),
+    ("CINEMA", "NOW SHOWING", (0.08, 0.06, 0.10), (1.00, 0.82, 0.25), (1.00, 0.82, 0.25)),
+    ("HOTEL", "VACANCY", (0.30, 0.10, 0.14), (0.98, 0.92, 0.80), (0.85, 0.70, 0.40)),
+    ("SPORTING GOODS", "FISHING  CAMPING", (0.16, 0.34, 0.20), (0.98, 0.98, 0.95), (0.98, 0.98, 0.95)),
+    ("BAR & GRILL", "COLD BEER", (0.14, 0.10, 0.08), (0.95, 0.45, 0.15), (0.95, 0.45, 0.15)),
+    ("FOR LEASE", "CALL 555-0142", (0.96, 0.96, 0.94), (0.78, 0.10, 0.10), (0.78, 0.10, 0.10)),
+    ("QUARANTINE", "KEEP OUT  BIOHAZARD", (0.98, 0.80, 0.08), (0.06, 0.06, 0.06), (0.06, 0.06, 0.06)),
+    ("ROAD CLOSED", "NATIONAL GUARD", (0.94, 0.42, 0.06), (0.98, 0.98, 0.98), (0.98, 0.98, 0.98)),
+    ("CAFE", "COFFEE  PIE", (0.20, 0.36, 0.40), (0.98, 0.94, 0.86), (0.98, 0.94, 0.86)),
+]
+
+
+def signs():
+    """Signboard atlas 1024² for the Main Street shops: 2 columns × 8 rows of 512×128 boards (SIGNS order), painted
+    look — flat background, inner border, big name (Unbounded) + small sub-line (Manrope), a light paint wear."""
+    from PIL import ImageDraw, ImageFont
+    big = "Assets/Fonts/Neon/Unbounded-ExtraBold.ttf"
+    small = "Assets/Fonts/Neon/Manrope-ExtraBold.ttf"
+    W, H = 512, 128
+    atlas = Image.new("RGB", (1024, 1024))
+    rng = np.random.default_rng(5)
+    for i, (text, sub, bg, fg, border) in enumerate(SIGNS):
+        c255 = lambda c: tuple(int(v * 255) for v in c)
+        img = Image.new("RGB", (W, H), c255(bg))
+        d = ImageDraw.Draw(img)
+        d.rectangle((6, 6, W - 7, H - 7), outline=c255(border), width=4)
+        size = 64
+        while size > 20:
+            f = ImageFont.truetype(big, size)
+            box = d.textbbox((0, 0), text, font=f)
+            if box[2] - box[0] <= W - 50 and box[3] - box[1] <= 62:
+                break
+            size -= 2
+        box = d.textbbox((0, 0), text, font=f)
+        tw, th = box[2] - box[0], box[3] - box[1]
+        d.text(((W - tw) / 2 - box[0], 18 - box[1] + (62 - th) / 2), text, font=f, fill=c255(fg))
+        fs = ImageFont.truetype(small, 20)
+        sb = d.textbbox((0, 0), sub, font=fs)
+        d.text(((W - (sb[2] - sb[0])) / 2 - sb[0], 92 - sb[1]), sub, font=fs, fill=c255(fg))
+        a = np.asarray(img, dtype=np.float32) / 255.0
+        # Paint wear: soft low-frequency fade + speckles.
+        noise = blur_wrap(rng.normal(0, 1, (H, W)).astype(np.float32), 12)
+        noise = noise / (np.abs(noise).max() + 1e-6)
+        a = a * (1 - 0.08 * (noise[..., None] + 1) * 0.5) + 0.04
+        speck = rng.random((H, W)) > 0.995
+        a[speck] = a[speck] * 0.6 + 0.3
+        img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+        atlas.paste(img, ((i % 2) * W, (i // 2) * H))
+    path = os.path.join(OUT, "Town_Signs.png")
+    atlas.save(path, optimize=True)
+    print(path)
+
+
+def sandbags():
+    """Sandbag wall (Assets/REFs/sandbags_texture.jpg): square crop, greyscale, light falloff flattened, wrapped;
+    tinted per material (khaki), 256. About 9 rows of bags per tile (≈ 1.4 m)."""
+    a = load("sandbags_texture.jpg")
+    h = a.shape[0]
+    x0 = (a.shape[1] - h) // 2
+    a = a[:, x0:x0 + h]
+    a = np.repeat(lum(a)[..., None], 3, -1)
+    a = flatten(a, 50, keep=0.15)
+    save(make_seamless(a), "Sandbags.jpg", grey=True, size=256)
+
+
+# Atlas cells of the fake (non-opening) doors / windows on the Main Street facades: (file, crop l, t, r, b in fractions).
+# Order = TownLevelBuilder DoorCells / WindowCells.
+DOORS = [
+    ("door1.png", 0.0, 0.0, 1.0, 1.0),                 # pale blue steel, padlock hasp
+    ("door2.png", 0.0, 0.0, 1.0, 1.0),                 # grey steel, rust streaks
+    ("door3_in_red_bricks.png", 0.03, 0.0, 1.0, 1.0),  # grey steel, sticker (brick strip on the left cut off)
+    ("door4.png", 0.0, 0.0, 1.0, 1.0),                 # green panel door with a louvre
+]
+WINDOWS = [
+    ("window1.png", 0.0, 0.0, 1.0, 1.0),  # closed louvred shutters
+    ("window2.png", 0.0, 0.0, 1.0, 1.0),  # wooden sash, 6 over 6
+    ("window3.png", 0.0, 0.0, 1.0, 1.0),  # wooden sash, cracked pane
+    ("window4.png", 0.0, 0.0, 1.0, 1.0),  # boarded up
+    ("window5.png", 0.0, 0.0, 1.0, 1.0),  # dark casement
+]
+
+
+def facade_atlas(cells, name, w=1024, h=512):
+    """Atlas of n equal cells side by side (cell i = u in [i/n, (i+1)/n], full v), each photo stretched to its cell;
+    the builder sizes each quad by the photo's own aspect, so nothing looks squashed. A light flatten of the photo
+    lighting, a little desaturation, JPG."""
+    n = len(cells)
+    atlas = Image.new("RGB", (w, h))
+    for i, (f, l, t, r, b) in enumerate(cells):
+        im = Image.open(os.path.join(REFS, f)).convert("RGB")
+        iw, ih = im.size
+        im = im.crop((int(iw * l), int(ih * t), int(iw * r), int(ih * b)))
+        x0, x1 = round(i * w / n), round((i + 1) * w / n)
+        a = np.asarray(im.resize((x1 - x0, h), Image.LANCZOS), dtype=np.float32) / 255.0
+        g = lum(a)[..., None]
+        a = g + (a - g) * 0.9
+        atlas.paste(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)), (x0, 0))
+        print(f"  {f}: aspect {im.size[0] / im.size[1]:.3f}")
+    path = os.path.join(OUT, name)
+    atlas.save(path, quality=90, optimize=True)
+    print(path)
+
+
+def town_doors():
+    facade_atlas(DOORS, "Town_Doors.jpg")
+
+
+def town_windows():
+    facade_atlas(WINDOWS, "Town_Windows.jpg")
+
+
 ALL = {
     "concrete": concrete,
     "asphalt": asphalt,
@@ -240,6 +472,16 @@ ALL = {
     "tile_broken": tile_broken,     # yellow glazed tiles with broken cells (brick / plaster), 8×8, colour kept
     "painted_wood": painted_wood,   # white-painted old wood, 256
     "grass": grass,                 # lawn grass, colour-neutralised (tinted per material), 256
+    "brick_red": brick_red,         # old red brick, colour, 512 (Main Street)
+    "brick_painted": brick_painted, # painted brick, greyscale (tinted), 256
+    "metal_corrugated": metal_corrugated,  # corrugated sheet, greyscale, 256 (shutters, garage doors, Dinery kitchen)
+    "glass_frosted": glass_frosted, # rippled glass, greyscale, 256 (shop windows)
+    "roof_clay": roof_clay,         # clay tiles, colour, 256
+    "dumpster": dumpster,           # dumpster atlas, 512 (DumpsterBuilder)
+    "signs": signs,                 # Main Street signboard atlas, 1024
+    "sandbags": sandbags,
+    "town_doors": town_doors,       # fake steel back doors atlas, 4 × 256×512 (Main Street)
+    "town_windows": town_windows,   # facade windows atlas, 5 cells, 1024×512 (Main Street)           # sandbag wall, greyscale (tinted), 256 (Main Street barricades)
 }
 
 if __name__ == "__main__":

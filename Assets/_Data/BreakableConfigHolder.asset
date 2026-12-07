@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BreakableConfigHolder
   _configs:
   - {fileID: 11400000, guid: 054f88ede84538944be1d5966c05b620, type: 2}
+  - {fileID: 11400000, guid: 908b3177f9d311d40be9248fa0b35213, type: 2}

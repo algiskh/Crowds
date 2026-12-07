@@ -32,6 +32,19 @@ namespace Crowds.EditorTools
 		// Lawn grass (ArtSource/make_level_textures.py `grass`, ref Assets/REFs/grass.jpg): 256, colour divided by its mean
 		// (≈ grey on average, a hint of hue variation), tinted per material — LevelSurfaces.ApplyGrass.
 		internal const string Grass = Folder + "/Grass.jpg";
+		// Main Street (TownLevelBuilder) + Dinery: ArtSource/make_level_textures.py from ArtSource/Textures. World UVs.
+		internal const string BrickRed = Folder + "/Brick_Red.jpg";               // old red brick, colour, 512
+		internal const string BrickPainted = Folder + "/Brick_Painted.jpg";       // painted brick, greyscale (tinted), 256
+		internal const string MetalCorrugated = Folder + "/Metal_Corrugated.jpg"; // corrugated sheet, ribs along V, greyscale, 256
+		internal const string Sandbags = Folder + "/Sandbags.jpg";                 // sandbag wall (REFs/sandbags_texture), greyscale, 256
+		internal const string GlassFrosted = Folder + "/Glass_Frosted.jpg";       // rippled glass, greyscale, 256
+		internal const string RoofClay = Folder + "/Roof_Clay.jpg";               // clay roof tiles, colour, 256
+		// Prop atlases (mesh UVs, not world UVs).
+		internal const string Dumpster = Folder + "/Dumpster.jpg";                // DumpsterBuilder atlas, 512
+		internal const string TownSigns = Folder + "/Town_Signs.png";             // 2×8 signboards 512×128, 1024
+		// Fake (non-opening) doors / windows of the Main Street facades (REFs door*/window*), n cells side by side.
+		internal const string TownDoors = Folder + "/Town_Doors.jpg";             // 4 doors, 1024×512
+		internal const string TownWindows = Folder + "/Town_Windows.jpg";         // 5 windows, 1024×512
 
 		/// <summary>Mean brightness (sRGB, 0..1) of each greyscale texture: tint = wanted average colour / mean.</summary>
 		internal static float Mean(string path) => path switch
@@ -46,6 +59,10 @@ namespace Crowds.EditorTools
 			TileWhite => 0.775f,
 			TileBroken => 0.664f,
 			Grass => 0.793f,
+			BrickPainted => 0.798f,
+			MetalCorrugated => 0.768f,
+			Sandbags => 0.704f,
+			GlassFrosted => 0.741f,
 			_ => 1f,
 		};
 
@@ -84,7 +101,8 @@ namespace Crowds.EditorTools
 				Debug.LogWarning($"[LevelTextures] {path} not found — the material stays untextured.");
 				return null;
 			}
-			int maxSize = path is Ice or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken ? 512 : 256;
+			int maxSize = path is TownSigns or TownDoors or TownWindows ? 1024 :
+				path is Ice or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken or BrickRed or Dumpster ? 512 : 256;
 			bool dirty = importer.textureType != TextureImporterType.Default || importer.maxTextureSize != maxSize ||
 			             !importer.mipmapEnabled || importer.wrapMode != TextureWrapMode.Repeat ||
 			             importer.textureCompression != TextureImporterCompression.Compressed || importer.anisoLevel != 1 ||

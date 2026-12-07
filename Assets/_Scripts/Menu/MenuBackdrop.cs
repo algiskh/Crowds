@@ -183,9 +183,28 @@ public sealed class MenuBackdrop : MonoBehaviour
 
 	// ------------------------------------------------------------------ street
 
+	// World-UV materials (_CROWDS_WORLD_UV: asphalt, sidewalks, grass, siding…) project the world position: the street
+	// slides through the world here, so the projection is shifted with it (global _CrowdsWorldUvOffset), otherwise the
+	// textures stand still while the ground moves. Wrapped at a multiple of every texture's tile size (0.5…4.8 m).
+	private static readonly int WorldUvOffsetId = Shader.PropertyToID("_CrowdsWorldUvOffset");
+	private const float WorldUvWrap = 1200f;
+	private Vector3 _worldUvOffset;
+
+	private void ShiftWorldUv(Vector3 groundDelta)
+	{
+		_worldUvOffset -= groundDelta;
+		for (int i = 0; i < 3; i++)
+			_worldUvOffset[i] = Mathf.Repeat(_worldUvOffset[i], WorldUvWrap);
+		Shader.SetGlobalVector(WorldUvOffsetId, _worldUvOffset);
+	}
+
+	private void OnDisable() => Shader.SetGlobalVector(WorldUvOffsetId, Vector4.zero); // globals outlive the scene
+
 	private void ScrollStreet(float dt)
 	{
 		float step = _scrollSpeed * dt;
+		var parent = _segments.Length > 0 && _segments[0] != null ? _segments[0].parent : null;
+		ShiftWorldUv(parent != null ? parent.TransformVector(0f, 0f, -step) : new Vector3(0f, 0f, -step));
 		float span = _segmentLength * _segments.Length;
 		foreach (var segment in _segments)
 		{

@@ -143,6 +143,7 @@ namespace Crowds.EditorTools
 				new Color(0.30f, 0.31f, 0.32f), 3f);
 
 			ApplyGrass();
+			ApplyStreet();
 			_void = VoidMaterial();
 			AssetDatabase.SaveAssets();
 		}
@@ -177,11 +178,53 @@ namespace Crowds.EditorTools
 			AssetDatabase.SaveAssets();
 		}
 
+		// Outdoor (suburb / ballpark / diner) materials that stayed flat colour: texture, average colour (= the colour
+		// their builder gives them — the builders reset it on every run), metres per tile. World UVs.
+		private static readonly (string path, string texture, Color average, float metres)[] StreetMaterials =
+		{
+			("Assets/_Materials/Suburb/Suburb_Asphalt.mat", LevelTextures.Asphalt, new Color(0.2f, 0.2f, 0.22f), 3f),
+			("Assets/_Materials/Suburb/Suburb_Sidewalk.mat", LevelTextures.Concrete, new Color(0.73f, 0.72f, 0.69f), 2f),
+			("Assets/_Materials/Suburb/Suburb_Curb.mat", LevelTextures.Concrete, new Color(0.82f, 0.82f, 0.8f), 1.5f),
+			("Assets/_Materials/Suburb/Suburb_Driveway.mat", LevelTextures.Concrete, new Color(0.66f, 0.65f, 0.62f), 2.5f),
+			("Assets/_Materials/Suburb/Suburb_PoolCoping.mat", LevelTextures.Concrete, new Color(0.9f, 0.9f, 0.86f), 1.5f),
+			("Assets/_Materials/Suburb/Suburb_Gravel.mat", LevelTextures.Asphalt, new Color(0.56f, 0.54f, 0.5f), 1.2f),
+			("Assets/_Materials/Suburb/Suburb_Soil.mat", LevelTextures.Concrete, new Color(0.3f, 0.24f, 0.18f), 2f),
+			("Assets/_Materials/Suburb/Suburb_Brick.mat", LevelTextures.BrickRed, new Color(0.56f, 0.26f, 0.19f), 2f),
+			("Assets/_Materials/Suburb/Suburb_FenceWood.mat", LevelTextures.WoodPaintedWhite, new Color(0.58f, 0.42f, 0.29f), 1.5f),
+			("Assets/_Materials/Suburb/Suburb_FenceWoodDark.mat", LevelTextures.WoodPaintedWhite, new Color(0.43f, 0.31f, 0.21f), 1.5f),
+			("Assets/_Materials/Suburb/Suburb_PorchWood.mat", LevelTextures.WoodPaintedWhite, new Color(0.55f, 0.45f, 0.35f), 1.5f),
+			("Assets/_Materials/Suburb/Suburb_ShedRed.mat", LevelTextures.MetalCorrugated, new Color(0.55f, 0.16f, 0.13f), 1.5f),
+			("Assets/_Materials/Level/Ball_Dirt.mat", LevelTextures.Concrete, new Color(0.66f, 0.44f, 0.28f), 2f),
+			("Assets/_Materials/Level/Ball_WarningTrack.mat", LevelTextures.Asphalt, new Color(0.5f, 0.33f, 0.22f), 1.5f),
+			("Assets/_Materials/Level/Ball_Concrete.mat", LevelTextures.Concrete, new Color(0.55f, 0.55f, 0.53f), 3f),
+			("Assets/_Materials/Level/Diner_Curb.mat", LevelTextures.Concrete, new Color(0.74f, 0.73f, 0.69f), 1.5f),
+		};
+
+		/// <summary>
+		/// Textures for the outdoor street materials (StreetMaterials), tinted to keep their colours. Called by
+		/// ApplyMaterials, SuburbBuilder and BaseballLevelBuilder (which reset those colours on every run).
+		/// </summary>
+		[MenuItem("Tools/Crowds/Apply Street Textures")]
+		internal static void ApplyStreet()
+		{
+			foreach (var (path, texture, average, metres) in StreetMaterials)
+			{
+				var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+				if (m == null)
+				{
+					Debug.LogWarning($"{Log} {path} not found — not textured.");
+					continue;
+				}
+				Tex(m, texture, average, metres);
+			}
+			AssetDatabase.SaveAssets();
+		}
+
 		/// <summary>Batch mode: <c>-executeMethod Crowds.EditorTools.LevelSurfaces.ApplyGrassFromCommandLine</c>.</summary>
 		public static void ApplyGrassFromCommandLine() => ApplyGrass();
 
 		/// <summary>Texture tinted to keep <paramref name="average"/>, world UVs, <paramref name="metresPerTile"/>.</summary>
-		private static void Tex(Material m, string texture, Color average, float metresPerTile)
+		internal static void Tex(Material m, string texture, Color average, float metresPerTile)
 		{
 			LevelTextures.Apply(m, texture, LevelTextures.TintFor(texture, average), 1f / metresPerTile);
 			if (m.shader.keywordSpace.FindKeyword(WorldUvKeyword).isValid)

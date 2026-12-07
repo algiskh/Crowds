@@ -833,7 +833,7 @@ namespace Crowds.EditorTools
 		/// 32 px period → seamless tiling, knots where they cross). Imported with alpha-is-transparency, repeat wrap and
 		/// coverage-preserving mips (thin lines don't vanish at distance).
 		/// </summary>
-		private static Texture2D BuildNetTexture()
+		internal static Texture2D BuildNetTexture()
 		{
 			EnsureFolder(MaterialFolder + "/Textures");
 			var tex = new Texture2D(NetTextureSize, NetTextureSize, TextureFormat.RGBA32, false);
@@ -872,7 +872,7 @@ namespace Crowds.EditorTools
 		}
 
 		// URP Lit, alpha-clipped (cut-out), double-sided, net texture tiled 2×2 per quad (~10 cm diamonds).
-		private static void ConfigureNetMaterial(Material mat, Texture2D tex)
+		internal static void ConfigureNetMaterial(Material mat, Texture2D tex)
 		{
 			if (mat == null)
 				return;

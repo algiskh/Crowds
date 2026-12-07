@@ -44,6 +44,7 @@ namespace Crowds.EditorTools
 			"Assets/_Prefabs/Levels/Level_06_Baseball.prefab",
 			"Assets/_Prefabs/Levels/Level_07_Mall.prefab",
 			"Assets/_Prefabs/Levels/Level_08_ColdStorage.prefab",
+			"Assets/_Prefabs/Levels/Level_09_MainStreet.prefab",
 			"Assets/_Prefabs/Levels/Level_S_Dinery.prefab",
 		};
 

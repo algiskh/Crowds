@@ -1038,6 +1038,7 @@ namespace Crowds.EditorTools
 
 			TextureHouses();
 			LevelSurfaces.ApplyGrass(); // lawns: grass texture, tint re-derived from the colours SMat just reset
+			LevelSurfaces.ApplyStreet(); // asphalt / concrete / brick / wood: same, for the street materials
 		}
 
 		// Walls, roofs, foundations, white trims and fences: small greyscale textures (Assets/Textures, 256), tinted so each material keeps

@@ -26,7 +26,7 @@ namespace Crowds.EditorTools
 		private static readonly string[] KnownOrder =
 		{
 			"Level_Tutorial", "Level_Tutorial2", "Level_Key", "Level_Baseball", "Level_Mall", "Level_Hockey",
-			"Level_CulDeSac", "Level_Backyards", "Level_ColdStorage", "LevelDefinition",
+			"Level_CulDeSac", "Level_Backyards", "Level_MainStreet", "Level_ColdStorage", "LevelDefinition",
 		};
 
 		[MenuItem("Tools/Crowds/Update Campaign (Order + Icons)")]

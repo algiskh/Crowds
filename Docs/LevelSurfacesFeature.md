@@ -17,6 +17,21 @@ Pillow + numpy).
 | `Tile_White.jpg` (grey) | `old-white-tile-wall.jpg` | **regular 8×8 grid**: each cell is a real tile cut out of the photo (cells that straddle a joint are dropped), randomly rotated, light-grey grout on the cell borders, so it wraps by construction | `Surface_FloorTile` (0.5 m tiles), `Surface_FloorTileStore` (Mall, 0.6 m) |
 | `Grass.jpg` (colour-neutral, **256²**) | `grass.jpg` | lighting flattened, colour divided by its mean (≈ grey on average, hue spread halved), contrast ×0.8, slight blur — patches, not single blades | every grass material: `Suburb_Grass`/`Suburb_GrassAlt` (lawns, Infinite Scroll + suburb levels + menu backdrop), `Diner_Grass`, `Ball_Grass`/`Ball_GrassAlt` — 3 m, via `LevelSurfaces.ApplyGrass` (**Tools ▸ Crowds ▸ Apply Grass Texture**; also run by `ApplyMaterials` and `SuburbBuilder`, which resets the suburb colours) |
 | `Tile_Broken.jpg` (colour) | `tile_wall_broken.jpg` | same grid, cells sorted by how yellow (intact) they are: 72 % intact glazed, 28 % broken (brick or plaster showing), toned down for a floor | `Surface_TileBroken` — the floor and walls of rooms with sewer hatches |
+| `Brick_Red.jpg` (colour, 512) | `ArtSource/Textures/vintage-red-brick-wall_boracity_1k` | seamless crop + half-roll blend | `Town_BrickRed` (Main Street), `Suburb_Brick` — 2 m |
+| `Brick_Painted.jpg` (grey, 256) | `white-bricks-pbr-texture-seamless.jpg` | greyscale, tinted per material | `Town_BrickCream/Sage/Slate/Tan`, `Diner_KitchenBrick` — 2 m |
+| `Metal_Corrugated.jpg` (grey, 256) | `metalwall.jpg` | ribs along V | `Town_Corrugated` (lot fences), `Suburb_ShedRed` — 1.5 m |
+| `Sandbags.jpg` (grey, 256) | `Assets/REFs/sandbags_texture.jpg` | square crop, flattened, wrapped | `Town_Sandbag` (Main Street barricade walls, khaki tint) — 1.4 m |
+| `Glass_Frosted.jpg` (grey, 256) | `glass.jpg` | | `Town_GlassShop` (shop windows) — 1.5 m |
+| `Roof_Clay.jpg` (colour, 256) | `roof2.png` (top half) | | not used yet (spare for pitched roofs) |
+| `Dumpster.jpg` (colour atlas, 512) | `Assets/REFs/dumpster*.jpg` | front / side / lid / steel quadrants | `Prop_Dumpster` (`DumpsterBuilder`, mesh UVs, not world UVs) |
+| `Town_Signs.png` (1024, 2×8 boards) | drawn (Unbounded/Manrope) | HARDWARE, PHARMACY, … QUARANTINE, ROAD CLOSED, CAFE | Main Street signboards (`TownLevelBuilder.SignQuad`) |
+
+**Street materials** (`LevelSurfaces.ApplyStreet`, **Tools ▸ Crowds ▸ Apply Street Textures**, table `StreetMaterials`;
+also run by `ApplyMaterials`, `SuburbBuilder` and `BaseballLevelBuilder`, which reset these colours): `Suburb_Asphalt`
+(Asphalt 3 m), `Suburb_Sidewalk`/`Curb`/`Driveway`/`PoolCoping`/`Soil` and `Diner_Curb` (Concrete), `Suburb_Gravel`
+(Asphalt 1.2 m), `Suburb_Brick` (Brick_Red), `Suburb_FenceWood`/`FenceWoodDark`/`PorchWood` (Wood_PaintedWhite tinted
+brown), `Suburb_ShedRed` (corrugated), `Ball_Dirt` (Concrete), `Ball_WarningTrack` (Asphalt), `Ball_Concrete`. Dinery:
+`Diner_SoundBarrier`/`Diner_BarrierCap` (Concrete 2.5/1.5 m), kitchen block `Diner_KitchenBrick`.
 
 The greyscale textures are tinted per material (`LevelTextures.TintFor`, means in `LevelTextures.Mean`), so each
 material keeps its old average colour.
@@ -26,6 +41,10 @@ material keeps its old average colour.
 dominant normal axis: floors use XZ, walls use ZY or XY. The stretched primitive-cube walls, the floor meshes and the
 ground paint therefore share one metric scale, continuous from piece to piece. Tiling = `1 / metres per texture`.
 Only the ForwardLit pass applies it, because the renderer is Forward+.
+Geometry that moves through the world while the camera stays still (the main-menu street, `MenuBackdrop`) would
+slide under a fixed texture. To prevent that, `MenuBackdrop` adds every scroll step to the global
+`_CrowdsWorldUvOffset`, and the projection is shifted by it. The offset wraps at 1200 m, a multiple of every tile
+size, so the wrap is seamless. It is reset to zero in `OnDisable`, so gameplay never sees an offset.
 
 ## Per level
 

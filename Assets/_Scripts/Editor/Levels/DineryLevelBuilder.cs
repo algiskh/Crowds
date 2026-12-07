@@ -37,7 +37,7 @@ namespace Crowds.EditorTools
 
 		private static Material _asphalt, _asphaltPatch, _lineWhite, _lineYellow, _lineBlue, _concrete, _curb, _grass, _barrier, _barrierCap;
 		private static Material _steel, _chrome, _redTrim, _windowWarm, _roof, _doorGlass, _neonRed, _neonPink, _signBoard, _signFace;
-		private static Material _poleMetal, _lampGlow, _dumpster, _dumpsterLid, _acUnit, _menuBoard, _awning;
+		private static Material _poleMetal, _lampGlow, _dumpster, _acUnit, _menuBoard, _awning, _kitchen;
 
 		[MenuItem("Tools/Crowds/Build Dinery Survival Level")]
 		public static void Build()
@@ -266,7 +266,7 @@ namespace Crowds.EditorTools
 			Primitive(PrimitiveType.Cylinder, "BarrelRoof", t, _steel, new Vector3(0, 3.25f, 0), Quaternion.Euler(0, 0, 90),
 				new Vector3(2.4f, L - 0.4f, W - 0.2f)); // rotated: x = vertical diameter, z = depth
 			// Kitchen block at the back (−X) with a steel door, AC units and an exhaust hood on the roof.
-			Primitive(PrimitiveType.Cube, "Kitchen", t, _concrete, new Vector3(-L * 0.5f - 1.2f, 1.5f, -1.2f), id, new Vector3(2.4f, 3f, 5f));
+			Primitive(PrimitiveType.Cube, "Kitchen", t, _kitchen, new Vector3(-L * 0.5f - 1.2f, 1.5f, -1.2f), id, new Vector3(2.4f, 3f, 5f));
 			Primitive(PrimitiveType.Cube, "BackDoor", t, _dumpster, new Vector3(-L * 0.5f - 2.42f, 1.05f, -1.2f), id, new Vector3(0.06f, 2.1f, 1f));
 			foreach (var (x, z) in new[] { (-4.5f, -2.5f), (-1.5f, -2.8f), (4f, -2.6f) })
 			{
@@ -296,8 +296,9 @@ namespace Crowds.EditorTools
 			Solid(vest.gameObject, new Vector3(ex, 1.35f, 0), new Vector3(2.3f, 2.7f, 3.3f), blocksBullets: true);
 
 			// Behind the kitchen: two dumpsters, a grease bin and four crates (breakable, loot).
-			Dumpster(parent, new Vector2(-DinerHalfX - 4.6f, 3.2f), 90f);
-			Dumpster(parent, new Vector2(-DinerHalfX - 4.6f, 6.2f), 84f);
+			// Breakable steel dumpsters (Tools ▸ Crowds ▸ Build Dumpster): very tough, valuable loot inside.
+			DumpsterBuilder.Place(parent, To3(new Vector2(-DinerHalfX - 4.6f, 3.4f)), 90f);
+			DumpsterBuilder.Place(parent, To3(new Vector2(-DinerHalfX - 4.6f, 6.4f)), 84f);
 			var crate = AssetDatabase.LoadAssetAtPath<GameObject>(CratePrefabPath);
 			if (crate != null)
 				foreach (var (p, i) in new[] { (new Vector2(-DinerHalfX - 3.2f, -5.6f), 0), (new Vector2(-DinerHalfX - 4.6f, -6.4f), 1),
@@ -372,16 +373,6 @@ namespace Crowds.EditorTools
 			Combine(temp, root, $"{Name}_Pylon", castShadows: true);
 			var solid = Child(root, "Solid");
 			Solid(solid.gameObject, new Vector3(0, 0.4f, 0), new Vector3(1.3f, 0.8f, 1.3f), blocksBullets: true);
-		}
-
-		private static void Dumpster(Transform parent, Vector2 p, float yaw)
-		{
-			var root = Child(parent, "Dumpster");
-			root.SetPositionAndRotation(To3(p), Quaternion.Euler(0, yaw, 0));
-			var id = Quaternion.identity;
-			Primitive(PrimitiveType.Cube, "Bin", root, _dumpster, new Vector3(0, 0.65f, 0), id, new Vector3(2f, 1.2f, 1.3f));
-			Primitive(PrimitiveType.Cube, "Lid", root, _dumpsterLid, new Vector3(0, 1.3f, -0.05f), Quaternion.Euler(8f, 0, 0), new Vector3(2.05f, 0.08f, 1.35f));
-			Solid(root.gameObject, new Vector3(0, 0.65f, 0), new Vector3(2.1f, 1.3f, 1.4f), blocksBullets: true);
 		}
 
 		// ================================================================== parking
@@ -602,8 +593,13 @@ namespace Crowds.EditorTools
 			_concrete = Mat("Diner_Concrete", new Color(0.62f, 0.61f, 0.58f), 0f, 0.12f);
 			_curb = Mat("Diner_Curb", new Color(0.74f, 0.73f, 0.69f), 0f, 0.15f);
 			_grass = Mat("Diner_Grass", new Color(0.22f, 0.36f, 0.16f), 0f, 0.1f);
+			// Sound barrier: precast concrete panels (world UV, 2.5 m per tile), darker cap; kitchen in painted brick.
 			_barrier = Mat("Diner_SoundBarrier", new Color(0.5f, 0.48f, 0.44f), 0f, 0.1f);
+			LevelSurfaces.Tex(_barrier, LevelTextures.Concrete, new Color(0.5f, 0.48f, 0.44f), 2.5f);
 			_barrierCap = Mat("Diner_BarrierCap", new Color(0.36f, 0.35f, 0.33f), 0f, 0.15f);
+			LevelSurfaces.Tex(_barrierCap, LevelTextures.Concrete, new Color(0.36f, 0.35f, 0.33f), 1.5f);
+			_kitchen = Mat("Diner_KitchenBrick", new Color(0.82f, 0.8f, 0.74f), 0f, 0.12f);
+			LevelSurfaces.Tex(_kitchen, LevelTextures.BrickPainted, new Color(0.82f, 0.8f, 0.74f), 2f);
 			_steel = Mat("Diner_Steel", new Color(0.78f, 0.8f, 0.82f), 0.85f, 0.7f);
 			_chrome = Mat("Diner_Chrome", new Color(0.9f, 0.9f, 0.92f), 1f, 0.85f);
 			_redTrim = Mat("Diner_RedTrim", new Color(0.75f, 0.06f, 0.08f), 0.2f, 0.6f);
@@ -617,7 +613,6 @@ namespace Crowds.EditorTools
 			_poleMetal = Mat("Diner_PoleMetal", new Color(0.42f, 0.44f, 0.46f), 0.7f, 0.4f);
 			_lampGlow = Mat("Diner_LampGlow", new Color(1f, 0.92f, 0.75f), 0f, 0.3f, new Color(3f, 2.6f, 1.9f));
 			_dumpster = Mat("Diner_Dumpster", new Color(0.12f, 0.3f, 0.18f), 0.4f, 0.3f);
-			_dumpsterLid = Mat("Diner_DumpsterLid", new Color(0.08f, 0.08f, 0.08f), 0f, 0.4f);
 			_acUnit = Mat("Diner_ACUnit", new Color(0.66f, 0.67f, 0.65f), 0.5f, 0.35f);
 			_menuBoard = Mat("Diner_MenuBoard", new Color(0.1f, 0.12f, 0.1f), 0f, 0.2f);
 			_awning = Mat("Diner_Awning", new Color(0.8f, 0.1f, 0.1f), 0f, 0.35f);

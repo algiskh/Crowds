@@ -7,6 +7,7 @@
 //    dominant world normal axis — floors use XZ, walls ZY / XY — so one texture keeps the same metric scale on every
 //    stretched primitive cube, floor mesh and painted patch, and stays continuous from one piece to the next.
 //    Tiling = _BaseMap_ST = 1 / metres per texture. Per vertex (the cubes have flat per-face normals): ~10 ALU.
+//    _CrowdsWorldUvOffset (global) shifts the projection for geometry that moves through the world (menu street).
 //
 // 2. Void mask (globals set by the level's LevelVoidMask component): everything outside the playable area — the far
 //    sides of the outer walls, cut wall ends, floor skirts, props standing out there — fades to _CrowdsVoidColor.
@@ -15,8 +16,13 @@
 //    _CrowdsVoidColor  rgb = void colour, a = strength (0 = off: menus, levels without a mask)
 //    Cost: one bilinear sample + a world position from depth per pixel when on; a uniform branch when off.
 
+// Global shift of the world-UV projection (xyz, metres): the menu backdrop scrolls its street through the world and
+// moves the projection with it (MenuBackdrop), so the textures ride on the ground. Zero in gameplay.
+float4 _CrowdsWorldUvOffset;
+
 float2 CrowdsWorldUV(float3 positionWS, float3 normalWS)
 {
+    positionWS += _CrowdsWorldUvOffset.xyz;
     float3 n = abs(normalWS);
     if (n.y >= max(n.x, n.z))
         return positionWS.xz;

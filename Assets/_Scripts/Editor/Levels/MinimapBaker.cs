@@ -38,7 +38,7 @@ namespace Crowds.EditorTools
 		private const int MaxSize = 1024;
 
 		// Gameplay NavMeshSurface (SampleScene): layers 0,1,2,4,5, render meshes, default area 0, min region 2.
-		private const int LayerMask = 0b110111;
+		internal const int LayerMask = 0b110111;
 		private const float MinRegionArea = 2f;
 
 		private static readonly Color32 FloorA = new(0x2A, 0x21, 0x48, 235);
@@ -285,7 +285,7 @@ namespace Crowds.EditorTools
 			tri.areas[t] != mobOnly && use[tri.indices[t * 3]] && use[tri.indices[t * 3 + 1]] && use[tri.indices[t * 3 + 2]];
 
 		/// <summary>Area of a source per its nearest applicable NavMeshModifier; false = ignored from the build.</summary>
-		private static bool AreaOf(Transform t, out int area)
+		internal static bool AreaOf(Transform t, out int area)
 		{
 			area = 0;
 			for (var p = t; p != null; p = p.parent)
@@ -302,13 +302,13 @@ namespace Crowds.EditorTools
 			return true;
 		}
 
-		private static void AddRoots<T>(GameObject root, HashSet<Transform> into) where T : Component
+		internal static void AddRoots<T>(GameObject root, HashSet<Transform> into) where T : Component
 		{
 			foreach (var c in root.GetComponentsInChildren<T>(true))
 				into.Add(c.transform);
 		}
 
-		private static bool UnderAny(Transform t, HashSet<Transform> roots)
+		internal static bool UnderAny(Transform t, HashSet<Transform> roots)
 		{
 			for (; t != null; t = t.parent)
 				if (roots.Contains(t))
