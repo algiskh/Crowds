@@ -898,6 +898,8 @@ public struct LevelEventObserverComponent
 	public ISmartCondition[] Conditions;  // condition copies (armed); null = not armed / no gate
 	public bool Armed;
 	public bool Fired;
+	// Stable id across reloads (trigger path + entry index): checkpoints re-fire the entries that had fired.
+	public string Key;
 }
 
 // Inertial movement state (Inertia.Step): added lazily to the player / mobs the first time they step on slippery

@@ -10,7 +10,10 @@ namespace ECS
 			var world = systems.GetWorld();
 			var levelConfig = world.GetAsSingleton<CurrentLevelConfigComponent>();
 			ref var difficulty = ref world.CreateSimpleEntity<DifficultyComponent>();
-			var firstStage = levelConfig.Value.GetFirstStage(true); // TODO: Extend
+			// Respawn at a checkpoint (rewarded ad after a death): the run continues from that stage.
+			var restore = CheckpointSession.Restoring;
+			var firstStage = (restore != null ? levelConfig.Value.GetStage(restore.Stage) : null)
+				?? levelConfig.Value.GetFirstStage(true);
 			ApplyStage(world, ref difficulty, firstStage);
 		}
 

@@ -47,6 +47,7 @@ namespace ECS
 					observer.Entry = entry;
 					observer.Origin = trigger.transform;
 					observer.Level = entry.OnStageStart;
+					observer.Key = CheckpointSession.PathOf(trigger.transform) + "#" + i;
 					observer.Conditions = null;
 					observer.Armed = false;
 					observer.Fired = false;
@@ -197,7 +198,7 @@ namespace ECS
 			return true;
 		}
 
-		private static void Fire(EcsWorld world, ref LevelEventObserverComponent observer)
+		internal static void Fire(EcsWorld world, ref LevelEventObserverComponent observer)
 		{
 			var spawns = observer.Entry.Spawns;
 			if (spawns == null)

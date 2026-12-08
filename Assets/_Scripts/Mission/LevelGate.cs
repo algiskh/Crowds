@@ -136,6 +136,23 @@ public sealed class LevelGate : MonoBehaviour
 		PlaySound(_openSound);
 	}
 
+	/// <summary>Fully open at once, silently (checkpoint restore: the gate was open when the checkpoint was taken).</summary>
+	public void OpenInstant()
+	{
+		if (IsOpen || IsSealed)
+			return;
+		_openProgress = 1f;
+		if (_obstacle != null)
+			_obstacle.enabled = false;
+		if (_lockedIndicator != null)
+			_lockedIndicator.SetActive(false);
+		if (_panel != null)
+		{
+			_panel.localPosition = _panelClosedPos + Vector3.down * _sinkDepth;
+			_panel.gameObject.SetActive(false);
+		}
+	}
+
 	/// <summary>
 	/// Shuts an open gate for good (idempotent): the obstacle comes back at once (mobs path away, the player can't
 	/// step in), the panel rises over OpenTime.

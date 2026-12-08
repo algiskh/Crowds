@@ -147,7 +147,7 @@ namespace ECS
 		// Storage: the hall wave ends on entering the next platform) — the arrow must not point at an empty spot.
 		private const float KeyMarkerRadius = 2.5f;
 
-		private static void DismissMarkersAt(in MissionComponent mission, Vector3 position)
+		internal static void DismissMarkersAt(in MissionComponent mission, Vector3 position)
 		{
 			if (mission.Arrows == null)
 				return;

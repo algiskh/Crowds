@@ -313,6 +313,7 @@ MonoBehaviour:
   - rage
   _allowBloodPools: 0
   _allowPerkCards: 0
+  _allowCheckpoints: 1
   _bonusOverrides: []
   references:
     version: 2

@@ -42,6 +42,11 @@ public class Breakable : MonoBehaviour
 	public PossibleLoot[] LootTable => _lootTable;
 	public int LootCount => _lootCount;
 
+	/// <summary>Destroyed (debris shown or vanished); cleared by <see cref="ResetForSpawn"/>.</summary>
+	public bool IsBroken { get; private set; }
+	/// <summary>Runtime instance from the breakable pool (false = placed in the level, BreakableSpawnSystem.RegisterBreakable).</summary>
+	public bool Pooled { get; set; }
+
 	private void Awake()
 	{
 		if (_collider == null)
@@ -61,6 +66,7 @@ public class Breakable : MonoBehaviour
 	/// </summary>
 	public void ResetForSpawn()
 	{
+		IsBroken = false;
 		ResetHitPose();
 		if (_intactVisual != null)
 			_intactVisual.SetActive(true);
@@ -87,6 +93,7 @@ public class Breakable : MonoBehaviour
 	/// <summary>Debris outcome: swap to the debris visual, stop taking hits, optionally keep carving the NavMesh.</summary>
 	public void ShowDebris(bool keepObstacle)
 	{
+		IsBroken = true;
 		ResetHitPose();
 		if (_intactVisual != null)
 			_intactVisual.SetActive(false);
@@ -101,6 +108,7 @@ public class Breakable : MonoBehaviour
 	/// <summary>Vanish outcome: remove the obstacle (frees the NavMesh) and deactivate the whole object.</summary>
 	public void Vanish()
 	{
+		IsBroken = true;
 		ResetHitPose();
 		if (_obstacle != null)
 			_obstacle.enabled = false;

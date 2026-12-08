@@ -74,6 +74,7 @@ namespace ECS
 			breakable.Config = config;
 			breakable.ContactCooldown = 0f;
 			breakable.Pooled = pooled;
+			view.Pooled = pooled;
 
 			ref var health = ref world.GetPool<HealthComponent>().Add(entity);
 			health.MaxHealth = config.MaxHealth;

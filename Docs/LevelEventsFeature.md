@@ -55,6 +55,9 @@ all end-conditions are fulfilled. New condition type so that can depend on the b
   (`SmartConditions/BreakablesClearedConditionWrapper.cs`). Fulfilled when no matching breakable remains
   (`_configId` empty = any). A `_sawAny` **latch** blocks "cleared" until at least one matching breakable
   has existed, so the stage can't advance in the one-frame gap before the on-start spawn registers.
+  The latch is also set at stage start when a matching scene (non-pooled) breakable is already broken
+  (`Breakable.IsBroken`): a target destroyed before its stage (the Curfew tick nest shot through a gate, a tutorial
+  crate) doesn't softlock the level.
 
 Pattern: stage N's `LevelEventTrigger` entry spawns breakables on start; stage N's `EndConditions`
 include a `BreakablesClearedCondition` → the level won't progress to N+1 until they're destroyed.

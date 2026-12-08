@@ -140,6 +140,13 @@ public class LevelConfig : SerializedScriptableObject
 	private bool _allowPerkCards = true;
 	public bool AllowPerkCards => _allowPerkCards;
 
+	[SerializeField, BoxGroup("Checkpoints"),
+	 Tooltip("Campaign checkpoints: every stage start after the first saves the run (gun, ammo, grenades, perks, kills); " +
+	         "after a death the player may respawn there for a rewarded ad (Docs/CheckpointFeature.md). Never on " +
+	         "survival / Infinite Scroll.")]
+	private bool _allowCheckpoints = true;
+	public bool AllowCheckpoints => _allowCheckpoints;
+
 	[SerializeField, BoxGroup("Bonuses"),
 	 Tooltip("Per-level bonus overrides: loot icon and extra modifiers by BonusConfig.Id (map, crate and mob loot alike).")]
 	private BonusLevelOverride[] _bonusOverrides = System.Array.Empty<BonusLevelOverride>();
@@ -229,6 +236,17 @@ public class LevelConfig : SerializedScriptableObject
 			else
 				return _difficultyStages[index];
 		}
+	}
+
+	public IReadOnlyList<DifficultyStage> Stages => _difficultyStages;
+
+	/// <summary>The stage with <paramref name="level"/>, or null.</summary>
+	public DifficultyStage GetStage(DifficultyLevel level)
+	{
+		for (int i = 0; i < _difficultyStages.Count; i++)
+			if (_difficultyStages[i] != null && _difficultyStages[i].DifficultyLevel == level)
+				return _difficultyStages[i];
+		return null;
 	}
 
 	public DifficultyStage GetNextStage(DifficultyLevel currentLevel)

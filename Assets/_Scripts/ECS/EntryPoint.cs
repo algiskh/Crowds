@@ -123,6 +123,8 @@ namespace ECS
 			{
 				// 1) Level prefab instance (all scene content must exist before the Find* scans).
 				LoadLevel();
+				// Respawn for a rewarded ad (fail window): continue from the run's last checkpoint, else drop it.
+				CheckpointSession.BeginRun(_activeLevelConfig);
 				LoadingScreen.SetProgress(0.2f);
 				await UniTask.Yield(PlayerLoopTiming.Update, token);
 
@@ -140,6 +142,15 @@ namespace ECS
 				int mobOnlyArea = UnityEngine.AI.NavMesh.GetAreaFromName("MobOnly");
 				if (playerAgent != null && mobOnlyArea >= 0)
 					playerAgent.areaMask &= ~(1 << mobOnlyArea);
+				// Checkpoint respawn: the saved spot may be under a crate that is whole again — nearest free navmesh.
+				if (playerAgent != null && CheckpointSession.Restoring != null &&
+				    UnityEngine.AI.NavMesh.SamplePosition(_player.transform.position, out var hit, 4f,
+					    new UnityEngine.AI.NavMeshQueryFilter { agentTypeID = playerAgent.agentTypeID, areaMask = playerAgent.areaMask }))
+				{
+					Vector3 shift = hit.position - _player.transform.position;
+					_player.transform.position = hit.position;
+					_mainCamera.transform.position += shift;
+				}
 				if (playerAgent != null && playerAgent.isActiveAndEnabled)
 					playerAgent.Warp(_player.transform.position);
 				LoadingScreen.SetProgress(0.7f);
@@ -630,13 +641,27 @@ namespace ECS
 		}
 
 		// LevelRoot.PlayerStart: move the player there (facing = its Y rotation); the camera keeps its offset.
+		// A checkpoint respawn starts where the player stood when the checkpoint stage began (CheckpointSystem).
 		private void PlacePlayerAtLevelStart()
 		{
-			var start = _levelRoot != null ? _levelRoot.PlayerStart : null;
-			if (start == null)
-				return;
-			Vector3 delta = start.position - _player.transform.position;
-			_player.transform.SetPositionAndRotation(start.position, Quaternion.Euler(0f, start.eulerAngles.y, 0f));
+			Vector3 position;
+			float yaw;
+			var checkpoint = CheckpointSession.Restoring;
+			if (checkpoint != null)
+			{
+				position = checkpoint.Position;
+				yaw = checkpoint.Yaw;
+			}
+			else
+			{
+				var start = _levelRoot != null ? _levelRoot.PlayerStart : null;
+				if (start == null)
+					return;
+				position = start.position;
+				yaw = start.eulerAngles.y;
+			}
+			Vector3 delta = position - _player.transform.position;
+			_player.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
 			_mainCamera.transform.position += delta;
 		}
 
@@ -656,6 +681,7 @@ namespace ECS
 				.Add(new AdditionalLootSpawnSystem())
 				.Add(new LevelEventSystem())
 				.Add(new MissionSystem())
+				.Add(new CheckpointSystem()) // saves the run at each stage start after the first; restores it after an ad respawn
 				// Mob systems
 				.Add(new MobSpawnSystem())
 				.Add(new GroupSpawnSystem())
