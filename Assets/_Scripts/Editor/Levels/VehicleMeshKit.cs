@@ -18,6 +18,20 @@ namespace Crowds.EditorTools
 		Lemon, Choco, Canvas, Wood, Count,
 	}
 
+	/// <summary>
+	/// Which rust decals of a mesh show on a palette variant (VehicleMesh.PaletteMaterial): the rust_edge_* / rust_spot_*
+	/// atlas items are laid over the variant's Paint colour when on, plain Paint when off — so one mesh with rust
+	/// decals has clean and rusty colour variants.
+	/// </summary>
+	[Flags]
+	internal enum Rust
+	{
+		None = 0,
+		Edges = 1, // rust_edge_*: sills, panel bottoms
+		Spots = 2, // rust_spot_*: patches on doors, hood, bed
+		All = Edges | Spots,
+	}
+
 	/// <summary>One colour slot: albedo, metallic, smoothness.</summary>
 	internal readonly struct Swatch
 	{
@@ -96,6 +110,7 @@ namespace Crowds.EditorTools
 	{
 		public const int Grid = 8;      // 8×8 slots
 		public const int ArchSamples = 6; // loft bands across a wheel arch
+		public const int FlatArchSegments = 8; // arch outline segments of BodyFlatArches (even: the crown is a vertex)
 		public const int SlotPx = 16;   // texels per slot side (exact down to mip 4)
 		public const int TexSize = 512; // palette block (Grid × SlotPx, bottom-left) + the detail atlas around it
 
@@ -188,16 +203,27 @@ namespace Crowds.EditorTools
 		/// <paramref name="normal"/> (horizontal), upright, as seen from outside (u runs to the viewer's right).
 		/// <paramref name="flipU"/> mirrors the picture (the mirrored lamp of a pair).
 		/// </summary>
-		public void Decal(string id, Vector3 c, Vector2 size, Vector3 normal, bool flipU = false)
+		public void Decal(string id, Vector3 c, Vector2 size, Vector3 normal, bool flipU = false) =>
+			DecalOn(id, c, size, normal, Vector3.up, 0f, flipU);
+
+		/// <summary>
+		/// Decal on any face: <paramref name="normal"/> out of the face, the picture's up toward <paramref name="up"/>
+		/// (projected on the face), turned by <paramref name="spin"/> degrees about the normal. For hoods, roofs, slopes.
+		/// </summary>
+		public void DecalOn(string id, Vector3 c, Vector2 size, Vector3 normal, Vector3 up, float spin = 0f, bool flipU = false)
 		{
 			var rect = DetailUV(id);
 			if (rect == null) return;
 			var r = rect.Value;
 			normal.Normalize();
-			var right = Vector3.Cross(normal, Vector3.up).normalized * (size.x * 0.5f);
-			var up = Vector3.up * (size.y * 0.5f);
+			var upDir = Vector3.ProjectOnPlane(up, normal);
+			if (upDir.sqrMagnitude < 1e-6f) upDir = Vector3.ProjectOnPlane(Vector3.forward, normal);
+			upDir = Quaternion.AngleAxis(spin, normal) * upDir.normalized;
+			var right = Vector3.Cross(normal, upDir).normalized * (size.x * 0.5f);
+			var up_ = upDir * (size.y * 0.5f);
+			var upVec = up_;
 			float u0 = flipU ? r.xMax : r.xMin, u1 = flipU ? r.xMin : r.xMax;
-			var p00 = c - right - up; var p10 = c + right - up; var p11 = c + right + up; var p01 = c - right + up;
+			var p00 = c - right - upVec; var p10 = c + right - upVec; var p11 = c + right + upVec; var p01 = c - right + upVec;
 			var t00 = new Vector2(u0, r.yMin); var t10 = new Vector2(u1, r.yMin);
 			var t11 = new Vector2(u1, r.yMax); var t01 = new Vector2(u0, r.yMax);
 			TriUV(p00, p10, p11, t00, t10, t11, normal);
@@ -282,13 +308,12 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>
-		/// Low-poly road wheel on an X axle at <paramref name="c"/>, outer face toward <paramref name="side"/> (+1 / −1):
-		/// tread band, rounded shoulder, sidewall ring (optional whitewall ring), a dished rim (cone fan, centre sunk
-		/// inward) and a small hub cap. No inner face (hidden by the wheel well). A flat sits on the ground.
-		/// About 7 × seg triangles (seg 10 → 76) instead of four capped cylinders.
+		/// Wheel on the X axis at <paramref name="c"/>: tread + shoulder + sidewall down to the rim, whitewall band
+		/// optional, then ONE flat polygon of radius <paramref name="rimR"/> textured with the "rim" atlas item — the rim,
+		/// its openings, nuts and cap are all in the picture (each variant's palette gets its own rim picture from the
+		/// rim library, VehicleMesh.PaletteMaterial). No inner face. ~(3·seg + seg−2) triangles.
 		/// </summary>
-		public void Wheel(Vector3 c, float r, float w, float side, Sw tire, Sw rim, float rimR, Sw hub, float hubR,
-			float whitewall = 0f, int seg = 10)
+		public void Wheel(Vector3 c, float r, float w, float side, Sw tire, float rimR, float whitewall = 0f, int seg = 10)
 		{
 			var ax = new Vector3(side, 0, 0);
 			float shoulder = Mathf.Min(0.06f, w * 0.25f), rShoulder = r * 0.9f;
@@ -314,18 +339,17 @@ namespace Crowds.EditorTools
 				}
 				else
 					Quad(tire, face + d0 * rShoulder, face + d0 * rimR, face + d1 * rimR, face + d1 * rShoulder, ax);
-				Tri(rim, face - ax * 0.035f, face + d0 * rimR, face + d1 * rimR, ax);
 			}
-			// Hub cap: a low 6-sided cone standing on the sunk rim centre.
-			var hubBase = face - ax * 0.03f;
-			var hubTop = face + ax * 0.01f;
-			for (int i = 0; i < 6; i++)
-			{
-				float t0 = Mathf.PI * 2f * i / 6, t1 = Mathf.PI * 2f * (i + 1) / 6;
-				var d0 = new Vector3(0, Mathf.Cos(t0), Mathf.Sin(t0));
-				var d1 = new Vector3(0, Mathf.Cos(t1), Mathf.Sin(t1));
-				Tri(hub, hubTop, hubBase + d0 * hubR, hubBase + d1 * hubR, ax + (d0 + d1) * 0.3f);
-			}
+			// The rim disc: a seg-gon fan from its first corner, UVs on the inscribed circle of the "rim" item (the
+			// picture's +V up, its +U toward the nose on both sides — the pictures are symmetric enough).
+			var rect = DetailUV("rim");
+			if (rect == null) return;
+			var rc = rect.Value.center;
+			float ru = rect.Value.width * 0.5f * 0.97f, rv = rect.Value.height * 0.5f * 0.97f;
+			var disc = face + ax * 0.002f;
+			Vector2 UV(Vector3 d) => new(rc.x + d.z * ru, rc.y + d.y * rv);
+			for (int i = 1; i < seg - 1; i++)
+				TriUV(disc + D(0) * rimR, disc + D(i) * rimR, disc + D(i + 1) * rimR, UV(D(0)), UV(D(i)), UV(D(i + 1)), ax);
 		}
 
 		/// <summary>
@@ -590,6 +614,247 @@ namespace Crowds.EditorTools
 			Loft(rings, (seg, edge) => face(edge, mids[seg]), capStart, capEnd);
 		}
 
+		/// <summary>
+		/// Lower body like <see cref="Body"/>, but the wheel arches don't slice the whole section: rings only at the keys
+		/// and at the arch ends, so hood, trunk and shoulders stay a few big faces. The side below the arch tops (an
+		/// extra break height) is left out over each arch and replaced by one flat fender panel per side with the arch
+		/// cut out of it (zipper triangulation between its top line and the arch outline), plus a thin lip of
+		/// <paramref name="lip"/> from the skin in to <paramref name="lipInner"/> (the wheel tub) along the cut.
+		/// Edge ids as in <see cref="Body"/> (the arch-top break is one more side edge; extra heights must lie above it).
+		/// </summary>
+		public void BodyFlatArches(BodyKey[] keys, Arch[] arches, Func<int, float, Sw?> face, Sw? capStart, Sw? capEnd,
+			Sw lip, float lipInner)
+		{
+			float archTop = 0f;
+			foreach (var a in arches)
+				archTop = Mathf.Max(archTop, a.Y + a.Radius);
+			var zs = new List<float>();
+			foreach (var k in keys) zs.Add(k.Z);
+			foreach (var a in arches)
+			{
+				zs.Add(a.Z - a.Radius);
+				zs.Add(a.Z + a.Radius);
+			}
+			zs.Sort();
+			var rings = new List<Ring>();
+			float last = float.NegativeInfinity;
+			foreach (float z in zs)
+			{
+				if (z < keys[0].Z - 1e-4f || z > keys[^1].Z + 1e-4f || z - last < 0.001f) continue;
+				last = z;
+				rings.Add(new Ring(z, BodySide(KeyAt(keys, z), KeyAt(keys, z).Bottom, archTop)));
+			}
+			// Side edges 0 (bottom), 1 (bottom chamfer) and 2 (side up to the arch-top break) are the ones the arches cut.
+			const int lowerEdges = 2;
+			bool InArch(float z)
+			{
+				foreach (var a in arches)
+					if (z > a.Z - a.Radius && z < a.Z + a.Radius)
+						return true;
+				return false;
+			}
+			Loft(rings, (seg, edge) =>
+			{
+				float mid = (rings[seg].Z + rings[seg + 1].Z) * 0.5f;
+				return edge <= lowerEdges && InArch(mid) ? null : face(edge, mid);
+			}, capStart, capEnd);
+
+			// Skin x at (z, y) on the side edge below the break — same formula as BodySide, so the panel meets the loft.
+			float SkinX(float z, float y)
+			{
+				var k = KeyAt(keys, z);
+				float y1 = Mathf.Min(k.Bottom + k.ChamferBottom, k.Top);
+				float y2 = Mathf.Max(k.Top - k.ChamferTop, y1);
+				return Mathf.Lerp(k.HalfWidth, k.TopHalfWidth, Mathf.InverseLerp(y1, y2, Mathf.Clamp(y, y1, y2)));
+			}
+			Sw paint = face(2, keys[0].Z) ?? Sw.Paint;
+			foreach (var a in arches)
+			{
+				float z0 = a.Z - a.Radius, z1 = a.Z + a.Radius;
+				float yb = KeyAt(keys, z0).Bottom, ybEnd = KeyAt(keys, z1).Bottom;
+				// Arch outline (z, y) from the front end over the top to the back end: superellipse sampled by angle.
+				// 8 segments over the half turn (22.5°): smooth next to the 10-sided tyre, half the triangles of 16.
+				const int samples = FlatArchSegments;
+				var curve = new List<Vector2>();
+				for (int i = 0; i <= samples; i++)
+				{
+					float t = Mathf.PI * i / samples;
+					float c = Mathf.Cos(t), sn = Mathf.Sin(t);
+					curve.Add(new Vector2(a.Z - Mathf.Sign(c) * a.Radius * Mathf.Pow(Mathf.Abs(c), 2f / a.Square),
+						a.Y + a.Radius * Mathf.Pow(Mathf.Abs(sn), 2f / a.Square)));
+				}
+				curve[0] = new Vector2(z0, a.Y);
+				curve[samples] = new Vector2(z1, a.Y);
+				int top = samples / 2;
+				curve[top] = new Vector2(a.Z, a.Y + a.Radius);
+				// Panel top line: the arch ends, the ring z's in between and the arch crown (so no T-junctions).
+				var topLine = new List<float> { z0, a.Z, z1 };
+				foreach (var r in rings)
+					if (r.Z > z0 + 0.001f && r.Z < z1 - 0.001f && Mathf.Abs(r.Z - a.Z) > 0.001f)
+						topLine.Add(r.Z);
+				topLine.Sort();
+
+				foreach (float sx in new[] { 1f, -1f })
+				{
+					Vector3 P(Vector2 zy) => new(sx * SkinX(zy.x, zy.y), zy.y, zy.x);
+					var outward = new Vector3(sx, 0f, 0f);
+					// Front half: top line z0 → crown over the outline z0 (arch foot) → crown; back half likewise.
+					var frontTop = new List<Vector2>();
+					var backTop = new List<Vector2>();
+					foreach (float z in topLine)
+					{
+						if (z <= a.Z + 0.0005f) frontTop.Add(new Vector2(z, archTop));
+						if (z >= a.Z - 0.0005f) backTop.Add(new Vector2(z, archTop));
+					}
+					var frontCurve = curve.GetRange(0, top + 1);
+					var backCurve = curve.GetRange(top, samples - top + 1);
+					Zipper(paint, frontTop, frontCurve, P, outward);
+					Zipper(paint, backTop, backCurve, P, outward);
+
+					// Lip along the cut: the foot steps (body bottom → arch foot) and the outline.
+					var chain = new List<Vector2> { new(z0, yb) };
+					chain.AddRange(curve);
+					chain.Add(new Vector2(z1, ybEnd));
+					var centre = new Vector2(a.Z, a.Y);
+					for (int i = 0; i < chain.Count - 1; i++)
+					{
+						Vector2 p0 = chain[i], p1 = chain[i + 1], m = (p0 + p1) * 0.5f;
+						var d = p1 - p0;
+						var nrm = new Vector2(-d.y, d.x);
+						if (Vector2.Dot(nrm, centre - m) < 0f) nrm = -nrm;
+						var o0 = P(p0); var o1 = P(p1);
+						var i0 = new Vector3(sx * lipInner, p0.y, p0.x);
+						var i1 = new Vector3(sx * lipInner, p1.y, p1.x);
+						Quad(lip, o0, o1, i1, i0, new Vector3(0f, nrm.y, nrm.x));
+					}
+				}
+			}
+		}
+
+		/// <summary>
+		/// Skin x of a <see cref="Body"/>/<see cref="BodyFlatArches"/> lower body at (z, y): the <see cref="BodySide"/>
+		/// profile with its chamfers (bottom = key bottom; over the arches the fender panel uses the same side line).
+		/// </summary>
+		public static float BodySkinX(BodyKey[] keys, float z, float y)
+		{
+			var k = KeyAt(keys, z);
+			float yb = k.Bottom, yt = Mathf.Max(k.Top, yb + 0.02f);
+			float y1 = Mathf.Min(yb + k.ChamferBottom, yt), y2 = Mathf.Max(yt - k.ChamferTop, y1);
+			if (y < y1)
+				return Mathf.Lerp(k.HalfWidth - k.ChamferBottom * 0.6f, k.HalfWidth, Mathf.InverseLerp(yb, y1, y));
+			if (y > y2)
+				return Mathf.Lerp(k.TopHalfWidth, Mathf.Max(0.05f, k.TopHalfWidth - k.ChamferTop * 0.8f), Mathf.InverseLerp(y2, yt, y));
+			return Mathf.Lerp(k.HalfWidth, k.TopHalfWidth, Mathf.InverseLerp(y1, y2, y));
+		}
+
+		/// <summary>
+		/// Thin plate hugging both sides of a lower body (door seams, mouldings, handles, sill strips): z0..z1 × y0..y1,
+		/// its face <paramref name="t"/> off the skin and broken at the profile's chamfer heights and the key z's, so it
+		/// follows the tumblehome and the chamfers instead of standing off them like a box at a fixed x. y1 is kept
+		/// 4 mm under the body top at each z.
+		/// </summary>
+		public void SkinPatchPair(Sw s, BodyKey[] keys, float z0, float z1, float y0, float y1, float t)
+		{
+			var zs = new List<float> { z0, z1 };
+			foreach (var k in keys)
+				if (k.Z > z0 + 0.001f && k.Z < z1 - 0.001f)
+					zs.Add(k.Z);
+			zs.Sort();
+			// Rows per z: y0, the two chamfer breaks (clamped into the span), the top.
+			float[] Rows(float z)
+			{
+				var k = KeyAt(keys, z);
+				float top = Mathf.Min(y1, Mathf.Max(k.Top, k.Bottom + 0.02f) - 0.004f);
+				float b1 = Mathf.Clamp(k.Bottom + k.ChamferBottom, y0, top), b2 = Mathf.Clamp(k.Top - k.ChamferTop, y0, top);
+				return new[] { y0, b1, Mathf.Max(b1, b2), top };
+			}
+			var rows = new List<float[]>();
+			foreach (float z in zs) rows.Add(Rows(z));
+			foreach (float sx in new[] { 1f, -1f })
+			{
+				Vector3 O(float z, float y) => new(sx * (BodySkinX(keys, z, y) + t), y, z);
+				Vector3 I(float z, float y) => new(sx * (BodySkinX(keys, z, y) - 0.003f), y, z);
+				var outX = new Vector3(sx, 0f, 0f);
+				for (int i = 0; i < zs.Count - 1; i++)
+				{
+					float za = zs[i], zb = zs[i + 1];
+					float[] ra = rows[i], rb = rows[i + 1];
+					for (int j = 0; j < 3; j++)
+						if (ra[j + 1] - ra[j] > 1e-4f || rb[j + 1] - rb[j] > 1e-4f)
+							Quad(s, O(za, ra[j]), O(zb, rb[j]), O(zb, rb[j + 1]), O(za, ra[j + 1]), outX);
+					Quad(s, O(za, ra[0]), O(zb, rb[0]), I(zb, rb[0]), I(za, ra[0]), Vector3.down);
+					Quad(s, O(za, ra[3]), O(zb, rb[3]), I(zb, rb[3]), I(za, ra[3]), Vector3.up);
+				}
+				for (int e = 0; e < 2; e++)
+				{
+					int idx = e == 0 ? 0 : zs.Count - 1;
+					float z = zs[idx];
+					float[] r = rows[idx];
+					var nz = new Vector3(0f, 0f, e == 0 ? -1f : 1f);
+					for (int j = 0; j < 3; j++)
+						if (r[j + 1] - r[j] > 1e-4f)
+							Quad(s, O(z, r[j]), O(z, r[j + 1]), I(z, r[j + 1]), I(z, r[j]), nz);
+				}
+			}
+		}
+
+		/// <summary>
+		/// Detail-atlas decal <paramref name="id"/> wrapped onto one side (<paramref name="sx"/> ±1) of a lower body over
+		/// z0..z1 × y0..y1, <paramref name="t"/> off the skin: bent at the chamfer heights and the key z's like
+		/// <see cref="SkinPatchPair"/>, u along z (to the viewer's right, as <see cref="Decal"/>), v up.
+		/// </summary>
+		public void SkinDecal(string id, BodyKey[] keys, float sx, float z0, float z1, float y0, float y1, float t)
+		{
+			var rect = DetailUV(id);
+			if (rect == null) return;
+			var r = rect.Value;
+			var zs = new List<float> { z0, z1 };
+			foreach (var k in keys)
+				if (k.Z > z0 + 0.001f && k.Z < z1 - 0.001f)
+					zs.Add(k.Z);
+			zs.Sort();
+			var ys = new List<float> { y0, y1 };
+			var km = KeyAt(keys, (z0 + z1) * 0.5f);
+			foreach (float b in new[] { km.Bottom + km.ChamferBottom, km.Top - km.ChamferTop })
+				if (b > y0 + 0.001f && b < y1 - 0.001f)
+					ys.Add(b);
+			ys.Sort();
+			Vector3 P(float z, float y) => new(sx * (BodySkinX(keys, z, y) + t), y, z);
+			Vector2 UV(float z, float y)
+			{
+				float u = Mathf.InverseLerp(z0, z1, z);
+				return new Vector2(Mathf.Lerp(r.xMin, r.xMax, sx > 0f ? u : 1f - u), Mathf.Lerp(r.yMin, r.yMax, Mathf.InverseLerp(y0, y1, y)));
+			}
+			var outward = new Vector3(sx, 0f, 0f);
+			for (int i = 0; i < zs.Count - 1; i++)
+				for (int j = 0; j < ys.Count - 1; j++)
+				{
+					float za = zs[i], zb = zs[i + 1], ya = ys[j], yb = ys[j + 1];
+					TriUV(P(za, ya), P(zb, ya), P(zb, yb), UV(za, ya), UV(zb, ya), UV(zb, yb), outward);
+					TriUV(P(za, ya), P(zb, yb), P(za, yb), UV(za, ya), UV(zb, yb), UV(za, yb), outward);
+				}
+		}
+
+		// Triangulates the strip between two z-monotone chains (same first z, same last point or z).
+		private void Zipper(Sw s, List<Vector2> top, List<Vector2> bottom, Func<Vector2, Vector3> P, Vector3 outward)
+		{
+			int i = 0, j = 0;
+			while (i < top.Count - 1 || j < bottom.Count - 1)
+			{
+				bool advanceTop = j >= bottom.Count - 1 || (i < top.Count - 1 && top[i + 1].x <= bottom[j + 1].x);
+				if (advanceTop)
+				{
+					Tri(s, P(top[i]), P(top[i + 1]), P(bottom[j]), outward);
+					i++;
+				}
+				else
+				{
+					Tri(s, P(top[i]), P(bottom[j]), P(bottom[j + 1]), outward);
+					j++;
+				}
+			}
+		}
+
 		private static BodyKey KeyAt(BodyKey[] keys, float z)
 		{
 			if (z <= keys[0].Z) return keys[0];
@@ -637,7 +902,7 @@ namespace Crowds.EditorTools
 		/// material using them; colours come from `base` with `overrides` on top. Returns the material.
 		/// </summary>
 		public static Material PaletteMaterial(string matFolder, string texFolder, string name,
-			Dictionary<Sw, Swatch> @base, Dictionary<Sw, Swatch> overrides)
+			Dictionary<Sw, Swatch> @base, Dictionary<Sw, Swatch> overrides, Rust rust = Rust.None, string rim = "steel")
 		{
 			var albedo = LoadSource(DetailsAlbedo, false);
 			var ms = LoadSource(DetailsMS, true);
@@ -656,6 +921,10 @@ namespace Crowds.EditorTools
 						ms.SetPixel(px, py, m);
 					}
 			}
+			var paint = overrides != null && overrides.TryGetValue(Sw.Paint, out var po) ? po
+				: @base.TryGetValue(Sw.Paint, out var pb) ? pb : new Swatch(Color.grey, 0f, 0.5f);
+			LayRust(albedo, ms, paint, rust);
+			LayRim(albedo, ms, rim);
 			string albedoPath = $"{texFolder}/{name}_Albedo.png", msPath = $"{texFolder}/{name}_MS.png";
 			File.WriteAllBytes(albedoPath, albedo.EncodeToPNG());
 			File.WriteAllBytes(msPath, ms.EncodeToPNG());
@@ -692,6 +961,119 @@ namespace Crowds.EditorTools
 			mat.enableInstancing = true;
 			EditorUtility.SetDirty(mat);
 			return mat;
+		}
+
+		public const string DetailsRust = DetailsFolder + "/VehicleDetails_Rust.png";
+		public const string RimLibrary = DetailsFolder + "/VehicleDetails_Rims.png";
+		public const string RimLibraryIndex = DetailsFolder + "/VehicleDetails_Rims.txt";
+
+		/// <summary>
+		/// Copies the rim picture <paramref name="style"/> of the rim library (VehicleDetails_Rims.png/.txt: square
+		/// pictures left to right, with metallic/smoothness) into the "rim" atlas item, padding included.
+		/// </summary>
+		private static void LayRim(Texture2D albedo, Texture2D ms, string style)
+		{
+			if (!File.Exists(RimLibraryIndex) || !File.Exists(RimLibrary) || !File.Exists(DetailsLayout)) return;
+			int index = -1, i = 0;
+			float metallic = 0f, smooth = 0.4f;
+			foreach (string line in File.ReadAllLines(RimLibraryIndex))
+			{
+				if (line.StartsWith("#") || string.IsNullOrWhiteSpace(line)) continue;
+				var f = line.Split(' ');
+				if (f[0] == style)
+				{
+					index = i;
+					metallic = float.Parse(f[1], System.Globalization.CultureInfo.InvariantCulture);
+					smooth = float.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture);
+				}
+				i++;
+			}
+			if (index < 0)
+			{
+				Debug.LogError($"[VehicleMesh] Rim style '{style}' is not in {RimLibraryIndex}.");
+				return;
+			}
+			int x = 0, y = 0, w = 0, h = 0;
+			foreach (string line in File.ReadAllLines(DetailsLayout))
+				if (line.StartsWith("rim "))
+				{
+					var f = line.Split(' ');
+					x = int.Parse(f[1]); y = int.Parse(f[2]); w = int.Parse(f[3]); h = int.Parse(f[4]);
+				}
+			if (w == 0) return;
+			var lib = new Texture2D(2, 2, TextureFormat.RGBA32, false, false);
+			if (!lib.LoadImage(File.ReadAllBytes(RimLibrary)) || lib.width < (index + 1) * w)
+			{
+				Debug.LogError($"[VehicleMesh] {RimLibrary} is out of date: run ArtSource/make_vehicle_details.py.");
+				UnityEngine.Object.DestroyImmediate(lib);
+				return;
+			}
+			try
+			{
+				var m = new Color(metallic, 0f, 0f, smooth);
+				for (int py = y - AtlasPad; py < y + h + AtlasPad; py++)
+				for (int px = x - AtlasPad; px < x + w + AtlasPad; px++)
+				{
+					if (px < 0 || py < 0 || px >= TexSize || py >= TexSize) continue;
+					int sx = Mathf.Clamp(px - x, 0, w - 1), sy = Mathf.Clamp(py - y, 0, h - 1); // pad = edge replicate
+					var c = lib.GetPixel(index * w + sx, lib.height - 1 - sy);
+					c.a = 1f;
+					albedo.SetPixel(px, TexSize - 1 - py, c);
+					ms.SetPixel(px, TexSize - 1 - py, m);
+				}
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(lib);
+			}
+		}
+		private const int AtlasPad = 4; // make_vehicle_details.py PAD: replicated border around every item
+		private const float RustSmoothness = 0.12f;
+
+		/// <summary>
+		/// Repaints every rust_* atlas item (with its padding) as the variant's paint, with the rust of
+		/// VehicleDetails_Rust.png laid over it by alpha when <paramref name="rust"/> includes that kind (edges/spots).
+		/// </summary>
+		private static void LayRust(Texture2D albedo, Texture2D ms, Swatch paint, Rust rust)
+		{
+			if (!File.Exists(DetailsLayout))
+				return;
+			Texture2D source = null;
+			try
+			{
+				foreach (string line in File.ReadAllLines(DetailsLayout))
+				{
+					if (!line.StartsWith("rust_")) continue;
+					var f = line.Split(' ');
+					int x = int.Parse(f[1]), y = int.Parse(f[2]), w = int.Parse(f[3]), h = int.Parse(f[4]);
+					bool on = (rust & (f[0].StartsWith("rust_edge") ? Rust.Edges : Rust.Spots)) != 0;
+					if (on && source == null)
+						source = LoadSource(DetailsRust, false);
+					var pc = paint.Color;
+					var pm = new Color(paint.Metallic, 0f, 0f, paint.Smoothness);
+					for (int py = y - AtlasPad; py < y + h + AtlasPad; py++)
+					for (int px = x - AtlasPad; px < x + w + AtlasPad; px++)
+					{
+						if (px < 0 || py < 0 || px >= TexSize || py >= TexSize) continue;
+						int ty = TexSize - 1 - py; // layout is top-left origin, textures bottom-left
+						var c = pc;
+						var m = pm;
+						if (on)
+						{
+							var r = source.GetPixel(px, ty);
+							c = Color.Lerp(pc, new Color(r.r, r.g, r.b, 1f), r.a);
+							m = Color.Lerp(pm, new Color(0f, 0f, 0f, RustSmoothness), r.a);
+						}
+						c.a = 1f;
+						albedo.SetPixel(px, ty, c);
+						ms.SetPixel(px, ty, m);
+					}
+				}
+			}
+			finally
+			{
+				if (source != null) UnityEngine.Object.DestroyImmediate(source);
+			}
 		}
 
 		/// <summary>Detail atlas source PNG read from disk (no importer flags needed), 512×512, or a grey fallback.</summary>

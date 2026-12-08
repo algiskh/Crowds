@@ -123,11 +123,11 @@ NavMeshObstacle:
   m_Enabled: 1
   serializedVersion: 3
   m_Shape: 1
-  m_Extents: {x: 0.98, y: 0.75, z: 2.3999999}
+  m_Extents: {x: 0.98, y: 0.7, z: 2.175}
   m_MoveThreshold: 0.1
   m_Carve: 1
   m_CarveOnlyStationary: 0
-  m_Center: {x: 0, y: 0.75, z: 0}
+  m_Center: {x: 0, y: 0.7, z: 0}
   m_TimeToStationary: 0.5
 --- !u!114 &623038307430913869
 MonoBehaviour:
@@ -141,6 +141,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 77874947b09f80a479fa631291b0c3fc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BulletBlocker
-  _center: {x: 0, y: 0.75, z: 0}
-  _size: {x: 1.76, y: 1.5, z: 4.6}
+  _center: {x: 0, y: 0.7, z: 0}
+  _size: {x: 1.76, y: 1.4, z: 4.15}
   _impactEffectId: wall_spark

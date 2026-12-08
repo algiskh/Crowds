@@ -5,6 +5,15 @@ street vehicles, drawn procedurally (no brands). Writes into Assets/Textures/Veh
   VehicleDetails_MS.png        metallic in R, smoothness in A (linear)
   VehicleDetails_Emission.png  glow mask of the lamps (the material's Emission map, off until enabled)
   VehicleDetails_Layout.txt    "<id> x y w h" per item, pixels, top-left origin (read by VehicleMeshKit)
+  VehicleDetails_Rims.png/.txt rim library (RIM_PX squares, left to right): wheel rims cropped from Assets/REFs/wheel*.jpg
+                               (+ drawn military rims after hmmwv_wheel_scheme.png); the builder copies the variant's
+                               choice into the "rim" item, which the flat textured wheel discs sample
+  VehicleDetails_Rust.png      the rust_* items with alpha (rest transparent): VehicleMesh.PaletteMaterial lays them
+                               over each variant's Paint colour (or leaves plain paint when the variant has no rust),
+                               so a rust decal quad on a painted face reads as rust on that paint — still one material
+
+Rust comes from the Assets/REFs/rusty_* pictures, whose "transparency" is a baked grey/white checkerboard: it is keyed
+out (neutral light pixels → transparent, coloured or dark → kept).
 
 The bottom-left 128x128 block is left empty: VehicleBuilder paints each variant's palette swatches there when it
 composites Palettes/Veh_<Prefab>_Albedo/_MS.png. Edit the PNGs freely (keep the item rectangles), then run
@@ -13,12 +22,13 @@ Tools > Crowds > Build Street Vehicle Models Only. Re-running THIS script overwr
     python ArtSource/make_vehicle_details.py
 """
 import os
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 SIZE = 512
 PALETTE = 128            # reserved block (bottom-left), 8x8 slots of 16 px
 PAD = 4                  # edge-replicated padding around every item (bilinear / mip bleeding)
-DENSITY = 220            # px per metre
+DENSITY = 180            # px per metre
 SS = 4                   # supersampling for anti-aliasing
 OUT = os.path.join(os.path.dirname(__file__), "..", "Assets", "Textures", "Vehicles")
 
@@ -97,7 +107,234 @@ class Layers:
                 self.e.resize((w, h), Image.LANCZOS))
 
 
+# ------------------------------------------------------------------ rust (Assets/REFs/rusty_*)
+
+REFS = os.path.join(os.path.dirname(__file__), "..", "Assets", "REFs")
+
+
+def keyed(name):
+    """RGB (0..1) + alpha of a rusty_* ref: the baked checkerboard (neutral greys ≈200/230/255) is keyed out."""
+    a = np.asarray(Image.open(os.path.join(REFS, name)).convert("RGB"), dtype=np.float32)
+    mx, mn = a.max(-1), a.min(-1)
+    al = np.maximum(np.clip((mx - mn - 10) / 25, 0, 1), np.clip((185 - mn) / 45, 0, 1))
+    m = Image.fromarray((al * 255).astype(np.uint8))
+    m = m.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(5))  # close pinholes, eat the light fringe
+    m = m.filter(ImageFilter.GaussianBlur(0.8))
+    return a / 255, np.asarray(m, dtype=np.float32) / 255
+
+
+def to_rgba(rgb, al, w, h):
+    """Premultiplied resize (no light fringe from the keyed-out background), back to straight alpha."""
+    pre = np.dstack([rgb * al[..., None], al])
+    img = Image.fromarray((np.clip(pre, 0, 1) * 255).astype(np.uint8), "RGBA").resize((w, h), Image.LANCZOS)
+    p = np.asarray(img, dtype=np.float32) / 255
+    a = p[..., 3:4]
+    rgb = np.where(a > 1e-3, p[..., :3] / np.maximum(a, 1e-3), 0)
+    return np.dstack([np.clip(rgb, 0, 1), a])
+
+
+def border_fade(h, w, frac=0.08):
+    """Alpha falloff toward the crop border (a blob cut by the crop fades out instead of ending on a straight line)."""
+    y = np.minimum(np.arange(h), np.arange(h)[::-1]) / (h * frac)
+    x = np.minimum(np.arange(w), np.arange(w)[::-1]) / (w * frac)
+    return np.clip(np.minimum(y[:, None], x[None, :]), 0, 1)
+
+
+_SPOTS = None
+
+
+def rust_spot(box, darken=0.88):
+    """A rust blob cropped from rusty_spots.jpg (box in 0..1 of the picture)."""
+    def make(w, h):
+        global _SPOTS
+        if _SPOTS is None:
+            _SPOTS = keyed("rusty_spots.jpg")
+        rgb, al = _SPOTS
+        H, W = al.shape
+        x0, y0, x1, y1 = (int(box[0] * W), int(box[1] * H), int(box[2] * W), int(box[3] * H))
+        c, a = rgb[y0:y1, x0:x1] * darken, al[y0:y1, x0:x1] * border_fade(y1 - y0, x1 - x0)
+        return to_rgba(c, a, w, h)
+    return make
+
+
+def seamless_x(rgba, overlap=0.18):
+    """Wraps along X: the ends cross-fade with the opposite ends (strips repeat along a sill)."""
+    w = rgba.shape[1]
+    n = int(w * overlap)
+    out = rgba[:, : w - n].copy()
+    t = np.linspace(0, 1, n)[None, :, None]
+    out[:, :n] = rgba[:, :n] * t + rgba[:, w - n:] * (1 - t)
+    return out
+
+
+def rust_fill(w, h, darken):
+    """Flaky rust texture (the fully opaque middle of the big blob in rusty_spots.jpg), seamless along X."""
+    global _SPOTS
+    if _SPOTS is None:
+        _SPOTS = keyed("rusty_spots.jpg")
+    rgb, _ = _SPOTS
+    H, W = rgb.shape[:2]
+    crop = rgb[int(0.2 * H):int(0.36 * H), int(0.36 * W):int(0.62 * W)] * darken
+    tile = np.asarray(Image.fromarray((np.clip(crop, 0, 1) * 255).astype(np.uint8))
+                      .resize((int(h * crop.shape[1] / crop.shape[0]), h), Image.LANCZOS), dtype=np.float32) / 255
+    tile = seamless_x(np.dstack([tile, np.ones(tile.shape[:2])]))[..., :3]
+    reps = int(np.ceil(w / tile.shape[1])) + 1
+    return np.tile(tile, (1, reps, 1))[:, :w]
+
+
+def ragged(w, h, rise, rough, seed):
+    """Alpha rising from the bottom: 1 below a ragged line at `rise` (0..1 of the height, periodic along X), soft
+    above it, with a few rust bubbles above the line."""
+    rng = np.random.default_rng(seed)
+    x = np.arange(w) / w
+    line = np.full(w, rise)
+    for k, amp in ((2, 0.35), (5, 0.25), (11, 0.2), (23, 0.12), (47, 0.08)):
+        line += rough * amp * np.sin(2 * np.pi * (k * x + rng.random()))
+    y = 1 - (np.arange(h) + 0.5) / h                       # 0 at the bottom row, 1 at the top
+    al = np.clip((line[None, :] - y[:, None]) * h / 2.5 + 0.5, 0, 1)
+    for _ in range(int(w / 25)):                           # bubbles: small blisters just above the line
+        cx = rng.integers(0, w)
+        cy = (1 - min(0.95, line[cx] + rng.uniform(0.04, 0.2))) * h
+        r = rng.uniform(1.2, 2.8)
+        yy, xx = np.ogrid[:h, :w]
+        dx = np.minimum(np.abs(xx - cx), w - np.abs(xx - cx))
+        al = np.maximum(al, np.clip(r - np.sqrt(dx ** 2 + (yy - cy) ** 2), 0, 1))
+    return al
+
+
+def rust_edge(rise, rough, darken, seed):
+    """Rust along a bottom edge (sills, bed and door bottoms): flaky rust fill under a ragged line rising from the
+    bottom, the dark grime + drips of rusty_edge1 at the very bottom. Seamless along X (strips chain along a sill)."""
+    def make(w, h):
+        fill = rust_fill(w, h, darken)
+        al = ragged(w, h, rise, rough, seed)
+        g_rgb, g_al = keyed("rusty_edge1.png")
+        g_rgb, g_al = g_rgb[30:], g_al[30:]                  # skip the empty top rows of the picture
+        grime = seamless_x(to_rgba(g_rgb, g_al, int(w / (1 - 0.18)) + 1, h))[:, :w]
+        ga = grime[..., 3:4] * 0.85
+        rgb = fill * (1 - ga) + grime[..., :3] * ga
+        return np.dstack([rgb, np.maximum(al, grime[..., 3])])
+    return make
+
+
 # ------------------------------------------------------------------ shared lamp pieces
+
+# ------------------------------------------------------------------ wheel rims (Assets/REFs/wheel*.jpg, hmmwv scheme)
+
+RIM_PX = 64              # atlas item "rim" and every picture of the rim library
+TIRE = np.array([0.07, 0.07, 0.068])
+HOLE = np.array([0.05, 0.05, 0.055])   # dark drum behind the openings of a rim
+
+
+def _disc(rgb):
+    """Square RIM_PX picture: rgb outside the inscribed circle becomes tyre black (the disc edge of the mesh)."""
+    n = rgb.shape[0]
+    yy, xx = np.mgrid[0:n, 0:n]
+    d = np.hypot(xx - (n - 1) / 2, yy - (n - 1) / 2) / (n / 2)
+    edge = np.clip((d - 0.94) / 0.06, 0, 1)[..., None]
+    return rgb * (1 - edge) + TIRE * edge
+
+
+def rim_photo(name, cx, cy, r, tint=None, cap=None):
+    """A rim cropped from a photo (centre/radius of the rim's outer flange in pixels). The white studio background
+    seen through the openings becomes a dark drum. tint: grey the picture and colour it (painted steel); cap: a chrome
+    dog-dish cap of that radius (0..1) over the centre."""
+    im = Image.open(os.path.join(REFS, name)).convert("RGB")
+    im = im.crop((round(cx - r), round(cy - r), round(cx + r), round(cy + r))).resize((RIM_PX * 4,) * 2, Image.LANCZOS)
+    a = np.asarray(im).astype(np.float32) / 255
+    bg = (a.min(2) > 0.94) & ((a.max(2) - a.min(2)) < 0.035)
+    bg = np.asarray(Image.fromarray((bg * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 127
+    if tint is not None:
+        g = a.mean(2, keepdims=True)
+        g = g / max(np.percentile(g, 80), 1e-3)
+        a = np.clip(g * np.array(tint), 0, 1)
+    a[bg] = HOLE
+    if cap is not None:
+        n = a.shape[0]
+        yy, xx = np.mgrid[0:n, 0:n]
+        d = np.hypot(xx - (n - 1) / 2, yy - (n - 1) / 2) / (n / 2)
+        shade = 0.55 + 0.4 * (1 - d / cap) + 0.15 * ((yy - xx) / n)  # domed: bright centre, darker rim
+        chrome = np.clip(shade, 0, 1)[..., None] * np.array([0.86, 0.87, 0.9])
+        ring = (d > cap - 0.04) & (d < cap)
+        m = d < cap
+        a[m] = chrome[m]
+        a[ring] = 0.35
+    a = np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).resize((RIM_PX,) * 2, Image.LANCZOS))
+    return _disc(a.astype(np.float32) / 255)
+
+
+def whitewall(pic, inner=0.74, white=(0.9, 0.89, 0.85)):
+    """The rim picture shrunk to `inner` of the disc inside a whitewall band (a disc that reaches the tyre, so the
+    mesh needs no separate whitewall ring)."""
+    n = pic.shape[0]
+    big = n * 4
+    yy, xx = np.mgrid[0:big, 0:big]
+    d = np.hypot(xx - (big - 1) / 2, yy - (big - 1) / 2) / (big / 2)
+    out = np.zeros((big, big, 3), np.float32) + np.array(white, np.float32) * (0.92 + 0.08 * (1 - d))[..., None]
+    k = round(big * inner)
+    small = np.asarray(Image.fromarray((np.clip(pic, 0, 1) * 255).astype(np.uint8)).resize((k, k), Image.LANCZOS)).astype(np.float32) / 255
+    o = (big - k) // 2
+    sm = d[o:o + k, o:o + k] < inner * 0.985
+    region = out[o:o + k, o:o + k]
+    region[sm] = small[sm]
+    a = np.asarray(Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).resize((n, n), Image.LANCZOS))
+    return _disc(a.astype(np.float32) / 255)
+
+
+def rim_military(paint, rust=False):
+    """Two-piece military rim after hmmwv_wheel_scheme.png: flat disc, beadlock ring of 16 bolts near the flange,
+    8-bolt hub circle, small centre cap; shaded flat. rust: rust_metal.jpg mottling over the paint."""
+    n = RIM_PX * 4
+    img = Image.new("RGB", (n, n), (0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = (n - 1) / 2
+    def circ(rr, fill, outline=None, w=1):
+        d.ellipse((c - rr, c - rr, c + rr, c + rr), fill=fill, outline=outline, width=w)
+    P = tuple(int(v * 255) for v in paint)
+    dark = tuple(int(v * 0.55) for v in P)
+    light = tuple(min(255, int(v * 1.2)) for v in P)
+    circ(n * 0.5, dark)
+    circ(n * 0.47, P)
+    circ(n * 0.36, dark)
+    circ(n * 0.345, P)
+    for i in range(16):  # beadlock bolts
+        t = 2 * np.pi * i / 16
+        x, y = c + np.cos(t) * n * 0.41, c + np.sin(t) * n * 0.41
+        d.ellipse((x - n * 0.018, y - n * 0.018, x + n * 0.018, y + n * 0.018), fill=light, outline=dark)
+    circ(n * 0.2, light, dark, 3)
+    for i in range(8):  # wheel nuts
+        t = 2 * np.pi * i / 8 + np.pi / 8
+        x, y = c + np.cos(t) * n * 0.14, c + np.sin(t) * n * 0.14
+        d.ellipse((x - n * 0.022, y - n * 0.022, x + n * 0.022, y + n * 0.022), fill=dark)
+    circ(n * 0.07, dark)
+    circ(n * 0.05, light)
+    a = np.asarray(img).astype(np.float32) / 255
+    if rust:
+        r = Image.open(os.path.join(REFS, "rust_metal.jpg")).convert("RGB").crop((300, 100, 800, 600)).resize((n, n))
+        r = np.asarray(r).astype(np.float32) / 255
+        noise = np.asarray(Image.effect_noise((n // 16, n // 16), 60).resize((n, n), Image.BICUBIC)).astype(np.float32) / 255
+        k = np.clip((noise - 0.35) * 2.2, 0, 1)[..., None]
+        a = a * (1 - k) + r * k * (a.mean(2, keepdims=True) / max(a.mean(), 1e-3)) * 0.9
+    a = np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).resize((RIM_PX,) * 2, Image.LANCZOS))
+    return _disc(a.astype(np.float32) / 255)
+
+
+# Rim library: name, metallic, smoothness, picture. A variant picks one (VehicleBuilder.Variant rim:), the builder
+# copies it into the "rim" atlas item of that variant's palette.
+RIMS = [
+    ("steel", 0.6, 0.5, lambda: rim_photo("wheel1.jpg", 230.5, 224.5, 191.5)),
+    ("steel_white", 0.1, 0.45, lambda: rim_photo("wheel1.jpg", 230.5, 224.5, 191.5, tint=(0.9, 0.9, 0.87))),
+    ("steel_dark", 0.3, 0.35, lambda: rim_photo("wheel1.jpg", 230.5, 224.5, 191.5, tint=(0.32, 0.33, 0.34))),
+    ("dogdish", 0.3, 0.5, lambda: rim_photo("wheel1.jpg", 230.5, 224.5, 191.5, tint=(0.9, 0.89, 0.85), cap=0.55)),
+    ("dogdish_ww", 0.3, 0.5, lambda: whitewall(rim_photo("wheel1.jpg", 230.5, 224.5, 191.5, tint=(0.9, 0.89, 0.85), cap=0.55))),
+    ("alloy", 0.7, 0.6, lambda: rim_photo("wheel2.jpg", 279.5, 276.5, 226.5)),
+    ("rust_spoke", 0.0, 0.15, lambda: rim_photo("wheel3.jpg", 273.5, 276, 249 * 0.8)),
+    ("rust_steel", 0.0, 0.15, lambda: rim_photo("wheel4.jpg", 274.5, 277.5, 246 * 0.8)),
+    ("military_olive", 0.05, 0.25, lambda: rim_military((0.27, 0.29, 0.21))),
+    ("military_tan", 0.05, 0.25, lambda: rim_military((0.55, 0.49, 0.37))),
+    ("military_rust", 0.0, 0.12, lambda: rim_military((0.5, 0.45, 0.36), rust=True)),
+]
+
 
 def round_lamp(L, cx, cy, r, bezel=CHROME, lens=LENS):
     L.circle(cx, cy, r, bezel)
@@ -193,49 +430,29 @@ def grille_humvee(L):
         L.rect((cx - 0.028, 0.08, cx + 0.028, 0.92), MESH_DK, 0.3)
 
 
-def head_sedan(L):  # projector headlight with a slanted outer end
-    L.polygon([(0, 0.05), (0.82, 0.05), (1, 0.4), (1, 0.95), (0, 0.95)], PLASTIC)
-    L.polygon([(0.03, 0.15), (0.8, 0.15), (0.96, 0.43), (0.96, 0.85), (0.03, 0.85)], LENS_EDGE)
-    L.circle(0.28, 0.5, 0.3, CHROME_DK)
-    L.circle(0.28, 0.5, 0.2, LENS)
-    L.circle(0.66, 0.52, 0.26, REFLECT)
-    L.circle(0.66, 0.52, 0.14, LENS)
+def head_e80(L):  # '80s sedan: wide rectangular headlight, clear ribbed lens in a dark frame, side marker outboard
+    L.rect((0, 0, 1, 1), PLASTIC, 0.04)
+    rect_lamp(L, (0.03, 0.12, 0.8, 0.88), ribs=6)
+    L.rect((0.83, 0.12, 0.97, 0.88), AMBER, 0.08)
 
 
-def head_sedan_side(L):
-    L.rect((0, 0, 1, 1), PLASTIC, 0.1)
-    L.rect((0.05, 0.15, 0.6, 0.85), LENS_EDGE, 0.1)
-    L.rect((0.6, 0.15, 0.95, 0.85), AMBER, 0.1)
+def grille_e80(L):  # full-height dark grille between the headlights: thin chrome frame, horizontal slats
+    L.rect((0, 0, 1, 1), CHROME_DK, 0.04)
+    L.rect((0.008, 0.08, 0.992, 0.92), MESH_DK, 0.03)
+    for i in range(1, 6):
+        y = 0.08 + 0.84 * i / 6
+        L.rect((0.012, y - 0.02, 0.988, y + 0.02), PLASTIC)
+    L.rect((0.47, 0.3, 0.53, 0.7), CHROME, 0.3)   # small badge, no brand
 
 
-def grille_sedan(L):
-    L.rect((0, 0, 1, 1), MESH_DK, 0.2)
-    L.rect((0, 0, 1, 0.22), CHROME, 0.3)
-    for i in range(12):
-        x = (i + 0.5) / 12
-        L.rect((x - 0.006, 0.3, x + 0.006, 0.95), PLASTIC)
-
-
-def intake_sedan(L):
-    L.rect((0, 0, 1, 1), PLASTIC, 0.3)
-    L.rect((0.02, 0.15, 0.98, 0.85), MESH_DK, 0.3)
-    for i in range(1, 16):
-        x = i / 16
-        L.rect((x - 0.003, 0.2, x + 0.003, 0.8), PLASTIC)
-
-
-def tail_sedan(L):
-    L.polygon([(0, 0.05), (1, 0.05), (1, 0.95), (0.15, 0.95)], PLASTIC)
-    L.polygon([(0.03, 0.12), (0.97, 0.12), (0.97, 0.88), (0.17, 0.88)], RED_DK)
-    L.circle(0.7, 0.5, 0.3, RED)
-    L.circle(0.45, 0.5, 0.25, RED)
-    L.rect((0.14, 0.3, 0.3, 0.7), REVERSE)
-
-
-def tail_sedan_side(L):
-    L.rect((0, 0, 1, 1), PLASTIC, 0.1)
-    L.rect((0.05, 0.1, 0.7, 0.9), RED, 0.1)
-    L.rect((0.7, 0.1, 0.95, 0.9), AMBER, 0.1)
+def tail_e80(L):  # wide tail lamp: red over a lower row of amber (outboard) + white reverse (inboard)
+    L.rect((0, 0, 1, 1), PLASTIC, 0.04)
+    L.rect((0.02, 0.06, 0.98, 0.6), RED, 0.04)
+    for i in range(1, 8):
+        x = i / 8
+        L.rect((x - 0.004, 0.1, x + 0.004, 0.56), RED_DK)
+    L.rect((0.02, 0.64, 0.4, 0.94), REVERSE, 0.04)
+    L.rect((0.42, 0.64, 0.98, 0.94), AMBER, 0.04)
 
 
 def tail_c10(L):  # tall red lens, white reverse lamp at the bottom
@@ -305,16 +522,13 @@ ITEMS = [
     ("front_f100", 1.90, 0.39, front_f100),
     ("grille_icecream", 0.80, 0.42, grille_icecream),
     ("grille_llv", 0.80, 0.32, grille_llv),
-    ("intake_sedan", 0.80, 0.08, intake_sedan),
+    ("grille_e80", 0.74, 0.105, grille_e80),
     ("grille_humvee", 0.62, 0.24, grille_humvee),
-    ("grille_sedan", 0.48, 0.13, grille_sedan),
     ("head_llv", 0.30, 0.23, head_llv),
-    ("head_sedan", 0.30, 0.10, head_sedan),
-    ("tail_sedan", 0.30, 0.11, tail_sedan),
+    ("head_e80", 0.33, 0.11, head_e80),
+    ("tail_e80", 0.30, 0.18, tail_e80),
     ("head_round_sq", 0.26, 0.26, head_round_sq),
     ("head_round", 0.22, 0.22, head_round),
-    ("head_sedan_side", 0.17, 0.10, head_sedan_side),
-    ("tail_sedan_side", 0.16, 0.12, tail_sedan_side),
     ("amber_rect", 0.16, 0.07, amber_rect),
     ("tail_humvee", 0.14, 0.18, tail_humvee),
     ("tail_c10", 0.13, 0.42, tail_c10),
@@ -323,6 +537,14 @@ ITEMS = [
     ("tail_f100", 0.10, 0.24, tail_f100),
     ("marker_amber", 0.12, 0.05, marker(AMBER)),
     ("marker_red", 0.12, 0.05, marker(RED)),
+    # Rust (laid over the variant's Paint by the builder; see the module doc). Edges: bottom at v = 0 of the quad.
+    # Pixel sizes (≈ 150 px/m for a 1 m strip, coarser than the lamps: rust reads as texture, not detail).
+    ("rust_edge_a", (192, 48), None, rust_edge(0.38, 0.22, 0.8, 3)),   # rusty rim along the bottom
+    ("rust_edge_b", (192, 64), None, rust_edge(0.6, 0.32, 0.95, 7)),   # rotten bottom, rust well up the panel
+    ("rust_spot_a", (60, 76), None, rust_spot((0.69, 0.02, 1.0, 0.41))),
+    ("rust_spot_b", (92, 70), None, rust_spot((0.07, 0.1, 0.71, 0.6))),
+    ("rust_spot_c", (72, 60), None, rust_spot((0.06, 0.58, 0.56, 1.0))),
+    ("rim", (RIM_PX, RIM_PX), None, None),   # repainted per variant from the rim library
     ("plate_a", (128, 64), None, plate("4KX 217")),
     ("plate_b", (128, 64), None, plate("8MPL 03", PLATE_RED)),
     ("plate_c", (128, 64), None, plate("BR1 559")),
@@ -382,8 +604,31 @@ def main():
     albedo = Image.new("RGB", (SIZE, SIZE), (90, 90, 90))
     ms = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 80))
     emis = Image.new("RGB", (SIZE, SIZE), (0, 0, 0))
+    rust = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    rims = Image.new("RGB", (RIM_PX * len(RIMS), RIM_PX))
+    rim_pics = {}
+    for i, (rname, _, _, make) in enumerate(RIMS):
+        pic = Image.fromarray((np.clip(make(), 0, 1) * 255).astype(np.uint8), "RGB")
+        rim_pics[rname] = pic
+        rims.paste(pic, (i * RIM_PX, 0))
     for name, _, _, draw in ITEMS:
         x, y, w, h = rects[name]
+        if name == "rim":
+            albedo.paste(rim_pics["steel"], (x, y))
+            pad_edges(albedo, x, y, w, h)
+            ms.paste((int(0.6 * 255), 0, 0, int(0.5 * 255)), (x - PAD, y - PAD, x + w + PAD, y + h + PAD))
+            continue
+        if name.startswith("rust_"):
+            p = draw(w, h)
+            item = Image.fromarray((np.clip(p, 0, 1) * 255).astype(np.uint8), "RGBA")
+            rust.paste(item, (x, y))
+            pad_edges(rust, x, y, w, h)
+            preview = Image.new("RGB", (w, h), (128, 128, 128))   # the builder repaints it per variant
+            preview.paste(item, (0, 0), item)
+            albedo.paste(preview, (x, y))
+            pad_edges(albedo, x, y, w, h)
+            ms.paste((0, 0, 0, int(0.12 * 255)), (x - PAD, y - PAD, x + w + PAD, y + h + PAD))
+            continue
         L = Layers(w, h)
         draw(L)
         a, m, e = L.done(w, h)
@@ -397,6 +642,13 @@ def main():
     albedo.save(os.path.join(OUT, "VehicleDetails_Albedo.png"))
     ms.save(os.path.join(OUT, "VehicleDetails_MS.png"))
     emis.save(os.path.join(OUT, "VehicleDetails_Emission.png"))
+    rust.save(os.path.join(OUT, "VehicleDetails_Rust.png"))
+    rims.save(os.path.join(OUT, "VehicleDetails_Rims.png"))
+    with open(os.path.join(OUT, "VehicleDetails_Rims.txt"), "w", encoding="utf-8") as f:
+        f.write(f"# Rim library: VehicleDetails_Rims.png, {RIM_PX}px pictures left to right: name metallic smoothness. "
+                f"Generated by ArtSource/make_vehicle_details.py.\n")
+        for rname, met, sm, _ in RIMS:
+            f.write(f"{rname} {met} {sm}\n")
     with open(os.path.join(OUT, "VehicleDetails_Layout.txt"), "w", encoding="utf-8") as f:
         f.write(f"# Vehicle detail atlas {SIZE}x{SIZE}: id x y w h (pixels, top-left origin). Palette block: bottom-left "
                 f"{PALETTE}x{PALETTE}. Generated by ArtSource/make_vehicle_details.py.\n")
