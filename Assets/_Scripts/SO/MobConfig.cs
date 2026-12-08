@@ -64,6 +64,12 @@ public class MobConfig: ScriptableObject
 	[SerializeField, Tooltip("Optional helmet/hat on the Head bone (skinned mobs only). Null = bare head.")]
 	private Headwear _headwear;
 
+	[Title("Audio")]
+	// Heavy mobs (fatmen) get their own stomps (CrowdRunAudioSystem): the crowd loops weigh mobs by speed, so a
+	// couple of slow fatmen were silent. 0 = no own steps (everyone else).
+	[SerializeField, MinValue(0f), Tooltip("Metres per heavy step (stomp) heard from this mob. 0 = no own steps — only the crowd loops.")]
+	private float _heavyStride;
+
 	[Title("Death")]
 	// Seconds the corpse stays to play the Animator "die" state before it returns to the pool. The entity is
 	// removed at the moment of death (no more hits/attacks/collisions); only the view lingers (DyingMobSystem).
@@ -88,6 +94,7 @@ public class MobConfig: ScriptableObject
 	public float Scale => _scale;
 	public Headwear Headwear => _headwear;
 	public float DeathAnimationTime => _deathAnimationTime;
+	public float HeavyStride => _heavyStride;
 
 	/// <summary>
 	/// False = an "extra" mob: it is not needed to clear a wave — MobsClearedCondition, the wave quota total and the

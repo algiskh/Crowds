@@ -44,6 +44,7 @@ MonoBehaviour:
   _scale: 1
   _headwear: {fileID: 0}
   _deathAnimationTime: 0
+  _heavyStride: 1.25
   _attackRange: 2.5
   _meleeConfig: {fileID: 11400000, guid: d73222c4e3bcfe94d8d45c553f01df34, type: 2}
   _impactTime: 1.07

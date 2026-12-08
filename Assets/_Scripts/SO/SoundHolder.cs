@@ -111,6 +111,17 @@ public class CrowdRunSettings
 	[Min(0.1f)] public float Fade = 2.5f;
 	[Range(0f, 1f), Tooltip("How far the loops pan toward the side the mobs come from.")]
 	public float Pan = 0.55f;
+
+	[Header("Heavy steps (mobs with MobConfig.HeavyStride > 0, e.g. fatmen)")]
+	[Tooltip("Heavy mobs within this distance (m) stomp audibly; louder the closer.")]
+	[Min(1f)] public float HeavyRadius = 15f;
+	[Tooltip("At most this many nearest heavy mobs are heard step by step (the rest are covered by the crowd).")]
+	[Range(0, 4)] public int HeavyVoices = 2;
+	[Range(0f, 1f)] public float HeavyVolume = 0.75f;
+	[Range(0.3f, 1f), Tooltip("Footstep clips (concrete) played this much lower: a heavy thud.")]
+	public float HeavyPitch = 0.55f;
+	[Range(0f, 1f), Tooltip("How much the stampede loop masks the stomps (volume × (1 − this × crowd)).")]
+	public float HeavyCrowdDuck = 0.6f;
 }
 
 [CreateAssetMenu(fileName = "SoundHolder", menuName = "Scriptable Objects/SoundHolder")]

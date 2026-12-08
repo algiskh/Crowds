@@ -12,6 +12,10 @@ namespace ECS
 	/// panned toward the side the mobs come from. Volumes glide between scans; both loops stop when silent, fade out
 	/// while the world is frozen (pause, perk cards) and when the player is dead.
 	/// Cost: one pass over the mobs a few times a second (sqr distances only), two AudioSources.
+	/// Heavy mobs (<see cref="MobConfig.HeavyStride"/> &gt; 0, fatmen) also stomp one by one: the scan keeps the
+	/// <see cref="CrowdRunSettings.HeavyVoices"/> nearest within HeavyRadius; each frame their travelled distance
+	/// fires a low-pitched concrete footstep every stride (louder the closer, panned, ducked under the stampede) — slow
+	/// fatmen weigh little in the loops, so a couple of them used to be silent.
 	/// </summary>
 	public sealed class CrowdRunAudioSystem : IEcsInitSystem, IEcsRunSystem
 	{
@@ -25,6 +29,23 @@ namespace ECS
 		private Transform _camera;
 		private float _scanTimer;
 		private float _runnerTarget, _crowdTarget, _panTarget, _crowdPitchTarget = 1f;
+
+		// Heavy steps.
+		private sealed class Stomper
+		{
+			public Transform Transform;
+			public float Stride, Travelled;
+			public Vector3 Last;
+		}
+		private const int MaxStompers = 4;
+		private readonly Stomper[] _stompers = new Stomper[MaxStompers];
+		private readonly Stomper[] _scanned = new Stomper[MaxStompers];
+		private readonly float[] _scannedDistance = new float[MaxStompers];
+		private int _stomperCount;
+		private AudioSource[] _stompSources;
+		private AudioClip[] _stompClips;
+		private int _nextStomp, _lastStompClip = -1;
+		private float _crowdLevel;
 
 		private sealed class Loop
 		{
@@ -61,6 +82,24 @@ namespace ECS
 			var root = new GameObject("CrowdRunAudio");
 			_runner = MakeLoop(root, _settings.RunnerLoop);
 			_crowd = MakeLoop(root, _settings.CrowdLoop);
+			_stompClips = ConcreteSteps(_sounds.Value.Footsteps);
+			if (_stompClips != null && _settings.HeavyVoices > 0)
+			{
+				_stompSources = new AudioSource[3];
+				for (int i = 0; i < _stompSources.Length; i++)
+				{
+					var source = root.AddComponent<AudioSource>();
+					source.playOnAwake = false;
+					source.spatialBlend = 0f;
+					source.priority = 100;
+					_stompSources[i] = source;
+				}
+				for (int i = 0; i < MaxStompers; i++)
+				{
+					_stompers[i] = new Stomper();
+					_scanned[i] = new Stomper();
+				}
+			}
 			if (Camera.main != null)
 				_camera = Camera.main.transform;
 		}
@@ -98,6 +137,11 @@ namespace ECS
 				Scan(world, playerPosition);
 			}
 
+			if (silent)
+				_stomperCount = 0;
+			else
+				Stomp(playerPosition);
+
 			float rate = silent ? _settings.Fade * 2f : _settings.Fade;
 			_runner?.Glide(_runnerTarget, _settings.RunnerVolume, _panTarget, 1f, rate, dt);
 			_crowd?.Glide(_crowdTarget, _settings.CrowdVolume, _panTarget * 0.6f, _crowdPitchTarget, rate, dt);
@@ -111,6 +155,9 @@ namespace ECS
 			float farSqr = far * far;
 			float weight = 0f;
 			float sideSum = 0f;
+			int heavy = 0;
+			int heavyMax = _stompSources != null ? Mathf.Min(_settings.HeavyVoices, MaxStompers) : 0;
+			float heavySqr = _settings.HeavyRadius * _settings.HeavyRadius;
 			var right = _camera != null ? _camera.right : Vector3.right;
 			right.y = 0f;
 			right.Normalize();
@@ -126,6 +173,8 @@ namespace ECS
 				var offset = transform.position - playerPosition;
 				offset.y = 0f;
 				float sqr = offset.sqrMagnitude;
+				if (heavyMax > 0 && mob.Config.HeavyStride > 0f && sqr <= heavySqr)
+					KeepNearest(ref heavy, heavyMax, transform, mob.Config.HeavyStride, sqr);
 				if (sqr > farSqr)
 					continue;
 				float distance = Mathf.Sqrt(sqr);
@@ -138,10 +187,117 @@ namespace ECS
 
 			float crowd = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_settings.CrowdFrom, _settings.CrowdFull, weight));
 			_crowdTarget = crowd;
+			_crowdLevel = crowd;
+			AdoptStompers(heavy);
 			_runnerTarget = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(weight / _settings.RunnerFull)) * (1f - 0.75f * crowd);
 			_panTarget = weight > 0.01f ? Mathf.Clamp(sideSum / weight, -1f, 1f) * _settings.Pan : 0f;
 			// A bigger herd sounds heavier.
 			_crowdPitchTarget = Mathf.Lerp(1.04f, 0.94f, Mathf.InverseLerp(_settings.CrowdFrom, _settings.CrowdFull * 2f, weight));
+		}
+
+		// Insertion into the scanned top-N nearest heavy mobs.
+		private void KeepNearest(ref int count, int max, Transform transform, float stride, float sqr)
+		{
+			int i;
+			if (count < max)
+				i = count++;
+			else if (sqr >= _scannedDistance[max - 1])
+				return;
+			else
+				i = max - 1;
+			while (i > 0 && _scannedDistance[i - 1] > sqr)
+			{
+				_scannedDistance[i] = _scannedDistance[i - 1];
+				(_scanned[i], _scanned[i - 1]) = (_scanned[i - 1], _scanned[i]);
+				i--;
+			}
+			_scannedDistance[i] = sqr;
+			_scanned[i].Transform = transform;
+			_scanned[i].Stride = stride;
+		}
+
+		// The new nearest list keeps the step progress of mobs it already had (no extra stomp on every scan).
+		private void AdoptStompers(int count)
+		{
+			for (int i = 0; i < count; i++)
+			{
+				var s = _scanned[i];
+				s.Travelled = Random.Range(0f, s.Stride * 0.6f);
+				s.Last = s.Transform.position;
+				for (int j = 0; j < _stomperCount; j++)
+					if (_stompers[j].Transform == s.Transform)
+					{
+						s.Travelled = _stompers[j].Travelled;
+						s.Last = _stompers[j].Last;
+						break;
+					}
+			}
+			for (int i = 0; i < count; i++)
+			{
+				var t = _stompers[i];
+				t.Transform = _scanned[i].Transform;
+				t.Stride = _scanned[i].Stride;
+				t.Travelled = _scanned[i].Travelled;
+				t.Last = _scanned[i].Last;
+				_scanned[i].Transform = null;
+			}
+			_stomperCount = count;
+		}
+
+		private void Stomp(Vector3 playerPosition)
+		{
+			if (_stompSources == null)
+				return;
+			var right = _camera != null ? _camera.right : Vector3.right;
+			right.y = 0f;
+			right.Normalize();
+			for (int i = 0; i < _stomperCount; i++)
+			{
+				var s = _stompers[i];
+				if (s.Transform == null || !s.Transform.gameObject.activeInHierarchy)
+					continue;
+				var position = s.Transform.position;
+				var moved = position - s.Last;
+				moved.y = 0f;
+				s.Last = position;
+				float step = moved.magnitude;
+				if (step > 2f) // pooled and respawned elsewhere
+					continue;
+				s.Travelled += step;
+				if (s.Travelled < s.Stride)
+					continue;
+				s.Travelled -= s.Stride * Random.Range(0.92f, 1.08f);
+
+				var offset = position - playerPosition;
+				offset.y = 0f;
+				float distance = offset.magnitude;
+				float r = _settings.HeavyRadius;
+				float volume = _settings.HeavyVolume * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(r * 0.25f, r, distance)))
+				               * (1f - _settings.HeavyCrowdDuck * _crowdLevel);
+				if (volume < SilentVolume)
+					continue;
+				int clip = Random.Range(0, _stompClips.Length);
+				if (clip == _lastStompClip && _stompClips.Length > 1)
+					clip = (clip + 1) % _stompClips.Length;
+				_lastStompClip = clip;
+				var source = _stompSources[_nextStomp];
+				_nextStomp = (_nextStomp + 1) % _stompSources.Length;
+				source.clip = _stompClips[clip];
+				source.volume = volume * Random.Range(0.88f, 1f);
+				source.pitch = _settings.HeavyPitch * Random.Range(0.94f, 1.06f);
+				source.panStereo = distance > 0.01f ? Vector3.Dot(offset / distance, right) * _settings.Pan : 0f;
+				source.Play();
+			}
+		}
+
+		private static AudioClip[] ConcreteSteps(FootstepSettings footsteps)
+		{
+			if (footsteps?.Surfaces == null)
+				return null;
+			foreach (var set in footsteps.Surfaces)
+				if (set != null && set.Surface == FootstepSurface.Concrete && set.Clips != null && set.Clips.Length > 0)
+					return set.Clips;
+			return null;
 		}
 
 		private static bool PlayerAlive(EcsWorld world, out Vector3 position)
