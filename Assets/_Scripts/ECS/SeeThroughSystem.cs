@@ -47,7 +47,7 @@ namespace ECS
 			Shader.SetGlobalVector(SeeThroughShader.ParamsId,
 				new Vector4(settings.EdgeSoftness, settings.DepthMargin, settings.DepthFade, _strength));
 			Shader.SetGlobalVector(SeeThroughShader.HeightId,
-				new Vector4(player.position.y + settings.HeightOffset, settings.HeightFade, 0f, 0f));
+				new Vector4(player.position.y + settings.HeightOffset, settings.HeightFade, settings.GhostRadius, settings.GhostCut));
 
 			// Frame-varying dither only when TAA is there to accumulate it; without TAA it would just shimmer.
 			bool taa = cam.TryGetComponent<UniversalAdditionalCameraData>(out var camData)
@@ -55,11 +55,13 @@ namespace ECS
 			float noiseOffset = taa ? 5.588238f * (Time.frameCount % 64) : 0f;
 			float occluderMinTop = player.position.y + settings.PlayerHeight * settings.MinOccluderHeightShare;
 			Shader.SetGlobalVector(SeeThroughShader.OccluderId,
-				new Vector4(occluderMinTop, settings.OccluderHeightFade, noiseOffset, 0f));
+				new Vector4(occluderMinTop, settings.OccluderHeightFade, noiseOffset,
+					player.position.y + settings.GhostMinOccluderHeight));
 
 			// Renderers the cut can't reach now draw with the cut-free (non-discarding) material copy.
 			float cutTopY = Mathf.Max(occluderMinTop, player.position.y + settings.HeightOffset);
-			_culling.Update(cam, _strength, viewport, settings.Radius, settings.DepthMargin, cutTopY);
+			float reachRadius = settings.GhostCut > 0f ? Mathf.Max(settings.Radius, settings.GhostRadius) : settings.Radius;
+			_culling.Update(cam, _strength, viewport, reachRadius, settings.DepthMargin, cutTopY);
 		}
 
 		public void Destroy(IEcsSystems systems)

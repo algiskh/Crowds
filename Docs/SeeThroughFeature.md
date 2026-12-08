@@ -7,6 +7,15 @@ extra pass. The rim is dithered (interleaved gradient noise). The game camera (`
 the dither into real partial coverage: a smooth, blurred rim. Without TAA on the camera the offset stays 0 and the
 rim is a static dither (no shimmer).
 
+**Ghost zone behind buildings.** A small round hole is not much use when the player is behind a whole building. So big
+occluders also get a wide **dithered** zone (`GhostRadius`, share of screen height, default 0.3) where only
+`GhostCut` (default 65 %) of the pixels are cut. The building reads as half-transparent around the player, and the inner
+hole (`Radius`) stays fully open. Only occluders whose bounds top is at least `GhostMinOccluderHeight` (2.6 m) above the
+feet get it: buildings and walls, not cars or crates. Globals: `_CrowdsSeeThroughHeight.zw` = ghost radius / cut,
+`_CrowdsSeeThroughOccluder.w` = ghost top threshold. `SeeThroughCulling` uses `max(Radius, GhostRadius)` as the hole
+radius, so more renderers near the player keep the discarding material (watch the Mali frame time).
+Set `GhostCut` to 0 to turn it off.
+
 **Low occluders are not cut.** An occluder gets a hole only if its top, read from the renderer's world bounds
 (`unity_RendererBounds_Max.y`), reaches `MinOccluderHeightShare × PlayerHeight` above the player's feet (default
 2/3 × 1.8 m), with a `OccluderHeightFade` ramp. Crates, kerbs and low fences leave the upper body visible anyway.
@@ -19,7 +28,7 @@ missing (min == max) the occluder counts as tall.
 | Clip function | `Assets/Shader/CrowdsSeeThrough.hlsl` | Cuts a fragment only if it is **inside the circle** around the player's screen position, **closer** to the camera than the player (eye depth − margin, with a fade), and **above the player's feet** (world Y reconstructed from depth, with a fade). The floor in front of the player therefore survives, so floors can share the shader. Strength 0 makes it plain Lit (menus, edit mode). |
 | Globals | `Assets/_Scripts/Utils/SeeThroughShader.cs` | Shader name, property ids (`_CrowdsSeeThrough`, `_CrowdsSeeThroughParams`, `_CrowdsSeeThroughHeight`, `_CrowdsSeeThroughOccluder`: min occluder top Y, its fade, per-frame noise offset), `FindLit()` (falls back to URP Lit) and `Disable()`. |
 | System | `Assets/_Scripts/ECS/SeeThroughSystem.cs` | Registered **last**, after the final `CameraShakeSystem`. Each frame it projects the player's chest (`WorldToViewportPoint`) and sets 4 global vectors. The noise offset is non-zero only when the camera's `UniversalAdditionalCameraData.antialiasing` is TAA. On destroy (scene change) it calls `Disable()`. |
-| Settings | `PlayerConfig.SeeThrough` (`SeeThroughSettings`) | Enabled, Radius (share of screen height), EdgeSoftness, FocusHeight, PlayerHeight, MinOccluderHeightShare, OccluderHeightFade, DepthMargin/DepthFade, HeightOffset/HeightFade, FadeSpeed. |
+| Settings | `PlayerConfig.SeeThrough` (`SeeThroughSettings`) | Enabled, Radius (share of screen height), EdgeSoftness, FocusHeight, PlayerHeight, MinOccluderHeightShare, OccluderHeightFade, DepthMargin/DepthFade, HeightOffset/HeightFade, FadeSpeed, GhostRadius, GhostCut, GhostMinOccluderHeight. |
 
 **Which materials.** These use the see-through shader: every environment material in `_Materials/Level`, `_Materials/Suburb` and `_Materials/Vehicles`, plus `Crate`, `Floor` and `Ground01` (the ProBuilder walls of `LevelSwarms`). New materials made by `SuburbBuilder.SMat`, `VehicleBuilder.VMat` and `KeyLevelBuilder.Mat` get it too.
 

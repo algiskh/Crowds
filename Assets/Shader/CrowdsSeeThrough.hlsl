@@ -11,9 +11,14 @@
 // _CrowdsSeeThroughParams x = edge softness (share of the radius), y = depth margin (world units in front of the
 //                         player before the cut starts), z = depth fade length (world units), w = strength 0..1
 // _CrowdsSeeThroughHeight x = world Y where the cut starts (player feet + offset), y = height fade length
-//                         — keeps the floor in front of the player intact, so floors may share the shader.
+//                         — keeps the floor in front of the player intact, so floors may share the shader;
+//                         z = ghost radius (fraction of screen height), w = ghost cut share 0..1
 // _CrowdsSeeThroughOccluder x = world Y an occluder's top must reach to be cut (feet + share of the player height),
-//                         y = fade length above it, z = per-frame noise offset (0 without TAA, so the rim stays still)
+//                         y = fade length above it, z = per-frame noise offset (0 without TAA, so the rim stays still),
+//                         w = world Y a BIG occluder's top must reach for the ghost zone (buildings, not cars)
+// Ghost zone: around the hole, out to the ghost radius, big occluders in front of the player lose a share of their
+// pixels (dithered; with TAA it reads as translucency), so behind a building the player sees the mobs around too,
+// not only themselves through a small hole, while the building's silhouette still reads.
 //                         — low occluders (crates, kerbs, low fences) don't hide the player's upper body, so they
 //                         keep their pixels; the top is the renderer's world bounds (unity_RendererBounds_Max).
 float4 _CrowdsSeeThrough;
@@ -53,8 +58,13 @@ void CrowdsSeeThroughClip(float4 positionCS)
     float2 uv = GetNormalizedScreenSpaceUV(positionCS);
     float2 screen = GetScaledScreenParams().xy;
     float2 delta = (uv - _CrowdsSeeThrough.xy) * float2(screen.x / screen.y, 1.0);
-    float r = length(delta) / max(_CrowdsSeeThrough.z, 1e-4);
-    float radial = saturate((1.0 - r) / max(_CrowdsSeeThroughParams.x, 1e-3));
+    float dist = length(delta);
+    float radial = saturate((1.0 - dist / max(_CrowdsSeeThrough.z, 1e-4)) / max(_CrowdsSeeThroughParams.x, 1e-3));
+    float bigFade = hasBounds
+        ? saturate((unity_RendererBounds_Max.y - _CrowdsSeeThroughOccluder.w) / max(_CrowdsSeeThroughOccluder.y, 1e-3))
+        : 1.0;
+    float ghost = saturate((1.0 - dist / max(_CrowdsSeeThroughHeight.z, 1e-4)) / 0.35) * _CrowdsSeeThroughHeight.w * bigFade;
+    radial = max(radial, ghost);
     if (radial <= 0.0)
         return;
 

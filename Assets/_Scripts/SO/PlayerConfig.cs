@@ -234,6 +234,17 @@ public class SeeThroughSettings
 	         "objects don't pop.")]
 	[Min(0.01f)] public float OccluderHeightFade = 0.15f;
 
+	[Tooltip("Ghost zone radius around the hole (share of the screen height): big occluders (buildings) in front of " +
+	         "the player are partly cut there, so the area around the player stays readable. 0 = off.")]
+	[Range(0f, 0.6f)] public float GhostRadius = 0.3f;
+
+	[Tooltip("Share of a big occluder's pixels removed in the ghost zone (dithered; with TAA it reads as translucency).")]
+	[Range(0f, 1f)] public float GhostCut = 0.65f;
+
+	[Tooltip("An occluder gets the ghost zone only if its top reaches this height above the player's feet (world " +
+	         "units): buildings and walls, not cars.")]
+	[Min(0f)] public float GhostMinOccluderHeight = 2.6f;
+
 	[Tooltip("How fast the hole opens/closes when it is toggled (strength per second).")]
 	[Min(0.1f)] public float FadeSpeed = 4f;
 }
