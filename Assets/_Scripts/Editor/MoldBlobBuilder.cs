@@ -444,7 +444,7 @@ namespace Crowds.EditorTools
 		// ------------------------------------------------------------------ mesh
 
 		/// <summary>Icosphere (<paramref name="subdivisions"/>) displaced by smooth seeded noise: a lumpy ball.</summary>
-		private static Mesh LumpySphere(float radius, int subdivisions, int seed)
+		internal static Mesh LumpySphere(float radius, int subdivisions, int seed)
 		{
 			var vertices = new List<Vector3>();
 			var cache = new Dictionary<long, int>();

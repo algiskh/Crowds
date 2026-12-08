@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c2d9e09feaaf6446ac4865de6c00e9c, type: 3}
+  m_Name: TickNest
+  m_EditorClassIdentifier: Assembly-CSharp::BreakableConfig
+  _id: tick_nest
+  _prefab: {fileID: 220039977606065951, guid: 6d7def19035b9d64e9d0c7910881e4bd, type: 3}
+  _maxHealth: 3000
+  _damageableBy: 7
+  _hitEffectId: blood
+  _hitEffectHeight: 0.9
+  _destructionEffects:
+  - EffectId: zombie_dead_fatman
+    Delay: 0
+    PointIndex: 0
+  - EffectId: zombie_dead_poison
+    Delay: 0.15
+    PointIndex: 1
+  - EffectId: zombie_dead_fatman
+    Delay: 0.3
+    PointIndex: 2
+  _damageOnDestruction: 0
+  _damageRadius: 3
+  _maxDamage: 40
+  _minDamage: 10
+  _mobDamageScale: 1
+  _playerDamageScale: 1
+  _damageEffectId: 
+  _lootTable: []
+  _lootCount: 0
+  _lootSpread: 1
+  _afterDestruction: 1
+  _debrisKeepsObstacle: 0

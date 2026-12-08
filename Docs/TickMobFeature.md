@@ -198,3 +198,7 @@ Lit, `Assets/_Animations/Mob/Tick.controller` (idle, run/walk = move, jump, fall
 - Висит ли клещ на стене бесконечно или сползает (сейчас: сползает через 20 с, если игрок далеко)?
 - Нужна ли подсказка на миникарте (точка другого цвета) для клеща на стене?
 - Вариант «ядовитый клещ» (зелёный, лужа яда на месте промаха) — на потом.
+
+## Tick nest
+
+An immobile tick spawner with a lot of HP (`TickNestBuilder`, a breakable `tick_nest`) is used on "Комендантский час": tick spawn points in a ring around it, the stage ends when it dies, and the key lies in its remains. See `Docs/CurfewLevelFeature.md`.
