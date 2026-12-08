@@ -72,8 +72,10 @@ namespace ECS
 			if (dt <= 0f)
 			{
 				KeepRings(world, filter, tickPool);
+				PauseAudio(filter, tickPool, true);
 				return;
 			}
+			PauseAudio(filter, tickPool, false);
 
 			var mobPool = world.GetPool<MobComponent>();
 			var healthPool = world.GetPool<HealthComponent>();
@@ -248,6 +250,7 @@ namespace ECS
 						break;
 					}
 				}
+				UpdateAudio(ref tick, mob.Value, move, playerPos, dt);
 			}
 			ReleaseUnusedRings();
 		}
@@ -702,6 +705,190 @@ namespace ECS
 			var clip = _sounds.Value.GetClip(cfg.LeapSoundId);
 			if (clip != null)
 				_sfx.Value.Play(cfg.LeapSoundId, clip, position);
+		}
+
+		// ---------------------------------------------------------------- own sounds
+
+		// Per tick two AudioSources on a child of the instance (kept across pool reuse): Loop = walk while crawling,
+		// Voice = idle chatter (crawl / wall), bites while latched (first one on latching), stunned on its back (faded
+		// out when it gets up). The death scream is the "tick_dead" effect. Few ticks live at once: no voice pool.
+		private const string AudioChild = "TickAudio";
+		private const int MaxChatter = 2;          // ticks chattering at the same time
+		private const float StunFadeTime = 0.3f;   // s, the stunned clip fades when the tick is back on its legs
+		private readonly float[] _chatterEnds = new float[MaxChatter];
+		private bool _audioPaused;
+
+		private void UpdateAudio(ref TickComponent tick, Mob mob, in MoveComponent move, Vector3 playerPos, float dt)
+		{
+			var cfg = tick.Config;
+			if (tick.Voice == null && !SetUpAudio(ref tick, mob, cfg))
+				return;
+			var voice = tick.Voice;
+
+			if (tick.State != tick.SoundState)
+			{
+				tick.SoundState = tick.State;
+				switch (tick.State)
+				{
+					case TickState.Latched:
+						tick.VoiceTimer = PlayBite(voice, cfg);
+						break;
+					case TickState.Stunned:
+						Play(voice, cfg.StunnedSound, cfg.VoiceVolume, 1f);
+						break;
+					case TickState.Crawl:
+					case TickState.Perched:
+						tick.VoiceTimer = Random.Range(cfg.IdleGap.x, cfg.IdleGap.y) * 0.5f;
+						break;
+				}
+			}
+
+			// Back on its legs: the rest of the stunned clip fades out.
+			if (tick.State != TickState.Stunned && voice.isPlaying && voice.clip == cfg.StunnedSound && voice.clip != null)
+			{
+				voice.volume -= cfg.VoiceVolume * dt / StunFadeTime;
+				if (voice.volume <= 0.01f)
+					voice.Stop();
+			}
+
+			tick.VoiceTimer -= dt;
+			switch (tick.State)
+			{
+				case TickState.Latched:
+					if (tick.VoiceTimer <= 0f)
+						tick.VoiceTimer = PlayBite(voice, cfg);
+					break;
+				case TickState.Crawl:
+				case TickState.Perched:
+				case TickState.PerchWindup:
+					if (tick.VoiceTimer > 0f || cfg.IdleSound == null || voice.isPlaying)
+						break;
+					Vector3 flat = playerPos - mob.transform.position;
+					flat.y = 0f;
+					if (flat.sqrMagnitude > cfg.SoundMaxDistance * cfg.SoundMaxDistance || !TakeChatterSlot(cfg.IdleSound.length))
+					{
+						tick.VoiceTimer = 0.5f; // out of earshot / enough chatter around: ask again soon
+						break;
+					}
+					Play(voice, cfg.IdleSound, cfg.VoiceVolume, Random.Range(0.92f, 1.08f));
+					tick.VoiceTimer = cfg.IdleSound.length + Random.Range(cfg.IdleGap.x, cfg.IdleGap.y);
+					break;
+			}
+
+			// Walk loop while crawling and moving; pitch follows the speed.
+			var loop = tick.Loop;
+			bool walking = tick.State == TickState.Crawl && loop.clip != null &&
+			               move.Direction.sqrMagnitude > 1e-4f && move.Speed > 0.05f;
+			if (walking)
+			{
+				loop.pitch = Mathf.Clamp(move.Speed / Mathf.Max(0.1f, cfg.Speed), 0.8f, 1.25f);
+				if (!loop.isPlaying)
+				{
+					loop.time = Random.Range(0f, loop.clip.length * 0.9f); // several ticks don't step in sync
+					loop.Play();
+				}
+			}
+			else if (loop.isPlaying)
+				loop.Stop();
+		}
+
+		private static bool SetUpAudio(ref TickComponent tick, Mob mob, TickMobConfig cfg)
+		{
+			if (mob == null)
+				return false;
+			var root = mob.transform;
+			var holder = root.Find(AudioChild);
+			if (holder == null)
+			{
+				holder = new GameObject(AudioChild).transform;
+				holder.SetParent(root, false);
+				holder.gameObject.AddComponent<AudioSource>();
+				holder.gameObject.AddComponent<AudioSource>();
+			}
+			var sources = holder.GetComponents<AudioSource>();
+			if (sources.Length < 2)
+				return false;
+			foreach (var source in sources)
+			{
+				source.playOnAwake = false;
+				source.spatialBlend = 1f;
+				source.rolloffMode = AudioRolloffMode.Linear;
+				source.minDistance = cfg.SoundMinDistance;
+				source.maxDistance = cfg.SoundMaxDistance;
+				source.dopplerLevel = 0f;
+				source.priority = 160;
+				source.Stop();
+			}
+			tick.Loop = sources[0];
+			tick.Loop.loop = true;
+			tick.Loop.clip = cfg.WalkSound;
+			tick.Loop.volume = cfg.WalkVolume;
+			tick.Voice = sources[1];
+			tick.Voice.loop = false;
+			tick.Voice.volume = cfg.VoiceVolume;
+			// A fresh instance (pool reuse): enter the current state's sounds on this frame.
+			tick.SoundState = (TickState)(-1);
+			return true;
+		}
+
+		/// <summary>Plays a random bite; returns the time until the next one.</summary>
+		private static float PlayBite(AudioSource voice, TickMobConfig cfg)
+		{
+			var clips = cfg.BiteSounds;
+			if (clips == null || clips.Length == 0)
+				return 1f;
+			var clip = clips[Random.Range(0, clips.Length)];
+			if (clip == null)
+				return 1f;
+			Play(voice, clip, cfg.VoiceVolume, Random.Range(0.94f, 1.06f));
+			return clip.length + Random.Range(cfg.BiteGap.x, cfg.BiteGap.y);
+		}
+
+		private static void Play(AudioSource source, AudioClip clip, float volume, float pitch)
+		{
+			if (clip == null)
+				return;
+			source.Stop();
+			source.clip = clip;
+			source.volume = volume;
+			source.pitch = pitch;
+			source.Play();
+		}
+
+		private bool TakeChatterSlot(float length)
+		{
+			float now = Time.time;
+			for (int i = 0; i < _chatterEnds.Length; i++)
+				if (_chatterEnds[i] <= now)
+				{
+					_chatterEnds[i] = now + length;
+					return true;
+				}
+			return false;
+		}
+
+		// Pause menu / perk cards: the ticks' own sources hold and resume with the world (SfxPlayer does the same).
+		private void PauseAudio(EcsFilter filter, EcsPool<TickComponent> pool, bool paused)
+		{
+			if (_audioPaused == paused)
+				return;
+			_audioPaused = paused;
+			foreach (int e in filter)
+			{
+				ref var tick = ref pool.Get(e);
+				if (tick.Voice == null)
+					continue;
+				if (paused)
+				{
+					tick.Voice.Pause();
+					tick.Loop.Pause();
+				}
+				else
+				{
+					tick.Voice.UnPause();
+					tick.Loop.UnPause();
+				}
+			}
 		}
 
 		// ---------------------------------------------------------------- telegraph ring (pooled)

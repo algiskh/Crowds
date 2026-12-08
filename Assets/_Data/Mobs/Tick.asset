@@ -38,7 +38,7 @@ MonoBehaviour:
   _targetType: 1
   _attackModifiers: []
   _damageDecals: []
-  _deathEffectId: zombie_dead
+  _deathEffectId: tick_dead
   _crowdLibrary: {fileID: 0}
   _skidAnimationSpeed: 1
   _tint: {r: 1, g: 1, b: 1, a: 1}
@@ -51,6 +51,7 @@ MonoBehaviour:
   _arcHeight: 1.1
   _landRadius: 1
   _leapCooldown: 3.5
+  _contactRadius: 1.2
   _missStun: 1.5
   _knockStun: 2
   _dropStun: 1
@@ -64,10 +65,23 @@ MonoBehaviour:
   _perchTrigger: 8
   _perchWindup: 0.8
   _perchMaxTime: 30
+  _perchNearDistance: 20
   _perchSpawnDistance: 10
   _moveClipSpeed: 0.4
   _targetRing: {fileID: 865313972070065434, guid: cac34a8fd15440240a2631a850adcbdd, type: 3}
   _leapSoundId: 
+  _idleSound: {fileID: 8300000, guid: a107990208ba8e34ca1933a99183963c, type: 3}
+  _idleGap: {x: 2.5, y: 6}
+  _walkSound: {fileID: 8300000, guid: d80bd6c3ffcf00e4495c02f896d36779, type: 3}
+  _walkVolume: 0.5
+  _biteSounds:
+  - {fileID: 8300000, guid: d88e1df7a5b7dcb4594acd404bc22690, type: 3}
+  - {fileID: 8300000, guid: aca994ca99ae0b94585b0d82f29372ce, type: 3}
+  _biteGap: {x: 0.4, y: 1.2}
+  _stunnedSound: {fileID: 8300000, guid: 8c4c65d825136224998ed7e7459ba0d8, type: 3}
+  _voiceVolume: 0.8
+  _soundMaxDistance: 30
+  _soundMinDistance: 4
   references:
     version: 2
     RefIds: []

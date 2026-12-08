@@ -361,6 +361,177 @@ namespace Crowds.EditorTools
 			          $"{walkers.arraySize} skinned left.");
 		}
 
+		// ================================================================== backdrop wall ticks
+
+		private const string TickPrefabPath = "Assets/_Prefabs/Mobs/Tick.prefab";
+		private const string WallTicksName = "WallTicks";
+		private const int WallTickCount = 6;
+
+		/// <summary>
+		/// Re-places the ticks stuck on a house of the menu backdrop (PlaceWallTicks) in MainMenu without rebuilding
+		/// the menu: old WallTicks groups are removed, MenuBackdrop._idlers refilled, the scene saved.
+		/// </summary>
+		[MenuItem(Menu + "Place Backdrop Wall Ticks", priority = 32)]
+		public static void RefreshWallTicks()
+		{
+			var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(MainMenuScenePath);
+			bool wasOpen = scene.IsValid() && scene.isLoaded;
+			if (!wasOpen)
+				scene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Additive);
+			var backdrop = FindRoot(scene, "MenuBackdrop")?.GetComponent<MenuBackdrop>();
+			var camera = FindRoot(scene, "Main Camera")?.GetComponent<Camera>();
+			if (backdrop == null || camera == null)
+			{
+				Debug.LogError($"{Log} MainMenu: MenuBackdrop / Main Camera not found.");
+				return;
+			}
+			foreach (var old in backdrop.GetComponentsInChildren<Transform>(true).Where(t => t.name == WallTicksName).ToList())
+				Object.DestroyImmediate(old.gameObject);
+			var so = new SerializedObject(backdrop);
+			so.FindProperty("_idlers").arraySize = 0;
+			var segs = so.FindProperty("_segments");
+			var segments = new List<Transform>();
+			for (int i = 0; i < segs.arraySize; i++)
+				segments.Add(segs.GetArrayElementAtIndex(i).objectReferenceValue as Transform);
+			so.ApplyModifiedPropertiesWithoutUndo();
+
+			var group = PlaceWallTicks(segments, camera, backdrop);
+			if (group != null)
+				StripGameplay(group.gameObject);
+
+			EditorSceneManager.MarkSceneDirty(scene);
+			EditorSceneManager.SaveScene(scene);
+			if (!wasOpen)
+				EditorSceneManager.CloseScene(scene, removeScene: true);
+		}
+
+		/// <summary>
+		/// One house in view of the menu camera at start (Segment_1, the nearest that fits the frame) gets
+		/// <see cref="WallTickCount"/> ticks clinging to its walls and roof at different heights (belly to the surface
+		/// like a perched tick, TickSystem), each turned its own way. Points come from rays cast from the camera at a
+		/// temporary MeshCollider of the house, one height band per tick, so every tick sits on a face the camera sees.
+		/// The ticks ride with the house's segment; their Animators go to MenuBackdrop._idlers (idle, random phase).
+		/// Returns the WallTicks group (null if nothing was placed).
+		/// </summary>
+		private static Transform PlaceWallTicks(List<Transform> segments, Camera camera, MenuBackdrop backdrop)
+		{
+			var tick = AssetDatabase.LoadAssetAtPath<GameObject>(TickPrefabPath);
+			if (tick == null || camera == null || segments.Count < 2 || segments[1] == null)
+			{
+				Debug.LogWarning($"{Log} {TickPrefabPath} missing (Build Tick) or no camera/segments — no wall ticks.");
+				return null;
+			}
+
+			// The house: nearest to the camera among those whose bounds centre sits well inside the frame.
+			MeshRenderer house = null;
+			float best = float.MaxValue;
+			foreach (var renderer in segments[1].GetComponentsInChildren<MeshRenderer>(true))
+			{
+				if (!renderer.name.StartsWith("House_"))
+					continue;
+				var b = renderer.bounds;
+				var view = camera.WorldToViewportPoint(b.center);
+				float distance = Vector3.Distance(camera.transform.position, b.center);
+				Debug.Log($"{Log} wall ticks: candidate {renderer.name} view {view.x:0.00},{view.y:0.00} at {distance:0} m");
+				// Centre in the frame (the street-side facade shows even when the back runs off the edge; the street
+				// scrolls away from the camera, so the house drifts toward the middle), not under the camera.
+				if (view.z < 12f || view.x < 0.05f || view.x > 0.95f || view.y < 0.15f || view.y > 0.9f || distance >= best)
+					continue;
+				best = distance;
+				house = renderer;
+			}
+			if (house == null)
+			{
+				Debug.LogWarning($"{Log} No House_* of Segment_1 in the menu camera frame — no wall ticks.");
+				return null;
+			}
+
+			// Pivot → body: how far the tick's legs reach below its pivot (belly to the wall = legs on it).
+			float lift;
+			{
+				var probe = (GameObject)PrefabUtility.InstantiatePrefab(tick);
+				probe.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+				var renderers = probe.GetComponentsInChildren<Renderer>().Where(r => r.enabled && !(r is ParticleSystemRenderer)).ToList();
+				float minY = renderers.Count > 0 ? renderers.Min(r => r.bounds.min.y) : 0f;
+				lift = Mathf.Clamp(-minY, 0f, 0.5f) + 0.02f;
+				Object.DestroyImmediate(probe);
+			}
+
+			var collider = house.gameObject.AddComponent<MeshCollider>();
+			collider.sharedMesh = house.GetComponent<MeshFilter>().sharedMesh;
+			// Under the segment's Props (rides with the house; the house may be mirrored, the ticks must not be).
+			var group = new GameObject(WallTicksName).transform;
+			group.SetParent(Props(segments[1]), false);
+			var random = new System.Random(4242);
+			float R(float a, float b) => a + (float)random.NextDouble() * (b - a);
+			var animators = new List<Object>();
+			var placed = new List<Vector3>();
+			try
+			{
+				var hb = house.bounds;
+				float floor = hb.min.y;
+				// Height bands above the house's ground: low on the wall up to the roof.
+				var bands = new List<Vector2> { new(0.5f, 1.2f), new(1.2f, 2f), new(2f, 2.8f), new(2.8f, 3.6f), new(3.6f, 4.6f), new(4.6f, 7f) };
+				var eye = camera.transform.position;
+				foreach (var band in bands)
+				{
+					for (int attempt = 0; attempt < 120; attempt++)
+					{
+						var target = new Vector3(R(hb.min.x, hb.max.x), floor + R(band.x, band.y), R(hb.min.z, hb.max.z));
+						var ray = new Ray(eye, (target - eye).normalized);
+						if (!collider.Raycast(ray, out var hit, 200f))
+							continue;
+						float height = hit.point.y - floor;
+						if (height < band.x - 0.2f || height > band.y + 0.4f || Vector3.Dot(hit.normal, -ray.direction) < 0.3f)
+							continue;
+						if (placed.Any(p => Vector3.Distance(p, hit.point) < 1.4f))
+							continue;
+						var seen = camera.WorldToViewportPoint(hit.point);
+						if (seen.x < 0.03f || seen.x > 0.97f || seen.y < 0.05f || seen.y > 0.95f)
+							continue; // in the opening frame
+						// The whole body on the same face: no tick hanging over a corner or a roof edge.
+						var tangent = Vector3.Cross(hit.normal, Mathf.Abs(hit.normal.y) > 0.9f ? Vector3.forward : Vector3.up).normalized;
+						var bitangent = Vector3.Cross(hit.normal, tangent);
+						var footprint = hit;
+						bool onFace = new[] { tangent, -tangent, bitangent, -bitangent }.All(d =>
+						{
+							var corner = footprint.point + d * 0.5f;
+							var probe = new Ray(corner + footprint.normal * 0.5f, -footprint.normal);
+							return collider.Raycast(probe, out var h, 0.6f) && Vector3.Dot(h.normal, footprint.normal) > 0.95f &&
+							       Mathf.Abs(h.distance - 0.5f) < 0.06f;
+						});
+						if (!onFace)
+							continue;
+						// Head any way along the surface, mostly up or sideways on the walls (a tick climbs).
+						var along = Vector3.ProjectOnPlane(Vector3.up, hit.normal);
+						if (along.sqrMagnitude < 1e-3f)
+							along = Vector3.ProjectOnPlane(Vector3.forward, hit.normal);
+						var rotation = Quaternion.AngleAxis(R(-110f, 110f), hit.normal) * Quaternion.LookRotation(along.normalized, hit.normal);
+						var instance = (GameObject)PrefabUtility.InstantiatePrefab(tick, group);
+						instance.name = $"Tick_Wall_{placed.Count}";
+						instance.transform.SetPositionAndRotation(hit.point + hit.normal * lift, rotation);
+						instance.transform.localScale *= R(0.85f, 1.1f);
+						var animator = instance.GetComponentsInChildren<Animator>(true).FirstOrDefault(a => a.runtimeAnimatorController != null);
+						if (animator != null)
+							animators.Add(animator);
+						placed.Add(hit.point);
+						break;
+					}
+				}
+			}
+			finally
+			{
+				Object.DestroyImmediate(collider);
+			}
+
+			var so = new SerializedObject(backdrop);
+			Append(so.FindProperty("_idlers"), animators);
+			so.ApplyModifiedPropertiesWithoutUndo();
+			Debug.Log($"{Log} Backdrop: {placed.Count} ticks on {house.name} ({segments[1].name}), heights " +
+			          string.Join(", ", placed.Select(p => (p.y - house.bounds.min.y).ToString("0.0"))) + " m.");
+			return group;
+		}
+
 		// ================================================================== 3. main menu
 
 		[MenuItem(Menu + "3. Build Main Menu (UI + 3D backdrop)", priority = 22)]
@@ -937,6 +1108,7 @@ namespace Crowds.EditorTools
 				PlaceWarmupProps(segment, random, backdrop);
 			}
 			PlaceLawnExtras(segments, random, backdrop);
+			PlaceWallTicks(segments, camera, backdrop);
 			var walkerSpeeds = new List<float>();
 			var walkers = PlaceSkinnedWalkers(root.transform, walkerSpeeds);
 			StripGameplay(root);
@@ -1036,7 +1208,7 @@ namespace Crowds.EditorTools
 				instance.transform.SetLocalPositionAndRotation(new Vector3(x, -0.5f, z), Quaternion.Euler(0f, yaw, 0f));
 				var lightGo = new GameObject("Light");
 				lightGo.transform.SetParent(instance.transform, false);
-				lightGo.transform.localPosition = new Vector3(0f, 4.2f, 1.2f);
+				lightGo.transform.localPosition = new Vector3(0f, SuburbLevelsBuilder.LampHeadY - 0.3f, SuburbLevelsBuilder.LampHeadZ);
 				var light = lightGo.AddComponent<Light>();
 				light.type = LightType.Point;
 				light.range = 15f;

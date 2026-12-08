@@ -108,6 +108,11 @@ MonoBehaviour:
     HasDuration: 1
     Duration: 1.2
     IsChild: 0
+  - Id: tick_dead
+    Prefab: {fileID: 3651096832674779068, guid: 4499abf25627fb7429360fb92971ce91, type: 3}
+    HasDuration: 1
+    Duration: 1
+    IsChild: 0
   - Id: burnDamage
     Prefab: {fileID: 6562276501915598569, guid: 824a97dde008d9e439d18fdd08ec3c13, type: 3}
     HasDuration: 0

@@ -74,6 +74,27 @@ public class TickMobConfig : MobConfig
 	[SerializeField, Tooltip("SoundHolder id played at the leap. Empty = silent.")]
 	private string _leapSoundId;
 
+	// Death scream: the death effect (MobConfig.DeathEffectId = "tick_dead", its SceneEffect._sounds), Tools ▸ Crowds ▸
+	// Setup Tick Sounds. The rest plays on the tick's own two AudioSources (TickSystem): a loop and a voice.
+	[Title("Tick: sound")]
+	[SerializeField, Tooltip("Chatter while crawling / waiting on a wall. Null = silent.")]
+	private AudioClip _idleSound;
+	[SerializeField, Tooltip("Pause between chatters, s (random min..max).")]
+	private Vector2 _idleGap = new(2.5f, 6f);
+	[SerializeField, Tooltip("Looped while crawling (pitch follows the speed). Null = silent.")]
+	private AudioClip _walkSound;
+	[SerializeField, Range(0f, 1f)] private float _walkVolume = 0.5f;
+	[SerializeField, Tooltip("On latching onto the player, then again and again while it rides (random variant).")]
+	private AudioClip[] _biteSounds;
+	[SerializeField, Tooltip("Pause between bites while latched, s (random min..max).")]
+	private Vector2 _biteGap = new(0.4f, 1.2f);
+	[SerializeField, Tooltip("On its back (stunned); faded out when it gets up. Null = silent.")]
+	private AudioClip _stunnedSound;
+	[SerializeField, Range(0f, 1f)] private float _voiceVolume = 0.8f;
+	[SerializeField, Min(1f), Tooltip("3D linear rolloff: full volume within MinDistance, silent beyond this, m.")]
+	private float _soundMaxDistance = 30f;
+	[SerializeField, Min(0.1f)] private float _soundMinDistance = 4f;
+
 	public Vector2 LeapRange => _leapRange;
 	public float Windup => _windup;
 	public float FlightTime => _flightTime;
@@ -101,4 +122,14 @@ public class TickMobConfig : MobConfig
 	public float MoveClipSpeed => _moveClipSpeed;
 	public GameObject TargetRing => _targetRing;
 	public string LeapSoundId => _leapSoundId;
+	public AudioClip IdleSound => _idleSound;
+	public Vector2 IdleGap => _idleGap;
+	public AudioClip WalkSound => _walkSound;
+	public float WalkVolume => _walkVolume;
+	public AudioClip[] BiteSounds => _biteSounds;
+	public Vector2 BiteGap => _biteGap;
+	public AudioClip StunnedSound => _stunnedSound;
+	public float VoiceVolume => _voiceVolume;
+	public float SoundMaxDistance => _soundMaxDistance;
+	public float SoundMinDistance => _soundMinDistance;
 }

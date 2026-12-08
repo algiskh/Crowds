@@ -70,6 +70,7 @@ namespace Crowds.EditorTools
 			var prefab = Prefab(material, controller);
 			var config = Config(prefab, ring);
 			EliteGrenadierRevolverBuilder.AddToArray(MobHolderPath, "_mobConfigs", config);
+			SetupSounds();
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} built: {PrefabPath}, {ConfigPath}");
 		}
@@ -377,7 +378,7 @@ namespace Crowds.EditorTools
 			so.FindProperty("_hitCooldown").floatValue = 1f;
 			so.FindProperty("_prefab").objectReferenceValue = prefab.GetComponent<Mob>();
 			so.FindProperty("_targetType").intValue = 1; // like the other mobs
-			so.FindProperty("_deathEffectId").stringValue = "zombie_dead";
+			so.FindProperty("_deathEffectId").stringValue = DeathEffectId; // made by SetupSounds (Build calls it next)
 			so.FindProperty("_crowdLibrary").objectReferenceValue = null;
 			so.FindProperty("_headwear").objectReferenceValue = null;
 			so.FindProperty("_deathAnimationTime").floatValue = 0f;
@@ -390,6 +391,109 @@ namespace Crowds.EditorTools
 			// Rare drops (0.05 in all), the "useful" kind only: health, shield, speed (Docs/TickMobFeature.md).
 			SetLoot(config, (LootHealth, "", 15, 0.03f), (LootBonus, "shield", 1, 0.01f), (LootBonus, "speedup", 1, 0.01f));
 			return config;
+		}
+
+		// ------------------------------------------------------------------ sounds
+
+		// Clips: ArtSource/Sounds/Tick_Idle/*.mp3 → Assets/_Sounds/Tick/*.wav (mono; stunned +22 dB, walk +9 dB,
+		// bite2 −2 dB to level them with the rest — the source recordings are much quieter).
+		private const string SoundFolder = "Assets/_Sounds/Tick";
+		private const string DeathEffectId = "tick_dead";
+		private const string DeathEffectPath = "Assets/_Prefabs/Effects/TickDeadEffect.prefab";
+		private const string ZombieDeadEffectPath = "Assets/_Prefabs/Effects/ZombieDeadEffect.prefab";
+
+		private static AudioClip SoundClip(string name)
+		{
+			var path = $"{SoundFolder}/{name}.wav";
+			var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+			if (clip == null)
+				Debug.LogWarning($"{Log} {path} not found");
+			return clip;
+		}
+
+		/// <summary>
+		/// <b>Tools ▸ Crowds ▸ Setup Tick Sounds</b> (also part of Build Tick): import settings of the tick clips, their
+		/// slots in Tick.asset (idle / walk / bites / stunned, played by TickSystem) and the death effect
+		/// <c>tick_dead</c> = a ZombieDeadEffect variant screaming one of the two screams (SceneEffect._sounds,
+		/// routed through SfxPlayer, so a grenade into several ticks is one scream). Idempotent.
+		/// </summary>
+		[MenuItem("Tools/Crowds/Setup Tick Sounds")]
+		public static void SetupSounds()
+		{
+			foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { SoundFolder }))
+			{
+				var importer = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+				importer.forceToMono = true;
+				importer.loadInBackground = false;
+				var s = importer.defaultSampleSettings;
+				s.loadType = AudioClipLoadType.CompressedInMemory;
+				s.compressionFormat = AudioCompressionFormat.Vorbis;
+				s.quality = 0.5f;
+				s.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
+				importer.defaultSampleSettings = s;
+				importer.SaveAndReimport();
+			}
+
+			var screams = new[] { SoundClip("tick_scream"), SoundClip("tick_scream2") };
+			var effect = DeathEffect(screams);
+			if (effect != null)
+				KeyLevelBuilder.RegisterEffect(DeathEffectId, effect, 1f);
+
+			var config = AssetDatabase.LoadAssetAtPath<TickMobConfig>(ConfigPath);
+			if (config == null)
+			{
+				Debug.LogWarning($"{Log} {ConfigPath} not found: run Build Tick");
+				return;
+			}
+			var so = new SerializedObject(config);
+			so.FindProperty("_idleSound").objectReferenceValue = SoundClip("tick_idle");
+			so.FindProperty("_walkSound").objectReferenceValue = SoundClip("tick_walk");
+			so.FindProperty("_stunnedSound").objectReferenceValue = SoundClip("tick_stunned");
+			var bites = so.FindProperty("_biteSounds");
+			bites.arraySize = 2;
+			bites.GetArrayElementAtIndex(0).objectReferenceValue = SoundClip("tick_bite");
+			bites.GetArrayElementAtIndex(1).objectReferenceValue = SoundClip("tick_bite2");
+			if (effect != null)
+				so.FindProperty("_deathEffectId").stringValue = DeathEffectId;
+			so.ApplyModifiedPropertiesWithoutUndo();
+			EditorUtility.SetDirty(config);
+			AssetDatabase.SaveAssets();
+			Debug.Log($"{Log} sounds set up: {ConfigPath}, effect '{DeathEffectId}' ({DeathEffectPath})");
+		}
+
+		/// <summary>Prefab variant of the zombie death splash with the tick's screams instead of the zombie sound.</summary>
+		private static GameObject DeathEffect(AudioClip[] screams)
+		{
+			var source = AssetDatabase.LoadAssetAtPath<GameObject>(ZombieDeadEffectPath);
+			if (source == null)
+			{
+				Debug.LogWarning($"{Log} {ZombieDeadEffectPath} not found: ticks die with the zombie sound");
+				return null;
+			}
+			var existing = AssetDatabase.LoadAssetAtPath<GameObject>(DeathEffectPath);
+			var root = (GameObject)PrefabUtility.InstantiatePrefab(existing != null ? existing : source);
+			try
+			{
+				root.name = "TickDeadEffect";
+				var effect = root.GetComponent<SceneEffect>();
+				var so = new SerializedObject(effect);
+				var sounds = so.FindProperty("_sounds");
+				sounds.arraySize = screams.Length;
+				for (int i = 0; i < screams.Length; i++)
+					sounds.GetArrayElementAtIndex(i).objectReferenceValue = screams[i];
+				var audio = so.FindProperty("_audioSource").objectReferenceValue as AudioSource;
+				so.ApplyModifiedPropertiesWithoutUndo();
+				if (audio != null)
+				{
+					audio.clip = null;          // the variants in _sounds are played (PlayOneShot)
+					audio.playOnAwake = false;  // no zombie sound on activation
+				}
+				return PrefabUtility.SaveAsPrefabAsset(root, DeathEffectPath);
+			}
+			finally
+			{
+				Object.DestroyImmediate(root);
+			}
 		}
 
 		// ------------------------------------------------------------------ levels

@@ -103,6 +103,8 @@ public sealed class MenuBackdrop : MonoBehaviour
 	private bool _hideLoot = true;
 	[SerializeField, BoxGroup("Props"), Tooltip("Mobs standing on the lawns, playing their victory animation.")]
 	private Animator[] _posers = Array.Empty<Animator>();
+	[SerializeField, BoxGroup("Props"), Tooltip("Off-ground mobs (ticks stuck on a house): idle at a random phase, no blob shadow.")]
+	private Animator[] _idlers = Array.Empty<Animator>();
 	[SerializeField, BoxGroup("Props"), Tooltip("Camera the loot icons face and the crowd is culled against. Empty: Camera.main.")]
 	private Camera _camera;
 	[SerializeField, BoxGroup("Props"), Tooltip("Stains on the street, given a random blood decal config on start.")]
@@ -132,6 +134,7 @@ public sealed class MenuBackdrop : MonoBehaviour
 		SetupLoot();
 		SetupDecals();
 		SetupPosers();
+		SetupIdlers();
 		SetupCrowd();
 		DisableMobShadows();
 	}
@@ -303,6 +306,22 @@ public sealed class MenuBackdrop : MonoBehaviour
 			var config = blood[_random.Next(blood.Count)];
 			decal.Initialize(config);
 			decal.ApplyVariation(config, false, 1.6f);
+		}
+	}
+
+	// Each idler loops its idle from a random point, so the group doesn't breathe in sync.
+	private void SetupIdlers()
+	{
+		int idle = AnimationType.Idle.ToHash();
+		var random = new System.Random(_seed + 7); // own sequence: the crowd layout stays as it was
+		foreach (var animator in _idlers)
+		{
+			if (animator == null || animator.runtimeAnimatorController == null)
+				continue;
+			animator.applyRootMotion = false;
+			animator.speed = 0.85f + (float)random.NextDouble() * 0.3f;
+			if (animator.HasState(0, idle))
+				animator.Play(idle, 0, (float)random.NextDouble());
 		}
 	}
 

@@ -1171,6 +1171,10 @@ public struct TickComponent
 	public Animator Animator;     // move clip speed (MoveSpeed parameter)
 	public GameObject Ring;       // telegraph ring (pooled by TickSystem), null when none
 	public UnityEngine.AI.NavMeshAgent Agent;
+	public AudioSource Loop;      // walk loop (TickSystem, created on the instance once)
+	public AudioSource Voice;     // idle chatter / bite / stunned
+	public float VoiceTimer;      // until the next chatter / bite
+	public TickState SoundState;  // state the sounds were last set up for (detects transitions)
 }
 
 /// <summary>Event (MeleeSpawnSystem → TickSystem): the player's melee swing landed this frame (shakes a tick off).</summary>

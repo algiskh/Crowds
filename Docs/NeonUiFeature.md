@@ -231,6 +231,7 @@ run, and the victory fatmen running in place.
 `PlaceLawnExtras` adds more dressing on the lawns:
 
 - three Fatmen facing random directions (`MenuBackdrop._posers`). Each one picks **idle** or **victory** at start.
+- six ticks (`Tick.prefab`, stripped) clinging to one house of `Segment_1` that is in the opening frame (`PlaceWallTicks`: rays from the menu camera at a temporary MeshCollider of the house, one height band each from 0.5 m to the roof, whole body on one face, in frame) — group `WallTicks` under the segment's `Props`, Animators in `MenuBackdrop._idlers` (idle at a random phase and speed, no blob shadow). Re-place without rebuilding the menu: **Neon UI ▸ Place Backdrop Wall Ticks**.
 - a `Truck_Hazmat` on the west lawn;
 - `Prop_HazmatBags` by the houses.
 
