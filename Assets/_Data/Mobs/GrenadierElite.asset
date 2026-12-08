@@ -47,6 +47,9 @@ MonoBehaviour:
   _throwFollowThrough: 1
   _releaseHeight: 1.8
   _grenadeConfig: {fileID: 11400000, guid: a91b2619500b0cc41b2960aac40f7cdc, type: 2}
+  _explodeOnDeath: 1
+  _deathGrenade: {fileID: 0}
+  _deathFuse: 0.35
   references:
     version: 2
     RefIds: []

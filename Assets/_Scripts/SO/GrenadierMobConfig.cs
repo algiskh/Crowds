@@ -33,6 +33,14 @@ public class GrenadierMobConfig : MobConfig
 	[Required, Tooltip("Grenade type the mob throws.")]
 	[SerializeField] private GrenadeConfig _grenadeConfig;
 
+	[Title("Death")]
+	[Tooltip("On death the mob blows up like its grenade (radius, damage, effect, shrapnel) after DeathFuse seconds.")]
+	[SerializeField] private bool _explodeOnDeath;
+	[ShowIf(nameof(_explodeOnDeath)), Tooltip("Grenade whose blast it is. Empty = the grenade it throws.")]
+	[SerializeField] private GrenadeConfig _deathGrenade;
+	[ShowIf(nameof(_explodeOnDeath)), MinValue(0f), Tooltip("Seconds from the death to the blast (a moment to step back).")]
+	[SerializeField] private float _deathFuse = 0.35f;
+
 	public float ThrowMaxDistance => _throwMaxDistance;
 	public float ThrowMinDistance => _throwMinDistance;
 	public float ThrowCooldown => _throwCooldown;
@@ -40,4 +48,7 @@ public class GrenadierMobConfig : MobConfig
 	public float ThrowFollowThrough => _throwFollowThrough;
 	public float ReleaseHeight => _releaseHeight;
 	public GrenadeConfig GrenadeConfig => _grenadeConfig;
+	public bool ExplodeOnDeath => _explodeOnDeath;
+	public GrenadeConfig DeathGrenade => _deathGrenade != null ? _deathGrenade : _grenadeConfig;
+	public float DeathFuse => _deathFuse;
 }

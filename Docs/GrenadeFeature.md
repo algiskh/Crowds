@@ -191,6 +191,10 @@ modifiers — because its config inherits from `MobConfig`.
   `Grenadier.prefab` with a red-tinted, red-emissive material (`GrenadierZombieEliteMaterial`), `MobConfig.Scale` 1.15,
   260 HP, `MobShrapnelGrenadeConfig` = the mob grenade + 5 bullets of `ShrapnelRed` (red, 12 dmg, ~12 m, friendly fire
   0.25). Spawns: Dinery level6/7 (next to the grenadier), Night Street level9 (street points).
+  **Death blast:** `GrenadierMobConfig._explodeOnDeath` (on for the elite, set by the builder too) — on death
+  `DamageSystem.RequestDeathBlast` requests the explosion of `_deathGrenade` (empty = the grenade it throws: radius,
+  damage, effect, red shrapnel of the enemy team) at the body after `_deathFuse` (0.35 s). Any grenadier config can
+  turn it on.
 
 ## Reuse / extension notes
 

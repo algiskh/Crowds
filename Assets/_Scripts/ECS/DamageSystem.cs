@@ -141,6 +141,9 @@ namespace ECS
 						// A tick killed on a wall / in a leap / on the player: the drop goes to the floor under it.
 						if (tickPool.Has(target))
 							mobLoot.Position = TickSystem.GroundSpot(tickPool.Get(target), mobLoot.Position);
+						// Elite grenadier: blows up like its grenade (GrenadierMobConfig.ExplodeOnDeath).
+						if (mob.Config is GrenadierMobConfig { ExplodeOnDeath: true } grenadier)
+							RequestDeathBlast(world, grenadier, mob.Value.transform.position);
 					}
 
 				}
@@ -215,6 +218,26 @@ namespace ECS
 				}
 			}
 			#endregion
+		}
+
+		// Death blast of a mob (GrenadierMobConfig.ExplodeOnDeath): the explosion of its grenade, shrapnel of the enemy team.
+		private static void RequestDeathBlast(EcsWorld world, GrenadierMobConfig config, Vector3 position)
+		{
+			var grenade = config.DeathGrenade;
+			if (grenade == null)
+				return;
+			ref var explosion = ref world.CreateSimpleEntity<RequestExplosionComponent>();
+			explosion.Position = position;
+			explosion.Radius = grenade.Radius;
+			explosion.MaxDamage = grenade.MaxDamage;
+			explosion.MinDamage = grenade.MinDamage;
+			explosion.Delay = config.DeathFuse;
+			explosion.EffectId = grenade.ExplosionEffectId;
+			explosion.MobDamageScale = grenade.MobDamageScale;
+			explosion.PlayerDamageScale = grenade.PlayerDamageScale;
+			explosion.ShrapnelGun = grenade.ShrapnelGun;
+			explosion.ShrapnelCount = grenade.ShrapnelGun != null ? grenade.ShrapnelCount : 0;
+			explosion.ShrapnelTeam = BulletTeam.Enemy;
 		}
 	}
 }

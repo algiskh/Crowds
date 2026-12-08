@@ -149,6 +149,8 @@ namespace Crowds.EditorTools
 			m.FindProperty("_scale").floatValue = 0.92f; // 1.15 × 0.8: the 5k-tri Grenadier model reads too tall
 			m.FindProperty("_prefab").objectReferenceValue = prefab.GetComponent<Mob>();
 			m.FindProperty("_grenadeConfig").objectReferenceValue = grenade;
+			m.FindProperty("_explodeOnDeath").boolValue = true; // blows up like its shrapnel grenade on death
+			m.FindProperty("_deathGrenade").objectReferenceValue = null;
 			m.FindProperty("_throwCooldown").floatValue = 1.8f;
 			var loots = m.FindProperty("_possibleLoots");
 			loots.arraySize = 0;
