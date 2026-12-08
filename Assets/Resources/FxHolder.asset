@@ -108,3 +108,8 @@ MonoBehaviour:
     HasDuration: 1
     Duration: 1.2
     IsChild: 0
+  - Id: burnDamage
+    Prefab: {fileID: 6562276501915598569, guid: 824a97dde008d9e439d18fdd08ec3c13, type: 3}
+    HasDuration: 0
+    Duration: 0
+    IsChild: 1

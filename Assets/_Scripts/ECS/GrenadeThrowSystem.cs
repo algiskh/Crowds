@@ -53,7 +53,7 @@ namespace ECS
 					float ratio = ChargeRatio(config, grenade.ChargeTime);
 					Vector3 preview = ComputeLandingPosition(world, config, ratio);
 					if (visualizer != null)
-						visualizer.Show(preview, grenadeConfig.Radius);
+						visualizer.Show(preview, grenadeConfig.Radius * world.GetPerk(PerkStat.GrenadePower));
 				}
 				else if (visualizer != null)
 				{
@@ -102,7 +102,10 @@ namespace ECS
 			// Shrapnel perk (Docs/PerkFeature.md): the player's grenades scatter SMG bullets.
 			int shrapnel = Mathf.RoundToInt(world.GetPerk(PerkStat.Shrapnel));
 			var shrapnelGun = shrapnel > 0 && mainHolder.PerkConfigHolder != null ? mainHolder.PerkConfigHolder.ShrapnelGun : null;
-			GrenadeLauncher.Launch(world, mainHolder, grenadeConfig, start, landing, BulletTeam.Player, shrapnel, shrapnelGun);
+			// Grenade power perk: radius and damage of the player's grenades.
+			float power = world.GetPerk(PerkStat.GrenadePower);
+			GrenadeLauncher.Launch(world, mainHolder, grenadeConfig, start, landing, BulletTeam.Player, shrapnel, shrapnelGun,
+				power);
 		}
 
 		/// <summary>

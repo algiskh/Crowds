@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Leopotam.EcsLite;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -66,9 +67,33 @@ namespace ECS
 			if (paused || failing || locked)
 				return;
 
+			menu.Value.SetPerks(TakenPerks(world));
 			menu.Value.SetOpen(true);
 			ref var pause = ref world.CreateSimpleEntity<RequestPauseComponent>();
 			pause.Source = SignalSource.UI;
+		}
+
+		// Perks of this run in pick order (PerkStateComponent.Stacks keeps insertion order), for the pause panel.
+		private static List<PausePerksPanel.Entry> TakenPerks(EcsWorld world)
+		{
+			var list = new List<PausePerksPanel.Entry>();
+			if (!world.TryGetAsSingleton<PerkStateComponent>(out var state) || state.Stacks == null || state.Stacks.Count == 0)
+				return list;
+			var mainHolder = world.GetAsSingleton<MainHolderComponent>().Value;
+			var holder = mainHolder.PerkConfigHolder;
+			if (holder == null)
+				return list;
+			foreach (var pair in state.Stacks)
+			{
+				var perk = holder.Get(pair.Key);
+				if (perk == null || pair.Value <= 0)
+					continue;
+				string extra = perk.Stat == PerkStat.FavoriteWeapon && state.FavoriteGun != null
+					? LootLogFormatter.WeaponName(mainHolder, state.FavoriteGun.Id)
+					: null;
+				list.Add(new PausePerksPanel.Entry(perk, pair.Value, extra));
+			}
+			return list;
 		}
 
 		private static bool PausePressed(EcsWorld world)

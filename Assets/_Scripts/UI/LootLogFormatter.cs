@@ -52,6 +52,9 @@ public static class LootLogFormatter
 		return $"Hold [{key}] to pick up {Loc(holder, loot.Id, loot.Id)}";
 	}
 
+	/// <summary>Display name of a gun by its GunConfig id (localized, raw id as the fallback).</summary>
+	public static string WeaponName(MainHolder holder, string id) => Loc(holder, id, id);
+
 	private static string ResolveBonusName(MainHolder holder, string id)
 	{
 		if (!string.IsNullOrEmpty(id))

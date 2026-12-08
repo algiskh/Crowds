@@ -117,7 +117,12 @@ namespace ECS
 				ref var grenadeState = ref world.GetAsSingleton<GrenadeStateComponent>();
 				ref var grenadeCounter = ref world.GetAsSingleton<GrenadeCounterUIComponent>();
 				if (grenadeCounter.Value != null)
+				{
 					grenadeCounter.Value.SetCount(grenadeState.Count);
+					// Shrapnel perk: the counter shows the shrapnel grenade (null = the scene's normal icon).
+					var perks = world.GetAsSingleton<MainHolderComponent>().Value.PerkConfigHolder;
+					grenadeCounter.Value.SetIcon(world.ShrapnelGrenadeIcon(perks, hud: true));
+				}
 			}
 
 			if (world.TryGetAsSingleton<RequestShowDifficultyComponent>(out var value))

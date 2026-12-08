@@ -81,6 +81,10 @@ public class SceneEffect : MonoBehaviour
 
 	public void Hide()
 	{
+		// World-space particles (e.g. the burning flames that trail a running mob) must not flash at the old spot
+		// when the pooled effect is shown again somewhere else.
+		if (_particles != null)
+			_particles.Clear(true);
 		gameObject.SetActive(false);
 	}
 

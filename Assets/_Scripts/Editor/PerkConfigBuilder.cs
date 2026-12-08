@@ -29,6 +29,7 @@ namespace Crowds.EditorTools
 				AssetDatabase.CreateAsset(holder, HolderPath);
 			}
 
+			BurnEffectBuilder.Build(); // the flames of the Passive Aggression burn (FxHolder "burnDamage")
 			holder.SetPerks(Catalogue());
 			var smg = AssetDatabase.LoadAssetAtPath<GunConfig>(ShrapnelGunPath);
 			if (smg == null)
@@ -38,6 +39,8 @@ namespace Crowds.EditorTools
 			if (fanGun == null)
 				Debug.LogError($"[Perks] {FanGunPath} not found: the Bullet Fan perk has no bullets.");
 			holder.SetFanGun(fanGun);
+			holder.SetShrapnelIcons(GraySheet(ShrapnelHudSprite),
+				Weapon("Grenade", "Pineapple", "30°"));
 			holder.SetCardLootIcon(LoadSprite(CardIconPath));
 			EditorUtility.SetDirty(holder);
 			DisablePerkCards(TutorialConfigs);
@@ -65,7 +68,16 @@ namespace Crowds.EditorTools
 			"Assets/_Data/Levels/Configs/Level_Tutorial.asset", "Assets/_Data/Levels/Configs/Level_Tutorial2.asset",
 		};
 
-		private static Sprite LoadSprite(string path)
+		private const string FlameIconPath = "Assets/Sprites/Perks/Flame.png"; // ArtSource/make_perk_icons.py
+		private const string FavoriteIconPath = "Assets/Sprites/Perks/FavoriteGun.png"; // ArtSource/make_perk_icons.py
+
+		private static Sprite Icon(string path) =>
+			LoadSprite(path, $"[Perks] icon {path} not found (run ArtSource/make_perk_icons.py).");
+
+		private static Sprite LoadSprite(string path) =>
+			LoadSprite(path, $"[Perks] {path} not found: the perk card loot falls back to SpriteHolder 'PerkCard'.");
+
+		private static Sprite LoadSprite(string path, string missing)
 		{
 			if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
 			    (importer.textureType != TextureImporterType.Sprite || !importer.alphaIsTransparency))
@@ -78,7 +90,7 @@ namespace Crowds.EditorTools
 			}
 			var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
 			if (sprite == null)
-				Debug.LogError($"[Perks] {path} not found: the perk card loot falls back to SpriteHolder 'PerkCard'.");
+				Debug.LogError(missing);
 			return sprite;
 		}
 
@@ -136,6 +148,9 @@ namespace Crowds.EditorTools
 			Line(Levels(Perk("grenade_bag", "Подсумок для гранат", "Носишь больше гранат",
 				PerkRarity.Common, 2, PerkStat.GrenadeCapacity, 0f, Weapon("Grenade", "MK-3 High Explosive", "30°")), 2f, 4f),
 				"×{0} к запасу гранат", PerkValueStyle.Integer),
+			Line(Levels(Perk("grenade_power", "Мощные гранаты", "Твои гранаты бьют сильнее и накрывают большую площадь",
+				PerkRarity.Common, 2, PerkStat.GrenadePower, 0f, Weapon("Grenade", "TNT", "0°")), 1.2f, 1.4f),
+				"{0} к урону и радиусу взрыва"),
 			Line(Levels(Perk("shrapnel", "Осколочные гранаты", "Взрыв твоей гранаты выпускает пули SMG во все стороны",
 				PerkRarity.Rare, 2, PerkStat.Shrapnel, 0f, Weapon("Grenade", "Pineapple", "0°")), 5f, 10f),
 				"{0} пуль из каждой гранаты", PerkValueStyle.Integer),
@@ -148,6 +163,14 @@ namespace Crowds.EditorTools
 			Line(Levels(Perk("bullet_fan", "Веер пуль", "Когда тебя бьют, во все стороны вылетает веер пуль. Не чаще раза в 15 с",
 				PerkRarity.Rare, 2, PerkStat.BulletFan, 0f, Weapon("Bullet", "45GAP", "X Shape")), 24f, 40f),
 				"{0} пуль в веере", PerkValueStyle.Integer),
+			Line(Levels(Perk("passive_aggression", "Пассивная агрессия",
+				"Когда к оружию в руках кончился запас патронов, враги рядом с тобой горят. 2-й уровень: горят всегда",
+				PerkRarity.Rare, 2, PerkStat.PassiveAggression, 0f, Icon(FlameIconPath)), 3f, 5f),
+				"горят в радиусе {0} м", PerkValueStyle.Number),
+			Line(Perk("favorite_gun", "Любимое оружие",
+				"Оружие в руках становится любимым: другое оружие больше не выпадает до конца забега",
+				PerkRarity.Rare, 1, PerkStat.FavoriteWeapon, 1.05f, Icon(FavoriteIconPath)),
+				"{0} к магазину и скорости перезарядки"),
 			Grant(Perk("supply_mg", "Поставка: пулемёт", "Сразу в руки пулемёт с полным магазином и ещё 3 магазина к нему",
 				PerkRarity.Rare, 1, PerkStat.WeaponGrant, 0f, Weapon("Heavy Gun", "M240", "0°")), "MachineGunConfig", 3),
 			Grant(Perk("supply_shotgun", "Поставка: дробовик", "Сразу в руки дробовик с полным магазином и ещё 3 магазина к нему",
@@ -194,6 +217,18 @@ namespace Crowds.EditorTools
 			var sprite = AssetDatabase.LoadAllAssetsAtPath(GdrAtlas).OfType<Sprite>().FirstOrDefault(s => s.name == full);
 			if (sprite == null)
 				Debug.LogWarning($"[Perks] icon '{full}' not found in {GdrAtlas}");
+			return sprite;
+		}
+
+		// HUD grenade counter icons come from the gray Navidtbt sheet (Gray_38 = M-67, Gray_40 = pineapple).
+		private const string GraySheetPath = "Assets/Sprites/External/Navidtbt/Game Weapon Icon Pack/Optimized Atlases/Sprite sheet Gray.png";
+		private const string ShrapnelHudSprite = "Sprite sheet Gray_40";
+
+		private static Sprite GraySheet(string name)
+		{
+			var sprite = AssetDatabase.LoadAllAssetsAtPath(GraySheetPath).OfType<Sprite>().FirstOrDefault(s => s.name == name);
+			if (sprite == null)
+				Debug.LogWarning($"[Perks] icon '{name}' not found in {GraySheetPath}");
 			return sprite;
 		}
 

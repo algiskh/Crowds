@@ -89,7 +89,7 @@ namespace ECS
 					sound = soundHolder.GetClip("Reload");
 				}
 				weapon.Weapon.AudioSource.PlayOneShot(sound);
-				reloading.ReloadTime = weapon.GunConfig.ReloadTime * world.GetPerk(PerkStat.ReloadTime);
+				reloading.ReloadTime = weapon.GunConfig.ReloadTime * world.ReloadTimeFactor(weapon.GunConfig);
 				world.DeleteAllWith<RequestReloadComponent>();
 			}
 		}

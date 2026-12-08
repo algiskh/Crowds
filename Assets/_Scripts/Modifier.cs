@@ -31,6 +31,7 @@ public static class ModifierConstants
 	public static string DamagePoisoning = "DamagePoisoning";
 	public static string DamageSewerStench = "DamageSewerStench";
 	public static string DamageMoldSpores = "DamageMoldSpores";
+	public static string DamageAuraBurning = "DamageAuraBurning"; // Passive Aggression perk: mobs near the player burn
 
 	public static string HealthBleeding = "HealthBleeding";
 	public static string HealthPoisoning = "HealthPoisoning";

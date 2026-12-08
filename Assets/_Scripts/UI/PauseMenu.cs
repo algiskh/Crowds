@@ -42,6 +42,7 @@ public sealed class PauseMenu : MonoBehaviour
 	private RectTransform _panel;
 	private RawImage _glass;
 	private UniText _subtitle;
+	private PausePerksPanel _perks;
 	private RenderTexture _blurred;
 	private Coroutine _openRoutine;
 	private bool _open;
@@ -59,6 +60,9 @@ public sealed class PauseMenu : MonoBehaviour
 		menu.SetOpen(false);
 		return menu;
 	}
+
+	/// <summary>Perks taken in this run, shown beside the card on the next open (empty / null = no panel).</summary>
+	public void SetPerks(System.Collections.Generic.IReadOnlyList<PausePerksPanel.Entry> perks) => _perks?.Show(perks);
 
 	public void SetOpen(bool open)
 	{
@@ -146,6 +150,7 @@ public sealed class PauseMenu : MonoBehaviour
 
 		BuildPanel();
 		BuildContent();
+		_perks = new PausePerksPanel(_main, PanelPosition.y);
 		BuildCameraPage();
 	}
 

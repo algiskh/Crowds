@@ -53,10 +53,13 @@ PerkSystem: ролл 3 карточек (вес по редкости, без п
 | MeleeDamage | × | `MeleeSpawnSystem` (только удары игрока) |
 | Grenades | + | разово в `PerkSystem` (+N гранат, тип по умолчанию, если гранат ещё не было) |
 | GrenadeCapacity | по уровню (×2, ×4) | `PerkExtensions.GrenadeCapacity` = `GrenadeConfigHolder.MaxCarried` (3) × стат: `CollisionSystem` — граната на пределе остаётся лежать (разовая строка «Гранат больше не унести»), подбор сверх предела обрезается. Перк `grenadier` (+2 сразу) предел не проверяет |
-| Shrapnel | по уровню | `GrenadeThrowSystem` → `GrenadeLauncher` (`extraShrapnel`, пушка `PerkConfigHolder.ShrapnelGun` = SMG) → `ExplosionSystem.SpawnShrapnel` |
+| Shrapnel | по уровню | `GrenadeThrowSystem` → `GrenadeLauncher` (`extraShrapnel`, пушка `PerkConfigHolder.ShrapnelGun` = SMG) → `ExplosionSystem.SpawnShrapnel`. Пока перк взят, иконки гранаты — «ананас» (`PerkExtensions.ShrapnelGrenadeIcon`): счётчик в HUD (`GrenadeCounter.SetIcon`, `PerkConfigHolder.ShrapnelHudIcon` = серый атлас `Gray_40`, через `UISystem`), новый лут гранат (`LootSystem`, `ShrapnelLootIcon` = белый Pineapple 30°) и лут, уже лежащий на земле в момент выбора (`PerkSystem.RefreshShrapnelIcons`) |
+| GrenadePower | по уровню (×) | `GrenadeThrowSystem` → `GrenadeLauncher.Launch(power)`: радиус, макс. и мин. урон гранат игрока × стат; круг прицела броска тоже шире. Гранаты гренадёра не меняются. Визуальный эффект взрыва не масштабируется |
 | Dodge | по уровню | `DamageSystem`: после окна неуязвимости бросок шанса; уворот = удар отброшен + зелёная строка «Атака отражена» в логе (`RequestUILogComponent.Color`) |
 | Regeneration | по уровню (HP/с) | `PerkSystem.Regenerate` каждый кадр: копит игровое время в `PerkStateComponent.RegenPool`, лечит целыми HP до максимума; любая потеря HP (удар, яд) ставит паузу `PerkConfigHolder.RegenDelayAfterHit` (3 с) |
 | BulletFan | по уровню (пуль) | `PerkSystem.BulletFan`: прямой удар по игроку (рост `HealthComponent.HitCounter`, яд не считается) → кольцо пуль `PerkConfigHolder.FanGun` (AR) от высоты дула во все стороны, затем `FanCooldown` (15 с) игрового времени; лог «Веер пуль!», звук выстрела AR |
+| PassiveAggression | по уровню (радиус, м) | `PerkSystem.PassiveAggression` раз в `AuraScanInterval` (0.2 с) игрового времени: каждому мобу ближе радиуса (XZ) — `PerkConfigHolder.AuraBurn` (Fire-DoT `DamageAuraBurning`, 4.6 HP раз в 0.5 с, первый тик сразу → Fast 50 HP умирает за 5 с) через `TryApplyModifierComponent` (ModifiersSystem вешает пламя `burnDamage`); пока моб в радиусе, у уже горящего только продлевается `Lifetime` (0.6 с — догорает после выхода). Уровень < `AuraAlwaysFromLevel` (2) — только когда у калибра оружия в руках пустой запас (`AmmoInventoryComponent`) |
+| FavoriteWeapon | × (1.05) только для любимого ствола | `PerkSystem.ChooseFavorite`: оружие в руках в момент выбора → `PerkStateComponent.FavoriteGun` (переживает респаун с контрольной точки); оружие других типов, лежащее на земле, исчезает, новое не выпадает (`LootSystem`: `world.IsWeaponAllowed`, мобы / ящики / StageLoot); `PerkExtensions.MagazineCapacity` (магазин ×1.05, но минимум +1 патрон — на дробовике 6 → 7) и `ReloadTimeFactor` (время перезарядки ÷1.05) — только для этого ствола; «Поставки» других стволов после выбора не предлагаются (`PerkSystem.Contradicts`); карточка называет оружие в руках, лог «Улучшение: Любимое оружие — AR» |
 | WeaponGrant | разово | `PerkSystem.GrantWeapon`: `PerkConfig.Gun` в руки с полным магазином (с учётом перка магазина), перезарядка сбрасывается, в запас калибра `Magazines` × магазин; поля `Gun`/`Magazines` видны в инспекторе только у этого стата |
 
 `PerkConfig.ValuePerLevel` (если задан) — абсолютное значение стата на уровне 1, 2, … вместо правила ×/+ (`Value`).
@@ -86,15 +89,22 @@ Number / Integer). `PerkConfig.ValueAt(stacks)` считает итог (ValuePe
 | `heavy_fist` | Тяжёлый кулак | ближний бой ×1.5 | обычн. | 2 |
 | `grenadier` | Гренадёр | +2 гранаты сразу | редк. | 5 |
 | `grenade_bag` | Подсумок для гранат | запас гранат ×2 / ×4 (3 → 6 → 12) | обычн. | 2 |
+| `grenade_power` | Мощные гранаты | урон и радиус взрыва гранат игрока +20 % / +40 % | обычн. | 2 |
 | `shrapnel` | Осколочные гранаты | взрыв гранаты игрока выпускает 5 / 10 пуль SMG во все стороны | редк. | 2 |
 | `dodge` | Уворот | шанс отразить атаку 5 % / 10 % / 20 % (DoT не считается атакой) | редк. | 3 |
 | `regeneration` | Регенерация | 0.5 / 1 / 2 HP в секунду, если 3 с не получать урон (при 100 HP: полное лечение за 200 / 100 / 50 с) | редк. | 3 |
 | `bullet_fan` | Веер пуль | при ударе по игроку кольцо из 24 / 40 пуль AR во все стороны, не чаще раза в 15 с | редк. | 2 |
+| `passive_aggression` | Пассивная агрессия | враги в радиусе 3 м горят, пока к оружию в руках нет запаса патронов; 2-й уровень — радиус 5 м и всегда (Fast-зомби сгорает за 5 с) | редк. | 2 |
+| `favorite_gun` | Любимое оружие | оружие в руках — любимое: другое не выпадает до конца забега; его магазин +5 %, перезарядка на 5 % быстрее | редк. | 1 |
 | `supply_mg` | Поставка: пулемёт | пулемёт в руки + полный магазин + 3 магазина в запас (50 + 150) | редк. | 1 |
 | `supply_shotgun` | Поставка: дробовик | дробовик в руки + полный магазин + 3 магазина в запас (6 + 18) | обычн. | 1 |
 
 Веса: обычные 10, редкие 4. Иконки: белый атлас Modern GDR (`*_Bright`) и белые иконки Navidtbt (128 px),
-тонируются цветом редкости.
+тонируются цветом редкости; чего нет в паках — рисует `ArtSource/make_perk_icons.py` в `Assets/Sprites/Perks`
+(`Flame.png` у пассивной агрессии, `FavoriteGun.png` — винтовка Navidtbt с сердцем — у любимого оружия). Пламя горящих мобов — `BurnEffectBuilder` (вызывается из **Build Perks**):
+`_Prefabs/Effects/BurnDamage.prefab` = распакованная копия ETFX `ToonFireTorchRed` без света, на высоте корпуса,
+частицы в world space (тянутся за бегущим мобом), в `FxHolder` как `burnDamage`, `IsChild`, без длительности.
+`SceneEffect.Hide` теперь чистит частицы (эффект из пула не вспыхивает на старом месте).
 
 ## Карточки в кампании (LootType.PerkCard)
 
@@ -116,15 +126,23 @@ Number / Integer). `PerkConfig.ValueAt(stacks)` считает итог (ValuePe
   - уровни с `LevelConfig.AllowPerkCards = false`: туториалы. Флаг ставят `Build Perks` и билдеры туториалов.
     Чтобы выключить на другом уровне, снимите галку в конфиге.
 
+## Перки в меню паузы
+
+`PausePerksPanel` (runtime, в `PauseMenu`): стеклянная панель «УЛУЧШЕНИЯ · N» слева от карточки паузы. Строка на
+каждый взятый перк в порядке выбора (`PerkStateComponent.Stacks`): круглый значок с иконкой цвета редкости, название,
+«ур. 2 / 3 · +56 % к магазину» (`PerkConfig.DescribeCurrent`; у любимого оружия — название ствола). Больше 9 перков —
+две узкие колонки (в строке только уровень). Нет перков — панели нет. Только отображение: геймпад остаётся на
+кнопках паузы. Данные передаёт `PauseMenuSystem.TakenPerks` → `PauseMenu.SetPerks` при каждом открытии; на странице
+камеры панель скрыта вместе с карточкой.
+
 ## Как добавить перк
 
 Новый перк на существующий стат: строка в `PerkConfigBuilder.Catalogue()` и **Build Perks** (или правка ассета в
 инспекторе). Новая «поставка» другого оружия: строка `Grant(Perk(..., PerkStat.WeaponGrant, ...), "<GunConfig asset>", магазинов)`.
-Новый стат: член `PerkStat` (последний — `WeaponGrant`; новый последний = обновить `PerkExtensions.StatCount`), потребитель с `world.GetPerk(stat)` и строка в таблице выше.
+Новый стат: член `PerkStat` (последний — `FavoriteWeapon`; новый последний = обновить `PerkExtensions.StatCount`), потребитель с `world.GetPerk(stat)` и строка в таблице выше.
 
 ## Не сделано / дальше
 
 - Поведенческие перки (взрыв при убийстве, цепная реакция, рикошет, «последний шанс», вампиризм) — нужен новый код.
 - Реальная рекламная сеть: реализовать `IRewardedAdsProvider` и подключить через `RewardedAds.SetProvider` при старте.
-- Перки не видны в HUD после выбора (только лог) — список взятых перков можно показать в паузе.
 - Пометка рекордов survival, поставленных с перками, не нужна: перки есть у всех забегов survival.

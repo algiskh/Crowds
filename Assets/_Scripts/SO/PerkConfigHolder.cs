@@ -32,6 +32,11 @@ public enum PerkStat
 	WeaponGrant = 17,   // once on pick: PerkConfig.Gun in hands with a full magazine + Magazines spare → PerkSystem
 	BulletFan = 18,     // per level (bullets): a hit on the player fires a ring of FanGun bullets, FanCooldown → PerkSystem
 	GrenadeCapacity = 19, // per level (×2, ×4): multiplier of GrenadeConfigHolder.MaxCarried → CollisionSystem (Grenade loot)
+	GrenadePower = 20,  // mul / per level (1.2, 1.4): damage and radius of the player's grenades → GrenadeThrowSystem
+	PassiveAggression = 21, // per level (radius m: 3, 5): mobs that close burn (AuraBurn DoT); level 1 only while the
+	                        // current gun's reserve is empty → PerkSystem.PassiveAggression
+	FavoriteWeapon = 22, // mul (1.05), only for the gun in hands at the pick (PerkStateComponent.FavoriteGun): magazine ×,
+	                     // reload ÷; other guns stop dropping for the rest of the run → PerkExtensions, LootSystem
 	// Keep the last member in PerkExtensions.StatCount.
 }
 
@@ -106,6 +111,10 @@ public class PerkConfig
 		return LevelFormat.Replace("{0}", value);
 	}
 
+	/// <summary>Card line with the value after <paramref name="stacks"/> picks ("+56 % к магазину"); null without a LevelFormat.</summary>
+	public string DescribeCurrent(int stacks) =>
+		HasLevelFormat && stacks > 0 ? LevelFormat.Replace("{0}", FormatValue(ValueAt(stacks))) : null;
+
 	private string FormatValue(float v)
 	{
 		var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -144,10 +153,27 @@ public class PerkConfigHolder : ScriptableObject
 	[Title("Stat sources")]
 	[SerializeField, Tooltip("Gun whose bullets the Shrapnel perk scatters from the player's grenades (SMG).")]
 	private GunConfig _shrapnelGun;
+	[SerializeField, Tooltip("Shrapnel perk: HUD grenade counter icon while the perk is taken (gray atlas pineapple).")]
+	private Sprite _shrapnelHudIcon;
+	[SerializeField, Tooltip("Shrapnel perk: grenade loot icon while the perk is taken (white pineapple).")]
+	private Sprite _shrapnelLootIcon;
 	[SerializeField, Tooltip("Gun whose bullets the Bullet Fan perk fires in a ring around the player (AR).")]
 	private GunConfig _fanGun;
 	[SerializeField, MinValue(0.5f), Tooltip("Bullet Fan perk: seconds between two rings.")]
 	private float _fanCooldown = 15f;
+	[SerializeField, Tooltip("Passive Aggression perk: the burn put on (and kept on) every mob within the radius. Value = " +
+	                         "damage per tick (4.6 every 0.5 s: a 50 HP fast zombie dies in 5 s); Lifetime = how long it " +
+	                         "burns on after leaving the radius; EffectId = the flames (FxHolder).")]
+	private DamageModifier _auraBurn = new()
+	{
+		Id = "DamageAuraBurning", Source = BuffSource.Player, Value = 4.6f, Interval = 0.5f, Type = DamageType.Fire,
+		Lifetime = 0.6f, HasEffect = true, EffectId = "burnDamage",
+	};
+	[SerializeField, MinValue(1), Tooltip("Passive Aggression perk: from this level on the aura burns always (below it " +
+	                                      "only while the current gun has no reserve ammo).")]
+	private int _auraAlwaysFromLevel = 2;
+	[SerializeField, MinValue(0.05f), Tooltip("Passive Aggression perk: seconds between scans for mobs in the radius.")]
+	private float _auraScanInterval = 0.2f;
 
 	[Title("Campaign perk cards")]
 	[SerializeField, Tooltip("Loot icon of the perk card (LootType.PerkCard) dropped once per wave on campaign levels.")]
@@ -168,7 +194,12 @@ public class PerkConfigHolder : ScriptableObject
 	public float RegenDelayAfterHit => _regenDelayAfterHit;
 	public GunConfig ShrapnelGun => _shrapnelGun;
 	public GunConfig FanGun => _fanGun;
+	public Sprite ShrapnelHudIcon => _shrapnelHudIcon;
+	public Sprite ShrapnelLootIcon => _shrapnelLootIcon;
 	public float FanCooldown => _fanCooldown;
+	public DamageModifier AuraBurn => _auraBurn;
+	public int AuraAlwaysFromLevel => _auraAlwaysFromLevel;
+	public float AuraScanInterval => _auraScanInterval;
 	public Sprite CardLootIcon => _cardLootIcon;
 	public Vector2 CardQuotaShare => _cardQuotaShare;
 	public Vector2 CardKillsNoQuota => _cardKillsNoQuota;
@@ -189,6 +220,11 @@ public class PerkConfigHolder : ScriptableObject
 	public void SetPerks(List<PerkConfig> perks) => _perks = perks;
 	public void SetShrapnelGun(GunConfig gun) => _shrapnelGun = gun;
 	public void SetFanGun(GunConfig gun) => _fanGun = gun;
+	public void SetShrapnelIcons(Sprite hud, Sprite loot)
+	{
+		_shrapnelHudIcon = hud;
+		_shrapnelLootIcon = loot;
+	}
 	public void SetCardLootIcon(Sprite icon) => _cardLootIcon = icon;
 #endif
 }

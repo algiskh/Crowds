@@ -1418,5 +1418,8 @@ public struct PerkStateComponent
 	// Bullet Fan perk (PerkSystem.BulletFan): seconds until the next ring, player's HitCounter seen last frame.
 	public float FanCooldown;
 	public int FanLastHits;
+	// Favourite Weapon perk: the gun in hands at the pick; other guns no longer drop (LootSystem), this one gets the
+	// FavoriteWeapon bonus (PerkExtensions.MagazineCapacity / ReloadTimeFactor). Null = not taken.
+	public GunConfig FavoriteGun;
 }
 #endregion

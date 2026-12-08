@@ -166,6 +166,10 @@ namespace ECS
 					selectedLoot = possibleLoots[0];
 				}
 
+				// Favourite Weapon perk: other guns no longer drop (crates, mobs, stage loot alike).
+				if (selectedLoot != null && selectedLoot.LootType == LootType.Weapon && !world.IsWeaponAllowed(selectedLoot.Id))
+					selectedLoot = null;
+
 				if (selectedLoot != null)
 				{
 					Loot loot;
@@ -226,6 +230,10 @@ namespace ECS
 								sprite = grenadeCfg != null && grenadeCfg.Preview != null
 									? grenadeCfg.Preview
 									: mainHolder.Value.SpriteHolder.GetSpriteById(selectedLoot.LootType.ToString());
+								// Shrapnel perk: grenade loot shows the shrapnel grenade.
+								var shrapnelIcon = world.ShrapnelGrenadeIcon(mainHolder.Value.PerkConfigHolder, hud: false);
+								if (shrapnelIcon != null)
+									sprite = shrapnelIcon;
 								break;
 							case LootType.Ammo:
 								var ammoCfg = mainHolder.Value.AmmoConfigHolder != null

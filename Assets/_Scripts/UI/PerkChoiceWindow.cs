@@ -91,8 +91,9 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 		return requested;
 	}
 
+	/// <param name="heldGun">Name of the gun in hands (the Favourite Weapon card names it).</param>
 	public void Show(IReadOnlyList<PerkConfig> offer, IReadOnlyDictionary<string, int> stacks, bool canReroll,
-		bool rerollLeft)
+		bool rerollLeft, string heldGun = null)
 	{
 		_choice = -1;
 		_rerollRequested = false;
@@ -101,7 +102,7 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 			bool used = i < offer.Count;
 			_cards[i].Root.SetActive(used);
 			if (used)
-				Fill(_cards[i], offer[i], stacks != null && stacks.TryGetValue(offer[i].Id, out int taken) ? taken : 0);
+				Fill(_cards[i], offer[i], stacks != null && stacks.TryGetValue(offer[i].Id, out int taken) ? taken : 0, heldGun);
 		}
 
 		_reroll.gameObject.SetActive(rerollLeft);
@@ -200,7 +201,7 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 
 	// ---------------------------------------------------------------- content
 
-	private static void Fill(Card card, PerkConfig perk, int taken)
+	private static void Fill(Card card, PerkConfig perk, int taken, string heldGun)
 	{
 		bool rare = perk.Rarity == PerkRarity.Rare;
 		Color accent = rare ? NeonPalette.Pink : NeonPalette.Cyan;
@@ -215,7 +216,9 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 		card.Icon.enabled = perk.Icon != null;
 		card.Icon.color = accentLight;
 		card.Title.Text = perk.Title;
-		card.Description.Text = perk.Description;
+		card.Description.Text = perk.Stat == PerkStat.FavoriteWeapon && !string.IsNullOrEmpty(heldGun)
+			? $"{heldGun} — твоё любимое оружие: другое больше не выпадает до конца забега"
+			: perk.Description;
 		// Actual numbers for this pick (PerkConfig.LevelFormat): "0.5 → 1 HP в секунду" on the 2nd level.
 		card.Value.Text = perk.DescribeLevel(taken) ?? "";
 		card.Value.color = accentLight;
