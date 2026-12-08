@@ -13,6 +13,7 @@ using UnityEngine.AI;
 /// The prefab root should carry a NavMeshModifier "Ignore From Build" (the closed panel must not block the bake).
 /// Optionally it shuts again for good once the player is deep enough in the next area
 /// (<see cref="CloseWhenPlayerInZone"/>), so the way back is closed.
+/// Optional open / close sounds play from the gate (own AudioSource, paused with the world via <see cref="SetPaused"/>).
 /// See Docs/KeyLevelFeature.md.
 /// </summary>
 public sealed class LevelGate : MonoBehaviour
@@ -46,6 +47,18 @@ public sealed class LevelGate : MonoBehaviour
 	[SerializeField, BoxGroup("View"), Tooltip("Optional light/marker shown while the gate waits for its key.")]
 	private GameObject _lockedIndicator;
 
+	[SerializeField, BoxGroup("Sound")] private AudioClip _openSound;
+	[SerializeField, BoxGroup("Sound")] private AudioClip _closeSound;
+	[SerializeField, BoxGroup("Sound"), Range(0f, 1f)] private float _volume = 0.8f;
+	[SerializeField, BoxGroup("Sound"), MinValue(1f),
+	 Tooltip("Full volume up to this distance from the listener (the camera, ~15–20 m above the player).")]
+	private float _soundMinDistance = 22f;
+	[SerializeField, BoxGroup("Sound"), MinValue(1f), Tooltip("Silent beyond this distance (linear rolloff).")]
+	private float _soundMaxDistance = 70f;
+
+	private AudioSource _audio;
+	private bool _audioPaused;
+
 	private Vector3 _panelClosedPos;
 	private float _openProgress = -1f; // <0 = closed, 0..1 = opening, 1 = open
 	private bool _closing;             // re-closing: _openProgress runs back 1 → 0, then the gate is shut for good
@@ -75,6 +88,39 @@ public sealed class LevelGate : MonoBehaviour
 			_obstacle.carveOnlyStationary = false;
 			_obstacle.enabled = true;
 		}
+		if (_openSound != null || _closeSound != null)
+		{
+			_audio = gameObject.AddComponent<AudioSource>();
+			_audio.playOnAwake = false;
+			_audio.spatialBlend = 0.75f; // panned and fading with distance, but never lost behind the far camera
+			_audio.rolloffMode = AudioRolloffMode.Linear;
+			_audio.minDistance = _soundMinDistance;
+			_audio.maxDistance = _soundMaxDistance;
+			_audio.dopplerLevel = 0f;
+			_audio.volume = _volume;
+		}
+	}
+
+	private void PlaySound(AudioClip clip)
+	{
+		if (_audio == null || clip == null)
+			return;
+		_audio.clip = clip;
+		_audio.Play();
+		if (_audioPaused)
+			_audio.Pause();
+	}
+
+	/// <summary>Pauses / resumes the gate sound with the world (MissionSystem, pause menu / perk cards).</summary>
+	public void SetPaused(bool paused)
+	{
+		if (_audio == null || paused == _audioPaused)
+			return;
+		_audioPaused = paused;
+		if (paused)
+			_audio.Pause();
+		else
+			_audio.UnPause();
 	}
 
 	/// <summary>Starts opening (idempotent). The obstacle goes away right away so mobs can path through.</summary>
@@ -87,6 +133,7 @@ public sealed class LevelGate : MonoBehaviour
 			_obstacle.enabled = false;
 		if (_lockedIndicator != null)
 			_lockedIndicator.SetActive(false);
+		PlaySound(_openSound);
 	}
 
 	/// <summary>
@@ -102,6 +149,7 @@ public sealed class LevelGate : MonoBehaviour
 			_obstacle.enabled = true;
 		if (_panel != null)
 			_panel.gameObject.SetActive(true);
+		PlaySound(_closeSound);
 	}
 
 	/// <summary>Animates the panel (call every unpaused frame).</summary>

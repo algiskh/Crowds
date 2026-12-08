@@ -49,6 +49,10 @@ namespace ECS
 			}
 
 			bool paused = world.TryGetAsSingleton<PauseStateComponent>(out var pause) && pause.IsPaused;
+			if (mission.Gates != null)
+				foreach (var gate in mission.Gates)
+					if (gate != null)
+						gate.SetPaused(paused);
 			if (paused)
 				return;
 			float dt = Time.deltaTime;

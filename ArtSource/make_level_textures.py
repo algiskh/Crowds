@@ -242,6 +242,24 @@ def load_art(name):
     return np.asarray(Image.open(os.path.join(ART, name)).convert("RGB"), dtype=np.float32) / 255.0
 
 
+def hedge():
+    """Clipped hedge leaves (ArtSource/Textures/bush.jpg, 554², already near-tileable) for the hedge walls
+    (Suburb_Hedge / Suburb_HedgeTop): 256, colour divided by its mean like the grass, so the material tint keeps each
+    hedge's green, with the yellow-lit vs shaded leaf hue spread kept at 60 %. Leaf contrast is kept higher than the
+    grass (the dark gaps between the leaves give the box its depth) but softened a little for the top-down camera."""
+    a = load_art("bush.jpg")
+    a = flatten(a, 50, keep=0.15)
+    mean = a.reshape(-1, 3).mean(0)
+    L = lum(a)[..., None]
+    chroma = a / mean - lum(a / mean)[..., None]
+    a = L / L.mean() * 0.8 + chroma * 0.6 * 0.8
+    m = a.mean()
+    a = np.clip(m + (a - m) * 0.9, 0, 1)
+    a = make_seamless(a)
+    img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.5))
+    save(np.asarray(img, dtype=np.float32) / 255.0, "Hedge.jpg", grey=False, size=256)
+
+
 def brick_red():
     """Old red brick (ArtSource vintage-red-brick-wall diffuse, already tileable), colour kept, a bit calmer: 512.
     Buildings use world UVs, 2 m per texture."""
@@ -345,6 +363,356 @@ def dumpster():
     print(path)
 
 
+# Trash can atlas cells, pixel rects (x0, y0, x1, y1), y down — SuburbLevelsBuilder.TrashCanCells mirrors them.
+# One variant per 512-wide half (green at x 0, grey at x 512); the rubber cell sits in the green half's spare column.
+TRASH_CELLS = {
+    "front": (0, 0, 152, 256),    # +Z face (away from the wheels), 0.58→0.48 m wide, 0.94 m tall: ~256 px/m
+    "back": (152, 0, 304, 256),   # −Z face (wheels, axle pockets)
+    "side": (304, 0, 480, 256),   # ±X faces
+    "lid": (0, 256, 168, 456),    # lid top, image top = front lip (+Z), bottom = hinge (−Z)
+    "edge": (176, 256, 496, 280), # lid edges
+    "plain": (176, 288, 496, 512),# handle and anything else
+}
+TRASH_RUBBER = (480, 0, 512, 256)
+TRASH_COLOURS = {"green": (0.34, 0.44, 0.28), "grey": (0.40, 0.41, 0.43)}  # green sampled off REFs/trash_car.png
+TRASH_NUMBERS = {"green": "214", "grey": "216"}
+
+
+def trash_cans():
+    """Wheelie bin atlas 1024×512, colour (one material for the whole Prop_TrashCans pair, SuburbLevelsBuilder):
+    per variant front / back / side / lid / lid edge / plain cells after REFs/trash_car.png — ribbed band under the
+    lid, rounded-corner shading, a moulded panel with a painted house number on the front, wheel pockets and an axle
+    housing at the back, a lifting ridge on the sides, lid with a raised rim, front lugs and hinge knuckles; grime
+    toward the ground. Grain from REFs/green_plastic_texture.jpg (luminance, high-passed) and scratches from
+    REFs/black_plastic_texture.jpg (its bright lines), so both colours share the same worn plastic."""
+    from PIL import ImageDraw, ImageFont
+    W, H = 1024, 512
+    rng = np.random.default_rng(21)
+    grain_src = lum(load("green_plastic_texture.jpg"))
+    grain_src = grain_src - blur_wrap(grain_src, 24)
+    grain_src = grain_src / (np.abs(grain_src).std() * 3 + 1e-6)          # ~±0.33 at 1σ·3 → scaled below
+    scratch_src = lum(load("black_plastic_texture.jpg"))
+    lo, hi = np.percentile(scratch_src, [55, 99.5])
+    scratch_src = np.clip((scratch_src - lo) / (hi - lo), 0, 1)
+
+    def crop(src, w, h, seed):
+        r = np.random.default_rng(seed)
+        sh, sw = src.shape
+        scale = r.uniform(0.8, 1.2)
+        cw, ch = min(sw, int(w * scale * 2)), min(sh, int(h * scale * 2))
+        x0, y0 = r.integers(0, sw - cw + 1), r.integers(0, sh - ch + 1)
+        img = Image.fromarray(((src[y0:y0 + ch, x0:x0 + cw] * 0.5 + 0.5).clip(0, 1) * 255).astype(np.uint8))
+        return np.asarray(img.resize((w, h), Image.LANCZOS), dtype=np.float32) / 255.0 * 2 - 1
+
+    def scratches(w, h, seed):
+        r = np.random.default_rng(seed)
+        sh, sw = scratch_src.shape
+        cw, ch = min(sw, w * 2), min(sh, h * 2)
+        x0, y0 = r.integers(0, sw - cw + 1), r.integers(0, sh - ch + 1)
+        img = Image.fromarray((scratch_src[y0:y0 + ch, x0:x0 + cw] * 255).astype(np.uint8))
+        return np.asarray(img.resize((w, h), Image.LANCZOS), dtype=np.float32) / 255.0
+
+    def plastic(w, h, colour, seed, scratch=0.10):
+        g = crop(grain_src, w, h, seed)
+        sc = scratches(w, h, seed + 7)
+        base = np.ones((h, w, 1), np.float32) * np.array(colour, np.float32)
+        base *= (1 + 0.10 * g)[..., None]
+        base = base + (1 - base) * (sc * scratch)[..., None]
+        return base
+
+    def vgrad(a, top, bottom):
+        h = a.shape[0]
+        return a * np.linspace(top, bottom, h, dtype=np.float32)[:, None, None]
+
+    def edges_dark(a, frac, k):
+        h, w = a.shape[:2]
+        x = np.abs(np.linspace(-1, 1, w))
+        m = np.clip((x - (1 - frac)) / frac, 0, 1) ** 1.5
+        return a * (1 - k * m)[None, :, None]
+
+    def grime(a, frac, seed, amount=0.55):
+        h, w = a.shape[:2]
+        r = np.random.default_rng(seed)
+        n = blur_wrap(r.random((h, w)).astype(np.float32), 3)
+        n = (n - n.min()) / (np.ptp(n) + 1e-6)
+        y = np.linspace(0, 1, h)[:, None]
+        m = np.clip((y - (1 - frac)) / frac, 0, 1) ** 1.3 * (0.55 + 0.45 * n) * amount
+        dirt = np.array((0.20, 0.18, 0.15), np.float32)
+        return a * (1 - m[..., None]) + dirt * m[..., None]
+
+    def hline(a, y, t, k):  # darken (k > 0) or lighten (k < 0) a horizontal line
+        y0, y1 = int(y), int(y + t)
+        if k > 0:
+            a[y0:y1] *= 1 - k
+        else:
+            a[y0:y1] += (1 - a[y0:y1]) * -k
+
+    def vline(a, x, y0, y1, t, k):
+        x0, x1 = int(x), int(x + t)
+        if k > 0:
+            a[int(y0):int(y1), x0:x1] *= 1 - k
+        else:
+            a[int(y0):int(y1), x0:x1] += (1 - a[int(y0):int(y1), x0:x1]) * -k
+
+    def rib_band(a, ribs, band):
+        """Band under the lid: a lighter lip, a shadow line under it, short vertical ribs (dark + highlight)."""
+        h, w = a.shape[:2]
+        b = int(h * band)
+        a[:b] *= 1.06
+        hline(a, 0, 3, 0.45)              # the lid's shadow
+        hline(a, b, 2, 0.35)
+        hline(a, b + 2, 1, -0.15)
+        for i in range(ribs):
+            x = w * (i + 1) / (ribs + 1)
+            vline(a, x - 2, b * 0.35, b, 2, 0.26)    # short gussets hanging from the lip, not full-height tiles
+            vline(a, x, b * 0.35, b, 1, -0.14)
+
+    def panel(a, x0, y0, x1, y1):
+        """Moulded recess: dark top/left inner edge, light bottom/right."""
+        a[int(y0):int(y1), int(x0):int(x1)] *= 0.96
+        hline_part = lambda y, k: a.__setitem__((slice(int(y), int(y) + 2), slice(int(x0), int(x1))),
+                                                a[int(y):int(y) + 2, int(x0):int(x1)] * (1 - k) if k > 0 else
+                                                a[int(y):int(y) + 2, int(x0):int(x1)] + (1 - a[int(y):int(y) + 2, int(x0):int(x1)]) * -k)
+        hline_part(y0, 0.30)
+        hline_part(y1 - 2, -0.14)
+        vline(a, x0, y0, y1, 2, 0.25)
+        vline(a, x1 - 2, y0, y1, 2, -0.12)
+
+    def paint_text(a, text, cx, cy, height, seed):
+        h, w = a.shape[:2]
+        mask = Image.new("L", (w, h), 0)
+        d = ImageDraw.Draw(mask)
+        f = ImageFont.truetype("Assets/Fonts/Neon/Manrope-ExtraBold.ttf", int(height * 1.35))
+        box = d.textbbox((0, 0), text, font=f)
+        d.text((cx - (box[2] + box[0]) / 2, cy - (box[3] + box[1]) / 2), text, font=f, fill=255)
+        m = np.asarray(mask, dtype=np.float32) / 255.0
+        r = np.random.default_rng(seed)
+        wear = blur_wrap(r.random((h, w)).astype(np.float32), 1.5)
+        wear = (wear - wear.min()) / (np.ptp(wear) + 1e-6)
+        m *= np.clip((wear - 0.25) * 3, 0, 1) * 0.85      # brush paint, partly worn off
+        paint = np.array((0.88, 0.87, 0.82), np.float32)
+        return a * (1 - m[..., None]) + paint * m[..., None]
+
+    atlas = np.zeros((H, W, 3), np.float32)
+    for vi, (name, colour) in enumerate(TRASH_COLOURS.items()):
+        ox = vi * 512
+        seed = 100 * (vi + 1)
+        for cell, (x0, y0, x1, y1) in TRASH_CELLS.items():
+            w, h = x1 - x0, y1 - y0
+            scratch = (0.14 if cell == "lid" else 0.10) * (0.6 if name == "grey" else 1.0)  # lines read stronger on grey
+            a = plastic(w, h, colour, seed + x0 + y0, scratch=scratch)
+            if cell in ("front", "back", "side"):
+                a = vgrad(a, 1.04, 0.86)
+                a = edges_dark(a, 0.10, 0.22)
+                rib_band(a, 3 if cell != "side" else 4, 0.12)
+                if cell == "front":
+                    panel(a, w * 0.14, h * 0.24, w * 0.86, h * 0.84)
+                    a = paint_text(a, TRASH_NUMBERS[name], w * 0.5, h * 0.44, h * 0.11, seed + 3)
+                elif cell == "back":
+                    for px in (0.0, 0.78):          # wheel pockets in the lower corners
+                        a[int(h * 0.80):, int(w * px):int(w * (px + 0.22))] *= 0.45
+                    a[int(h * 0.86):int(h * 0.93), :] *= 0.62   # axle housing
+                    hline(a, h * 0.86, 2, -0.12)
+                else:
+                    hline(a, h * 0.36, 3, 0.22)      # lifting ridge
+                    hline(a, h * 0.36 + 3, 2, -0.16)
+                    panel(a, w * 0.12, h * 0.42, w * 0.88, h * 0.82)
+                a = grime(a, 0.30, seed + x0)
+            elif cell == "lid":
+                a = a * 1.04
+                b = int(w * 0.07)
+                a[b:-b, b:-b] *= 0.95                # inner panel a touch lower than the raised rim
+                hline(a, b, 2, 0.25); vline(a, b, b, h - b, 2, 0.25)
+                hline(a, h - b - 2, 2, -0.12); vline(a, w - b - 2, b, h - b, 2, -0.12)
+                for lx in (0.08, 0.80):              # front lugs (top) and hinge knuckles (bottom)
+                    a[:int(h * 0.05), int(w * lx):int(w * (lx + 0.12))] *= 0.72
+                a[int(h * 0.93):, :] *= 0.55
+                for kx in (0.06, 0.30, 0.54, 0.78):
+                    a[int(h * 0.93):, int(w * kx):int(w * (kx + 0.16))] /= 0.55 * 1.25
+                a = np.clip(a, 0, 1)
+                a = vgrad(a, 1.0, 0.94)
+            elif cell == "edge":
+                hline(a, 0, 2, -0.18)
+                hline(a, h - 3, 3, 0.45)
+            atlas[y0:y1, ox + x0:ox + x1] = a
+    x0, y0, x1, y1 = TRASH_RUBBER
+    rub = np.full((y1 - y0, x1 - x0, 3), 0.075, np.float32) + rng.normal(0, 0.012, (y1 - y0, x1 - x0, 1)).astype(np.float32)
+    atlas[y0:y1, x0:x1] = rub
+    img = Image.fromarray((np.clip(atlas, 0, 1) * 255).astype(np.uint8))
+    path = os.path.join(OUT, "TrashCan_Atlas.jpg")
+    img.save(path, quality=92, optimize=True)
+    print(path)
+
+
+# Town utility atlas cells, pixel rects (x0, y0, x1, y1), y down — TownLevelBuilder.Util* mirror them.
+UTILITY_CELLS = {
+    "meters": (0, 0, 128, 256),        # meter bank (2 × 3 meters), procedural after REFs "multiple electric meters…"
+    "enclosure": (128, 0, 320, 256),   # grey plastic enclosure, photo (REFs "utility box on brick wall RAW texture")
+    "grey_side": (320, 0, 384, 256),   # its plain plastic, for the box sides / top (and the meter bank's)
+    "rust": (384, 0, 584, 256),        # rusty panel with a high-voltage sign, procedural after REFs electricitybox1
+    "rust_side": (584, 0, 648, 256),   # rusty sides
+    "ac_front": (648, 0, 968, 256),    # condenser grille (REFs ac_texture), colour-matched to the fan panel's beige
+    "fan": (0, 256, 256, 512),         # condenser fan seen from above (REFs ac_texture2)
+    "ac_side": (256, 256, 512, 448),   # plain riveted panel (REFs ac_texture2, left panel mirrored)
+}
+
+
+def utility():
+    """Town utility atlas 1024×512, colour (TownLevelBuilder: wall boxes on the back faces, rooftop condensers).
+    The meter bank and the rusty panel are painted procedurally: their photo refs are watermarked stock previews."""
+    from PIL import ImageDraw
+    W, H = 1024, 512
+    atlas = np.zeros((H, W, 3), np.float32)
+    rng = np.random.default_rng(31)
+
+    def cell(name):
+        x0, y0, x1, y1 = UTILITY_CELLS[name]
+        return x0, y0, x1 - x0, y1 - y0
+
+    def put(name, a):
+        x0, y0, w, h = cell(name)
+        atlas[y0:y0 + h, x0:x0 + w] = np.clip(a, 0, 1)
+
+    def photo(file, box, size):
+        im = Image.open(os.path.join(REFS, file)).convert("RGB").crop(box).resize(size, Image.LANCZOS)
+        return np.asarray(im, dtype=np.float32) / 255.0
+
+    def noise(h, w, radius, seed):
+        r = np.random.default_rng(seed)
+        n = blur_wrap(r.random((h, w)).astype(np.float32), radius)
+        return (n - n.min()) / (np.ptp(n) + 1e-6)
+
+    # ---- photos
+    _, _, w, h = cell("enclosure")
+    put("enclosure", photo("utility box on brick wall RAW texture.png", (11, 21, 211, 283), (w, h)))
+    _, _, w, h = cell("grey_side")
+    put("grey_side", photo("utility box on brick wall RAW texture.png", (60, 70, 160, 250), (w, h)))
+    _, _, w, h = cell("fan")
+    fan = photo("ac_texture2.png", (183, 9, 593, 419), (w, h))
+    put("fan", fan)
+    beige = photo("ac_texture2.png", (5, 15, 185, 420), (90, 200)).reshape(-1, 3).mean(0)
+    _, _, w, h = cell("ac_side")
+    panel = photo("ac_texture2.png", (5, 15, 185, 420), (w // 2, h))
+    put("ac_side", np.concatenate([panel, panel[:, ::-1]], axis=1))
+    _, _, w, h = cell("ac_front")
+    front = photo("ac_texture.png", (0, 0, 482, 390), (w, h))
+    white = front[:, int(w * 0.75):].reshape(-1, 3)
+    white = white[white.mean(1) > 0.6].mean(0)                 # the photo's white casing
+    put("ac_front", front / white * beige)
+
+    # ---- meter bank (2 columns × 3 meters on a grey steel cabinet), drawn at 2× then reduced
+    _, _, w, h = cell("meters")
+    S = 2
+    W2, H2 = w * S, h * S
+    base = np.ones((H2, W2, 3), np.float32) * np.array((0.64, 0.67, 0.68), np.float32)
+    base *= (0.92 + 0.12 * noise(H2, W2, 2.5, 5))[..., None]
+    streak = noise(H2, W2 // 8, 1.0, 6)
+    streak = np.asarray(Image.fromarray((streak * 255).astype(np.uint8)).resize((W2, H2), Image.BILINEAR), np.float32) / 255
+    base *= (0.94 + 0.08 * streak)[..., None]
+    img = Image.fromarray((np.clip(base, 0, 1) * 255).astype(np.uint8))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 0, W2 - 1, H2 - 1), outline=(70, 74, 76), width=4)
+    d.line((W2 // 2, 0, W2 // 2, H2), fill=(60, 64, 66), width=4)          # two cabinets side by side
+    r = int(W2 * 0.19)
+    for col in range(2):
+        cx = int(W2 * (0.25 + 0.5 * col))
+        for row in range(3):
+            cy = int(H2 * (0.13 + 0.29 * row))
+            d.ellipse((cx - r + 5, cy - r + 7, cx + r + 5, cy + r + 7), fill=(40, 42, 44))       # shadow
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(120, 124, 126), outline=(55, 58, 60), width=3)
+            d.ellipse((cx - r + 7, cy - r + 7, cx + r - 7, cy + r - 7), fill=(205, 210, 212))     # glass
+            d.rectangle((cx - r * 0.55, cy - r * 0.42, cx + r * 0.55, cy + r * 0.12), fill=(238, 238, 232))
+            for k in range(4):                                                                       # dials
+                dx = cx - r * 0.38 + k * r * 0.25
+                d.ellipse((dx - 4, cy - r * 0.22 - 4, dx + 4, cy - r * 0.22 + 4), outline=(30, 30, 30), width=2)
+            d.rectangle((cx - r * 0.35, cy + r * 0.25, cx + r * 0.35, cy + r * 0.42), fill=(250, 250, 250))
+            d.arc((cx - r + 9, cy - r + 9, cx + r - 9, cy + r - 9), 200, 260, fill=(255, 255, 255), width=4)  # glint
+            by = cy + r + 10                                                                         # disconnect block
+            d.rectangle((cx - r * 0.45, by, cx + r * 0.45, by + r * 0.55), fill=(196, 186, 160), outline=(120, 92, 60), width=3)
+            d.rectangle((cx - r * 0.95, by + 2, cx - r * 0.55, by + 12), fill=(245, 245, 240))           # METER n label
+        d.rectangle((cx - r * 0.7, H2 - 58, cx - r * 0.05, H2 - 12), fill=(225, 230, 235))         # info plate
+        d.rectangle((cx - r * 0.7, H2 - 58, cx - r * 0.05, H2 - 48), fill=(60, 120, 200))
+    m = np.asarray(img.resize((w, h), Image.LANCZOS), dtype=np.float32) / 255.0
+    grime = noise(h, w, 2.0, 8)
+    m *= (1 - 0.25 * np.clip(np.linspace(-0.6, 1, h)[:, None] * grime, 0, 1))[..., None]
+    put("meters", m)
+
+    # ---- rusty panel: cream paint, rust blooms with vertical drips, moss at the foot, HV sign near the top
+    def rusty(w, h, seed, sign):
+        Sx = 2
+        w2, h2 = w * Sx, h * Sx
+        paint = np.ones((h2, w2, 3), np.float32) * np.array((0.86, 0.83, 0.71), np.float32)
+        paint *= (0.93 + 0.1 * noise(h2, w2, 3, seed))[..., None]
+        blooms = noise(h2, w2, 5, seed + 1)
+        drips = noise(h2 // 12, w2, 1.2, seed + 2)
+        drips = np.asarray(Image.fromarray((drips * 255).astype(np.uint8)).resize((w2, h2), Image.BICUBIC), np.float32) / 255
+        # Blooms (thresholded blobs, more toward the top) bleeding into drips below them.
+        top = np.linspace(1.0, 0.55, h2)[:, None]
+        bloom = np.clip((blooms * top - 0.5) * 5.0, 0, 1)
+        bleed = blur_wrap(bloom, 2)
+        run = np.zeros_like(bleed)
+        acc = np.zeros(w2, np.float32)
+        for y in range(h2):                       # each bloom leaks down, fading
+            acc = np.maximum(acc * 0.985, bleed[y])
+            run[y] = acc
+        rust_m = np.clip(bloom + run * np.clip((drips - 0.45) * 3.0, 0, 1) * 0.8, 0, 1)
+        fine = noise(h2, w2, 0.8, seed + 3)
+        rust_c = np.array((0.50, 0.27, 0.10), np.float32) + fine[..., None] * np.array((0.28, 0.17, 0.08), np.float32)
+        a = paint * (1 - rust_m[..., None]) + rust_c * rust_m[..., None]
+        moss = np.clip((np.linspace(-3.4, 0.35, h2)[:, None] + noise(h2, w2, 3, seed + 4) * 1.4 - 0.45) * 2.0, 0, 1)
+        moss_c = np.array((0.42, 0.47, 0.22), np.float32) * (0.8 + 0.4 * fine[..., None])
+        a = a * (1 - 0.6 * moss[..., None]) + moss_c * 0.6 * moss[..., None]
+        img = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8))
+        d = ImageDraw.Draw(img)
+        d.rectangle((0, 0, w2 - 1, h2 - 1), outline=(80, 62, 40), width=4)
+        if sign:
+            sx0, sy0, sx1, sy1 = w2 * 0.26, h2 * 0.05, w2 * 0.8, h2 * 0.27
+            d.rectangle((sx0, sy0, sx1, sy1), fill=(232, 230, 222), outline=(150, 140, 120), width=2)
+            cx, cyb, cyt = (sx0 + sx1) / 2, sy1 - 8, sy0 + 8
+            half = (cyb - cyt) * 0.62
+            d.polygon([(cx, cyt), (cx + half, cyb), (cx - half, cyb)], fill=(20, 20, 20))
+            k = 7
+            d.polygon([(cx, cyt + k * 1.8), (cx + half - k * 1.6, cyb - k), (cx - half + k * 1.6, cyb - k)], fill=(250, 205, 20))
+            hh = cyb - cyt
+            bolt = [(cx + 3, cyt + hh * 0.30), (cx - 9, cyt + hh * 0.62), (cx + 1, cyt + hh * 0.60),
+                    (cx - 5, cyt + hh * 0.86), (cx + 10, cyt + hh * 0.52), (cx, cyt + hh * 0.54)]
+            d.polygon(bolt, fill=(15, 15, 15))
+            d.rectangle((6, h2 * 0.45, 16, h2 * 0.53), fill=(150, 150, 150))   # latch
+            d.ellipse((w2 * 0.1, h2 * 0.3, w2 * 0.1 + 8, h2 * 0.3 + 12), fill=(20, 20, 20))  # keyhole
+        out = np.asarray(img.resize((w, h), Image.LANCZOS), dtype=np.float32) / 255.0
+        if sign:  # rust creeping over the sign's edges too
+            out = out * (1 - 0.35 * rust_m[::Sx, ::Sx, None] * (np.arange(h)[:, None, None] < h * 0.3))
+        return out
+
+    _, _, w, h = cell("rust")
+    put("rust", rusty(w, h, 41, True))
+    _, _, w, h = cell("rust_side")
+    put("rust_side", rusty(w, h, 47, False))
+
+    img = Image.fromarray((np.clip(atlas, 0, 1) * 255).astype(np.uint8))
+    path = os.path.join(OUT, "Town_Utility.jpg")
+    img.save(path, quality=92, optimize=True)
+    print(path)
+
+
+def galvanized():
+    """Galvanized steel, greyscale 256 (TownLevelBuilder: conduits, drain pipes, roof vents, fence posts): REFs
+    'galvanized conduit.jpg' with the tubes' light falloff removed (only the speckle and the streaks along the pipes
+    stay — the meshes shade themselves), made to wrap. Streaks along V."""
+    a = load("galvanized conduit.jpg")
+    g = lum(a)
+    g = g[: (g.shape[0] // 2) * 2, : (g.shape[1] // 2) * 2]
+    # The tubes' shading is a per-column profile: take it out, keep the speckle and a little fine streaking.
+    col = g.mean(axis=0, keepdims=True)
+    fine = col - np.convolve(col[0], np.ones(9) / 9, mode="same")[None, :]
+    g = np.clip(g - col + g.mean() + fine * 0.15, 0, 1)
+    sq = min(g.shape)
+    g = g[(g.shape[0] - sq) // 2:(g.shape[0] - sq) // 2 + sq, (g.shape[1] - sq) // 2:(g.shape[1] - sq) // 2 + sq]
+    g = make_seamless(np.repeat(g[..., None], 3, -1))
+    g = (g - g.mean()) * 0.8 + 0.72
+    save(g, "Metal_Galvanized.jpg", grey=True, size=256)
+
+
 # Signboards (TownLevelBuilder.Signs uses the same order): text, sub-line, background, text colour, border.
 SIGNS = [
     ("HARDWARE", "TOOLS  PAINT  SUPPLIES", (0.10, 0.24, 0.16), (0.95, 0.90, 0.74), (0.85, 0.75, 0.45)),
@@ -407,6 +775,73 @@ def signs():
     print(path)
 
 
+# Painted stencil ads ("ghost signs") on the Main Street brick walls: (line 1, line 2, paint colour). Fictional names.
+STENCILS = [
+    ("MAPLE GARAGES", "TIRES · BATTERIES · TOWING", (0.93, 0.91, 0.84)),
+    ("HOLT & SONS", "FEED · SEED · HARDWARE", (0.93, 0.91, 0.84)),
+    ("ROOMS $2", "HOT BATHS · STEAM HEAT", (0.95, 0.86, 0.45)),
+    ("DRINK FIZZ", "5¢ · ICE COLD", (0.93, 0.91, 0.84)),
+]
+STENCIL_CUT = set("ABDOPQR04689&$")   # glyphs whose counters get stencil bridges
+
+
+def stencils():
+    """Stencil ads atlas 1024², RGBA, 4 rows of 1024×256 (STENCILS order): two lines in a condensed heavy face (Impact),
+    each glyph with closed counters cut by vertical stencil bridges, a soft overspray edge, chipped paint (alpha holes
+    the brick shows through, used with alpha clip) and a little grime. Colour = paint, alpha = paint coverage."""
+    from PIL import ImageDraw, ImageFont, ImageFilter
+    font = "C:/Windows/Fonts/impact.ttf"
+    W, H = 1024, 256
+    rng = np.random.default_rng(11)
+    atlas = Image.new("RGBA", (W, H * len(STENCILS)), (0, 0, 0, 0))
+
+    def line(mask, text, y0, hmax, wmax):
+        d = ImageDraw.Draw(mask)
+        size = hmax * 2
+        while size > 10:
+            f = ImageFont.truetype(font, size)
+            box = d.textbbox((0, 0), text, font=f)
+            if box[2] - box[0] + len(text) * size * 0.06 <= wmax and box[3] - box[1] <= hmax:
+                break
+            size -= 2
+        gap = size * 0.06
+        widths = [d.textbbox((0, 0), ch, font=f)[2] for ch in text]
+        total = sum(widths) + gap * (len(text) - 1)
+        x = (W - total) / 2
+        box = d.textbbox((0, 0), text, font=f)
+        th = box[3] - box[1]
+        for ch, w in zip(text, widths):
+            d.text((x, y0 + (hmax - th) / 2 - box[1]), ch, font=f, fill=255)
+            if ch.upper() in STENCIL_CUT:  # vertical bridges through the counters, top and bottom
+                cx = x + w / 2
+                bw = max(2, size * 0.05)
+                for yy in (y0 + (hmax - th) / 2, y0 + (hmax + th) / 2 - th * 0.3):
+                    d.rectangle((cx - bw / 2, yy, cx + bw / 2, yy + th * 0.3), fill=0)
+            x += w + gap
+
+    for i, (big, small, paint) in enumerate(STENCILS):
+        mask = Image.new("L", (W, H), 0)
+        line(mask, big, 22, 140, W - 60)
+        line(mask, small, 176, 58, W - 160)
+        d = ImageDraw.Draw(mask)
+        d.rectangle((150, 166, W - 150, 170), fill=255)  # painted rule between the lines
+        m = np.asarray(mask.filter(ImageFilter.GaussianBlur(1.2)), dtype=np.float32) / 255  # overspray
+        # Chipped paint: low-frequency fade + flakes; mostly intact so the text reads.
+        fade = blur_wrap(rng.normal(0, 1, (H, W)).astype(np.float32), 40)
+        fade = fade / (np.abs(fade).max() + 1e-6)
+        flakes = blur_wrap(rng.normal(0, 1, (H, W)).astype(np.float32), 3)
+        flakes = flakes / (np.abs(flakes).max() + 1e-6)
+        wear = 0.25 + 0.45 * fade + 0.5 * flakes          # > 0.5 → paint gone
+        alpha = m * np.clip((0.72 - wear) * 6, 0, 1)
+        grime = 0.82 + 0.18 * (1 - np.clip(fade * 0.5 + 0.5, 0, 1))
+        rgb = np.array(paint, dtype=np.float32)[None, None, :] * grime[..., None]
+        rgba = np.dstack([rgb, alpha])
+        atlas.paste(Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8), "RGBA"), (0, i * H))
+    path = os.path.join(OUT, "Town_Stencils.png")
+    atlas.save(path, optimize=True)
+    print(path)
+
+
 def sandbags():
     """Sandbag wall (Assets/REFs/sandbags_texture.jpg): square crop, greyscale, light falloff flattened, wrapped;
     tinted per material (khaki), 256. About 9 rows of bags per tile (≈ 1.4 m)."""
@@ -465,6 +900,79 @@ def town_windows():
     facade_atlas(WINDOWS, "Town_Windows.jpg")
 
 
+# Town sewer atlas (TownLevelBuilder SewerCells): 1024×256, 4 cells of 256 + 1 wide cell; no alpha — the builder maps
+# each cell onto a disc / rectangle of its own shape, so the photo backgrounds are cropped away, never clipped.
+#   u 0.00–0.25  round manhole cover (REFs/Sewer2, circle inscribed in the cell)
+#   u 0.25–0.50  square rusty alley drain (REFs/SewerSmall1)
+#   u 0.50–1.00  long kerb-side storm grate (REFs/Sewer1), v 0.5 ± 0.5 * 157/256 (aspect 3.26 : 1)
+SEWER_STORM_H = 157
+
+
+def sewer():
+    """Sewer covers for the Main Street / Curfew roads and alleys (replacing the flat black discs and puddles)."""
+    atlas = np.full((256, 1024, 3), 0.12, dtype=np.float32)
+
+    def crop(name, box, size):
+        im = Image.open(os.path.join(REFS, name)).convert("RGB").crop(box).resize(size, Image.LANCZOS)
+        a = np.asarray(im, dtype=np.float32) / 255.0
+        g = lum(a)[..., None]
+        return np.clip(g + (a - g) * 0.85, 0, 1)   # a touch less saturated, like the other town textures
+
+    # Manhole: circle centre (177, 178), r ≈ 135 in the 352² photo; the square around it, the corners (outside the
+    # disc the builder draws) filled with the rim colour so the mips don't pull in the checkerboard.
+    m = crop("Sewer2.jpg", (42, 43, 312, 313), (256, 256))
+    yy, xx = np.mgrid[0:256, 0:256]
+    rr = np.hypot(xx - 127.5, yy - 127.5)
+    rim = m[(rr > 118) & (rr < 124)].mean(0)
+    m[rr > 124] = rim
+    atlas[:, 0:256] = m
+    # Square drain: grate 23..523 × 27..527 in the 554² photo, inset past the white corners.
+    atlas[:, 256:512] = crop("SewerSmall1.jpg", (30, 34, 516, 520), (256, 256))
+    # Storm grate: frame 40..842 × 51..297 (checkerboard around it cut off).
+    y0 = (256 - SEWER_STORM_H) // 2
+    atlas[y0:y0 + SEWER_STORM_H, 512:1024] = crop("Sewer1.jpg", (41, 52, 842, 297), (512, SEWER_STORM_H))
+    path = os.path.join(OUT, "Town_Sewer.jpg")
+    Image.fromarray((atlas * 255).astype(np.uint8)).save(path, quality=92, optimize=True)
+    print(path)
+
+
+# Warning signs + barrier tape atlas (WarningKit.SignCell / TapeRow), 1024×512, no alpha:
+#   top half    4 cells of 256²: CAUTION (REFs/warning_sign), DANGER (warning_sign2), RESTRICTED AREA BIOHAZARD
+#               (warningSign2), plain galvanised grey (the sign backs); each sign stretched to its square cell — the
+#               quads are sized by the photo's own aspect (WarningKit.SignAspects), so nothing looks squashed.
+#   bottom half 4 tape rows of 1024×64, each exactly 2 (or 8) pattern periods long → a tape repeats seamlessly along
+#               its length in segments of one row: /// CAUTION ⚠, /// KEEP OUT ⚠, /// WARNING ⚠, KEEP OUT (hatched).
+WARNING_SIGNS = [
+    ("warning_sign.jpg", (11, 12, 468, 337)),     # checkerboard around it cut off
+    ("warning_sign2.jpg", (38, 22, 478, 326)),
+    ("warningSign2.png", (21, 22, 618, 458)),     # just outside the black rounded border
+]
+# (y0, y1, x0, period px, periods) in warning_tape.png; periods measured by autocorrelation along the strip.
+WARNING_TAPES = [
+    (75, 104, 30, 223, 2),
+    (180, 209, 30, 223, 2),
+    (285, 312, 30, 223, 2),
+    (108, 135, 40, 59.5, 8),
+]
+
+
+def warning():
+    atlas = np.zeros((512, 1024, 3), dtype=np.float32)
+    for i, (f, box) in enumerate(WARNING_SIGNS):
+        im = Image.open(os.path.join(REFS, f)).convert("RGB").crop(box).resize((256, 256), Image.LANCZOS)
+        atlas[0:256, i * 256:(i + 1) * 256] = np.asarray(im, dtype=np.float32) / 255.0
+    rng = np.random.default_rng(3)
+    grey = 0.55 + 0.04 * blur_wrap(rng.standard_normal((256, 256)).astype(np.float32), 6)[..., None]
+    atlas[0:256, 768:1024] = np.clip(grey * np.array([0.98, 1.0, 1.02]), 0, 1)
+    tape = Image.open(os.path.join(REFS, "warning_tape.png")).convert("RGB")
+    for i, (y0, y1, x0, period, n) in enumerate(WARNING_TAPES):
+        strip = tape.crop((x0, y0, x0 + int(round(period * n)), y1)).resize((1024, 64), Image.LANCZOS)
+        atlas[256 + i * 64:256 + (i + 1) * 64] = np.asarray(strip, dtype=np.float32) / 255.0
+    path = os.path.join(OUT, "Warning_Atlas.png")
+    Image.fromarray((np.clip(atlas, 0, 1) * 255).astype(np.uint8)).save(path, optimize=True)
+    print(path)
+
+
 ALL = {
     "concrete": concrete,
     "asphalt": asphalt,
@@ -472,6 +980,7 @@ ALL = {
     "tile_broken": tile_broken,     # yellow glazed tiles with broken cells (brick / plaster), 8×8, colour kept
     "painted_wood": painted_wood,   # white-painted old wood, 256
     "grass": grass,                 # lawn grass, colour-neutralised (tinted per material), 256
+    "hedge": hedge,                 # hedge leaves (ArtSource bush.jpg), colour-neutralised (tinted per material), 256
     "brick_red": brick_red,         # old red brick, colour, 512 (Main Street)
     "brick_painted": brick_painted, # painted brick, greyscale (tinted), 256
     "metal_corrugated": metal_corrugated,  # corrugated sheet, greyscale, 256 (shutters, garage doors, Dinery kitchen)
@@ -479,9 +988,15 @@ ALL = {
     "roof_clay": roof_clay,         # clay tiles, colour, 256
     "dumpster": dumpster,           # dumpster atlas, 512 (DumpsterBuilder)
     "signs": signs,                 # Main Street signboard atlas, 1024
-    "sandbags": sandbags,
+    "stencils": stencils,           # Main Street stencil ads on brick walls (RGBA, alpha clip), 1024
+    "sandbags": sandbags,           # sandbag wall, greyscale (tinted), 256 (Main Street barricades)
     "town_doors": town_doors,       # fake steel back doors atlas, 4 × 256×512 (Main Street)
-    "town_windows": town_windows,   # facade windows atlas, 5 cells, 1024×512 (Main Street)           # sandbag wall, greyscale (tinted), 256 (Main Street barricades)
+    "town_windows": town_windows,   # facade windows atlas, 5 cells, 1024×512 (Main Street)
+    "sewer": sewer,                 # manhole / alley drain / storm grate atlas, 1024×256 (Main Street, Curfew)
+    "warning": warning,             # warning signs + barrier tape atlas, 1024×512 (WarningKit)
+    "trash_cans": trash_cans,       # wheelie bin atlas (green + grey + rubber), 1024×512 (Prop_TrashCans)
+    "utility": utility,             # wall meter / enclosure / rusty panel + rooftop condenser atlas, 1024×512 (Main Street)
+    "galvanized": galvanized,       # galvanized steel, greyscale (tinted), 256 (pipes, vents, fence posts)
 }
 
 if __name__ == "__main__":

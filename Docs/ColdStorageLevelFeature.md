@@ -31,7 +31,7 @@ A steel two-door cold-storage cabinet, 2.6 × 1.3 × 2.5 m. In the local frame t
 - blue header with a cyan temperature display;
 - chrome handles and a yellow warning sticker;
 - a frost rim at the door seals, frost patches and icicles under the header;
-- a compressor with two fans on top and a copper line down the side.
+- a compressor with two fans on top and a copper line down the side (`Town_Utility` atlas via `UtilityAtlas`, material `Cold_Compressor` tinted steel grey: riveted panels all round, two fan faces on top).
 
 **Open variant (`_Open`).** The right door is swung out 115°. Inside there is a glowing frosted interior with shelves of boxes, and a frost mound with ice chunks spills onto the floor.
 

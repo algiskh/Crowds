@@ -21,7 +21,7 @@ namespace Crowds.EditorTools
 	///                                                abandoned cars, traffic lights; four road ends closed by Humvees,
 	///                                                hazmat trucks and jersey barriers — zombies climb through the gaps
 	///                                                (MobOnly aprons behind them) and walk out of shop doors; two big waves.
-	///   Exit                SW vacant lot behind a chain-link fence: after the battle the hole in the fence opens.
+	///   Exit                after the battle the Guard opens a gate in the west road block: out along Main St (open road).
 	/// Ground paint layers (≥ 1 cm apart, else they flicker where they overlap): see the Ly* constants.
 	/// Camera rule (camera looks −X −Z at 47°): a building with a playable area on its −X / −Z side hides that area,
 	/// so those are one storey; two/three storeys only where the play area lies on the building's +X / +Z side.
@@ -31,7 +31,7 @@ namespace Crowds.EditorTools
 	/// Chain-link fences reuse the hockey goal-net texture (cut-out, bullets go through). Reinforced dumpsters
 	/// (DumpsterBuilder) hold valuable loot. Safe to re-run. See Docs/MainStreetLevelFeature.md.
 	/// </summary>
-	public static class TownLevelBuilder
+	public static partial class TownLevelBuilder
 	{
 		private const string Log = "[TownLevelBuilder]";
 		internal const string Name = "Level_09_MainStreet";
@@ -49,11 +49,13 @@ namespace Crowds.EditorTools
 		private const float DoorW = 3f, DoorDepth = 3.6f;
 		private const float DoorLowH = 2.2f;   // ordinary mob doors (no fatmen spawn there; agent height is 2 m)
 		private const float DoorTallH = 3.6f;  // the few fatman doors (VenueKit.MobPassageMinHeight), no signs over them
+		private const float DoorFrameHalf = DoorW * 0.5f + 0.3f;   // VenueKit.MobDoor jambs reach 0.3 m past the opening
+		private const float TallLintelTop = DoorTallH + 0.3f;       // VenueKit.MobDoor lintel spans height … height + 0.3
 		private const float GateW = 8f, FenceH = 2.6f;
 		private const float BarrierGap = 2.6f, ApronDepth = 7f;
 		// Ground paint heights above the floor.
-		private const float LyDirt = 0.01f, LyPatch = 0.02f, LyLine = 0.03f, LyOil = 0.04f, LyPuddle = 0.05f, LyGrass = 0.06f,
-			LyManhole = 0.07f, LySidewalk = 0.08f, LyCurb = 0.09f;
+		private const float LyDirt = 0.01f, LyLine = 0.03f, LyGrass = 0.06f,
+			LySewer = 0.07f, LySidewalk = 0.08f, LyCurb = 0.09f;
 
 		// Zones / gates.
 		private const string Z1 = "ms_s1", Z2 = "ms_s2", Z3 = "ms_s3", Z4 = "ms_s4", ZExit = "ms_exit";
@@ -70,7 +72,9 @@ namespace Crowds.EditorTools
 		private static readonly Rect ElmN = R(-138f, -118f, 10f, 40f);
 		private static readonly Rect ElmS = R(-138f, -118f, -40f, -10f);
 		private static readonly Rect Lot = R(-150f, -138f, -40f, -10f);
-		private static readonly Vector2 ExitHole = new(-138f, -25f);
+		// Exit: the gate in the outer jersey line of the west road block (BarW) and the open road beyond it.
+		private static readonly Vector2 ExitGate = new(-150f - ApronDepth - 0.35f, 0f);
+		private static readonly Rect WestRd = R(-186f, -156.95f, -10f, 10f); // overlaps the apron edge (it sits 2 cm higher)
 
 		// ================================================================== waves
 
@@ -98,11 +102,13 @@ namespace Crowds.EditorTools
 		private static readonly Wave W5 = new(DifficultyLevel.level8, ("Fast", 46, 1.4f), ("SlowStrong", 14, 3f), ("Fatman", 4, 7f),
 			("FatmanStrong", 4, 9f), ("GunnerMob", 5, 7f), ("Grenadier", 3, 10f), ("ToxicHelmet", 6, 6f), ("Tick", 4, 6f));
 
-		private static Material _asphalt, _sidewalk, _curb, _lineYellow, _lineWhite, _manhole, _patch, _puddle, _dirt, _grass, _oil;
+		private static Material _asphalt, _sidewalk, _curb, _lineYellow, _lineWhite, _sewer, _dirt, _grass;
 		private static Material _brickRed, _brickCream, _brickSage, _brickSlate, _brickTan, _stucco, _trimStone, _trimDark, _roofTar;
 		private static Material _glassShop, _glassWin, _glassLit, _frameWhite, _frameDark, _frameGreen, _doorMetal, _shutter;
-		private static Material _awnRed, _awnGreen, _awnBlue, _awnCream, _signBack, _signs, _iron, _acUnit, _tankWood;
-		private static Material _doorsAtlas, _windowsAtlas;
+		private static Material _awnRed, _awnGreen, _awnBlue, _awnCream, _signBack, _signs, _iron, _utility, _galv, _tankWood;
+		private static Material _doorsAtlas, _windowsAtlas, _stencils;
+		private const float StencilRow = 0.25f; // Town_Stencils: 4 rows
+		private const string StencilsTexture = "Assets/Textures/Town_Stencils.png";
 		// Town_Doors / Town_Windows cells (ArtSource/make_level_textures.py DOORS / WINDOWS): width / height of each photo.
 		private static readonly float[] DoorAspects = { 0.542f, 0.459f, 0.652f, 0.525f };
 		private static readonly float[] WindowAspects = { 0.753f, 0.503f, 0.527f, 0.743f, 0.510f };
@@ -122,7 +128,7 @@ namespace Crowds.EditorTools
 			Definition(prefab, AssetName, DisplayName);
 			AssetDatabase.SaveAssets();
 			LevelRenderOptimizer.Optimize(PrefabPath); // shadows off on flat/tiny, static merge, minimap
-			FootstepSurfaceBaker.Bake(PrefabPath); // asphalt / concrete / dirt / puddles
+			FootstepSurfaceBaker.Bake(PrefabPath); // asphalt / concrete / dirt
 			CampaignSetup.Apply();
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Level built: {PrefabPath}");
@@ -146,7 +152,7 @@ namespace Crowds.EditorTools
 				Step(DifficultyLevel.level6, 0f, new[] { InZone(Z4) }, "Перекрёсток. Военные перекрыли улицы — но мертвецы лезут через заслоны"),
 				QuotaOf(W4, 6f, 0.25f, cleared, "Большая битва на перекрёстке — волна 1/2"),
 				QuotaOf(W5, 10f, 0.22f, cleared, "Последняя волна! Припасы в центре перекрёстка"),
-				Step(DifficultyLevel.boss, 0f, new[] { InZone(ZExit) }, "Перекрёсток зачищен! Уходите через дыру в заборе пустыря (юго-запад)"),
+				Step(DifficultyLevel.boss, 0f, new[] { InZone(ZExit) }, "Перекрёсток зачищен! Военные открыли проезд на западе — уходите по Мейн-стрит"),
 				VenueKit.Finish(),
 			};
 			var config = Config($"{ConfigFolder}/{AssetName}.asset", stages, new Vector2(4f, 48f),
@@ -194,9 +200,11 @@ namespace Crowds.EditorTools
 		private static GameObject BuildLevel(LevelConfig config, GameObject gate)
 		{
 			_spawnCounter = 0;
+			ResetDoorChecks();
+			_meshPrefix = Name;
 			var l = Begin(Name, S1, _asphalt);
 			l.Sector.GetComponentInChildren<MeshFilter>().sharedMesh =
-				BuildFloorMesh(new[] { S1, Yard, S2, S3, MainSt, ElmN, ElmS, Lot }, $"{MeshFolder}/{Name}_Floor.asset");
+				BuildFloorMesh(new[] { S1, Yard, S2, S3, MainSt, ElmN, ElmS, Lot, WestRd }, $"{MeshFolder}/{Name}_Floor.asset");
 
 			var paint = new GroundPainter();
 			var buildings = Child(l.Root.transform, "Buildings");
@@ -212,10 +220,11 @@ namespace Crowds.EditorTools
 			BuildBlocks(l, buildings, m1, m2, m3, m4);
 			BuildBackdrop(l, buildings);
 			BuildGates(l, gate);
-			Barricade(l, decor, new Vector2(-138f, 40f), new Vector2(-118f, 40f), Vector2.up, "BarN", m4, "Humvee_Olive", "Truck_Hazmat", "Humvee_Olive");
-			Barricade(l, decor, new Vector2(-118f, -40f), new Vector2(-138f, -40f), Vector2.down, "BarS", m4, "Truck_Hazmat", "Humvee_Olive", "Truck_Hazmat");
-			Barricade(l, decor, new Vector2(-150f, 10f), new Vector2(-150f, -10f), Vector2.left, "BarW", m4, "Humvee_Olive", "Truck_Hazmat", "Humvee_Olive");
-			Barricade(l, decor, new Vector2(-96f, -10f), new Vector2(-96f, 10f), Vector2.right, "BarE", m4, "Truck_Hazmat", "Humvee_Olive", "Truck_Hazmat");
+			Barricade(l, decor, new Vector2(-138f, 40f), new Vector2(-118f, 40f), Vector2.up, "BarN", m4, 0f, "Humvee_Olive", "Truck_Hazmat", "Humvee_Olive");
+			Barricade(l, decor, new Vector2(-118f, -40f), new Vector2(-138f, -40f), Vector2.down, "BarS", m4, 0f, "Truck_Hazmat", "Humvee_Olive", "Truck_Hazmat");
+			Barricade(l, decor, new Vector2(-150f, 10f), new Vector2(-150f, -10f), Vector2.left, "BarW", m4, GateW * 0.5f + 0.2f,
+				"Humvee_Olive", "Truck_Hazmat", "Humvee_Olive"); // exit gate in the middle of its outer line
+			Barricade(l, decor, new Vector2(-96f, -10f), new Vector2(-96f, 10f), Vector2.right, "BarE", m4, 0f, "Truck_Hazmat", "Humvee_Olive", "Truck_Hazmat");
 			StreetDressing(l, decor, paint);
 			AlleyDressing(l, decor, paint);
 			BuildMission(l);
@@ -259,8 +268,17 @@ namespace Crowds.EditorTools
 			public readonly List<Face> Faces = new();
 			public readonly List<Door> Doors = new();
 			public readonly List<(Side side, float at, float height, DifficultyLevel[] stages)> Perches = new();
+			public readonly List<(Side side, int index, float at, float y, float width)> Stencils = new();
 			public bool Solid = true;
 			public int Seed;
+
+			// Painted stencil ad (Town_Stencils row) on a blank brick face: world coordinate along the face, centre height
+			// above the floor, width (height = width / 4).
+			public Bld Stencil(Side s, int index, float at, float y, float width)
+			{
+				Stencils.Add((s, index, at, y, width));
+				return this;
+			}
 
 			public Bld Shop(Side s, int sign, Material awning)
 			{
@@ -290,6 +308,9 @@ namespace Crowds.EditorTools
 
 		private static int _bldSeed;
 
+		// Prefix of the baked building meshes (MeshFolder): the level being built (Main Street or Curfew share Building()).
+		private static string _meshPrefix = Name;
+
 		private static bool IsFatman(string id) => id.StartsWith("Fatman");
 
 		// Spawn list for a low door: fatmen (≈ 3.5 m tall) only come out of the tall doors and the open barricade gaps.
@@ -315,7 +336,8 @@ namespace Crowds.EditorTools
 					.Perch(Side.PZ, -20.9f, 3f, DifficultyLevel.level1),
 				B("S1S_Garage", R(-20f, -9f, -26f, -4f), 2, _brickCream, _trimDark).Back(Side.PZ, garage: true, sign: 7)
 					.MobDoor(Side.PZ, -17.8f, "S1", m1), // ≥ 1.8 m off the shared wall with the warehouse (x −20)
-				B("S1S_Corner", R(-9f, 0f, -26f, -4f), 2, _brickSlate).Back(Side.PZ, 0.55f).MobDoor(Side.PZ, -4f, "S1", m1),
+				B("S1S_Corner", R(-9f, 0f, -26f, -4f), 2, _brickSlate).Back(Side.PZ, 0.55f).MobDoor(Side.PZ, -4f, "S1", m1)
+					.Stencil(Side.PX, 0, -8.7f, 4.9f, 9f), // MAPLE GARAGES on the blank end wall facing the street, by the start
 				B("S1N_West", R(-30f, -22f, 4f, 22f), 1, _brickSage).Back(Side.PX).MobDoor(Side.NZ, -26f, "S1", m1)
 					.Perch(Side.PX, 8.5f, 3f, DifficultyLevel.level1),
 				B("S1N_YardBack", R(-22f, -12f, 12f, 22f), 1, _stucco, _trimDark).Back(Side.NZ),
@@ -375,14 +397,14 @@ namespace Crowds.EditorTools
 				B("BG_S_E2", R(-118f, -96f, -88f, -66f), 2, _brickTan).Back(Side.PX),
 				B("BG_SW", R(-200f, -160f, -66f, -40f), 2, _brickRed).Back(Side.PZ),
 				// Behind the maze and around the start.
-				B("BG_S2_South", R(-62f, -30f, -52f, -38f), 2, _brickSlate),
+				B("BG_S2_South", R(-62f, -30f, -52f, -38f), 2, _brickSlate).Stencil(Side.PX, 3, -46f, 5.2f, 8f),
 				B("BG_SE1", R(-96f, -62f, -56f, -40f), 2, _brickRed),
 				B("BG_S1_South", R(-30f, 6f, -40f, -26f), 2, _brickCream).Back(Side.PX),
 				B("BG_NW_Back", R(-176f, -150f, 30f, 56f), 2, _brickRed),
-				B("BG_N_E", R(-118f, -89f, 48f, 66f), 2, _brickSage).Back(Side.PZ),
+				B("BG_N_E", R(-118f, -89f, 48f, 66f), 2, _brickSage).Back(Side.PZ).Stencil(Side.PX, 2, 57f, 5.4f, 9f),
 				B("BG_N_W", R(-160f, -138f, 48f, 66f), 2, _brickRed).Shop(Side.PX, 14, _awnCream),
 				B("BG_Mid_N", R(-89f, -62f, 22f, 40f), 2, _brickCream).Back(Side.PZ),
-				B("BG_S1_N", R(-30f, 6f, 22f, 36f), 2, _brickTan).Back(Side.PZ),
+				B("BG_S1_N", R(-30f, 6f, 22f, 36f), 2, _brickTan).Back(Side.PZ).Stencil(Side.PX, 1, 29f, 5.4f, 9f),
 			};
 			foreach (var b in list)
 			{
@@ -473,7 +495,13 @@ namespace Crowds.EditorTools
 			RoofClutter(temp, b, Hb);
 
 			foreach (var f in b.Faces)
-				Facade(temp, b, f, doorSpans.TryGetValue(f.Side, out var sp) ? sp : new List<(float, float)>());
+				Facade(temp, b, f, doorSpans.TryGetValue(f.Side, out var sp) ? sp : new List<(float, float)>(), TallDoorSpans(b, f.Side));
+			foreach (var st in b.Stencils)
+			{
+				Frame(b.R, st.side, out var o, out var a, out var n, out _);
+				Quad(temp, "Stencil", _stencils, new Rect(0f, 1f - (st.index + 1) * StencilRow, 1f, StencilRow), o, a, n,
+					AlongOf(b.R, st.side, st.at), st.y, 0.012f, st.width, st.width * 0.25f);
+			}
 
 			// Mob doors (dark vestibules + spawn points). Built under the root, not baked into the building mesh.
 			foreach (var d in b.Doors)
@@ -486,6 +514,15 @@ namespace Crowds.EditorTools
 				var spawn = VenueKit.MobDoor(root, $"Door_{d.Area}_{root.childCount}", o + a * s - n * half, n, DoorW, DoorDepth - half,
 					d.Height, _frameDark,
 					fatmen: d.Tall);
+				float top = (d.Tall ? Mathf.Max(d.Height, VenueKit.MobPassageMinHeight) : Mathf.Max(d.Height, 2.2f)) + 0.3f;
+				_doorChecks.Add(new DoorCheck
+				{
+					Name = $"{b.Name}/{d.Side}@{d.At:0.#}", Owner = root, Door = root.GetChild(root.childCount - 1),
+					Centre = o + a * s, Along = a, Out = n, Top = top,
+				});
+				foreach (var p in b.Perches)
+					if (p.side == d.Side && Mathf.Abs(p.at - d.At) < DoorFrameHalf + 0.6f && p.height < top + 1f)
+						Debug.LogWarning($"{Log} {b.Name}: tick perch at {p.at} sits in the frame of the mob door at {d.At} ({d.Side}).");
 				if (b.Solid)
 					Spawn(l.Spawns, d.Area, spawn, d.Mobs);
 			}
@@ -504,7 +541,8 @@ namespace Crowds.EditorTools
 					SetField(perch, "_stages", p.stages);
 				}
 
-			Combine(temp.gameObject, root, $"{Name}_{b.Name}", castShadows: true);
+			Combine(temp.gameObject, root, $"{_meshPrefix}_{b.Name}", castShadows: true);
+			_builtBlds.Add((b, root));
 
 			if (!b.Solid)
 				return;
@@ -514,6 +552,118 @@ namespace Crowds.EditorTools
 			foreach (var r in blocks)
 				VenueKit.Solid(Child(solids, $"Box_{++k}").gameObject, new Vector3(r.center.x, FloorY + H * 0.5f, r.center.y),
 					new Vector3(r.width, H, r.height), blocksBullets: true);
+		}
+
+		// ================================================================== mob door clearance check
+
+		private struct DoorCheck
+		{
+			public string Name;
+			public Transform Owner, Door;
+			public Vector3 Centre, Along, Out; // door centre on the facade (floor level), along the face, outward
+			public float Top;
+		}
+
+		private static readonly List<DoorCheck> _doorChecks = new();
+		private static readonly List<(Bld b, Transform root)> _builtBlds = new();
+
+		private static void ResetDoorChecks()
+		{
+			_doorChecks.Clear();
+			_builtBlds.Clear();
+		}
+
+		/// <summary>
+		/// Warns about anything that intrudes into a mob door: its frame (≈ 3.6 m wide, ~0.2 m proud of the wall, up to the
+		/// lintel top) and <paramref name="front"/> metres of walkway in front of it — other buildings' footprints, props,
+		/// barriers, walls, gates, vehicles, other doors' frames. Run before the decor is merged (per-primitive bounds;
+		/// rotated props are tested by their axis-aligned bounds, so a near miss may be reported too).
+		/// Returns the number of doors with findings.
+		/// </summary>
+		private static int CheckDoorClearance(float front, params Transform[] roots)
+		{
+			int issues = 0;
+			float halfW = DoorFrameHalf + 0.1f;
+			var renderers = new List<Renderer>();
+			foreach (var root in roots)
+				if (root != null)
+					renderers.AddRange(root.GetComponentsInChildren<Renderer>(true));
+			var corners = new Vector3[8];
+			foreach (var door in _doorChecks)
+			{
+				var hits = new List<string>();
+				// Other buildings: footprint against the door box (plan view).
+				foreach (var (b, broot) in _builtBlds)
+				{
+					if (broot == door.Owner)
+						continue;
+					var r = b.R;
+					var box = new Bounds(new Vector3(r.center.x, FloorY + 2f, r.center.y), new Vector3(r.width, 4f, r.height));
+					if (Overlaps(door, halfW, front, box, corners))
+						hits.Add($"building {b.Name}");
+				}
+				foreach (var rend in renderers)
+				{
+					if (rend == null || rend.transform.IsChildOf(door.Door))
+						continue;
+					// Building meshes are covered by the footprint test; from there only other doors' frames count.
+					var buildingRoot = OwnerBuilding(rend.transform);
+					if (buildingRoot != null && (buildingRoot == door.Owner || !InDoor(rend.transform, buildingRoot)))
+						continue;
+					var bounds = rend.bounds;
+					if (bounds.size == Vector3.zero || bounds.max.y < FloorY + 0.15f)
+						continue;
+					if (Overlaps(door, halfW, front, bounds, corners))
+						hits.Add(PathOf(rend.transform));
+				}
+				if (hits.Count == 0)
+					continue;
+				issues++;
+				Debug.LogWarning($"{Log} Door clearance: {door.Name} ← {string.Join(", ", hits.GetRange(0, Mathf.Min(6, hits.Count)))}" +
+				                 (hits.Count > 6 ? $" (+{hits.Count - 6})" : string.Empty));
+			}
+			Debug.Log($"{Log} Door clearance: {_doorChecks.Count} doors against {_builtBlds.Count} buildings and {renderers.Count} renderers.");
+			return issues;
+		}
+
+		private static Transform OwnerBuilding(Transform t)
+		{
+			foreach (var (_, root) in _builtBlds)
+				if (t.IsChildOf(root))
+					return root;
+			return null;
+		}
+
+		private static bool InDoor(Transform t, Transform stop)
+		{
+			for (var x = t; x != null && x != stop; x = x.parent)
+				if (x.name.StartsWith("Door_"))
+					return true;
+			return false;
+		}
+
+		private static string PathOf(Transform t) => t.parent != null ? $"{t.parent.name}/{t.name}" : t.name;
+
+		// Bounds → door-local extents (along, up, out) from its 8 corners; overlap with the frame + walkway box.
+		private static bool Overlaps(in DoorCheck door, float halfW, float front, Bounds bounds, Vector3[] corners)
+		{
+			var mn = bounds.min;
+			var mx = bounds.max;
+			int k = 0;
+			for (int i = 0; i < 2; i++)
+			for (int j = 0; j < 2; j++)
+			for (int l = 0; l < 2; l++)
+				corners[k++] = new Vector3(i == 0 ? mn.x : mx.x, j == 0 ? mn.y : mx.y, l == 0 ? mn.z : mx.z);
+			float a0 = float.MaxValue, a1 = float.MinValue, o0 = float.MaxValue, o1 = float.MinValue;
+			foreach (var c in corners)
+			{
+				var d = c - door.Centre;
+				float along = Vector3.Dot(d, door.Along), outward = Vector3.Dot(d, door.Out);
+				a0 = Mathf.Min(a0, along); a1 = Mathf.Max(a1, along);
+				o0 = Mathf.Min(o0, outward); o1 = Mathf.Max(o1, outward);
+			}
+			float y0 = mn.y - FloorY, y1 = mx.y - FloorY;
+			return a1 > -halfW && a0 < halfW && o1 > 0.05f && o0 < front && y1 > 0.15f && y0 < door.Top;
 		}
 
 		private static Rect RectOf(Vector3 p, Vector3 q) =>
@@ -618,18 +768,56 @@ namespace Crowds.EditorTools
 			return result ?? doors;
 		}
 
-		private static void Facade(Transform t, Bld b, Face f, List<(float, float)> doors)
+		// Spans (along the face) of the tall doors' frames: their lintel tops out at ≈ 3.9 m, right where a one-storey
+		// building's cornice runs — the bands are cut there (DoorFrameHalf + a margin on each side).
+		private static List<(float, float)> TallDoorSpans(Bld b, Side side)
+		{
+			var spans = new List<(float, float)>();
+			foreach (var d in b.Doors)
+				if (d.Tall && d.Side == side)
+				{
+					float s = AlongOf(b.R, side, d.At);
+					spans.Add((s - DoorFrameHalf - 0.15f, s + DoorFrameHalf + 0.15f));
+				}
+			return spans;
+		}
+
+		// Band along a face (FBox) split around the spans it would cross (bottom below a tall lintel's top).
+		private static void Band(Transform t, Material m, Vector3 o, Vector3 a, Vector3 n, float len, float y, float d, float h,
+			float depth, List<(float, float)> cuts)
+		{
+			float bottom = y - h * 0.5f;
+			var pieces = new List<(float, float)> { (0.01f, len - 0.01f) };
+			if (cuts != null && bottom < TallLintelTop + 0.05f)
+				foreach (var (c0, c1) in cuts)
+				{
+					var next = new List<(float, float)>();
+					foreach (var (p0, p1) in pieces)
+					{
+						if (c1 <= p0 || c0 >= p1) { next.Add((p0, p1)); continue; }
+						if (c0 > p0 + 0.05f) next.Add((p0, c0));
+						if (c1 < p1 - 0.05f) next.Add((c1, p1));
+					}
+					pieces = next;
+				}
+			foreach (var (p0, p1) in pieces)
+				FBox(t, m, o, a, n, (p0 + p1) * 0.5f, y, d, new Vector3(p1 - p0, h, depth));
+		}
+
+		private static void Facade(Transform t, Bld b, Face f, List<(float, float)> doors, List<(float, float)> tallDoors)
 		{
 			Frame(b.R, f.Side, out var o, out var a, out var n, out float len);
 			doors = WithFenceEnds(doors, o, a, n, len);
 			float Hb = Height(b) - Parapet;
 			int seed = b.Seed + (int)f.Side * 31;
+			var tape = new WarningKit.Batch(); // barrier tape over shop windows / doors (WarningKit atlas)
 
 			// Cornice + a string course over the ground floor.
 			// No overhang past the face ends: the bands of neighbouring buildings / of the other face at a corner were
 			// coplanar there (z-fighting).
-			FBox(t, b.Trim, o, a, n, len * 0.5f, Hb - 0.2f, 0.12f, new Vector3(len - 0.02f, 0.45f, 0.3f));
-			FBox(t, b.Trim, o, a, n, len * 0.5f, GroundH - 0.1f, 0.06f, new Vector3(len - 0.02f, 0.25f, 0.16f));
+			// A tall mob door's lintel would run through a one-storey building's cornice: the bands are cut over it.
+			Band(t, b.Trim, o, a, n, len, Hb - 0.2f, 0.12f, 0.45f, 0.3f, tallDoors);
+			Band(t, b.Trim, o, a, n, len, GroundH - 0.1f, 0.06f, 0.25f, 0.16f, tallDoors);
 
 			// Upper floors: framed sash windows with sills and lintels; a few lit.
 			int count = Mathf.Max(1, Mathf.FloorToInt((len - 1.4f) / 2.7f));
@@ -658,6 +846,10 @@ namespace Crowds.EditorTools
 							: (seed & 1) == 0 ? (Hash(seed, fl * 31 + i) < 0.5f ? WinSashA : WinSashB) : WinCasement;
 						float wh = 1.95f;
 						AtlasQuad(t, _windowsAtlas, o, a, n, s, yb + 0.95f, 0.03f, wh * WindowAspects[cell], wh, cell, WindowAspects.Length);
+						// Storefront faces: some upper windows taped up too.
+						if (f.Shop && cell != WinBoarded && Hash(seed + 7, fl * 17 + i) < 0.16f)
+							WarningKit.TapeOver(tape, o + a * s + n * 0.045f + Vector3.up * (yb + 0.95f), a, n,
+								wh * WindowAspects[cell] * 0.9f, wh * 0.85f, Hash(seed + 11, fl * 17 + i), seed * 13 + fl * 7 + i);
 					}
 					FBox(t, b.Trim, o, a, n, s, yb - 0.06f, 0.08f, new Vector3(1.5f, 0.12f, 0.18f));
 					FBox(t, b.Trim, o, a, n, s, yb + 2.02f, 0.05f, new Vector3(1.5f, 0.22f, 0.12f));
@@ -665,15 +857,36 @@ namespace Crowds.EditorTools
 			}
 
 			if (f.Shop)
-				Storefront(t, b, f, o, a, n, len, doors);
+				Storefront(t, b, f, o, a, n, len, doors, tape, seed);
 			else
 				BackFace(t, b, f, o, a, n, len, doors, seed);
+			tape.Emit(t, "Tape");
 
 			if (f.FireEscape >= 0f && b.Floors > 1)
-				FireEscape(t, b, o, a, n, Mathf.Clamp(len * f.FireEscape, 2.6f, len - 2.6f));
+			{
+				// The landings end on the piers between the windows (a fixed 4.4 m landing at any spot ran its side rails
+				// into the window frames): two windows wide centred on the pier between them, or one window wide when the
+				// windows stand far apart. Windows are centred at 0.7 + pitchW·(i + ½), piers at 0.7 + pitchW·i.
+				float want = Mathf.Clamp(len * f.FireEscape, 2.6f, len - 2.6f);
+				float centre, width;
+				if (count >= 2 && pitchW * 2f <= 6.2f)
+				{
+					int j = Mathf.Clamp(Mathf.RoundToInt((want - 0.7f) / pitchW), 1, count - 1);
+					centre = 0.7f + pitchW * j;
+					width = pitchW * 2f;
+				}
+				else
+				{
+					int j = Mathf.Clamp(Mathf.FloorToInt((want - 0.7f) / pitchW), 0, count - 1);
+					centre = 0.7f + pitchW * (j + 0.5f);
+					width = Mathf.Min(pitchW, 4.4f);
+				}
+				FireEscape(t, b, o, a, n, centre, width, doors);
+			}
 		}
 
-		private static void Storefront(Transform t, Bld b, Face f, Vector3 o, Vector3 a, Vector3 n, float len, List<(float, float)> doors)
+		private static void Storefront(Transform t, Bld b, Face f, Vector3 o, Vector3 a, Vector3 n, float len, List<(float, float)> doors,
+			WarningKit.Batch tape, int seed)
 		{
 			// Bays between the building edges and the mob doors.
 			var cuts = new List<(float, float)>(doors);
@@ -707,6 +920,16 @@ namespace Crowds.EditorTools
 				}
 				if (f.Awning != null)
 					FBox(t, f.Awning, o, a, n, c, 3.12f, 0.62f, new Vector3(w + 0.1f, 0.07f, 1.35f), 18f);
+				// Barrier tape over about half of the bays: neat bands, a neat X or slapped on crooked (WarningKit.TapeOver);
+				// in front of the mullions and the door glass. Door bays: sometimes only the door is taped (an X).
+				int bay = Mathf.RoundToInt(c * 10f);
+				float roll = Hash(seed + 3, bay);
+				if (roll < 0.5f)
+					WarningKit.TapeOver(tape, o + a * c + n * 0.175f + Vector3.up * 1.82f, a, n, w - 0.3f, 2.4f,
+						Hash(seed + 5, bay), seed * 7 + bay);
+				else if (hasDoor && roll < 0.75f)
+					WarningKit.TapeOver(tape, o + a * c + n * 0.175f + Vector3.up * 1.15f, a, n, 1.0f, 2.1f,
+						0.3f + 0.25f * Hash(seed + 9, bay), seed * 5 + bay);
 			}
 			// Signboard over the widest bay (never across a mob door: dark board + painted face from the atlas).
 			(float b0, float b1) best = (0f, 0f);
@@ -767,9 +990,7 @@ namespace Crowds.EditorTools
 				}
 				else if (h < 0.75f)
 				{
-					// Electric meters + conduit.
-					FBox(t, _acUnit, o, a, n, s, 1.5f, 0.12f, new Vector3(0.9f, 0.6f, 0.22f));
-					FBox(t, _iron, o, a, n, s, 3.1f, 0.05f, new Vector3(0.06f, 2.6f, 0.06f));
+					UtilityBox(t, o, a, n, s, Hash(seed, i * 5 + 2));
 				}
 				else
 				{
@@ -784,13 +1005,19 @@ namespace Crowds.EditorTools
 			// Drain pipe from the roof.
 			float pipeAt = len * (0.15f + 0.7f * Hash(seed, 99));
 			if (!InSpans(doors, pipeAt - 0.4f, pipeAt + 0.4f) && Mathf.Abs(pipeAt - garageAt) > 2.4f)
-				FBox(t, _iron, o, a, n, pipeAt, (Height(b) - Parapet) * 0.5f, 0.1f, new Vector3(0.12f, Height(b) - Parapet, 0.12f));
+				Primitive(PrimitiveType.Cylinder, "Drain", t, _galv, o + a * pipeAt + n * 0.1f + Vector3.up * ((Height(b) - Parapet) * 0.5f),
+					Quaternion.identity, new Vector3(0.12f, Height(b) - Parapet, 0.12f));
 		}
 
 		// Black steel fire escape: a landing per upper storey, railings, stairs between them, a drop ladder.
-		private static void FireEscape(Transform t, Bld b, Vector3 o, Vector3 a, Vector3 n, float s)
+		private static void FireEscape(Transform t, Bld b, Vector3 o, Vector3 a, Vector3 n, float s, float w,
+			List<(float, float)> doors)
 		{
-			const float w = 4.4f, depth = 1.25f;
+			const float depth = 1.25f;
+			// Drop ladder at one end of the first landing, never down in front of a doorway (the other end, or none).
+			float ladder = s + w * 0.4f;
+			if (InSpans(doors, ladder - 0.3f, ladder + 0.7f))
+				ladder = InSpans(doors, s - w * 0.4f - 0.7f, s - w * 0.4f + 0.3f) ? float.NaN : s - w * 0.4f - 0.4f;
 			for (int fl = 1; fl < b.Floors; fl++)
 			{
 				float y = GroundH + (fl - 1) * StoreyH + 0.05f;
@@ -814,10 +1041,10 @@ namespace Crowds.EditorTools
 					var rot = Quaternion.LookRotation(n) * Quaternion.Euler(0f, 0f, dir * -ang);
 					Primitive(PrimitiveType.Cube, "Stair", t, _iron, centre, rot, new Vector3(Mathf.Sqrt(run * run + rise * rise), 0.08f, 0.7f));
 				}
-				if (fl == 1)
+				if (fl == 1 && !float.IsNaN(ladder))
 				{
-					FBox(t, _iron, o, a, n, s + w * 0.4f, y - 1.0f, depth * 0.8f, new Vector3(0.05f, 2.0f, 0.05f));
-					FBox(t, _iron, o, a, n, s + w * 0.4f + 0.4f, y - 1.0f, depth * 0.8f, new Vector3(0.05f, 2.0f, 0.05f));
+					FBox(t, _iron, o, a, n, ladder, y - 1.0f, depth * 0.8f, new Vector3(0.05f, 2.0f, 0.05f));
+					FBox(t, _iron, o, a, n, ladder + 0.4f, y - 1.0f, depth * 0.8f, new Vector3(0.05f, 2.0f, 0.05f));
 				}
 			}
 		}
@@ -834,15 +1061,20 @@ namespace Crowds.EditorTools
 				var p = new Vector3(Mathf.Lerp(r.xMin + 2f, r.xMax - 2f, hx), y, Mathf.Lerp(r.yMin + 2f, r.yMax - 2f, hz));
 				if (kind < 0.55f)
 				{
-					Primitive(PrimitiveType.Cube, "AC", t, _acUnit, p + Vector3.up * 0.45f, id, new Vector3(1.5f, 0.9f, 1.1f));
-					Primitive(PrimitiveType.Cylinder, "Fan", t, _roofTar, p + Vector3.up * 0.92f, id, new Vector3(0.8f, 0.04f, 0.8f));
+					// Condenser (Town_Utility), one fan per unit: on top, or the grille outlet on one face turned to one of 4 sides.
+					float acKind = Hash(b.Seed, i * 3 + 7);
+					var fwd = Quaternion.Euler(0f, 90f * Mathf.FloorToInt(acKind * 8f % 4f), 0f) * Vector3.forward;
+					var ac = new UvMesh();
+					UtilityAtlas.Condenser(ac, p + Vector3.up * 0.45f, Vector3.Cross(Vector3.up, fwd), fwd, new Vector3(0.6f, 0.45f, 0.6f),
+						topFan: acKind < 0.5f);
+					ac.Attach(t, "AC", _utility);
 				}
 				else if (kind < 0.8f)
 					Primitive(PrimitiveType.Cube, "Hatch", t, b.Wall, p + Vector3.up * 1.1f, id, new Vector3(2.4f, 2.2f, 2.6f));
 				else
 				{
-					Primitive(PrimitiveType.Cube, "Vent", t, _iron, p + Vector3.up * 0.4f, id, new Vector3(0.5f, 0.8f, 0.5f));
-					Primitive(PrimitiveType.Cube, "VentCap", t, _iron, p + Vector3.up * 0.85f, id, new Vector3(0.75f, 0.1f, 0.75f));
+					Primitive(PrimitiveType.Cube, "Vent", t, _galv, p + Vector3.up * 0.4f, id, new Vector3(0.5f, 0.8f, 0.5f));
+					Primitive(PrimitiveType.Cube, "VentCap", t, _galv, p + Vector3.up * 0.85f, id, new Vector3(0.75f, 0.1f, 0.75f));
 				}
 			}
 			// Water tank on the tall ones (classic downtown silhouette).
@@ -852,6 +1084,8 @@ namespace Crowds.EditorTools
 				foreach (var (dx, dz) in new[] { (-0.8f, -0.8f), (0.8f, -0.8f), (-0.8f, 0.8f), (0.8f, 0.8f) })
 					Primitive(PrimitiveType.Cube, "Leg", t, _iron, p + new Vector3(dx, 1f, dz), id, new Vector3(0.12f, 2f, 0.12f));
 				Primitive(PrimitiveType.Cylinder, "Tank", t, _tankWood, p + Vector3.up * 3.1f, id, new Vector3(2.6f, 2.4f, 2.6f));
+				foreach (float hy in new[] { 2.35f, 3.85f }) // iron hoops round the staves
+					Primitive(PrimitiveType.Cylinder, "Hoop", t, _iron, p + Vector3.up * hy, id, new Vector3(2.64f, 0.07f, 2.64f));
 				Primitive(PrimitiveType.Cylinder, "TankRoof", t, _roofTar, p + Vector3.up * 4.45f, id, new Vector3(2.8f, 0.3f, 2.8f));
 			}
 		}
@@ -907,12 +1141,34 @@ namespace Crowds.EditorTools
 			ChainFenceGaps(decor, solids, new Vector2(-62f, 6f), new Vector2(-54f, 6f), FenceH, 2.4f, 2f);
 			// S3: half-fence halfway, cover to shoot through.
 			ChainFence(decor, solids, new Vector2(-90f, -26f), new Vector2(-90f, -22.5f), FenceH);
-			// Vacant lot (exit): chain-link on the street sides with the 8 m hole (gate) on Elm St, corrugated sheet on the
-			// outer sides (blocks bullets).
+			// Vacant lot (closed scenery): chain-link on the street sides, corrugated sheet on the outer sides (blocks bullets).
 			ChainFence(decor, solids, new Vector2(-150f, -10f), new Vector2(-138f, -10f), FenceH);
-			ChainFenceGaps(decor, solids, new Vector2(-138f, -10f), new Vector2(-138f, -40f), FenceH, GateW, -ExitHole.y - 10f);
+			ChainFence(decor, solids, new Vector2(-138f, -10f), new Vector2(-138f, -40f), FenceH);
 			SheetWall(decor, l.Walls, new Vector2(-150f, -10f), new Vector2(-150f, -40f), 3f);
 			SheetWall(decor, l.Walls, new Vector2(-150f, -40f), new Vector2(-138f, -40f), 3f);
+
+			// Warning signs wired to the chain-link here and there (facing the side the player sees).
+			var signs = new WarningKit.Batch();
+			FenceSign(signs, new Vector2(0f, -4f), new Vector2(0f, 4f), 0.3f, new Vector2(-5f, 0f), WarningKit.Sign.Caution, -4f);
+			FenceSign(signs, new Vector2(-22f, 4f), new Vector2(-17f, 4f), 0.45f, new Vector2(-19.5f, 0f), WarningKit.Sign.Danger, 3f);
+			FenceSign(signs, new Vector2(-46f, 14f), new Vector2(-46f, 22f), 0.6f, new Vector2(-40f, 18f), WarningKit.Sign.Caution, 6f);
+			FenceSign(signs, new Vector2(-90f, -26f), new Vector2(-90f, -22.5f), 0.5f, new Vector2(-95f, -24f), WarningKit.Sign.Danger, -2f);
+			FenceSign(signs, new Vector2(-150f, -10f), new Vector2(-138f, -10f), 0.55f, new Vector2(-144f, 0f), WarningKit.Sign.Biohazard, 1f);
+			FenceSign(signs, new Vector2(-138f, -10f), new Vector2(-138f, -40f), 0.3f, new Vector2(-128f, -20f), WarningKit.Sign.Danger, -7f);
+			FenceSign(signs, new Vector2(-138f, -10f), new Vector2(-138f, -40f), 0.72f, new Vector2(-128f, -30f), WarningKit.Sign.Caution, 2f);
+			signs.Emit(decor, "WarningSigns");
+		}
+
+		// Sign on the chain-link a→b at fraction t, 1.35 m up, printed side toward the point `towards`.
+		private static void FenceSign(WarningKit.Batch batch, Vector2 a, Vector2 b, float t, Vector2 towards, WarningKit.Sign kind, float roll)
+		{
+			var p = Vector2.Lerp(a, b, t);
+			var d = (b - a).normalized;
+			var nrm = new Vector2(-d.y, d.x);
+			if (Vector2.Dot(towards - p, nrm) < 0f)
+				nrm = -nrm;
+			var normal = new Vector3(nrm.x, 0f, nrm.y);
+			batch.SignPlate(new Vector3(p.x, FloorY + 1.35f, p.y) + normal * 0.035f, normal, 0.62f, kind, roll);
 		}
 
 		private static void ChainFenceGaps(Transform decor, Transform solids, Vector2 a, Vector2 b, float h, float gapW, params float[] gapsAt)
@@ -1037,8 +1293,11 @@ namespace Crowds.EditorTools
 						Quaternion.Euler(0f, 0f, 90f + sx * -ang), new Vector3(0.04f, Mathf.Sqrt(GateW * GateW * 0.25f + h * h), 0.04f));
 				}
 				MeshPanel(temp, new Vector2(-GateW * 0.5f, 0f), new Vector2(GateW * 0.5f, 0f), 0.06f, h - 0.06f);
-				Primitive(PrimitiveType.Cube, "Sign", temp, _hazard, new Vector3(1.8f, FloorY + 1.5f, 0.04f), id, new Vector3(1.1f, 0.7f, 0.02f));
-				Primitive(PrimitiveType.Cube, "SignBack", temp, _hazard, new Vector3(1.8f, FloorY + 1.5f, -0.04f), id, new Vector3(1.1f, 0.7f, 0.02f));
+				// DANGER sign wired to the mesh, one on each side.
+				var signs = new WarningKit.Batch();
+				signs.SignPlate(new Vector3(1.8f, FloorY + 1.5f, 0.045f), Vector3.forward, 0.8f, WarningKit.Sign.Danger, 2.5f);
+				signs.SignPlate(new Vector3(-1.8f, FloorY + 1.45f, -0.045f), Vector3.back, 0.8f, WarningKit.Sign.Danger, -3f);
+				signs.Emit(temp, "Signs");
 				temp.position = new Vector3(0f, -FloorY, 0f); // ground at the prefab's y = 0
 				Combine(temp.gameObject, panel, "Town_ChainLinkGate", castShadows: true);
 
@@ -1046,9 +1305,16 @@ namespace Crowds.EditorTools
 				so.FindProperty("_panel").objectReferenceValue = panel;
 				so.FindProperty("_obstacle").objectReferenceValue = obstacle;
 				so.FindProperty("_sinkDepth").floatValue = h + 0.2f;
+				// Steel gate rumble (ArtSource/make_gate_sounds.py): the clips are 2.8 s, the panel moves for 2.4 s.
+				so.FindProperty("_openTime").floatValue = 2.4f;
+				so.FindProperty("_openSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(GateOpenSound);
+				so.FindProperty("_closeSound").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(GateCloseSound);
 				so.ApplyModifiedPropertiesWithoutUndo();
 			});
 		}
+
+		private const string GateOpenSound = "Assets/_Sounds/Gate/gate_steel_open.wav";
+		private const string GateCloseSound = "Assets/_Sounds/Gate/gate_steel_close.wav";
 
 		private static void BuildGates(Level l, GameObject gate)
 		{
@@ -1059,8 +1325,8 @@ namespace Crowds.EditorTools
 				DifficultyLevel.level4, null, "Проход к перекрёстку открыт", Z3, "Ворота за спиной закрылись");
 			Gate(gate, gates, "Gate_S3_S4", new Vector3(-118f, FloorY, -22f), 90f, G3, LevelGate.OpenMode.OnStage,
 				DifficultyLevel.level6, null, "Выход на перекрёсток открыт", Z4, "Проулок за спиной перекрыт");
-			Gate(gate, gates, "Gate_ExitHole", new Vector3(ExitHole.x, FloorY, ExitHole.y), 90f, GX, LevelGate.OpenMode.OnStage,
-				DifficultyLevel.boss, null, "В заборе пустыря дыра — уходите!", null, null);
+			Gate(gate, gates, "Gate_ExitWest", new Vector3(ExitGate.x, FloorY, ExitGate.y), 90f, GX, LevelGate.OpenMode.OnStage,
+				DifficultyLevel.boss, null, "Военные открыли проезд на западе — уходите!", null, null);
 		}
 
 		// ================================================================== barricades
@@ -1072,7 +1338,7 @@ namespace Crowds.EditorTools
 		/// right in front of the closed outer line (they appear where the player can't go). Decon dressing farther out.
 		/// </summary>
 		private static void Barricade(Level l, Transform decor, Vector2 a, Vector2 b, Vector2 outward, string area, MobEntry[] mobs,
-			params string[] vehicles)
+			float gateHalf, params string[] vehicles)
 		{
 			var root = Child(l.Props, area);
 			float len = (b - a).magnitude;
@@ -1115,9 +1381,15 @@ namespace Crowds.EditorTools
 			apronRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 			apronRenderer.renderingLayerMask = FloorRenderingLayers;
 			// Closed U of jersey barriers: outer line at the apron's far edge, short sides back to the barricade line.
+			// gateHalf > 0: an opening in the middle of the outer line for a gate (BuildGates puts it there).
 			var outerA = a + outward * (ApronDepth + 0.35f);
 			for (float s = 0f; s < len + 0.01f; s += 2f)
-				Jersey(root, decor, outerA + u * Mathf.Min(s + 1f, len - 1f + 0.2f), lineYaw);
+			{
+				float at = Mathf.Min(s + 1f, len - 1f + 0.2f);
+				if (gateHalf > 0f && Mathf.Abs(at - len * 0.5f) < gateHalf + 0.9f)
+					continue;
+				Jersey(root, decor, outerA + u * at, lineYaw);
+			}
 			foreach (var (end, dir) in new[] { (a - u * 0.35f, -1f), (b + u * 0.35f, 1f) })
 				for (float s = 0.2f; s < ApronDepth + 0.2f; s += 2f)
 					Jersey(root, decor, end + outward * Mathf.Min(s + 1f, ApronDepth - 0.65f), lineYaw + 90f);
@@ -1130,9 +1402,10 @@ namespace Crowds.EditorTools
 				var q = p + u * (g == 0 ? -3f : 3f);
 				Spawn(l.Spawns, area, new Vector3(q.x, FloorY, q.y), mobs);
 			}
-			// Decon dressing farther out (beyond the apron): sawhorses, a hazmat tent on one side.
+			// Decon dressing farther out (beyond the apron): sawhorses, a hazmat tent on one side (an exit block keeps
+			// its road clear: only the tent, off to the side).
 			var saw = AssetDatabase.LoadAssetAtPath<GameObject>($"{SuburbFolder}/Prop_Barricade.prefab");
-			if (saw != null)
+			if (saw != null && gateHalf <= 0f)
 				foreach (float s in new[] { len * 0.2f, len * 0.5f, len * 0.8f })
 				{
 					var p = a + u * s + outward * (ApronDepth + 2.4f);
@@ -1142,13 +1415,13 @@ namespace Crowds.EditorTools
 			var tent = AssetDatabase.LoadAssetAtPath<GameObject>($"{SuburbFolder}/Prop_HazmatTent.prefab");
 			if (tent != null)
 			{
-				var p = a + u * (len * 0.25f) + outward * (ApronDepth + 7f);
+				var p = a + u * (len * 0.25f) + outward * (ApronDepth + (gateHalf > 0f ? 19f : 7f)); // past the exit zone
 				var go = (GameObject)PrefabUtility.InstantiatePrefab(tent, root);
 				go.transform.SetPositionAndRotation(new Vector3(p.x, FloorY, p.y), Quaternion.Euler(0f, lineYaw, 0f));
 			}
 			// A second truck parked behind as a backstop of the scene.
 			var back = AssetDatabase.LoadAssetAtPath<GameObject>($"{VehicleFolder}/Humvee_Olive.prefab");
-			if (back != null)
+			if (back != null && gateHalf <= 0f)
 			{
 				var p = a + u * (len * 0.72f) + outward * (ApronDepth + 5.5f);
 				var go = (GameObject)PrefabUtility.InstantiatePrefab(back, root);
@@ -1212,9 +1485,63 @@ namespace Crowds.EditorTools
 
 		// ================================================================== dressing
 
+		/// <summary>
+		/// Utility box on a back wall (Town_Utility atlas, its proportions): a meter bank (2 × 3 meters), a grey plastic
+		/// enclosure or a rusty high-voltage panel, with a galvanized conduit from its top up to under the string course.
+		/// </summary>
+		private static void UtilityBox(Transform t, Vector3 o, Vector3 a, Vector3 n, float s, float kind)
+		{
+			var (size, y, front, side) = kind < 0.4f ? (new Vector3(0.64f, 1.28f, 0.22f), 1.45f, UtilityAtlas.Meters, UtilityAtlas.GreySide)
+				: kind < 0.75f ? (new Vector3(0.6f, 0.78f, 0.18f), 1.55f, UtilityAtlas.Enclosure, UtilityAtlas.GreySide)
+				: (new Vector3(0.78f, 1.0f, 0.26f), 1.4f, UtilityAtlas.Rust, UtilityAtlas.RustSide);
+			var box = new UvMesh();
+			box.Box(o + a * s + n * (size.z * 0.5f + 0.005f) + Vector3.up * y, a, Vector3.up, n, size * 0.5f,
+				front, null, side, side, side);
+			box.Attach(t, "UtilityBox", _utility);
+			float top = y + size.y * 0.5f, end = GroundH - 0.3f, cs = s + size.x * 0.25f;
+			Primitive(PrimitiveType.Cylinder, "Conduit", t, _galv, o + a * cs + n * 0.06f + Vector3.up * ((top + end) * 0.5f),
+				Quaternion.identity, new Vector3(0.07f, end - top, 0.07f));
+			FBox(t, _galv, o, a, n, cs, end, 0.05f, new Vector3(0.1f, 0.1f, 0.1f)); // elbow into the wall
+		}
+
+		/// <summary>
+		/// The east arm of Main Street (between the crossroads and the BarE road block, closed off by houses) is a
+		/// parking lot instead of a dead-end road: no centre line, perpendicular stalls (2.7 m) along both kerbs with
+		/// concrete wheel stops, a few parked cars (carved like every vehicle) with free stalls between them; the stalls
+		/// stop ~6 m short of the road block so its mob gaps stay clear.
+		/// </summary>
+		private static void ParkingLot(Level l, Transform decor, GroundPainter paint)
+		{
+			const float stallW = 2.7f, from = -112f, kerb = 7f, depth = 4.7f;
+			const int stalls = 5;
+			for (int k = 0; k <= stalls; k++)
+				foreach (float side in new[] { 1f, -1f })
+					paint.Line(_lineWhite, LyLine, new Vector2(from + k * stallW, side * kerb), new Vector2(from + k * stallW, side * (kerb - depth)), 0.1f);
+			foreach (float side in new[] { 1f, -1f })
+			{
+				paint.Line(_lineWhite, LyLine, new Vector2(from, side * (kerb - depth)), new Vector2(from + stalls * stallW, side * (kerb - depth)), 0.1f);
+				for (int k = 0; k < stalls; k++)
+					Primitive(PrimitiveType.Cube, "WheelStop", decor, _curb,
+						new Vector3(from + (k + 0.5f) * stallW, FloorY + 0.06f, side * (kerb - 0.7f)), Quaternion.identity, new Vector3(1.7f, 0.12f, 0.18f));
+			}
+			var parked = Child(l.Props, "ParkedCars");
+			foreach (var (name, k, side, yaw) in new[]
+			         {
+				         ("PickupOld_Teal", 0, 1f, 2f), ("Sedan_Silver", 3, 1f, 177f), ("Truck_Mail", 1, -1f, 182f), ("Sedan_Red", 3, -1f, -3f),
+			         })
+			{
+				var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{VehicleFolder}/{name}.prefab");
+				if (prefab == null) continue;
+				var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parked);
+				go.name = name;
+				go.transform.SetPositionAndRotation(new Vector3(from + (k + 0.5f) * stallW, FloorY, side * (kerb - 2.55f)),
+					Quaternion.Euler(0f, yaw, 0f));
+			}
+		}
+
 		private static void StreetDressing(Level l, Transform decor, GroundPainter paint)
 		{
-			// Sidewalks (3 m) with curbs, crosswalks, lane lines, manholes, patches.
+			// Sidewalks (3 m) with curbs, crosswalks, lane lines, manholes, storm grates.
 			const float h = LySidewalk;
 			paint.Rect(_sidewalk, h, -150f, -138f, 7f, 10f);
 			paint.Rect(_sidewalk, h, -118f, -96f, 7f, 10f);
@@ -1245,7 +1572,6 @@ namespace Crowds.EditorTools
 			{
 				// Centre lines stop short of the crosswalks (overlapping at one height they flickered).
 				paint.Line(_lineYellow, LyLine, new Vector2(-150f, off), new Vector2(-143.2f, off), 0.12f);
-				paint.Line(_lineYellow, LyLine, new Vector2(-112.8f, off), new Vector2(-96f, off), 0.12f);
 				paint.Line(_lineYellow, LyLine, new Vector2(-128f + off, 14.2f), new Vector2(-128f + off, 40f), 0.12f);
 				paint.Line(_lineYellow, LyLine, new Vector2(-128f + off, -14.2f), new Vector2(-128f + off, -40f), 0.12f);
 			}
@@ -1261,27 +1587,20 @@ namespace Crowds.EditorTools
 				paint.Rect(_lineWhite, LyLine, x - 0.35f, x + 0.35f, -13.5f, -10.5f);
 			}
 			foreach (var (x, z) in new[] { (-140f, 15f), (-123f, -20f), (-104f, 2f), (-131f, 28f), (-145f, -3f), (-127f, -33f) })
-				paint.Disc(_manhole, LyManhole, new Vector2(x, z), 0.45f, 16);
-			int seed = 5;
-			for (int i = 0; i < 22; i++)
-			{
-				seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-				bool elm = i % 2 == 0;
-				float x = elm ? -134f + seed % 12 : -148f + seed % 50;
-				float z = elm ? -38f + (seed / 13) % 76 : -6f + (seed / 13) % 12;
-				float w = 1.2f + seed % 3, d = 0.8f + (seed / 7) % 3;
-				paint.Rect(_patch, LyPatch, x - w, x + w, z - d, z + d);
-			}
-			foreach (var (x, z, r) in new[] { (-126f, 6f, 1.6f), (-133f, -18f, 1.2f), (-108f, -3f, 1.4f), (-146f, 4f, 1.1f) })
-				paint.Disc(_puddle, LyPuddle, new Vector2(x, z), r, 20);
+				Manhole(paint, x, z);
+			// Storm grates in the gutters, against the curbs (Main St kerbs at z ±7, Elm St at x −135 / −121).
+			foreach (var (x, z) in new[] { (-148f, 7f), (-152f, -7f), (-104f, 7f), (-97f, -7f), (-110f, -7f) })
+				StormGrate(paint, x, z, 0f);
+			foreach (var (x, z) in new[] { (-135f, 20f), (-135f, -25f), (-121f, 33f), (-121f, -15f) })
+				StormGrate(paint, x, z, 90f);
 
 			// Abandoned cars across the crossroads (cover), carved; misleading gaps removed.
 			var cars = Child(l.Props, "AbandonedCars");
 			foreach (var (n, x, z, yaw) in new[]
 			         {
-				         ("Sedan_Red", -124f, 3.5f, 32f), ("Pickup_Teal", -133.5f, -4f, -62f), ("Truck_Mail", -108f, 4.5f, 95f),
+				         ("Sedan_Red", -124f, 3.5f, 32f), ("Pickup_Teal", -133.5f, -4f, -62f),
 				         ("Sedan_Navy", -144f, 2.5f, 80f), ("Truck_IceCream", -124.5f, 25f, 168f), ("Sedan_Silver", -131.5f, -29f, 8f),
-				         ("PickupOld_Teal", -103.5f, -4.5f, -104f), ("Sedan_Silver", -129f, 18f, -20f), ("Pickup_Red", -122.5f, -16f, 200f),
+				         ("Sedan_Silver", -129f, 18f, -20f), ("Pickup_Red", -122.5f, -16f, 200f),
 			         })
 			{
 				var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{VehicleFolder}/{n}.prefab");
@@ -1293,6 +1612,7 @@ namespace Crowds.EditorTools
 			int dropped = VehicleGapFixer.Resolve(l.Props, t => t.parent != null && t.parent.name == "AbandonedCars");
 			if (dropped > 0)
 				Debug.Log($"{Log} {dropped} abandoned cars dropped: misleading gaps.");
+			ParkingLot(l, decor, paint);
 
 			// Street lamps, traffic lights, trash cans, mailboxes.
 			var lamp = AssetDatabase.LoadAssetAtPath<GameObject>($"{SuburbFolder}/Prop_StreetLamp.prefab");
@@ -1330,28 +1650,9 @@ namespace Crowds.EditorTools
 
 		private static void AlleyDressing(Level l, Transform decor, GroundPainter paint)
 		{
-			// Cracked concrete patches, puddles, oil stains, drains in the alleys.
-			var rects = new[] { S1, S2, S3, Yard };
-			int seed = 17;
-			foreach (var r in rects)
-			{
-				int n = Mathf.RoundToInt(r.width * r.height / 60f);
-				for (int i = 0; i < n; i++)
-				{
-					seed = (seed * 1103515245 + 12345) & 0x7fffffff;
-					float x = r.xMin + 1f + (seed % 1000) / 1000f * (r.width - 2f);
-					float z = r.yMin + 1f + ((seed / 1000) % 1000) / 1000f * (r.height - 2f);
-					float k = (seed / 7) % 10;
-					if (k < 5)
-						paint.Rect(_patch, LyPatch, x - 1f - k * 0.2f, x + 1f, z - 0.6f, z + 0.5f + k * 0.1f);
-					else if (k < 7)
-						paint.Disc(_puddle, LyPuddle, new Vector2(x, z), 0.6f + k * 0.1f, 18);
-					else
-						paint.Disc(_oil, LyOil, new Vector2(x, z), 0.5f + (k - 7) * 0.2f, 14);
-				}
-			}
+			// Drains in the alleys.
 			foreach (var (x, z) in new[] { (-15f, 0f), (-34f, -10f), (-58f, 0f), (-80f, -22f), (-104f, -22f) })
-				paint.Rect(_manhole, LyManhole, x - 0.4f, x + 0.4f, z - 0.25f, z + 0.25f);
+				AlleyDrain(paint, x, z);
 			// Yard: dirt + weeds; lot: gravel, weeds, an old pickup, tyres.
 			paint.Rect(_dirt, LyDirt, Yard.xMin + 0.3f, Yard.xMax - 0.3f, Yard.yMin + 0.3f, Yard.yMax - 0.3f);
 			paint.Rect(_dirt, LyDirt, Lot.xMin + 0.3f, Lot.xMax - 0.3f, Lot.yMin + 0.3f, Lot.yMax - 0.3f);
@@ -1440,16 +1741,17 @@ namespace Crowds.EditorTools
 			// Crossroads: Main St + Elm St as two zones would be two ids — one box over the junction core and arms is enough
 			// for "entered the crossroads" (the alley mouth opens onto Elm St at z −22).
 			Zone(l.Mission, Z4, new Vector3(-128f, FloorY, -10f), new Vector3(18f, 2f, 56f));
-			Zone(l.Mission, ZExit, new Vector3(-143.5f, FloorY, ExitHole.y), new Vector3(8f, 2f, 10f));
-			Primitive(PrimitiveType.Cylinder, "ExitMarker", l.Mission, _exitMark, new Vector3(-143.5f, FloorY + 0.03f, ExitHole.y),
+			var exitAt = new Vector3(ExitGate.x - 8f, FloorY, 0f); // out on the open road beyond the west road block
+			Zone(l.Mission, ZExit, exitAt, new Vector3(8f, 2f, 18f));
+			Primitive(PrimitiveType.Cylinder, "ExitMarker", l.Mission, _exitMark, exitAt + Vector3.up * 0.03f,
 				Quaternion.identity, new Vector3(4f, 0.01f, 4f)).AddComponent<NavMeshModifier>().ignoreFromBuild = true;
 			var marker = AssetDatabase.LoadAssetAtPath<GameObject>(MarkerArrowPath);
 			if (marker != null)
 			{
 				var arrows = Child(l.Root.transform, "Arrows");
 				var go = (GameObject)PrefabUtility.InstantiatePrefab(marker, arrows);
-				go.name = "Marker_ExitHole";
-				go.transform.SetPositionAndRotation(new Vector3(ExitHole.x - 2f, FloorY, ExitHole.y), Quaternion.identity);
+				go.name = "Marker_ExitWest";
+				go.transform.SetPositionAndRotation(new Vector3(ExitGate.x - 2f, FloorY, ExitGate.y), Quaternion.identity);
 				var so = new SerializedObject(go.GetComponent<TutorialArrow>());
 				var stages = so.FindProperty("_stages");
 				stages.arraySize = 1;
@@ -1499,6 +1801,30 @@ namespace Crowds.EditorTools
 			}
 		}
 
+		// ================================================================== sewer covers (Town_Sewer atlas)
+
+		// Atlas cells (ArtSource/make_level_textures.py `sewer`): manhole, square drain, storm grate (157 of 256 px high).
+		private static readonly Rect ManholeCell = new(0f, 0f, 0.25f, 1f);
+		private static readonly Rect DrainCell = new(0.25f, 0f, 0.25f, 1f);
+		private static readonly Rect StormCell = new(0.5f, 50f / 256f, 0.5f, 157f / 256f);
+
+		// Round cast-iron manhole cover, turned per position so the pattern doesn't repeat.
+		private static void Manhole(GroundPainter paint, float x, float z) =>
+			paint.TexDisc(_sewer, LySewer, new Vector2(x, z), 0.42f, Mathf.Abs(x * 37f + z * 71f) % 360f, ManholeCell);
+
+		// Square rusty drain in an alley: square to the street grid (0° / 90° only, so the grate pattern varies).
+		private static void AlleyDrain(GroundPainter paint, float x, float z) =>
+			paint.TexRect(_sewer, LySewer, new Vector2(x, z), new Vector2(0.6f, 0.6f), ((int)Mathf.Abs(x + z) & 1) * 90f, DrainCell);
+
+		// Long storm grate in the gutter. (x, z) on the curb line: yaw 0 = curb along X (pushed towards z = 0),
+		// yaw 90 = curb along Z (Elm St, pushed towards its centre line x = −128).
+		private static void StormGrate(GroundPainter paint, float x, float z, float yaw)
+		{
+			const float off = 0.32f; // curb strip 0.15 + half the grate 0.14 + a gap
+			var c = new Vector2(x, z) + (yaw == 0f ? new Vector2(0f, -Mathf.Sign(z) * off) : new Vector2(x < -128f ? off : -off, 0f));
+			paint.TexRect(_sewer, LySewer, c, new Vector2(0.9f, 0.276f), yaw, StormCell);
+		}
+
 		// ================================================================== materials
 
 		private static void CreateTownMaterials()
@@ -1509,13 +1835,11 @@ namespace Crowds.EditorTools
 			_sidewalk = Mat(P + "Sidewalk", new Color(0.56f, 0.55f, 0.52f), 0f, 0.12f);
 			LevelSurfaces.Tex(_sidewalk, LevelTextures.Concrete, new Color(0.56f, 0.55f, 0.52f), 2.5f);
 			_curb = Mat(P + "Curb", new Color(0.7f, 0.69f, 0.65f), 0f, 0.15f);
+			LevelSurfaces.Tex(_curb, LevelTextures.Concrete, new Color(0.7f, 0.69f, 0.65f), 1.5f);
 			_lineYellow = Mat(P + "LineYellow", new Color(0.92f, 0.72f, 0.15f), 0f, 0.25f);
 			_lineWhite = Mat(P + "LineWhite", new Color(0.85f, 0.85f, 0.82f), 0f, 0.2f);
-			_manhole = Mat(P + "Manhole", new Color(0.1f, 0.1f, 0.1f), 0.6f, 0.35f);
-			_patch = Mat(P + "AsphaltPatch", new Color(0.14f, 0.14f, 0.15f), 0f, 0.18f);
-			LevelSurfaces.Tex(_patch, LevelTextures.Asphalt, new Color(0.14f, 0.14f, 0.15f), 2.5f);
-			_puddle = Mat(P + "Puddle", new Color(0.05f, 0.06f, 0.07f), 0.1f, 0.95f);
-			_oil = Mat(P + "OilStain", new Color(0.04f, 0.04f, 0.045f), 0.2f, 0.7f);
+			_sewer = Mat(P + "Sewer", Color.white, 0.5f, 0.3f);
+			LevelTextures.Apply(_sewer, LevelTextures.TownSewer, new Color(0.66f, 0.66f, 0.66f));
 			_dirt = Mat(P + "Dirt", new Color(0.33f, 0.29f, 0.23f), 0f, 0.05f);
 			LevelSurfaces.Tex(_dirt, LevelTextures.Concrete, new Color(0.33f, 0.29f, 0.23f), 2f);
 			_grass = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/Diner_Grass.mat") ?? Mat("Diner_Grass", new Color(0.22f, 0.36f, 0.16f), 0f, 0.1f);
@@ -1551,6 +1875,7 @@ namespace Crowds.EditorTools
 			_awnBlue = Mat(P + "AwningBlue", new Color(0.14f, 0.26f, 0.5f), 0f, 0.3f);
 			_awnCream = Mat(P + "AwningCream", new Color(0.85f, 0.8f, 0.68f), 0f, 0.3f);
 			_signBack = Mat(P + "SignBack", new Color(0.12f, 0.12f, 0.13f), 0.3f, 0.3f);
+			_stencils = StencilMaterial(P + "Stencils");
 			_signs = Mat(P + "Signs", Color.white, 0f, 0.25f, new Color(0.18f, 0.18f, 0.18f));
 			LevelTextures.Apply(_signs, LevelTextures.TownSigns, Color.white);
 			_signs.SetTexture("_EmissionMap", LevelTextures.Load(LevelTextures.TownSigns));
@@ -1559,8 +1884,18 @@ namespace Crowds.EditorTools
 			_windowsAtlas = Mat(P + "WindowsAtlas", Color.white, 0f, 0.45f);
 			LevelTextures.Apply(_windowsAtlas, LevelTextures.TownWindows, new Color(0.85f, 0.85f, 0.85f));
 			_iron = Mat(P + "Iron", new Color(0.07f, 0.07f, 0.075f), 0.6f, 0.3f);
-			_acUnit = Mat(P + "ACUnit", new Color(0.62f, 0.63f, 0.62f), 0.5f, 0.35f);
+			// Wall utility boxes + rooftop condensers: one atlas (make_level_textures.py utility, UtilityCell).
+			_utility = UtilityAtlas.Material(P + "Utility", new Color(0.92f, 0.92f, 0.92f));
+			// Conduits, drain pipes, roof vents (mesh UVs: streaks along the pipe).
+			_galv = Mat(P + "Galvanized", new Color(0.6f, 0.61f, 0.62f), 0.6f, 0.4f);
+			LevelTextures.Apply(_galv, LevelTextures.MetalGalvanized,
+				LevelTextures.TintFor(LevelTextures.MetalGalvanized, new Color(0.6f, 0.61f, 0.62f)));
+			// Water tank: the old-boards texture tinted brown, grain along V = upright staves, 4 tiles round.
 			_tankWood = Mat(P + "TankWood", new Color(0.36f, 0.25f, 0.16f), 0f, 0.15f);
+			LevelTextures.Apply(_tankWood, LevelTextures.WoodPaintedWhite,
+				LevelTextures.TintFor(LevelTextures.WoodPaintedWhite, new Color(0.36f, 0.25f, 0.16f)));
+			_tankWood.SetTextureScale("_BaseMap", new Vector2(4f, 1f));
+			_tankWood.SetTextureScale("_MainTex", new Vector2(4f, 1f));
 
 			_chainLink = Mat(P + "ChainLink", new Color(0.62f, 0.64f, 0.66f), 0.6f, 0.4f);
 			HockeyLevelBuilder.ConfigureNetMaterial(_chainLink, LoadNetTexture());
@@ -1568,6 +1903,8 @@ namespace Crowds.EditorTools
 			_chainLink.SetTextureScale("_MainTex", Vector2.one);
 			_chainLink.SetColor("_BaseColor", new Color(0.62f, 0.64f, 0.66f));
 			_postMetal = Mat(P + "PostMetal", new Color(0.55f, 0.57f, 0.58f), 0.7f, 0.45f);
+			LevelTextures.Apply(_postMetal, LevelTextures.MetalGalvanized,
+				LevelTextures.TintFor(LevelTextures.MetalGalvanized, new Color(0.55f, 0.57f, 0.58f)));
 			_corrugated = Mat(P + "Corrugated", new Color(0.46f, 0.47f, 0.46f), 0.4f, 0.3f);
 			LevelSurfaces.Tex(_corrugated, LevelTextures.MetalCorrugated, new Color(0.46f, 0.47f, 0.46f), 1.5f);
 			_jersey = Mat(P + "Jersey", new Color(0.66f, 0.65f, 0.61f), 0f, 0.12f);
@@ -1579,6 +1916,40 @@ namespace Crowds.EditorTools
 			_lampAmber = Mat(P + "LampAmber", new Color(1f, 0.7f, 0.3f), 0f, 0.5f, new Color(1.6f, 1.0f, 0.35f));
 			_lampGreen = Mat(P + "SignalGreen", new Color(0.2f, 1f, 0.4f), 0f, 0.5f, new Color(0.2f, 1.4f, 0.5f));
 			AssetDatabase.SaveAssets();
+		}
+
+		// Stencil ads: RGBA atlas (make_level_textures.py stencils), alpha clip = chipped paint showing the brick through;
+		// mips keep the alpha coverage so the text doesn't erode with distance.
+		private static Material StencilMaterial(string name)
+		{
+			if (AssetImporter.GetAtPath(StencilsTexture) is TextureImporter importer &&
+			    (importer.alphaSource != TextureImporterAlphaSource.FromInput || !importer.mipMapsPreserveCoverage ||
+			     importer.maxTextureSize != 1024))
+			{
+				importer.textureType = TextureImporterType.Default;
+				importer.sRGBTexture = true;
+				importer.alphaSource = TextureImporterAlphaSource.FromInput;
+				importer.alphaIsTransparency = true;
+				importer.mipmapEnabled = true;
+				importer.mipMapsPreserveCoverage = true;
+				importer.alphaTestReferenceValue = 0.5f;
+				importer.maxTextureSize = 1024;
+				importer.wrapMode = TextureWrapMode.Clamp;
+				importer.textureCompression = TextureImporterCompression.Compressed;
+				importer.SaveAndReimport();
+			}
+			var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(StencilsTexture);
+			if (texture == null)
+				Debug.LogWarning($"[TownLevelBuilder] {StencilsTexture} not found: run ArtSource/make_level_textures.py stencils.");
+			var m = Mat(name, Color.white, 0f, 0.08f);
+			m.SetTexture("_BaseMap", texture);
+			m.SetTexture("_MainTex", texture);
+			m.SetFloat("_AlphaClip", 1f);
+			m.SetFloat("_Cutoff", 0.5f);
+			m.EnableKeyword("_ALPHATEST_ON");
+			m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+			EditorUtility.SetDirty(m);
+			return m;
 		}
 
 		private static Material BrickPainted(string name, Color average)

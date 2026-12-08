@@ -233,6 +233,7 @@ MonoBehaviour:
   _bannedMobBonusIds:
   - speedup
   _allowBloodPools: 1
+  _allowPerkCards: 1
   _bonusOverrides: []
   references:
     version: 2

@@ -270,8 +270,11 @@ namespace Crowds.EditorTools
 			Primitive(PrimitiveType.Cube, "BackDoor", t, _dumpster, new Vector3(-L * 0.5f - 2.42f, 1.05f, -1.2f), id, new Vector3(0.06f, 2.1f, 1f));
 			foreach (var (x, z) in new[] { (-4.5f, -2.5f), (-1.5f, -2.8f), (4f, -2.6f) })
 			{
-				Primitive(PrimitiveType.Cube, "AC", t, _acUnit, new Vector3(x, 4.3f, z), id, new Vector3(1.6f, 0.8f, 1.2f));
-				Primitive(PrimitiveType.Cylinder, "Fan", t, _roof, new Vector3(x, 4.72f, z), id, new Vector3(0.9f, 0.05f, 0.9f));
+				// Condenser on the Town_Utility atlas (fan on top, grille, riveted panels).
+				var ac = new UvMesh();
+				// Top-discharge: the fan on top, plain panels on every side.
+				UtilityAtlas.Condenser(ac, new Vector3(x, 4.3f, z), Vector3.right, Vector3.forward, new Vector3(0.6f, 0.4f, 0.6f), topFan: true);
+				ac.Attach(t, "AC", _acUnit);
 			}
 			Primitive(PrimitiveType.Cube, "Hood", t, _chrome, new Vector3(-L * 0.5f - 1.2f, 3.5f, -1.2f), id, new Vector3(1f, 1f, 1f));
 			// Entrance vestibule at the front (+X): steel box, glass doors, red awning.
@@ -613,7 +616,7 @@ namespace Crowds.EditorTools
 			_poleMetal = Mat("Diner_PoleMetal", new Color(0.42f, 0.44f, 0.46f), 0.7f, 0.4f);
 			_lampGlow = Mat("Diner_LampGlow", new Color(1f, 0.92f, 0.75f), 0f, 0.3f, new Color(3f, 2.6f, 1.9f));
 			_dumpster = Mat("Diner_Dumpster", new Color(0.12f, 0.3f, 0.18f), 0.4f, 0.3f);
-			_acUnit = Mat("Diner_ACUnit", new Color(0.66f, 0.67f, 0.65f), 0.5f, 0.35f);
+			_acUnit = UtilityAtlas.Material("Diner_ACUnit", new Color(0.92f, 0.92f, 0.92f));
 			_menuBoard = Mat("Diner_MenuBoard", new Color(0.1f, 0.12f, 0.1f), 0f, 0.2f);
 			_awning = Mat("Diner_Awning", new Color(0.8f, 0.1f, 0.1f), 0f, 0.35f);
 		}

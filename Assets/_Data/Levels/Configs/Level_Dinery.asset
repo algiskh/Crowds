@@ -205,6 +205,7 @@ MonoBehaviour:
   _bannedMobAmmoCalibers: 
   _bannedMobBonusIds: []
   _allowBloodPools: 1
+  _allowPerkCards: 1
   _bonusOverrides: []
   references:
     version: 2

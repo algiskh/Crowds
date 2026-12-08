@@ -194,6 +194,8 @@ namespace Crowds.EditorTools
 			("Assets/_Materials/Suburb/Suburb_FenceWoodDark.mat", LevelTextures.WoodPaintedWhite, new Color(0.43f, 0.31f, 0.21f), 1.5f),
 			("Assets/_Materials/Suburb/Suburb_PorchWood.mat", LevelTextures.WoodPaintedWhite, new Color(0.55f, 0.45f, 0.35f), 1.5f),
 			("Assets/_Materials/Suburb/Suburb_ShedRed.mat", LevelTextures.MetalCorrugated, new Color(0.55f, 0.16f, 0.13f), 1.5f),
+			("Assets/_Materials/Suburb/Suburb_Hedge.mat", LevelTextures.Hedge, new Color(0.15f, 0.33f, 0.13f), 1.2f),
+			("Assets/_Materials/Suburb/Suburb_HedgeTop.mat", LevelTextures.Hedge, new Color(0.22f, 0.43f, 0.17f), 1.2f),
 			("Assets/_Materials/Level/Ball_Dirt.mat", LevelTextures.Concrete, new Color(0.66f, 0.44f, 0.28f), 2f),
 			("Assets/_Materials/Level/Ball_WarningTrack.mat", LevelTextures.Asphalt, new Color(0.5f, 0.33f, 0.22f), 1.5f),
 			("Assets/_Materials/Level/Ball_Concrete.mat", LevelTextures.Concrete, new Color(0.55f, 0.55f, 0.53f), 3f),

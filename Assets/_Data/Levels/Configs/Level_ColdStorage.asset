@@ -160,8 +160,6 @@ MonoBehaviour:
       Count: 4
     - MobId: Fatman
       Count: 3
-    - MobId: Tick
-      Count: 3
     NoLootDrops: 0
   - DifficultyLevel: 4
     DifficultyTimer: 0
@@ -203,8 +201,6 @@ MonoBehaviour:
       Count: 5
     - MobId: ToxicHelmet
       Count: 5
-    - MobId: Tick
-      Count: 3
     NoLootDrops: 0
   - DifficultyLevel: 6
     DifficultyTimer: 3
@@ -260,8 +256,6 @@ MonoBehaviour:
     - MobId: Fatman
       Count: 6
     - MobId: GunnerBare
-      Count: 4
-    - MobId: Tick
       Count: 4
     NoLootDrops: 0
   - DifficultyLevel: 9

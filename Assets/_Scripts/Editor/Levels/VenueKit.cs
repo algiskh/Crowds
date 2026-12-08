@@ -321,25 +321,30 @@ namespace Crowds.EditorTools
 		internal sealed class GroundPainter
 		{
 			private readonly List<Material> _order = new();
-			private readonly Dictionary<Material, (List<Vector3> v, List<int> t)> _parts = new();
+			private readonly Dictionary<Material, (List<Vector3> v, List<int> t, List<Vector2> uv)> _parts = new();
 
-			private (List<Vector3> v, List<int> t) Part(Material m)
+			private (List<Vector3> v, List<int> t, List<Vector2> uv) Part(Material m)
 			{
 				if (!_parts.TryGetValue(m, out var p))
 				{
-					p = (new List<Vector3>(), new List<int>());
+					p = (new List<Vector3>(), new List<int>(), new List<Vector2>());
 					_parts[m] = p;
 					_order.Add(m);
 				}
 				return p;
 			}
 
-			public void Poly(Material m, float h, IList<Vector2> pts)
+			// UVs: world XZ / 4 m unless given (one per point, e.g. an atlas cell stretched over the shape).
+			public void Poly(Material m, float h, IList<Vector2> pts, IList<Vector2> uvs = null)
 			{
-				var (v, t) = Part(m);
+				var (v, t, uv) = Part(m);
 				int b = v.Count;
-				foreach (var p in pts)
+				for (int i = 0; i < pts.Count; i++)
+				{
+					var p = pts[i];
 					v.Add(new Vector3(p.x, FloorY + h, p.y));
+					uv.Add(uvs != null ? uvs[i] : p * 0.25f);
+				}
 				for (int i = 1; i + 1 < pts.Count; i++)
 				{
 					var a = v[b];
@@ -396,16 +401,42 @@ namespace Crowds.EditorTools
 
 			public void Ring(Material m, float h, Vector2 c, float r0, float r1, int seg = 40) => Band(m, h, c, r0, r1, 0f, 360f, seg);
 
+			/// <summary>Rectangle <paramref name="size"/> (x along the yaw direction) turned by <paramref name="yaw"/>
+			/// degrees (x = cos, z = sin), the atlas cell <paramref name="uv"/> stretched over it.</summary>
+			public void TexRect(Material m, float h, Vector2 c, Vector2 size, float yaw, Rect uv)
+			{
+				var a = Dir(yaw) * (size.x * 0.5f);
+				var n = new Vector2(-a.y, a.x).normalized * (size.y * 0.5f);
+				Poly(m, h, new[] { c - a - n, c + a - n, c + a + n, c - a + n },
+					new[] { new Vector2(uv.xMin, uv.yMin), new Vector2(uv.xMax, uv.yMin), new Vector2(uv.xMax, uv.yMax), new Vector2(uv.xMin, uv.yMax) });
+			}
+
+			/// <summary>Disc with the circle inscribed in the atlas cell <paramref name="uv"/> mapped onto it.</summary>
+			public void TexDisc(Material m, float h, Vector2 c, float r, float yaw, Rect uv, int seg = 24)
+			{
+				var pts = new Vector2[seg];
+				var uvs = new Vector2[seg];
+				for (int i = 0; i < seg; i++)
+				{
+					var d = Dir(i * 360f / seg);
+					pts[i] = c + Dir(yaw + i * 360f / seg) * r;
+					uvs[i] = uv.center + Vector2.Scale(d, uv.size * 0.5f);
+				}
+				Poly(m, h, pts, uvs);
+			}
+
 			public void Build(Transform parent, string name)
 			{
 				var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
 				var verts = new List<Vector3>();
+				var uvs = new List<Vector2>();
 				var subs = new List<List<int>>();
 				foreach (var m in _order)
 				{
-					var (v, t) = _parts[m];
+					var (v, t, uv) = _parts[m];
 					int b = verts.Count;
 					verts.AddRange(v);
+					uvs.AddRange(uv);
 					var tris = new List<int>(t.Count);
 					foreach (int i in t)
 						tris.Add(i + b);
@@ -413,14 +444,10 @@ namespace Crowds.EditorTools
 				}
 				mesh.SetVertices(verts);
 				var normals = new Vector3[verts.Count];
-				var uvs = new Vector2[verts.Count];
 				for (int i = 0; i < verts.Count; i++)
-				{
 					normals[i] = Vector3.up;
-					uvs[i] = new Vector2(verts[i].x, verts[i].z) * 0.25f;
-				}
 				mesh.normals = normals;
-				mesh.uv = uvs;
+				mesh.SetUVs(0, uvs);
 				mesh.subMeshCount = subs.Count;
 				for (int i = 0; i < subs.Count; i++)
 					mesh.SetTriangles(subs[i], i);

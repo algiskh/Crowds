@@ -32,6 +32,9 @@ namespace Crowds.EditorTools
 		// Lawn grass (ArtSource/make_level_textures.py `grass`, ref Assets/REFs/grass.jpg): 256, colour divided by its mean
 		// (≈ grey on average, a hint of hue variation), tinted per material — LevelSurfaces.ApplyGrass.
 		internal const string Grass = Folder + "/Grass.jpg";
+		// Hedge leaves (make_level_textures.py `hedge`, ArtSource/Textures/bush.jpg): 256, colour-neutralised like the
+		// grass, tinted per material — Suburb_Hedge / Suburb_HedgeTop via LevelSurfaces.ApplyStreet.
+		internal const string Hedge = Folder + "/Hedge.jpg";
 		// Main Street (TownLevelBuilder) + Dinery: ArtSource/make_level_textures.py from ArtSource/Textures. World UVs.
 		internal const string BrickRed = Folder + "/Brick_Red.jpg";               // old red brick, colour, 512
 		internal const string BrickPainted = Folder + "/Brick_Painted.jpg";       // painted brick, greyscale (tinted), 256
@@ -45,6 +48,15 @@ namespace Crowds.EditorTools
 		// Fake (non-opening) doors / windows of the Main Street facades (REFs door*/window*), n cells side by side.
 		internal const string TownDoors = Folder + "/Town_Doors.jpg";             // 4 doors, 1024×512
 		internal const string TownWindows = Folder + "/Town_Windows.jpg";         // 5 windows, 1024×512
+		// Manhole / alley drain / storm grate (REFs Sewer2 / SewerSmall1 / Sewer1), 1024×256 — TownLevelBuilder.SewerCell.
+		internal const string TownSewer = Folder + "/Town_Sewer.jpg";
+		// Warning signs (3 × 256² + grey) over 4 barrier-tape rows (1024×64), 1024×512 — WarningKit.
+		internal const string WarningAtlas = Folder + "/Warning_Atlas.png";
+		// Wheelie bins: green + grey variants (512 each) + rubber, 1024×512 — SuburbLevelsBuilder.TrashCan.
+		internal const string TrashCans = Folder + "/TrashCan_Atlas.jpg";
+		// Main Street wall boxes (meter bank / enclosure / rusty panel) + rooftop condensers, 1024×512 — TownLevelBuilder.UtilityCell.
+		internal const string TownUtility = Folder + "/Town_Utility.jpg";
+		internal const string MetalGalvanized = Folder + "/Metal_Galvanized.jpg"; // galvanized steel, streaks along V, greyscale, 256
 
 		/// <summary>Mean brightness (sRGB, 0..1) of each greyscale texture: tint = wanted average colour / mean.</summary>
 		internal static float Mean(string path) => path switch
@@ -59,10 +71,12 @@ namespace Crowds.EditorTools
 			TileWhite => 0.775f,
 			TileBroken => 0.664f,
 			Grass => 0.793f,
+			Hedge => 0.725f,
 			BrickPainted => 0.798f,
 			MetalCorrugated => 0.768f,
 			Sandbags => 0.704f,
 			GlassFrosted => 0.741f,
+			MetalGalvanized => 0.718f,
 			_ => 1f,
 		};
 
@@ -101,7 +115,7 @@ namespace Crowds.EditorTools
 				Debug.LogWarning($"[LevelTextures] {path} not found — the material stays untextured.");
 				return null;
 			}
-			int maxSize = path is TownSigns or TownDoors or TownWindows ? 1024 :
+			int maxSize = path is TownSigns or TownDoors or TownWindows or TownSewer or WarningAtlas or TrashCans or TownUtility ? 1024 :
 				path is Ice or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken or BrickRed or Dumpster ? 512 : 256;
 			bool dirty = importer.textureType != TextureImporterType.Default || importer.maxTextureSize != maxSize ||
 			             !importer.mipmapEnabled || importer.wrapMode != TextureWrapMode.Repeat ||

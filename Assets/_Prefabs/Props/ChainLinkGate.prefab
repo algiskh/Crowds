@@ -69,7 +69,7 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: 8e3db9703b284bc47a25709c0409e20f, type: 2}
   - {fileID: 2100000, guid: 8723344e4ddb1f44e865c7e18e380419, type: 2}
-  - {fileID: 2100000, guid: 9dd64b597c46a1a4399e277ee6cbdc79, type: 2}
+  - {fileID: 2100000, guid: d08e142faafa94e4092b7b4944d260f1, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -191,9 +191,14 @@ MonoBehaviour:
   _closeMessage: 
   _panel: {fileID: 3293054073109439445}
   _obstacle: {fileID: 1187763991247257037}
-  _openTime: 1
+  _openTime: 2.4
   _sinkDepth: 2.8
   _lockedIndicator: {fileID: 0}
+  _openSound: {fileID: 8300000, guid: 100ec9d8e7e829049b60edf05d9a4031, type: 3}
+  _closeSound: {fileID: 8300000, guid: 0b16b9ef0f80e1247861fa1d1b04dd74, type: 3}
+  _volume: 0.8
+  _soundMinDistance: 22
+  _soundMaxDistance: 70
 --- !u!208 &1187763991247257037
 NavMeshObstacle:
   m_ObjectHideFlags: 0

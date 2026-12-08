@@ -657,17 +657,18 @@ namespace Crowds.EditorTools
 				// Compressor unit with two fans on top, a copper line down the side.
 				const float compH = 0.5f;
 				float compD = FridgeD * 0.75f;
-				Primitive(PrimitiveType.Cube, "Compressor", t, _compressor, new Vector3(0, FridgeH + compH * 0.5f, -0.05f), id,
-					new Vector3(FridgeW * 0.72f, compH, compD));
+				// Town_Utility atlas: riveted panels all round (the grille photo stretched into an oval on the long low faces),
+				// two fan faces just above the top.
+				var comp = new UvMesh();
+				var compC = new Vector3(0, FridgeH + compH * 0.5f, -0.05f);
+				comp.Box(compC, Vector3.right, Vector3.up, Vector3.forward, new Vector3(FridgeW * 0.36f, compH * 0.5f, compD * 0.5f),
+					UtilityAtlas.AcSide, UtilityAtlas.AcSide, UtilityAtlas.AcSide, UtilityAtlas.AcSide, null);
+				float fanHalf = Mathf.Min(compD, FridgeW * 0.36f) * 0.46f, fanY = FridgeH + compH + 0.003f;
 				foreach (float fx in new[] { -FridgeW * 0.18f, FridgeW * 0.18f })
-				{
-					Primitive(PrimitiveType.Cylinder, "Fan", t, _dark, new Vector3(fx, FridgeH + compH + 0.005f, -0.05f), id,
-						new Vector3(0.62f, 0.02f, 0.62f));
-					Primitive(PrimitiveType.Cylinder, "FanHub", t, _chrome, new Vector3(fx, FridgeH + compH + 0.015f, -0.05f), id,
-						new Vector3(0.12f, 0.02f, 0.12f));
-					Primitive(PrimitiveType.Cube, "FanGuard", t, _chrome, new Vector3(fx, FridgeH + compH + 0.02f, -0.05f), id,
-						new Vector3(0.6f, 0.015f, 0.03f));
-				}
+					comp.Quad(new Vector3(fx - fanHalf, fanY, -0.05f - fanHalf), new Vector3(fx + fanHalf, fanY, -0.05f - fanHalf),
+						new Vector3(fx + fanHalf, fanY, -0.05f + fanHalf), new Vector3(fx - fanHalf, fanY, -0.05f + fanHalf),
+						UtilityAtlas.Fan, Vector3.up);
+				comp.Attach(t, "Compressor", _compressor);
 				float side = FridgeW * 0.5f + 0.04f;
 				PipeSegment(t, new Vector3(side, 0.3f, -0.3f), new Vector3(side, FridgeH + 0.25f, -0.3f), 0.03f, _copper);
 				PipeSegment(t, new Vector3(side, FridgeH + 0.25f, -0.3f), new Vector3(FridgeW * 0.36f, FridgeH + 0.25f, -0.3f), 0.03f, _copper);
@@ -932,7 +933,7 @@ namespace Crowds.EditorTools
 			_doorPanel = Mat("Cold_FridgeDoor", new Color(0.86f, 0.88f, 0.90f), 0.3f, 0.45f);
 			_chrome = Mat("Cold_Chrome", new Color(0.80f, 0.82f, 0.85f), 0.9f, 0.8f);
 			_dark = Mat("Cold_Dark", new Color(0.08f, 0.09f, 0.10f), 0f, 0.3f);
-			_compressor = Mat("Cold_Compressor", new Color(0.30f, 0.32f, 0.34f), 0.5f, 0.35f);
+			_compressor = UtilityAtlas.Material("Cold_Compressor", new Color(0.62f, 0.65f, 0.7f)); // the beige photo cooled to steel grey
 			_panelBlue = Mat("Cold_PanelBlue", new Color(0.10f, 0.30f, 0.65f), 0f, 0.4f);
 			_display = Mat("Cold_Display", new Color(0.3f, 0.9f, 1f), 0f, 0.6f, new Color(0.4f, 1.4f, 1.8f));
 			_frost = Mat("Cold_Frost", new Color(0.90f, 0.95f, 1f), 0f, 0.35f, new Color(0.08f, 0.10f, 0.12f));

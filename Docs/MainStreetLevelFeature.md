@@ -2,8 +2,8 @@
 
 A small American downtown: two- and three-storey brick blocks (refs `Assets/REFs/Building*.jpg`, `buildings2.png`,
 `building_windows*.jpg`). The player fights through a maze of back alleys behind the shops to a big crossroads that the
-National Guard has closed with NBC barricades. The final battle happens there, then the player leaves through a hole in
-the fence of a vacant lot.
+National Guard has closed with NBC barricades. The final battle happens there. Then the soldiers open a gate in the west road block, and the player leaves along the
+open Main Street road beyond it.
 
 | | |
 |---|---|
@@ -25,8 +25,8 @@ run first** (cars, Humvees, hazmat trucks).
 | S1 Back alley | x −30…0, z −4…4 (+ fenced yard x −22…−12, z 4…12) | start, fire escapes, dumpsters, pallets; wave 1 comes out of back doors |
 | S2 Alley maze | x −62…−30, z −26…22 | a ring of alleys around a block; chain-link fences create dead-end pockets, each with a dumpster; wave 2 |
 | S3 Service alley | x −118…−62, z −26…−18 | a long narrow run toward the crossroads; wave 3 |
-| S4 Crossroads | Main St x −150…−96, z −10…10 × Elm St x −138…−118, z −40…40 | storefronts with signs, abandoned cars, traffic lights, lamps; two big waves |
-| Exit | vacant lot x −150…−138, z −40…−10, hole at (−138, −25) | corrugated sheet walls, chain-link fence, the exit gate `ms_gx` |
+| S4 Crossroads | Main St x −150…−96, z −10…10 × Elm St x −138…−118, z −40…40 | storefronts with signs, abandoned cars, traffic lights, lamps; two big waves. The east arm (x −118…−96, closed by houses behind the BarE road block) is a **parking lot** (`ParkingLot`): no centre line, 5 perpendicular 2.7 m stalls along each kerb (x −112…−98.5, 4.7 m deep) with concrete wheel stops, 4 parked cars (`ParkedCars`, free stalls between them, ~6 m clear of the road block's mob gaps) |
+| Exit | gate `ms_gx` in the middle of the outer jersey line of the west road block (`ExitGate` x −157.35), open road `WestRd` x −186…−157 | `Barricade(..., gateHalf)` leaves a gap in the outer line for the gate, and on that side skips the sawhorses and the back Humvee. The vacant lot x −150…−138, z −40…−10 is closed scenery (solid fences). |
 
 - **Gates:** `ms_g1` (−30, 0), `ms_g2` (−62, −22), `ms_g3` (−118, −22) and the exit `ms_gx`, all `OnStage`.
 - **Zones:** `ms_s1…ms_s4` and `ms_exit`.
@@ -39,7 +39,7 @@ run first** (cars, Humvees, hazmat trucks).
   6. Step into S4
   7. Quota W4 (wave 1/2)
   8. Quota W5 (final wave, stage loot in the middle)
-  9. `boss` step: reach the exit zone; a floating `TutorialArrow` marker points at the hole
+  9. `boss` step: reach the exit zone; a floating `TutorialArrow` marker points at the gate; the exit zone is 8 m beyond it on the road
   10. Finish
 - **Waves:** they get harder level by level, from Slow/Fast at the start to Fatman / Gunner / Grenadier / ToxicHelmet by
   W5. The weapon-drop whitelist is Pistol, SMG, Shotgun, AR and Revolver.
@@ -51,16 +51,18 @@ area, so those buildings are one storey. Two- and three-storey buildings stand o
 **Buildings.**
 - **Walls:** world-UV brick (`Town_BrickRed` plus the painted tints Cream, Sage, Slate and Tan) or stucco.
 - **Fronts:** shop windows (`Glass_Frosted`), awnings, and signboards from the `Town_Signs` atlas (`SignQuad`).
+- **Stencil ads ("ghost signs"):** old painted adverts on blank brick end walls — `Bld.Stencil(side, index, at, y, width)` puts a quad (height = width / 4) from the `Town_Stencils` atlas 1.2 cm off the face (material `Town_Stencils`: alpha clip, chipped paint shows the brick, mips keep coverage). Rows: 0 MAPLE GARAGES / TIRES · BATTERIES · TOWING, 1 HOLT & SONS / FEED · SEED · HARDWARE, 2 ROOMS $2 / HOT BATHS · STEAM HEAT (yellow), 3 DRINK FIZZ / 5¢ · ICE COLD. Placed: `S1S_Corner` +X end wall facing the street left of the start (MAPLE GARAGES), `BG_S1_N` +X, `BG_N_E` +X, `BG_S2_South` +X. New ad: add a row to `STENCILS` in `ArtSource/make_level_textures.py` (4 rows fit; more → change `StencilRow`), `py ArtSource/make_level_textures.py stencils`, then `.Stencil(...)` on a camera-facing (+X / +Z) blank face.
 - **Upper floors:** windows, a cornice and a parapet with coping. Unlit windows are photo quads from the
   `Town_Windows` atlas (`AtlasQuad`, refs `Assets/REFs/window1..5.png`: shutters, two wooden sashes, boarded up, dark
   casement), each at its photo's aspect, 1.95 m tall: one style per face (sash or casement), ~10 % boarded, ~10 %
   shuttered. Lit ones (~14 %) keep the emissive glass in a painted frame.
-- **Backs:** fire escapes, back doors, vents, a garage shutter. Fake (non-opening) steel back doors are photo quads from
+- **Fire escapes** fit the window grid: the landings end on piers between windows (two windows wide centred on a pier, or one window wide when the windows are > 3.1 m apart), so the side rails never run into a window frame.
+- **Backs:** fire escapes, back doors, vents, a garage shutter. Wall utility boxes (`UtilityBox`, 1 in 5 back-face slots) are atlas boxes on `Town_Utility.jpg` (`make_level_textures.py utility`, cells mirrored in `UtilityAtlas`, which also builds the condensers for Dinery and the Cold Storage fridges): a meter bank (2 × 3 meters), a grey plastic enclosure (photo `REFs/utility box on brick wall RAW texture.png`) or a rusty panel with a high-voltage sign, each with a galvanized conduit up to under the string course. The meter bank and the rusty panel are painted procedurally after `REFs/multiple electric meters on brick wall.png` / `electricitybox1.png` — those refs are watermarked stock previews and are not copied. Drain pipes are galvanized cylinders (`Metal_Galvanized.jpg`, `make_level_textures.py galvanized`, from `REFs/galvanized conduit.jpg` with the tubes' shading removed), as are roof vents and the chain-link posts / gate tubes (`Town_PostMetal`). Curbs and wheel stops are textured concrete. Fake (non-opening) steel back doors are photo quads from
   the `Town_Doors` atlas (refs `door1..4.png`). Atlases: `ArtSource/make_level_textures.py town_doors town_windows`
   (n equal cells side by side, 1024×512; aspects mirrored in `TownLevelBuilder.DoorAspects/WindowAspects`).
   Fences / sheet walls are built before the buildings; facade decor keeps ±1 m clear around every fence end that meets
   a wall (`WithFenceEnds` adds them to the mob-door spans), so no fake door / window sits behind a fence post.
-- **Roofs:** gravel roof (light grey, so it doesn't read as floor), AC units, water tanks.
+- **Roofs:** gravel roof (light grey, so it doesn't read as floor), condensers (1.2 × 0.9 × 1.2 m atlas boxes, one fan picture per unit: half are top-discharge with the fan from `REFs/ac_texture2.png` on top and plain riveted panels round, half side-discharge with the grille outlet from `REFs/ac_texture.png` (colour-matched to its beige) on one face turned to one of 4 sides and a plain top), water tanks (old-boards texture tinted brown, staves upright, two iron hoops).
 - **Mesh and collision:** each building is baked into one mesh. It is solid through carving obstacles and `BulletBlocker`
   boxes, with channels cut out for the doors.
 - **Mob doors:** `VenueKit.MobDoor` vestibules work as spawn points (dark doorway, MobOnly area).
@@ -91,12 +93,32 @@ longer spawns mobs that can't reach the player.
 **No blood pools** (`LevelConfig.AllowBloodPools = false`): pools in the narrow alleys raised blood blobs on platforms
 the player had already cleared.
 
-**Ground:** paint layers are at least 1 cm apart (`Ly*` constants: dirt 1, patches 2, lines and crosswalks 3, oil 4,
-puddles 5, grass 6, manholes 7, sidewalks 8, curbs 9 cm), and the centre lines stop short of the crosswalks. The
+**Ground:** paint layers are at least 1 cm apart (`Ly*` constants: dirt 1, lines and crosswalks 3, grass 6,
+sewer covers 7, sidewalks 8, curbs 9 cm), and the centre lines stop short of the crosswalks. The
 cornice and the string course end flush with the face, with no overhang into a neighbour's band. Both used to
 flicker.
 
-- Sidewalks, curbs, lane lines, crosswalks, manholes, patches, puddles and oil stains are drawn with `GroundPainter`.
+- Sidewalks, curbs, lane lines, crosswalks and sewer covers are drawn with `GroundPainter`. The old flat black
+  asphalt patches, puddles and oil stains are gone (they read as black islands). Sewer covers (Main Street + Curfew)
+  come from the `Town_Sewer` atlas (`ArtSource/make_level_textures.py sewer`, refs `Sewer2` / `SewerSmall1` /
+  `Sewer1`, material `Town_Sewer`): round manholes in the roads (`Manhole`, `GroundPainter.TexDisc`), square rusty
+  drains in the alleys (`AlleyDrain`) and long storm grates in the gutters against the curbs (`StormGrate`), both
+  `GroundPainter.TexRect` (painter polygons can now carry their own UVs). No alpha: each cell is mapped onto a
+  shape of its own outline. Note: `SewerSmall1.jpg` is a watermarked stock preview (faint "vecteezy" on the grate).
+- **Warning signs + barrier tape** (`WarningKit`, also used by Curfew and Backyards): one atlas
+  `Assets/Textures/Warning_Atlas.png` (`make_level_textures.py warning`: CAUTION / DANGER / RESTRICTED AREA
+  BIOHAZARD from `REFs/warning_sign*.jpg|png` + a grey back cell, and 4 seamless tape rows from
+  `REFs/warning_tape.png`), material `Warning_Signs`. `WarningKit.Batch` collects flat quads (sign plates with a grey
+  back, posts, tape stuck flat in pieces of one atlas row so the print repeats, sagging tape lines, stake cordons) and
+  emits one in-memory mesh under a temp root that the builder bakes. Main Street: signs on some chain-link fences
+  (`FenceSign`, list in `BuildFences`), DANGER signs on both sides of the `ChainLinkGate` panel; storefronts
+  (`Storefront`, so Curfew too): about half of the bays taped — neat bands, a neat X or crooked strips
+  (`WarningKit.TapeOver`, style by hash), some doors only, plus ~16 % of the upper windows on shop faces.
+- **Gate sound:** `LevelGate` has optional `_openSound` / `_closeSound` (own AudioSource, spatial blend 0.75,
+  linear rolloff 22–70 m from the listener on the camera, paused with the world by `MissionSystem`). The
+  `ChainLinkGate` (Main Street, Curfew) uses `Assets/_Sounds/Gate/gate_steel_open|close.wav` made by
+  `ArtSource/make_gate_sounds.py` from `ArtSource/Sounds/metalDoorOpen.mp3` (start of a take crossfaded into its
+  stop + ring-out, 2.8 s) and opens over 2.4 s.
   Sidewalks run along both sides of every arm, through the barricade aprons and on beyond them. No grass islands.
 - Traffic lights are out of service: the amber lamp flashes (`BlinkingLamp`: material swap on/off, 1.2 s, all in
   sync; the component keeps it out of the static merge), red and green are dark.

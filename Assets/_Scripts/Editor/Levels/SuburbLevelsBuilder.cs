@@ -57,7 +57,7 @@ namespace Crowds.EditorTools
 
 		private static Material _fenceWood, _fenceWoodDark, _metalDark, _metalGalv, _poolWater, _poolWaterDeep, _poolTile;
 		private static Material _shedRed, _bark, _leaf, _leafAlt, _trampMat, _trampPad, _swingFrame, _orange, _lampGlow;
-		private static Material _amberGlow, _mailBlack, _flagRed, _binGreen, _binGrey, _gravel, _signRed;
+		private static Material _amberGlow, _mailBlack, _flagRed, _gravel, _signRed;
 		private static Material _hazYellow, _hazBag, _hazBlack, _hazOrange, _biohazard;
 
 		private const string BiohazardTexturePath = "Assets/Textures/Hazmat/Biohazard.png";
@@ -490,6 +490,7 @@ namespace Crowds.EditorTools
 			Put(Prop("HazmatBags"), c.Props, "HazmatBags_W3b", new Vector3(-20f, Top, 33.5f), 140f);
 			Put(Prop("HazmatBags"), c.Props, "HazmatBags_W3c", new Vector3(-8.5f, Top, 33.5f), 260f);
 			Put(Prop("HazmatBags"), c.Props, "HazmatBags_Alley", new Vector3(2.1f, Top + HWalk, 19f), 75f);
+			BackyardsWarnings(c);
 			Put(Prop("Tree"), c.Props, "Tree_W3", new Vector3(-7.5f, Top, 40f), 47f);
 			Put(Prop("Shed"), c.Props, "Shed_E1", new Vector3(23f, Top, -41.5f), -90f);
 			Put(Prop("Trampoline"), c.Props, "Trampoline_E1", new Vector3(13f, Top, -26f), 0f);
@@ -698,6 +699,28 @@ namespace Crowds.EditorTools
 		}
 
 		private static float Yaw(Vector3 forward) => Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+
+		// Warning dressing (WarningKit, one baked mesh): RESTRICTED AREA / BIOHAZARD signs on the W3 picket fence toward
+		// the alley, DANGER on the W2/W3 divider, barrier-tape cordons (corner stakes, sagging tape) around the three
+		// waste-bag piles in W3, and CAUTION "do not play on or around" posts by the pools and trampolines. Visual only:
+		// the tape doesn't block anyone. The camera looks from +X, so the posts face roughly +X.
+		private static void BackyardsWarnings(Ctx c)
+		{
+			var w = new WarningKit.Batch();
+			foreach (float z in new[] { 22f, 39.5f })
+				w.SignPlate(new Vector3(-YardFenceX + 0.06f, Top + 0.72f, z), Vector3.right, 0.5f, WarningKit.Sign.Biohazard, z > 30f ? -3f : 2f);
+			w.SignPlate(new Vector3(-8f, Top + 1.3f, 15f - 0.09f), Vector3.back, 0.62f, WarningKit.Sign.Danger, 4f);
+			w.SignPlate(new Vector3(-21f, Top + 1.25f, 15f + 0.06f), Vector3.forward, 0.62f, WarningKit.Sign.Biohazard, -2f);
+			w.TapeCordon(new Vector3(-20.5f, Top, 22f), new Vector2(1.9f, 1.6f), 20f, WarningKit.Tape.Caution);
+			w.TapeCordon(new Vector3(-20f, Top, 33.5f), new Vector2(1.8f, 1.8f), 10f, WarningKit.Tape.KeepOut);
+			w.TapeCordon(new Vector3(-8.5f, Top, 33.5f), new Vector2(1.7f, 1.9f), -10f, WarningKit.Tape.Warning);
+			foreach (var (x, z, yaw) in new[] { (-10f, -27f, 15f), (-17f, 9.5f, -10f), (11.5f, 3.5f, 20f), (10f, -22.5f, 0f) })
+				w.SignPost(new Vector3(x, Top, z), Quaternion.Euler(0f, yaw, 0f) * Vector3.right, WarningKit.Sign.Caution, 0.55f, 1.5f,
+					yaw * 0.2f);
+			var temp = new GameObject("WarningTemp");
+			w.Emit(temp.transform, "Warning");
+			VenueKit.Combine(temp, c.Props, "Level_05_Backyards_Warning", castShadows: true);
+		}
 
 		// ================================================================== fences
 
@@ -1131,16 +1154,153 @@ namespace Crowds.EditorTools
 			return BakeProp(t, "Prop_Mailbox", castShadows: true);
 		}
 
-		// Arm and lamp head along local +Z (turn it toward the street).
+		// Street lamp after Assets/REFs/street_lamp*.jpg: round tapered galvanised pole on a dark base collar, a
+		// swan-neck arm bending out over the street (local +Z — turn it toward the road) and a flat cobra head tilted
+		// slightly up with a glowing underside. Lens ≈ (0, 4.74, 1.3): NeonUiBuilder.PlaceLamps hangs its light below it.
+		internal const float LampHeadY = 4.74f, LampHeadZ = 1.3f;
+
 		private static GameObject BuildStreetLamp()
 		{
 			var t = SB.Temp("Prop_StreetLamp");
-			SB.Box(t, _metalDark, new Vector3(0, 0.15f, 0), new Vector3(0.35f, 0.3f, 0.35f));
-			SB.Box(t, _metalDark, new Vector3(0, 2.4f, 0), new Vector3(0.12f, 4.5f, 0.12f));
-			SB.Box(t, _metalDark, new Vector3(0, 4.62f, 0.6f), new Vector3(0.08f, 0.08f, 1.3f));
-			SB.Box(t, _metalDark, new Vector3(0, 4.56f, 1.2f), new Vector3(0.4f, 0.16f, 0.6f));
-			SB.Box(t, _lampGlow, new Vector3(0, 4.47f, 1.2f), new Vector3(0.32f, 0.02f, 0.5f));
-			return BakeProp(t, "Prop_StreetLamp", castShadows: true);
+			var meshes = new List<Mesh>();
+			try
+			{
+				// Base: anchor collar + a thin ring where the pole sections join (ref 1).
+				Prim(t, PrimitiveType.Cylinder, _metalDark, new Vector3(0, 0.25f, 0), new Vector3(0.3f, 0.25f, 0.3f));
+				Prim(t, PrimitiveType.Cylinder, _metalDark, new Vector3(0, 0.53f, 0), new Vector3(0.24f, 0.03f, 0.24f));
+				Prim(t, PrimitiveType.Cylinder, _metalGalv, new Vector3(0, 2.6f, 0), new Vector3(0.21f, 0.025f, 0.21f));
+
+				// Pole + swan neck: one tube, straight up to 3.6 m, then an arc of radius 0.9 m turning 75° toward +Z,
+				// then a short straight run 15° above horizontal into the head; tapers from 9 to 4.5 cm radius.
+				const float poleTop = 3.6f, bend = 0.9f, turn = 75f;
+				var path = new List<Vector3> { new(0, 0.5f, 0), new(0, 2f, 0), new(0, poleTop, 0) };
+				for (int i = 1; i <= 10; i++)
+				{
+					float a = turn * Mathf.Deg2Rad * i / 10f;
+					path.Add(new Vector3(0, poleTop + bend * Mathf.Sin(a), bend - bend * Mathf.Cos(a)));
+				}
+				var tip = path[^1];
+				var tilt = new Vector3(0, Mathf.Sin((90f - turn) * Mathf.Deg2Rad), Mathf.Cos((90f - turn) * Mathf.Deg2Rad));
+				path.Add(tip + tilt * 0.3f);
+				float total = 0f;
+				for (int i = 1; i < path.Count; i++)
+					total += Vector3.Distance(path[i - 1], path[i]);
+				var radii = new List<Vector2>();
+				float run = 0f;
+				for (int i = 0; i < path.Count; i++)
+				{
+					if (i > 0)
+						run += Vector3.Distance(path[i - 1], path[i]);
+					float r = Mathf.Lerp(0.09f, 0.045f, run / total);
+					radii.Add(new Vector2(r * 2f, r * 2f));
+				}
+				meshes.Add(Sweep(t, _metalGalv, path, radii, 10, caps: false));
+
+				// Cobra head: lofted along the arm's last direction, wide and flat, rounded nose (ref 1).
+				var root = path[^1] - tilt * 0.05f;
+				var perp = Vector3.Cross(tilt, Vector3.right); // "up" across the head
+				float[] at = { 0f, 0.12f, 0.3f, 0.5f, 0.66f, 0.74f };
+				float[] w = { 0.11f, 0.26f, 0.33f, 0.33f, 0.27f, 0.12f };
+				float[] h = { 0.1f, 0.15f, 0.14f, 0.11f, 0.08f, 0.05f };
+				var headPath = new List<Vector3>();
+				var headSize = new List<Vector2>();
+				for (int i = 0; i < at.Length; i++)
+				{
+					// Flat underside: each section's bottom stays on the root section's bottom.
+					headPath.Add(root + tilt * at[i] + perp * ((h[i] - h[0]) * 0.5f));
+					headSize.Add(new Vector2(w[i], h[i]));
+				}
+				meshes.Add(Sweep(t, _metalGalv, headPath, headSize, 12, caps: true));
+				// Glowing lens on the underside (flush with the flat bottom, same tilt).
+				var lensRot = Quaternion.LookRotation(tilt, perp);
+				SB.Box(t, _lampGlow, root + tilt * 0.4f - lensRot * Vector3.up * 0.055f, new Vector3(0.25f, 0.02f, 0.42f), lensRot);
+				return BakeProp(t, "Prop_StreetLamp", castShadows: true);
+			}
+			finally
+			{
+				foreach (var mesh in meshes)
+					Object.DestroyImmediate(mesh);
+			}
+		}
+
+		/// <summary>
+		/// A tube (elliptical sections, size = full width along local X × full height) swept along a path lying in the
+		/// local YZ plane, smooth analytic normals; <paramref name="caps"/> closes both ends with fans.
+		/// Added as a child of <paramref name="t"/> for BakeProp; the returned mesh is the caller's to destroy.
+		/// </summary>
+		private static Mesh Sweep(GameObject t, Material m, IList<Vector3> path, IList<Vector2> size, int sides, bool caps)
+		{
+			var verts = new List<Vector3>();
+			var normals = new List<Vector3>();
+			var tris = new List<int>();
+			int n = path.Count;
+			Vector3 Tangent(int i) => (path[Mathf.Min(i + 1, n - 1)] - path[Mathf.Max(i - 1, 0)]).normalized;
+			for (int i = 0; i < n; i++)
+			{
+				var tan = Tangent(i);
+				var u = Vector3.right;
+				var v = Vector3.Cross(tan, u).normalized;
+				float a = size[i].x * 0.5f, b = size[i].y * 0.5f;
+				for (int k = 0; k <= sides; k++)
+				{
+					float ang = k * Mathf.PI * 2f / sides;
+					float c = Mathf.Cos(ang), s = Mathf.Sin(ang);
+					verts.Add(path[i] + u * (a * c) + v * (b * s));
+					normals.Add((u * (c / a) + v * (s / b)).normalized);
+				}
+			}
+			int row = sides + 1;
+			for (int i = 0; i < n - 1; i++)
+			for (int k = 0; k < sides; k++)
+			{
+				int p0 = i * row + k, p1 = p0 + 1, q0 = p0 + row, q1 = q0 + 1;
+				tris.AddRange(new[] { p0, q0, p1, p1, q0, q1 });
+			}
+			if (caps)
+				foreach (int i in new[] { 0, n - 1 })
+				{
+					var normal = Tangent(i) * (i == 0 ? -1f : 1f);
+					int centre = verts.Count;
+					verts.Add(path[i]);
+					normals.Add(normal);
+					for (int k = 0; k <= sides; k++)
+					{
+						verts.Add(verts[i * row + k]);
+						normals.Add(normal);
+					}
+					for (int k = 0; k < sides; k++)
+						if (i == 0) tris.AddRange(new[] { centre, centre + 1 + k, centre + 2 + k });
+						else tris.AddRange(new[] { centre, centre + 2 + k, centre + 1 + k });
+				}
+			var mesh = new Mesh { name = "Sweep" };
+			mesh.SetVertices(verts);
+			mesh.SetNormals(normals);
+			// Winding: every triangle faces along its vertices' normals.
+			for (int i = 0; i < tris.Count; i += 3)
+			{
+				var face = Vector3.Cross(verts[tris[i + 1]] - verts[tris[i]], verts[tris[i + 2]] - verts[tris[i]]);
+				if (Vector3.Dot(face, normals[tris[i]] + normals[tris[i + 1]] + normals[tris[i + 2]]) < 0f)
+					(tris[i + 1], tris[i + 2]) = (tris[i + 2], tris[i + 1]);
+			}
+			mesh.SetTriangles(tris, 0);
+			mesh.RecalculateBounds();
+			var go = new GameObject("Sweep");
+			go.transform.SetParent(t.transform, false);
+			go.AddComponent<MeshFilter>().sharedMesh = mesh;
+			go.AddComponent<MeshRenderer>().sharedMaterial = m;
+			return mesh;
+		}
+
+		/// <summary>
+		/// Tools ▸ Crowds ▸ Build Street Lamp: rebuilds only Prop_StreetLamp (mesh + prefab in place, same guids), so
+		/// every placed lamp (suburb levels, Main Street, Night Street, the menu) updates without rebuilding levels.
+		/// </summary>
+		[MenuItem("Tools/Crowds/Build Street Lamp")]
+		public static void BuildStreetLampOnly()
+		{
+			CreatePropMaterials();
+			BuildStreetLamp();
+			AssetDatabase.SaveAssets();
 		}
 
 		// Boxy tree: trunk + a cluster of turned cubes. The trunk carves the navmesh.
@@ -1318,17 +1478,91 @@ namespace Crowds.EditorTools
 			return BakeProp(t, "Prop_Barricade", castShadows: true, go => Solid(go, blocksBullets: false));
 		}
 
+		/// <summary>
+		/// Two wheelie bins (green, grey) after Assets/REFs/trash_car.png, ONE material on the generated atlas
+		/// (LevelTextures.TrashCans, ArtSource/make_level_textures.py trash_cans): tapered body (narrower at the foot),
+		/// lid with a front overhang, handle bar over the hinge, octagonal wheels on an axle at the back (−Z); ribs,
+		/// panels, house numbers, wheel pockets and grime are in the texture. Every placed pair updates when it's rebuilt
+		/// alone (Tools ▸ Crowds ▸ Build Trash Cans).
+		/// </summary>
+		[MenuItem("Tools/Crowds/Build Trash Cans")]
+		public static void BuildTrashCansMenu()
+		{
+			BuildTrashCans();
+			AssetDatabase.SaveAssets();
+		}
+
+		// Atlas cells in pixels (x0, y0, x1, y1; y down) of one 512-wide variant — make_level_textures.py TRASH_CELLS.
+		private static readonly RectInt TcFront = new(0, 0, 152, 256), TcBack = new(152, 0, 152, 256),
+			TcSide = new(304, 0, 176, 256), TcLid = new(0, 256, 168, 200), TcEdge = new(176, 256, 320, 24),
+			TcPlain = new(176, 288, 320, 224), TcRubber = new(480, 0, 32, 256);
+
+		// UV rect of a cell in the 1024×512 atlas, 3 px inside (mip bleeding).
+		private static Rect TcUV(RectInt c, int variant)
+		{
+			const float w = 1024f, h = 512f, inset = 3f;
+			float x0 = c.x + (c.Equals(TcRubber) ? 0 : variant * 512);
+			return Rect.MinMaxRect((x0 + inset) / w, 1f - (c.y + c.height - inset) / h,
+				(x0 + c.width - inset) / w, 1f - (c.y + inset) / h);
+		}
+
 		private static GameObject BuildTrashCans()
 		{
+			var mat = PMat("Suburb_TrashCans", Color.white, 0f, 0.25f);
+			LevelTextures.Apply(mat, LevelTextures.TrashCans, Color.white);
 			var t = SB.Temp("Prop_TrashCans");
-			foreach (var (x, m) in new[] { (-0.36f, _binGreen), (0.36f, _binGrey) })
+			var mesh = new UvMesh();
+			foreach (var (x, variant) in new[] { (-0.36f, 0), (0.36f, 1) })
+				TrashCan(mesh, new Vector3(x, 0f, 0f), variant);
+			var part = new GameObject("Cans");
+			part.transform.SetParent(t.transform, false);
+			var temp = mesh.ToMesh("TrashCans_Temp");
+			part.AddComponent<MeshFilter>().sharedMesh = temp;
+			part.AddComponent<MeshRenderer>().sharedMaterial = mat;
+			try
 			{
-				SB.Box(t, m, new Vector3(x, 0.52f, 0), new Vector3(0.58f, 0.98f, 0.68f));
-				SB.Box(t, m, new Vector3(x, 1.04f, 0.02f), new Vector3(0.62f, 0.06f, 0.74f));
-				foreach (float s in new[] { -0.22f, 0.22f })
-					SB.Box(t, _trampMat, new Vector3(x + s, 0.09f, -0.3f), new Vector3(0.06f, 0.18f, 0.18f));
+				return BakeProp(t, "Prop_TrashCans", castShadows: true); // copies the mesh, destroys t
 			}
-			return BakeProp(t, "Prop_TrashCans", castShadows: true);
+			finally
+			{
+				Object.DestroyImmediate(temp);
+			}
+		}
+
+		private static void TrashCan(UvMesh m, Vector3 o, int variant)
+		{
+			const float y0 = 0.05f, y1 = 0.98f;           // body foot / top (the lid sits on it)
+			const float bx = 0.24f, bz = 0.28f, tx = 0.29f, tz = 0.34f; // half sizes at the foot / top
+			// Body sides: front (+Z), back (−Z, wheels), ±X; the texture's left edge = the viewer's left.
+			foreach (var (n, cell, wb, wt, db, dt) in new[]
+			         {
+				         (Vector3.forward, TcFront, bx, tx, bz, tz), (Vector3.back, TcBack, bx, tx, bz, tz),
+				         (Vector3.right, TcSide, bz, tz, bx, tx), (Vector3.left, TcSide, bz, tz, bx, tx),
+			         })
+			{
+				var r = Vector3.Cross(n, Vector3.up);
+				var uv = TcUV(cell, variant);
+				m.Quad(o + n * db - r * wb + Vector3.up * y0, o + n * db + r * wb + Vector3.up * y0,
+					o + n * dt + r * wt + Vector3.up * y1, o + n * dt - r * wt + Vector3.up * y1, uv, n);
+			}
+			// Lid: top (image top = front lip), four edges, underside of the overhang.
+			const float lx = 0.31f, lzB = -0.36f, lzF = 0.38f, ly0 = y1, ly1 = 1.045f;
+			var lid = TcUV(TcLid, variant);
+			m.Quad(o + new Vector3(-lx, ly1, lzB), o + new Vector3(lx, ly1, lzB), o + new Vector3(lx, ly1, lzF),
+				o + new Vector3(-lx, ly1, lzF), lid, Vector3.up);
+			var edge = TcUV(TcEdge, variant);
+			var plain = TcUV(TcPlain, variant);
+			m.Box(o + new Vector3(0f, (ly0 + ly1) * 0.5f, (lzB + lzF) * 0.5f), new Vector3(lx * 2f, ly1 - ly0, lzF - lzB),
+				edge, top: false);
+			// Handle bar over the hinge, on two stubs.
+			m.Box(o + new Vector3(0f, 0.95f, -0.385f), new Vector3(0.40f, 0.035f, 0.045f), plain);
+			foreach (float sx in new[] { -0.19f, 0.19f })
+				m.Box(o + new Vector3(sx, 0.95f, -0.355f), new Vector3(0.04f, 0.035f, 0.05f), plain);
+			// Wheels + axle at the back.
+			var rubber = TcUV(TcRubber, variant);
+			foreach (float sx in new[] { -0.25f, 0.25f })
+				m.Wheel(o + new Vector3(sx, 0.1f, -0.30f), 0.1f, 0.035f, rubber);
+			m.Box(o + new Vector3(0f, 0.1f, -0.30f), new Vector3(0.48f, 0.03f, 0.03f), rubber);
 		}
 
 		// Flat emblem quad (biohazard sign) at pos, facing 'normal'.
@@ -1620,8 +1854,6 @@ namespace Crowds.EditorTools
 			_amberGlow = PMat("Suburb_AmberGlow", new Color(1f, 0.6f, 0.1f), 0f, 0.5f, new Color(1.5f, 0.75f, 0.1f));
 			_mailBlack = PMat("Suburb_MailboxBlack", new Color(0.09f, 0.09f, 0.1f), 0.3f, 0.4f);
 			_flagRed = PMat("Suburb_FlagRed", new Color(0.8f, 0.1f, 0.1f), 0f, 0.4f);
-			_binGreen = PMat("Suburb_BinGreen", new Color(0.15f, 0.33f, 0.18f), 0f, 0.3f);
-			_binGrey = PMat("Suburb_BinGrey", new Color(0.35f, 0.36f, 0.38f), 0f, 0.3f);
 			_gravel = PMat("Suburb_Gravel", new Color(0.56f, 0.54f, 0.5f), 0f, 0.05f);
 			_signRed = PMat("Suburb_SignRed", new Color(0.75f, 0.12f, 0.12f), 0f, 0.3f);
 		}

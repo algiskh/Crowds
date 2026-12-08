@@ -13,6 +13,8 @@ namespace Crowds.EditorTools
 	/// <item><c>level|Assets/…/Level.prefab|x,z;x,z;…</c> — an orthographic top view of the whole level plus a game-camera
 	/// view (pitch 47°, yaw −123°, like the scene camera, 14 m back) at each listed point → Temp/Previews/Level_*.png.</item>
 	/// </list>
+	/// <item><c>scene|Assets/…/X.unity|x,y,z,pitch,yaw,fov;…</c> — the scene's Main Camera as it stands (edit mode, only
+	/// that scene drawn), plus one shot per listed pose → Temp/Previews/Scene_X_*.png.</item>
 	/// Breakables can be shown destroyed with a <c>!debris</c> suffix on a prop line. Uses PreviewRenderUtility (no scene changes).
 	/// </summary>
 	public static class PrefabPreviewRenderer
@@ -43,6 +45,11 @@ namespace Crowds.EditorTools
 				var parts = line.Split('|');
 				bool debris = parts.Length > 1 && parts[1].EndsWith("!debris");
 				string path = parts.Length > 1 ? parts[1].Replace("!debris", "") : "";
+				if (parts[0] == "scene")
+				{
+					RenderScene(path, parts.Length > 2 ? parts[2] : "");
+					continue;
+				}
 				var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
 				if (prefab == null)
 				{
@@ -179,6 +186,68 @@ namespace Crowds.EditorTools
 			}
 			sheet.SetPixels(x, y, w, h, px);
 			Object.DestroyImmediate(tex);
+		}
+
+		private static void RenderScene(string path, string poses)
+		{
+			var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(path);
+			bool wasOpen = scene.IsValid() && scene.isLoaded;
+			if (!wasOpen)
+				scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+			try
+			{
+				Camera camera = null;
+				foreach (var root in scene.GetRootGameObjects())
+					if (root.name == "Main Camera")
+						camera = root.GetComponent<Camera>();
+				if (camera == null)
+				{
+					Debug.LogWarning($"[PrefabPreview] {path}: no Main Camera.");
+					return;
+				}
+				var t = camera.transform;
+				var (pos, rot, fov, oldScene) = (t.position, t.rotation, camera.fieldOfView, camera.scene);
+				string name = Path.GetFileNameWithoutExtension(path);
+				var shots = new List<(Vector3 pos, Quaternion rot, float fov)> { (pos, rot, fov) };
+				foreach (var pose in poses.Split(';'))
+				{
+					var v = pose.Split(',');
+					if (v.Length < 6)
+						continue;
+					float F(int i) => float.Parse(v[i], System.Globalization.CultureInfo.InvariantCulture);
+					shots.Add((new Vector3(F(0), F(1), F(2)), Quaternion.Euler(F(3), F(4), 0f), F(5)));
+				}
+				var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
+				try
+				{
+					camera.scene = scene;
+					camera.targetTexture = rt;
+					for (int i = 0; i < shots.Count; i++)
+					{
+						t.SetPositionAndRotation(shots[i].pos, shots[i].rot);
+						camera.fieldOfView = shots[i].fov;
+						camera.Render();
+						RenderTexture.active = rt;
+						var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+						tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0);
+						RenderTexture.active = null;
+						Save(tex, $"Scene_{name}_{i}");
+					}
+				}
+				finally
+				{
+					camera.targetTexture = null;
+					camera.scene = oldScene;
+					t.SetPositionAndRotation(pos, rot);
+					camera.fieldOfView = fov;
+					Object.DestroyImmediate(rt);
+				}
+			}
+			finally
+			{
+				if (!wasOpen)
+					UnityEditor.SceneManagement.EditorSceneManager.CloseScene(scene, removeScene: true);
+			}
 		}
 
 		private static void Save(Texture2D tex, string name)
