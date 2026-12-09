@@ -78,6 +78,8 @@ player reaches street B, which runs parallel to street A, one block to the right
   `zombie_dead_fatman`, `zombie_dead_poison`, `zombie_dead_fatman` at 3 points, staggered. No loot (the reward is the key
   + stage loot). Box collider and carving obstacle 3.4 × 1.6 × 3.4 m, removed with the debris so the key spot is
   walkable. Registered in `BreakableConfigHolder`, so other levels can spawn it by id.
+- **Boss:** a `Boss` ("Гнездо клещей", zone `cf_alley`) — the top boss bar shows its health while the player is in the
+  yard, and a tentacle slams toward the player after a telegraph (Docs/BossFeature.md).
 - **Reuse:** place the prefab, put tick `SpawnPoint`s around it (≥ `TickNestBuilder.Radius` + 1 m), end a stage with
   `BreakablesClearedCondition` (`_configId = tick_nest`), and put the reward (key / loot) at its position for the
   next stage.

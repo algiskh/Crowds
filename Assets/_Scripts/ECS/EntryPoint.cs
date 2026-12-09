@@ -727,6 +727,7 @@ namespace ECS
 				.Add(new BreakableSystem())
 				.Add(new PerkCardSystem()) // campaign perk cards: one per wave from a mob kill / crate (before LootSystem)
 				.Add(new BonusSystem())
+				.Add(new BossSystem()) // bosses: top boss bar + tentacle strikes (tick nest)
 				// Other spawning systems
 				.Add(new LootSystem())
 				.Add(new EffectsSystem())

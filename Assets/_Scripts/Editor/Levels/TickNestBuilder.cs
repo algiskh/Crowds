@@ -25,6 +25,11 @@ namespace Crowds.EditorTools
 		internal const string Id = "tick_nest";
 		internal const float MaxHealth = 3000f;
 		internal const float Radius = 1.7f; // footprint half size: spawn points go outside it
+		internal const string BossName = "Гнездо клещей";
+		private const float TentacleRoot = 0.9f; // tentacle pivot above the floor, inside the mound
+		private const string TelegraphDir = "Assets/_Materials/Fx";
+		private const string TelegraphTexPath = TelegraphDir + "/TentacleTelegraph.png";
+		private const string TelegraphMatPath = TelegraphDir + "/TentacleTelegraph.mat";
 
 		[MenuItem("Tools/Crowds/Build Tick Nest")]
 		public static void BuildMenu()
@@ -46,6 +51,8 @@ namespace Crowds.EditorTools
 			var mound = SuburbBuilder.SaveMesh(MoldBlobBuilder.LumpySphere(1f, 3, 41), $"{MeshDir}/TickNest_Mound.asset");
 			var sacMesh = SuburbBuilder.SaveMesh(MoldBlobBuilder.LumpySphere(1f, 2, 7), $"{MeshDir}/TickNest_Sac.asset");
 			var config = LoadOrCreate<BreakableConfig>(ConfigPath);
+			var stripMesh = SuburbBuilder.SaveMesh(StripMesh(), $"{MeshDir}/TentacleTelegraph_Strip.asset");
+			var telegraphMat = TelegraphMaterial();
 			var prefab = SavePrefab(PrefabPath, root =>
 			{
 				var intact = Child(root.transform, "Intact").gameObject;
@@ -95,6 +102,36 @@ namespace Crowds.EditorTools
 				SetField(breakable, "_intactVisual", intact);
 				SetField(breakable, "_debrisVisual", debris);
 				SetField(breakable, "_effectPoints", new[] { burst, left, right });
+
+				// Boss: name on the top bar + a tentacle that slams toward the player (BossSystem, Docs/BossFeature.md).
+				var tentacleGo = new GameObject("Tentacle");
+				tentacleGo.transform.SetParent(root.transform, false);
+				tentacleGo.transform.localPosition = new Vector3(0f, TentacleRoot, 0f);
+				var tentacleFilter = tentacleGo.AddComponent<MeshFilter>();
+				var tentacleRenderer = tentacleGo.AddComponent<MeshRenderer>();
+				tentacleRenderer.sharedMaterial = sac;
+				tentacleRenderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+				tentacleRenderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+				var tentacle = tentacleGo.AddComponent<BossTentacle>();
+
+				var telegraph = Child(root.transform, "TentacleTelegraph");
+				var telegraphRenderer = Strip(telegraph.gameObject, stripMesh, telegraphMat);
+				var fill = Child(telegraph, "Fill");
+				fill.localPosition = new Vector3(0f, 0.005f, 0f);
+				var fillRenderer = Strip(fill.gameObject, stripMesh, telegraphMat);
+				telegraph.gameObject.SetActive(false);
+
+				SetField(tentacle, "_meshFilter", tentacleFilter);
+				SetField(tentacle, "_baseHeight", TentacleRoot);
+				SetField(tentacle, "_telegraph", telegraph);
+				SetField(tentacle, "_telegraphRenderer", telegraphRenderer);
+				SetField(tentacle, "_telegraphFill", fill);
+				SetField(tentacle, "_telegraphFillRenderer", fillRenderer);
+
+				var boss = root.AddComponent<Boss>();
+				SetField(boss, "_displayName", BossName);
+				SetField(boss, "_engageRadius", 17f);
+				SetField(boss, "_tentacles", new[] { tentacle });
 			});
 
 			var so = new SerializedObject(config);
@@ -134,6 +171,92 @@ namespace Crowds.EditorTools
 				}
 			}
 			return prefab;
+		}
+
+		// Unit ground strip for the tentacle telegraph: x ±0.5, z 0..1 (root → tip), facing up.
+		private static Mesh StripMesh()
+		{
+			var mesh = new Mesh { name = "TentacleTelegraph_Strip" };
+			mesh.vertices = new[]
+			{
+				new Vector3(-0.5f, 0f, 0f), new Vector3(0.5f, 0f, 0f), new Vector3(-0.5f, 0f, 1f), new Vector3(0.5f, 0f, 1f),
+			};
+			mesh.uv = new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f) };
+			mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+			mesh.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+			mesh.RecalculateBounds();
+			return mesh;
+		}
+
+		private static MeshRenderer Strip(GameObject go, Mesh mesh, Material material)
+		{
+			go.AddComponent<MeshFilter>().sharedMesh = mesh;
+			var r = go.AddComponent<MeshRenderer>();
+			r.sharedMaterial = material;
+			r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			r.receiveShadows = false;
+			r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+			r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+			return r;
+		}
+
+		// White strip texture (tinted by _BaseColor at runtime): bright edges, a faint body, chevrons toward the tip,
+		// soft ends. Unlit transparent material like the tick's target ring.
+		private static Material TelegraphMaterial()
+		{
+			EnsureFolder(TelegraphDir);
+			const int w = 64, h = 256;
+			var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+			var pixels = new Color32[w * h];
+			for (int y = 0; y < h; y++)
+			for (int x = 0; x < w; x++)
+			{
+				float u = (x + 0.5f) / w, v = (y + 0.5f) / h;
+				float edge = Mathf.Abs(u - 0.5f) * 2f; // 0 centre → 1 edge
+				float a = 0.28f;
+				if (edge > 0.82f)
+					a = Mathf.Lerp(1f, 0.6f, (edge - 0.82f) / 0.18f);
+				float chevron = Mathf.Repeat(v * 6f - edge * 0.9f, 1f);
+				if (edge <= 0.82f && chevron < 0.16f)
+					a = 0.75f;
+				a *= Mathf.Clamp01(v / 0.04f) * Mathf.Clamp01((1f - v) / 0.08f);
+				pixels[y * w + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(a) * 255f));
+			}
+			tex.SetPixels32(pixels);
+			tex.Apply();
+			System.IO.File.WriteAllBytes(TelegraphTexPath, tex.EncodeToPNG());
+			Object.DestroyImmediate(tex);
+			AssetDatabase.ImportAsset(TelegraphTexPath, ImportAssetOptions.ForceSynchronousImport);
+			var importer = (TextureImporter)AssetImporter.GetAtPath(TelegraphTexPath);
+			importer.textureType = TextureImporterType.Default;
+			importer.alphaIsTransparency = true;
+			importer.alphaSource = TextureImporterAlphaSource.FromInput;
+			importer.wrapMode = TextureWrapMode.Clamp;
+			importer.mipmapEnabled = true;
+			importer.SaveAndReimport();
+			var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(TelegraphTexPath);
+
+			var material = AssetDatabase.LoadAssetAtPath<Material>(TelegraphMatPath);
+			if (material == null)
+			{
+				material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
+				AssetDatabase.CreateAsset(material, TelegraphMatPath);
+			}
+			material.SetTexture("_BaseMap", texture);
+			material.SetColor("_BaseColor", new Color(1f, 0.2f, 0.25f, 0.6f));
+			material.SetFloat("_Surface", 1f);
+			material.SetFloat("_Blend", 0f);
+			material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+			material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+			material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+			material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+			material.SetFloat("_ZWrite", 0f);
+			material.SetFloat("_Cull", 2f);
+			material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+			material.SetOverrideTag("RenderType", "Transparent");
+			material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent - 40;
+			EditorUtility.SetDirty(material);
+			return material;
 		}
 
 		private static void Effect(SerializedProperty fx, string id, float delay, int point)

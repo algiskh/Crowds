@@ -424,6 +424,13 @@ namespace Crowds.EditorTools
 			var nestGo = (GameObject)PrefabUtility.InstantiatePrefab(nest, props);
 			nestGo.name = "TickNest";
 			nestGo.transform.SetPositionAndRotation(new Vector3(NestAt.x, FloorY, NestAt.y), Quaternion.Euler(0f, 25f, 0f));
+			// Boss bar + tentacle strikes while the player is in the yard (BossSystem).
+			if (nestGo.TryGetComponent<Boss>(out var nestBoss))
+			{
+				var bossSo = new SerializedObject(nestBoss);
+				bossSo.FindProperty("_zoneId").stringValue = "cf_alley";
+				bossSo.ApplyModifiedPropertiesWithoutUndo();
+			}
 			for (int i = 0; i < 5; i++)
 			{
 				float a = (i / 5f) * Mathf.PI * 2f + 0.3f;

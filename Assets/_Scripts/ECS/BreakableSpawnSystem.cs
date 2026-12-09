@@ -85,6 +85,10 @@ namespace ECS
 			collider.Value = view.Collider;
 			collider.CollisionType = CollisionType.Breakable;
 
+			// A boss body (tick nest): top boss bar + attacks (BossSystem).
+			if (view.TryGetComponent<Boss>(out var boss))
+				BossSystem.Register(world, entity, boss);
+
 			return entity;
 		}
 

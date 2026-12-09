@@ -1429,3 +1429,36 @@ public struct PerkStateComponent
 	public GunConfig FavoriteGun;
 }
 #endregion
+
+#region Boss
+/// <summary>
+/// Per-entity: this entity (with HealthComponent) is a boss — now the tick nest (a Breakable). Added by
+/// BossSystem.Register from BreakableSpawnSystem.RegisterBreakable when the view carries a Boss component.
+/// BossSystem shows the top boss bar while the player is on its platform and drives its attacks. Docs/BossFeature.md.
+/// </summary>
+public struct BossComponent
+{
+	public Boss View;
+	public bool Engaged; // the player is on the boss's platform (zone / radius), set every frame by BossSystem
+}
+
+public enum BossTentaclePhase : byte
+{
+	Idle,
+	Windup,   // rears up, the ground telegraph shows the strike line (tracks the player, then locks)
+	Strike,   // whip slam; the hit is checked at its end
+	Down,     // lies on the ground
+	Retract
+}
+
+/// <summary>Per-entity: one tentacle attack of a boss (BossTentacle view). State machine in BossSystem.</summary>
+public struct BossTentacleComponent
+{
+	public BossTentacle View;
+	public EcsPackedEntity Boss;
+	public BossTentaclePhase Phase;
+	public float Timer;      // time left in the phase
+	public float Cooldown;   // Idle: until the next strike is allowed
+	public Vector3 Direction; // strike direction (flat)
+}
+#endregion
