@@ -122,5 +122,5 @@ only code change — it then appears in every `GunConfig` / ammo-loot dropdown a
 `Caliber.Acp45` (подпись «.45»; имя члена прежнее — сериализуется число 5) — свой запас только у револьвера.
 `Assets/_Data/Ammo/45.asset` (зелёная иконка патрона «44 rem mag»), снаряд `Bullet45.prefab` (короткий толстый,
 **Build Projectile Models**). Создаётся `EliteGrenadierRevolverBuilder.BuildAmmo45` (без пункта меню,
-вызывается и из **Build Revolver**). Отдельных таблиц дропа нет: патроны мобов без калибра (`None`) становятся .45,
+вызывается и из `BuildRevolver`). Отдельных таблиц дропа нет: патроны мобов без калибра (`None`) становятся .45,
 пока револьвер в руках.

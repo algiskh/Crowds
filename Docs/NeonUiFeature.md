@@ -218,7 +218,7 @@ toxic zombies.
 
 Walker helmets are scene objects parented to the prefab's Head bone. A model swap (new rig) breaks that bone reference
 and the helmet hangs at the wrong place (the 5k Toxic swap: hard hats between the legs). **Neon UI ▸ 3. Build
-Helmets** (`MenuBackdropHelmetFixer`) re-attaches every walker's `MobConfig.Headwear` without rebuilding the menu.
+Main Menu** re-attaches every walker's `MobConfig.Headwear`.
 Toxic, FastToxic and ToxicHelmet (5k VAT models, the hard hat baked into ToxicHelmet's library) run in the VAT crowd
 (`FillCrowdKinds` weights); kind scale = `MobConfig.Scale`, as in gameplay. `PlaceSkinnedWalkers` takes only mobs
 without a VAT library (GunnerMob, Grenadier). **Neon UI ▸ 3. Build Main Menu** re-applies both.
