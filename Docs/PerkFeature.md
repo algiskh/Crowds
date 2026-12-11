@@ -28,7 +28,7 @@ PerkSystem: ролл 3 карточек (вес по редкости, без п
 |---|---|
 | `_Scripts/SO/PerkConfigHolder.cs` | `PerkStat`, `PerkRarity`, `PerkConfig` (Id, Title, Description, Icon, Rarity, MaxStacks, Stat, Value), холдер с настройками оффера (карт в оффере, веса редкостей, задержка, перебросов за оффер) |
 | `_Data/PerkConfigHolder.asset` | каталог; ссылка в `MainHolder._perkConfigHolder` (пусто = перков нет) |
-| `_Scripts/Editor/PerkConfigBuilder.cs` | **Tools ▸ Crowds ▸ Build Perks**: создаёт/перезаписывает список перков с иконками и привязывает к MainHolder |
+| `_Scripts/Editor/PerkConfigBuilder.cs` | **Tools ▸ Crowds ▸ Content ▸ Build Perks**: создаёт/перезаписывает список перков с иконками и привязывает к MainHolder |
 | `_Scripts/ECS/PerkSystem.cs` | `PerkSystem` (перед `PauseMenuSystem`) + `PerkExtensions.GetPerk(stat)` / `MagazineCapacity(gun)` |
 | `ECS/Components.cs` | `PerkStateComponent` (singleton, есть только в забеге с перками): `Values[]`, `Stacks`, `Picks` |
 | `_Scripts/UI/PerkChoiceWindow.cs` | runtime-окно в стиле Neon: карточки на `NeonButton` (обычные — Secondary/циан, редкие — Accent/розовый), иконка в круглом MPImage, «уровень N / M», навигация геймпадом; появление на unscaled time: затемнение, заголовок, карточки по очереди 0→1 (EaseOutBack), строка переброса; звук `Collect` (как у подбора бонуса); клики первые 0.3 с игнорируются |

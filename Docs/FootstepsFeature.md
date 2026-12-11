@@ -18,7 +18,7 @@
 
 ## Карта поверхностей — `FootstepSurfaceMap` + `FootstepSurfaceBaker`
 
-**Tools ▸ Crowds ▸ Bake Footstep Surfaces**: для каждого префаба `Assets/_Prefabs/Levels/*.prefab` растеризует сверху
+**Tools ▸ Crowds ▸ Level Tools ▸ Bake Footstep Surfaces**: для каждого префаба `Assets/_Prefabs/Levels/*.prefab` растеризует сверху
 вниз «полы» (грани с |normal.y| ≥ 0.5) всех мешей, чей материал распознан `FootstepSurfaces.Classify` (по имени:
 asphalt/concrete/sidewalk/… → Concrete, но с префиксом `Mall_`/`Cold_`/`Level_`/`Tutorial`/`Surface_` → Tile (эхо зала);
 tile → Tile; grass/lawn/soil → Grass; gravel/dirt/warningtrack/chalk → Gravel; wood/deck/porch/pallet → Wood;
@@ -51,7 +51,7 @@ ice/frost/glaze → Ice; water/sludge → Water; oil/blood → Mud; `Veh_*` ни
 (gravel ← snow-step, wood ← heels, water ← swamp mud, по 4), ice = concrete выше и без низа (6). Пик −6 dBFS,
 громкости выравниваются в `FootstepSoundSetup.Mix`. Петли — ровная середина записи с equal-power кроссфейдом шва.
 Импорт (`FootstepSoundSetup : AssetPostprocessor`): шаги — mono ADPCM, Decompress On Load; петли — mono Vorbis 0.5,
-Compressed In Memory. **Tools ▸ Crowds ▸ Setup Footstep Sounds** раскладывает клипы в `SoundHolder` (`_footsteps`,
+Compressed In Memory. `FootstepSoundSetup.Setup` (без пункта меню) раскладывает клипы в `SoundHolder` (`_footsteps`,
 `_crowdRun`); там же все настройки.
 
 ## Файлы

@@ -99,7 +99,7 @@ The hit point and direction are set by the damage site: `CollisionSystem` uses t
 direction, and `MeleeSpawnSystem` uses the strike centre with the direction away from it. Without them (blast, mob
 contact) the VFX plays at the centre and the wobble is a plain pulse.
 
-The VFX asset is built by **Tools ▸ Crowds ▸ Build Breakable Hit Feedback** (`BreakableFeedbackBuilder`):
+The VFX asset was built by a one-off builder (since removed):
 - `_Prefabs/Effects/BoxHit.prefab`, FxHolder id `box_hit`, made from the `box_break` wood giblets at 0.4 scale
   with bursts at 25 % and floor-plane collision;
 - the builder assigns `box_hit` to every config in `_Data/Breakables` that has no hit VFX.

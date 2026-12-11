@@ -9,7 +9,7 @@ using SB = Crowds.EditorTools.SuburbBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Two finite American-suburb levels with the same difficulty as Infinite Scroll — Tools ▸ Crowds ▸ Build Suburb
+	/// Two finite American-suburb levels with the same difficulty as Infinite Scroll — Tools ▸ Crowds ▸ Levels ▸ Build Suburb
 	/// Levels (Cul-de-sac + Backyards). Safe to re-run (prefabs/meshes rewritten in place, same guids).
 	///
 	/// Difficulty parity with Infinite Scroll (Level_01): the LevelConfig is a copy of Level1 (same stages, Kill10
@@ -85,7 +85,7 @@ namespace Crowds.EditorTools
 			public Vector3 DriveStart, DriveEnd, Facing;
 		}
 
-		[MenuItem("Tools/Crowds/Build Suburb Levels (Cul-de-sac + Backyards)")]
+		[MenuItem("Tools/Crowds/Levels/Build Suburb Levels (Cul-de-sac + Backyards)")]
 		public static void Build()
 		{
 			var level01 = AssetDatabase.LoadAssetAtPath<GameObject>(Level01Path);
@@ -1291,18 +1291,6 @@ namespace Crowds.EditorTools
 			return mesh;
 		}
 
-		/// <summary>
-		/// Tools ▸ Crowds ▸ Build Street Lamp: rebuilds only Prop_StreetLamp (mesh + prefab in place, same guids), so
-		/// every placed lamp (suburb levels, Main Street, Night Street, the menu) updates without rebuilding levels.
-		/// </summary>
-		[MenuItem("Tools/Crowds/Build Street Lamp")]
-		public static void BuildStreetLampOnly()
-		{
-			CreatePropMaterials();
-			BuildStreetLamp();
-			AssetDatabase.SaveAssets();
-		}
-
 		// Boxy tree: trunk + a cluster of turned cubes. The trunk carves the navmesh.
 		private static GameObject BuildTree()
 		{
@@ -1482,16 +1470,8 @@ namespace Crowds.EditorTools
 		/// Two wheelie bins (green, grey) after Assets/REFs/trash_car.png, ONE material on the generated atlas
 		/// (LevelTextures.TrashCans, ArtSource/make_level_textures.py trash_cans): tapered body (narrower at the foot),
 		/// lid with a front overhang, handle bar over the hinge, octagonal wheels on an axle at the back (−Z); ribs,
-		/// panels, house numbers, wheel pockets and grime are in the texture. Every placed pair updates when it's rebuilt
-		/// alone (Tools ▸ Crowds ▸ Build Trash Cans).
+		/// panels, house numbers, wheel pockets and grime are in the texture.
 		/// </summary>
-		[MenuItem("Tools/Crowds/Build Trash Cans")]
-		public static void BuildTrashCansMenu()
-		{
-			BuildTrashCans();
-			AssetDatabase.SaveAssets();
-		}
-
 		// Atlas cells in pixels (x0, y0, x1, y1; y down) of one 512-wide variant — make_level_textures.py TRASH_CELLS.
 		private static readonly RectInt TcFront = new(0, 0, 152, 256), TcBack = new(152, 0, 152, 256),
 			TcSide = new(304, 0, 176, 256), TcLid = new(0, 256, 168, 200), TcEdge = new(176, 256, 320, 24),

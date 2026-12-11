@@ -8,7 +8,7 @@ using static Crowds.EditorTools.VenueKit;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Survival level "Dinery" (Level_S_Dinery) — Tools ▸ Crowds ▸ Build Dinery Survival Level. A huge roadside
+	/// Survival level "Dinery" (Level_S_Dinery) — Tools ▸ Crowds ▸ Levels ▸ Build Dinery Survival Level. A huge roadside
 	/// parking lot (130 × 100 m) walled by a concrete sound barrier, with a small chrome diner (+ neon "DINERY" roof
 	/// sign) in the middle. Rows of painted bays with parked cars (VehicleBuilder prefabs), light poles, a pylon sign,
 	/// dumpsters and crates behind the diner. Zombies walk in through ten dark alley gaps in the barrier (MobOnly
@@ -39,7 +39,7 @@ namespace Crowds.EditorTools
 		private static Material _steel, _chrome, _redTrim, _windowWarm, _roof, _doorGlass, _neonRed, _neonPink, _signBoard, _signFace;
 		private static Material _poleMetal, _lampGlow, _dumpster, _acUnit, _menuBoard, _awning, _kitchen;
 
-		[MenuItem("Tools/Crowds/Build Dinery Survival Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Dinery Survival Level")]
 		public static void Build()
 		{
 			Init();
@@ -117,9 +117,9 @@ namespace Crowds.EditorTools
 			Mob("Grenadier", 0.4f, (DifficultyLevel.level5, 16f), (DifficultyLevel.level6, 12f), (DifficultyLevel.level7, 8f)),
 			Mob("FatmanStrong", 0.6f, (DifficultyLevel.level5, 14f), (DifficultyLevel.level6, 10f), (DifficultyLevel.level7, 5f)),
 			Mob("GunnerMob", 0.5f, (DifficultyLevel.level6, 12f), (DifficultyLevel.level7, 6f)),
-			// Elite grenadier (red shrapnel grenades): Tools ▸ Crowds ▸ Build Elite Grenadier.
+			// Elite grenadier (red shrapnel grenades): EliteGrenadierRevolverBuilder.
 			Mob("GrenadierElite", 0.3f, (DifficultyLevel.level6, 20f), (DifficultyLevel.level7, 10f)),
-			// Mold blob (rolls, sticky toxic trail, splits on death): Tools ▸ Crowds ▸ Build Mold Blob.
+			// Mold blob (rolls, sticky toxic trail, splits on death): Tools ▸ Crowds ▸ Content ▸ Build Mold Blob.
 			Mob(MoldBlobBuilder.BigId, 0.5f, (DifficultyLevel.level2, 18f), (DifficultyLevel.level3, 14f),
 				(DifficultyLevel.level4, 12f), (DifficultyLevel.level5, 10f), (DifficultyLevel.level6, 9f), (DifficultyLevel.level7, 7f)),
 		};
@@ -299,7 +299,7 @@ namespace Crowds.EditorTools
 			Solid(vest.gameObject, new Vector3(ex, 1.35f, 0), new Vector3(2.3f, 2.7f, 3.3f), blocksBullets: true);
 
 			// Behind the kitchen: two dumpsters, a grease bin and four crates (breakable, loot).
-			// Breakable steel dumpsters (Tools ▸ Crowds ▸ Build Dumpster): very tough, valuable loot inside.
+			// Breakable steel dumpsters (Tools ▸ Crowds ▸ Content ▸ Build Dumpster): very tough, valuable loot inside.
 			DumpsterBuilder.Place(parent, To3(new Vector2(-DinerHalfX - 4.6f, 3.4f)), 90f);
 			DumpsterBuilder.Place(parent, To3(new Vector2(-DinerHalfX - 4.6f, 6.4f)), 84f);
 			var crate = AssetDatabase.LoadAssetAtPath<GameObject>(CratePrefabPath);

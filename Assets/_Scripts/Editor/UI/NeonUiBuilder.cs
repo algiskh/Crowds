@@ -306,104 +306,11 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		// ================================================================== backdrop crowd refresh
-
-		/// <summary>
-		/// Re-applies the backdrop's VAT crowd kinds (FillCrowdKinds) in MainMenu and drops the skinned walkers whose mob
-		/// now has a VAT library (they run in the VAT crowd instead) — without rebuilding the menu.
-		/// </summary>
-		[MenuItem(Menu + "Refresh Backdrop Crowd", priority = 31)]
-		public static void RefreshBackdropCrowd()
-		{
-			var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(MainMenuScenePath);
-			bool wasOpen = scene.IsValid() && scene.isLoaded;
-			if (!wasOpen)
-				scene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Additive);
-			var backdrop = FindRoot(scene, "MenuBackdrop")?.GetComponent<MenuBackdrop>();
-			if (backdrop == null)
-			{
-				Debug.LogError($"{Log} MainMenu: MenuBackdrop not found.");
-				return;
-			}
-
-			var vatIds = new HashSet<string>();
-			foreach (var config in Assets<MobConfig>())
-				if (config.CrowdLibrary != null)
-					vatIds.Add(config.Id);
-
-			var so = new SerializedObject(backdrop);
-			var walkers = so.FindProperty("_skinnedWalkers");
-			var speeds = so.FindProperty("_skinnedSpeeds");
-			int removed = 0;
-			for (int i = walkers.arraySize - 1; i >= 0; i--)
-			{
-				var walker = walkers.GetArrayElementAtIndex(i).objectReferenceValue as Transform;
-				int cut = walker != null ? walker.name.LastIndexOf('_') : -1;
-				if (walker != null && (cut <= 0 || !vatIds.Contains(walker.name.Substring(0, cut))))
-					continue;
-				if (walker != null)
-					Object.DestroyImmediate(walker.gameObject);
-				walkers.GetArrayElementAtIndex(i).objectReferenceValue = null;
-				walkers.DeleteArrayElementAtIndex(i);
-				if (i < speeds.arraySize)
-					speeds.DeleteArrayElementAtIndex(i);
-				removed++;
-			}
-			FillCrowdKinds(so.FindProperty("_kinds"));
-			int kinds = so.FindProperty("_kinds").arraySize;
-			so.ApplyModifiedPropertiesWithoutUndo();
-
-			EditorSceneManager.MarkSceneDirty(scene);
-			EditorSceneManager.SaveScene(scene);
-			if (!wasOpen)
-				EditorSceneManager.CloseScene(scene, removeScene: true);
-			Debug.Log($"{Log} Backdrop crowd: {kinds} VAT kinds, {removed} skinned walkers moved to the VAT crowd, " +
-			          $"{walkers.arraySize} skinned left.");
-		}
-
 		// ================================================================== backdrop wall ticks
 
 		private const string TickPrefabPath = "Assets/_Prefabs/Mobs/Tick.prefab";
 		private const string WallTicksName = "WallTicks";
 		private const int WallTickCount = 6;
-
-		/// <summary>
-		/// Re-places the ticks stuck on a house of the menu backdrop (PlaceWallTicks) in MainMenu without rebuilding
-		/// the menu: old WallTicks groups are removed, MenuBackdrop._idlers refilled, the scene saved.
-		/// </summary>
-		[MenuItem(Menu + "Place Backdrop Wall Ticks", priority = 32)]
-		public static void RefreshWallTicks()
-		{
-			var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(MainMenuScenePath);
-			bool wasOpen = scene.IsValid() && scene.isLoaded;
-			if (!wasOpen)
-				scene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Additive);
-			var backdrop = FindRoot(scene, "MenuBackdrop")?.GetComponent<MenuBackdrop>();
-			var camera = FindRoot(scene, "Main Camera")?.GetComponent<Camera>();
-			if (backdrop == null || camera == null)
-			{
-				Debug.LogError($"{Log} MainMenu: MenuBackdrop / Main Camera not found.");
-				return;
-			}
-			foreach (var old in backdrop.GetComponentsInChildren<Transform>(true).Where(t => t.name == WallTicksName).ToList())
-				Object.DestroyImmediate(old.gameObject);
-			var so = new SerializedObject(backdrop);
-			so.FindProperty("_idlers").arraySize = 0;
-			var segs = so.FindProperty("_segments");
-			var segments = new List<Transform>();
-			for (int i = 0; i < segs.arraySize; i++)
-				segments.Add(segs.GetArrayElementAtIndex(i).objectReferenceValue as Transform);
-			so.ApplyModifiedPropertiesWithoutUndo();
-
-			var group = PlaceWallTicks(segments, camera, backdrop);
-			if (group != null)
-				StripGameplay(group.gameObject);
-
-			EditorSceneManager.MarkSceneDirty(scene);
-			EditorSceneManager.SaveScene(scene);
-			if (!wasOpen)
-				EditorSceneManager.CloseScene(scene, removeScene: true);
-		}
 
 		/// <summary>
 		/// One house in view of the menu camera at start (Segment_1, the nearest that fits the frame) gets

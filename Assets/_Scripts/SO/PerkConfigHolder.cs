@@ -4,7 +4,7 @@ using Sirenix.OdinInspector;
 using UnityEngine;
 
 // Run perks (Docs/PerkFeature.md): survival / Infinite Scroll offer 3 cards on every stage change, the player picks one
-// for the rest of the run. A perk = one stat change, stacked up to MaxStacks times. Catalogue: Tools ▸ Crowds ▸ Build Perks.
+// for the rest of the run. A perk = one stat change, stacked up to MaxStacks times. Catalogue: Tools ▸ Crowds ▸ Content ▸ Build Perks.
 
 /// <summary>
 /// A gameplay number a perk changes. Multiplicative stats start at 1 (each stack multiplies by Value),
@@ -216,7 +216,7 @@ public class PerkConfigHolder : ScriptableObject
 	}
 
 #if UNITY_EDITOR
-	/// <summary>Editor builder only (Tools ▸ Crowds ▸ Build Perks): replaces the catalogue.</summary>
+	/// <summary>Editor builder only (Tools ▸ Crowds ▸ Content ▸ Build Perks): replaces the catalogue.</summary>
 	public void SetPerks(List<PerkConfig> perks) => _perks = perks;
 	public void SetShrapnelGun(GunConfig gun) => _shrapnelGun = gun;
 	public void SetFanGun(GunConfig gun) => _fanGun = gun;

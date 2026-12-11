@@ -6,14 +6,14 @@ namespace Crowds.EditorTools
 	/// <summary>Local analytics summary (PlayerPrefs) of this machine's Editor runs — Docs/AnalyticsFeature.md.</summary>
 	internal static class AnalyticsMenu
 	{
-		[MenuItem("Tools/Crowds/Analytics/Log Local Stats")]
+		[MenuItem("Tools/Crowds/Debug/Analytics/Log Local Stats")]
 		private static void LogStats()
 		{
 			var stats = Application.isPlaying && Analytics.Stats != null ? Analytics.Stats : AnalyticsLocalStats.Load();
 			Debug.Log("[Analytics] Local stats\n" + stats.Describe());
 		}
 
-		[MenuItem("Tools/Crowds/Analytics/Reset Local Stats")]
+		[MenuItem("Tools/Crowds/Debug/Analytics/Reset Local Stats")]
 		private static void Reset()
 		{
 			if (Application.isPlaying)

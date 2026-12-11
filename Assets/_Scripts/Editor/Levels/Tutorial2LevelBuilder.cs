@@ -8,7 +8,7 @@ using static Crowds.EditorTools.TutorialLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Second tutorial level "Учебный полигон" (Level_00b_Tutorial2) — Tools ▸ Crowds ▸ Build Tutorial 2 Level. The same
+	/// Second tutorial level "Учебный полигон" (Level_00b_Tutorial2) — Tools ▸ Crowds ▸ Levels ▸ Build Tutorial 2 Level. The same
 	/// 10 m service tunnel kit as the first tutorial (runs toward −X = up the screen, gated lesson rooms, objective
 	/// banner + scene arrows), teaching what the first one doesn't:
 	///   tutorial  S0 — walk to the first gate (PlayerInZone)
@@ -52,7 +52,7 @@ namespace Crowds.EditorTools
 		private static Material _ice;
 		private static readonly Color IceColor = new(0.46f, 0.58f, 0.68f);
 
-		[MenuItem("Tools/Crowds/Build Tutorial 2 Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Tutorial 2 Level")]
 		public static void Build()
 		{
 			EnsureFolder(MaterialFolder);

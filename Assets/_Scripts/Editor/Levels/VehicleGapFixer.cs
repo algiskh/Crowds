@@ -9,7 +9,7 @@ namespace Crowds.EditorTools
 	/// Removes "false passages" between parked vehicles: a gap that looks walkable from the top-down camera but is
 	/// closed on the navmesh (vehicle obstacles are carved with 0.1 m padding, the agent radius is 0.5 m, so anything
 	/// under ~1.1 m between obstacle boxes is shut). Gaps that read as solid (cars almost touching) stay; for the rest one
-	/// removable car of the pair is deleted. Used by DineryLevelBuilder and by Tools ▸ Crowds ▸ Fix Dinery Car Gaps.
+	/// removable car of the pair is deleted. Used by the Dinery and Main Street builders.
 	/// </summary>
 	public static class VehicleGapFixer
 	{
@@ -20,24 +20,6 @@ namespace Crowds.EditorTools
 		public const float SolidGap = 0.15f;
 		// Agent diameter + a little slack so the gap is clearly walkable.
 		public const float PassableGap = 1.15f;
-
-		[MenuItem("Tools/Crowds/Fix Dinery Car Gaps")]
-		public static void FixDinery()
-		{
-			var root = PrefabUtility.LoadPrefabContents(DineryPrefab);
-			try
-			{
-				int removed = Resolve(root.transform, t => t.parent != null && t.parent.name == "ParkedCars");
-				if (removed > 0)
-					PrefabUtility.SaveAsPrefabAsset(root, DineryPrefab);
-				Debug.Log($"{Log} Dinery: {removed} parked cars removed.");
-			}
-			finally
-			{
-				PrefabUtility.UnloadPrefabContents(root);
-			}
-			MinimapBaker.Bake(DineryPrefab); // cars are cut out of the minimap's floor
-		}
 
 		/// <summary>
 		/// Deletes cars (<paramref name="removable"/> decides which may go) until no two vehicle obstacles under

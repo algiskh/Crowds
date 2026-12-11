@@ -9,7 +9,7 @@ using UnityEngine.AI;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Check Level Navigation — offline navmesh sanity check of a level prefab (no Play mode): bakes the
+	/// Tools ▸ Crowds ▸ Level Tools ▸ Check Level Navigation — offline navmesh sanity check of a level prefab (no Play mode): bakes the
 	/// prefab like the gameplay surface (render meshes, NavMeshModifiers; gates left out = open), stamps every carving
 	/// NavMeshObstacle in as a not-walkable box (≈ runtime carving), then checks
 	/// <list type="bullet">
@@ -24,7 +24,7 @@ namespace Crowds.EditorTools
 		private const string JobFile = "Temp/AgentBridge/navcheck.txt";
 		private const string ResultFile = "Temp/AgentBridge/navcheck_result.txt";
 
-		[MenuItem("Tools/Crowds/Check Level Navigation")]
+		[MenuItem("Tools/Crowds/Level Tools/Check Level Navigation")]
 		public static void Run()
 		{
 			string path = File.Exists(JobFile) ? File.ReadAllText(JobFile).Trim() : TownLevelBuilder.PrefabPath;

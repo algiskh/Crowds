@@ -5,7 +5,7 @@ The last campaign level: a linear run of corridors and halls with six platforms 
 - the third platform has a key that lets the player leave early;
 - the level ends in an underground parking garage with the strongest mobs.
 
-Build it with **Tools ▸ Crowds ▸ Build Cold Storage Level** (`Editor/Levels/ColdStorageLevelBuilder.cs`). Re-running it is safe: assets are rewritten in place and keep their guids.
+Build it with **Tools ▸ Crowds ▸ Levels ▸ Build Cold Storage Level** (`Editor/Levels/ColdStorageLevelBuilder.cs`). Re-running it is safe: assets are rewritten in place and keep their guids.
 
 | Output | Path |
 |---|---|

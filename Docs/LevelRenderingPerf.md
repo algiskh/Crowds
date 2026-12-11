@@ -3,7 +3,7 @@
 Found by reading code and assets. Not measured in the Profiler yet: check with `HitchMonitor` and the Frame Debugger
 (see `Docs/HitchMonitor.md`).
 
-## Level prefabs — Tools ▸ Crowds ▸ Optimize Level Rendering
+## Level prefabs — Tools ▸ Crowds ▸ Level Tools ▸ Optimize Level Rendering
 
 `Assets/_Scripts/Editor/Levels/LevelRenderOptimizer.cs`. Levels are `Instantiate`d at runtime, so Unity's static
 batching never applies. The builders produced hundreds of small primitives, almost all of them casting shadows. For

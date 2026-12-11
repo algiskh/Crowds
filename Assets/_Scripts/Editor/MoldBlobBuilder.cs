@@ -8,10 +8,10 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Bone-less blob mobs (Docs/MoldBlobFeature.md), two variants on the same code:
-	/// - Tools ▸ Crowds ▸ Build Mold Blob: green mold ball with a jar lid and a hose stuck in it, toxic trail (slow +
+	/// - Tools ▸ Crowds ▸ Content ▸ Build Mold Blob: green mold ball with a jar lid and a hose stuck in it, toxic trail (slow +
 	///   light poison), MoldBlob splits into 2 MoldBlobSmall that pop into gas; spawns on Dinery (from level2) and Night
 	///   Street (sewer hatches, level9);
-	/// - Tools ▸ Crowds ▸ Build Blood Blob: red clotted ball with a meat chunk and a bone, red trail (slow only),
+	/// - Tools ▸ Crowds ▸ Content ▸ Build Blood Blob: red clotted ball with a meat chunk and a bone, red trail (slow only),
 	///   BloodBlob → 2 BloodBlobSmall; no level spawns — it rises from blood pools (BloodPoolSettings.Blob on the
 	///   DecalsConfigHolder).
 	/// Each generates the lumpy ball mesh (noise-displaced icosphere + spots + junk, merged by PartsMerger), a mottled
@@ -89,7 +89,7 @@ namespace Crowds.EditorTools
 			Big = (200f, 2.4f, 10f), Small = (60f, 3.6f, 5f), SmallGasRadius = 1.2f,
 		};
 
-		[MenuItem("Tools/Crowds/Build Mold Blob")]
+		[MenuItem("Tools/Crowds/Content/Build Mold Blob")]
 		public static void Build()
 		{
 			var (big, _) = BuildVariant(Mold);
@@ -103,7 +103,7 @@ namespace Crowds.EditorTools
 			Debug.Log($"{Log} {big.Id} + {SmallId} built; spawns: Dinery {dinery}, Night Street {night} points.");
 		}
 
-		[MenuItem("Tools/Crowds/Build Blood Blob")]
+		[MenuItem("Tools/Crowds/Content/Build Blood Blob")]
 		public static void BuildBlood()
 		{
 			var (big, _) = BuildVariant(Blood);

@@ -7,7 +7,7 @@ using static Crowds.EditorTools.KeyLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Sewer hatches for the Infinite Scroll suburb (Level_01) — Tools ▸ Crowds ▸ Build Sewer Hatches (Infinite Scroll).
+	/// Sewer hatches for the Infinite Scroll suburb (Level_01) — Tools ▸ Crowds ▸ Levels ▸ Build Sewer Hatches (Infinite Scroll).
 	/// 1. Rebuilds _Prefabs/Props/SewerHatch.prefab (KeyLevelBuilder.BuildHatchPrefab: lid + stench + SewerHatch zone —
 	///    light poison for the player standing on it). The Key level keeps its instances (same prefab guid).
 	/// 2. Level_01: removes every ToxicPoint instance and gives each FloorSector a "SewerHatches" child (re-created on
@@ -64,7 +64,7 @@ namespace Crowds.EditorTools
 			new(2, Surface.WalkEast, 0f, -19f, 0f),
 		};
 
-		[MenuItem("Tools/Crowds/Build Sewer Hatches (Infinite Scroll)")]
+		[MenuItem("Tools/Crowds/Levels/Build Sewer Hatches (Infinite Scroll)")]
 		public static void Build()
 		{
 			EnsureFolder(MaterialFolder);

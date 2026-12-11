@@ -1,7 +1,7 @@
 # Finite suburb levels: "Тупик Мейпл-Корт" and "Задние дворы"
 
 These are two finite campaign levels in the same liminal American-suburb style as Infinite Scroll, without the
-recycling platforms. Build them with **Tools ▸ Crowds ▸ Build Suburb Levels (Cul-de-sac + Backyards)**
+recycling platforms. Build them with **Tools ▸ Crowds ▸ Levels ▸ Build Suburb Levels (Cul-de-sac + Backyards)**
 (`Editor/Levels/SuburbLevelsBuilder.cs`). Re-running is safe: prefabs and meshes are rewritten in place.
 
 **Run order.** *Build Street Vehicles* must have run at least once, because the levels park its cars. The builder
@@ -54,7 +54,7 @@ The builder checks every spawn, loot and start point. It logs a warning when a p
 | `Prop_Tree` | Boxy canopy. The trunk carves (capsule obstacle). |
 | `Prop_Trampoline` | Carves (capsule R 2.05). You can shoot over it. |
 | `Prop_PicnicTable`, `Prop_Barricade` | Carve. You can shoot over them. |
-| `Prop_Mailbox`, `Prop_StreetLamp` (after `Assets/REFs/street_lamp*.jpg`: round tapered galvanised pole, swan-neck arm, flat cobra head with an emissive lens at ≈ (0, 4.74, 1.3) = `SuburbLevelsBuilder.LampHeadY/Z`; swept-tube mesh `Sweep`; rebuild alone with **Tools ▸ Crowds ▸ Build Street Lamp** — every placed lamp updates), `Prop_SwingSet`, `Prop_Grill`, `Prop_TrashCans` (green + grey wheelie bins after `Assets/REFs/trash_car.png`: tapered body, lid with a front overhang, handle, octagonal wheels on an axle; ONE material `Suburb_TrashCans` on `Assets/Textures/TrashCan_Atlas.jpg` = `make_level_textures.py trash_cans` — ribs, moulded panels, painted house numbers 214/216, wheel pockets, grime, grain/scratches from `REFs/green_plastic_texture.jpg` / `black_plastic_texture.jpg`; cell rects shared by `TRASH_CELLS` and `SuburbLevelsBuilder.Tc*`; rebuild alone with **Tools ▸ Crowds ▸ Build Trash Cans** — all 23 placed pairs on Cul-de-sac / Backyards / Main Street / Curfew update), `Prop_ForSaleSign` | Decor. Mobs walk through them. |
+| `Prop_Mailbox`, `Prop_StreetLamp` (after `Assets/REFs/street_lamp*.jpg`: round tapered galvanised pole, swan-neck arm, flat cobra head with an emissive lens at ≈ (0, 4.74, 1.3) = `SuburbLevelsBuilder.LampHeadY/Z`; swept-tube mesh `Sweep`), `Prop_SwingSet`, `Prop_Grill`, `Prop_TrashCans` (green + grey wheelie bins after `Assets/REFs/trash_car.png`: tapered body, lid with a front overhang, handle, octagonal wheels on an axle; ONE material `Suburb_TrashCans` on `Assets/Textures/TrashCan_Atlas.jpg` = `make_level_textures.py trash_cans` — ribs, moulded panels, painted house numbers 214/216, wheel pockets, grime, grain/scratches from `REFs/green_plastic_texture.jpg` / `black_plastic_texture.jpg`; cell rects shared by `TRASH_CELLS` and `SuburbLevelsBuilder.Tc*`, all 23 placed pairs on Cul-de-sac / Backyards / Main Street / Curfew update), `Prop_ForSaleSign` | Decor. Mobs walk through them. |
 
 Materials are `_Materials/Suburb/Suburb_*`, on Lit See-Through.
 

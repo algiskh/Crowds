@@ -34,13 +34,6 @@ namespace Crowds.EditorTools
 
 		private static readonly string[] SkipWords = { "turn", "jump", "crouch", "kneel", "prone", "sprint", "pose" };
 
-		[MenuItem("Tools/Crowds/Run Selected Player Model Preset")]
-		private static void RunSelected()
-		{
-			if (Selection.activeObject is PlayerModelSetupPreset p) Run(p);
-			else Debug.LogWarning($"{Log} Select a PlayerModelSetupPreset asset.");
-		}
-
 		/// <summary>Select the player FBX (with skin) → creates Assets/_Data/Player/&lt;name&gt;_PlayerModelSetup.asset and scans clips.</summary>
 		[MenuItem("Assets/Crowds/Create Player Model Preset")]
 		private static void CreatePresetFromSelection()
@@ -365,7 +358,7 @@ namespace Crowds.EditorTools
 			return mat;
 		}
 
-		private static Avatar SetupModel(string modelPath, Material material)
+		internal static Avatar SetupModel(string modelPath, Material material)
 		{
 			var imp = (ModelImporter)AssetImporter.GetAtPath(modelPath);
 			imp.animationType = ModelImporterAnimationType.Human;

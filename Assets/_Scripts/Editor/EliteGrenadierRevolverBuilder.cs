@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Build Revolver / Build Elite Grenadier (Docs/PerkFeature.md, Docs/GrenadeFeature.md).
+	/// One-off content builder, no menu entry (batch: BuildFromCommandLine) (Docs/PerkFeature.md, Docs/GrenadeFeature.md).
 	/// Revolver: RevolverConfig (copy of the pistol: 6 rounds, slow heavy shots, 0.5 s slow on hit), its primitive
 	/// model (WeaponModelBuilder "Revolver"), GunConfigHolder entry, drops on Slow/SlowStrong/Fatman.
 	/// Elite grenadier: red-tinted glowing variant of Grenadier.prefab, ×1.15 scale, grenades that burst into 5 red
@@ -40,7 +40,6 @@ namespace Crowds.EditorTools
 		private const int LootWeapon = 2;  // LootType.Weapon
 		private const int LootGrenade = 3; // LootType.Grenade
 
-		[MenuItem("Tools/Crowds/Build Revolver")]
 		public static void BuildRevolver()
 		{
 			var config = CopyIfMissing<GunConfig>(PistolPath, RevolverPath);
@@ -86,7 +85,6 @@ namespace Crowds.EditorTools
 		/// AmmoConfigHolder, projectile Bullet45 from Build Projectile Models. Mob ammo loot without a caliber turns
 		/// into .45 while the revolver is in hands, so no drop tables change.
 		/// </summary>
-		[MenuItem("Tools/Crowds/Build Revolver .45 Ammo")]
 		public static void BuildAmmo45()
 		{
 			var ammo = AssetDatabase.LoadAssetAtPath<AmmoConfig>(Ammo45Path);
@@ -108,7 +106,6 @@ namespace Crowds.EditorTools
 			Debug.Log($"{Log} .45 ammo → {Ammo45Path}");
 		}
 
-		[MenuItem("Tools/Crowds/Build Elite Grenadier")]
 		public static void BuildEliteGrenadier()
 		{
 			// --- Red shrapnel: enemy bullets, short range, a quarter of the damage to mobs ---

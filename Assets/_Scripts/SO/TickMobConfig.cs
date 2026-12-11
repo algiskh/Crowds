@@ -75,7 +75,7 @@ public class TickMobConfig : MobConfig
 	private string _leapSoundId;
 
 	// Death scream: the death effect (MobConfig.DeathEffectId = "tick_dead", its SceneEffect._sounds), Tools ▸ Crowds ▸
-	// Setup Tick Sounds. The rest plays on the tick's own two AudioSources (TickSystem): a loop and a voice.
+	// Build Tick. The rest plays on the tick's own two AudioSources (TickSystem): a loop and a voice.
 	[Title("Tick: sound")]
 	[SerializeField, Tooltip("Chatter while crawling / waiting on a wall. Null = silent.")]
 	private AudioClip _idleSound;

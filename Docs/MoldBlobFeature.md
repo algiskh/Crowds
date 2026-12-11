@@ -40,7 +40,7 @@ BloodBlob 200 HP / 2.4 / 10 → 2 × BloodBlobSmall 60 HP / 3.6 / 5, малый 
 (`BlobShrinkSpeed` 0.8 м/с). Не больше `BlobsPerPool` (3) блобов на лужу за матч. Корень лужи висит на высоте
 пятен (декали ставятся на высоте пули и проецируются вниз, до ~2 м), поэтому точка рождения ищется на навмеше под ним;
 нет навмеша — попытка на следующей капле (warning `[BloodPool]`). В редакторе каждые 5 капель лог `fed N/20`. Работает везде, где есть лужи
-(`LevelConfig.AllowBloodPools`). **Tools ▸ Crowds ▸ Build Blood Blob** собирает его и прописывает в BloodPoolSettings.
+(`LevelConfig.AllowBloodPools`). **Tools ▸ Crowds ▸ Content ▸ Build Blood Blob** собирает его и прописывает в BloodPoolSettings.
 
 ## Стрельба по низким целям
 
@@ -67,7 +67,7 @@ BloodBlob 200 HP / 2.4 / 10 → 2 × BloodBlobSmall 60 HP / 3.6 / 5, малый 
 | `ECS/Components.cs` | `MoldBlobComponent` (добавляет `MobSpawnSystem.CreateMob`), `MoldSplitRequestComponent` (создаёт `DamageSystem` при смерти) |
 | `BloodPoolSettings.cs` / `BloodPool.cs` / `ECS/BloodPoolSystem.cs` | `Blob`, `BlobFeedCount`, `BlobsPerPool`, `BlobKeep`, `BlobShrinkSpeed`, `BlobEffectId`; `Fed`/`Blobs` у лужи; `SpawnBlob` в `FeedPools`, сжатие в `UpdatePools` |
 | `ECS/WeaponFireSystem.cs`, `ECS/BulletSystem.cs`, `ECS/BulletOverlapSystem.cs` | наклон выстрела по низкой цели, `HitsFloor`/`FloorY` в `RequestSpawnBulletComponent`/`BulletComponent`, протяжка и удар об пол |
-| `_Scripts/Editor/MoldBlobBuilder.cs` | **Tools ▸ Crowds ▸ Build Mold Blob** / **Build Blood Blob** (варианты `Mold` / `Blood`), импорт звука; меш (icosphere + шум, детали на поверхности, `PartsMerger`), текстуры/материалы в `Assets/Model/MoldBlob`, `MoldTrail.prefab`, `MoldBlob.prefab` (из `Mob.prefab`: модель и капсула удалены, SphereCollider, `Body ▸ Ball`), конфиги, MobConfigHolder, спавны. Идемпотентен |
+| `_Scripts/Editor/MoldBlobBuilder.cs` | **Tools ▸ Crowds ▸ Content ▸ Build Mold Blob** / **Build Blood Blob** (варианты `Mold` / `Blood`), импорт звука; меш (icosphere + шум, детали на поверхности, `PartsMerger`), текстуры/материалы в `Assets/Model/MoldBlob`, `MoldTrail.prefab`, `MoldBlob.prefab` (из `Mob.prefab`: модель и капсула удалены, SphereCollider, `Body ▸ Ball`), конфиги, MobConfigHolder, спавны. Идемпотентен |
 
 Один префаб на оба конфига (пул по id конфига, размер — `MobConfig.Scale`).
 

@@ -51,7 +51,7 @@ PlayerPrefs (`analytics.install_id`). Names follow the strictest common limits (
   - `PauseMenuSystem` sends `ReportRunEnd(Quit)`.
 - `LevelEnded` runs once per run. A new `LevelStarted` closes a still-open run as `abandoned`.
 - Local summary: `AnalyticsLocalStats` (`analytics.v1` JSON). It has per-level-and-mode `LevelAnalytics`.
-  **Tools ▸ Crowds ▸ Analytics ▸ Log Local Stats** prints it, and **Reset Local Stats** clears it (outside Play Mode).
+  **Tools ▸ Crowds ▸ Debug ▸ Analytics ▸ Log Local Stats** prints it, and **Reset Local Stats** clears it (outside Play Mode).
 - In the Editor and development builds, `ConsoleAnalyticsBackend` logs every event as `[Analytics] <event> k=v …`.
 
 ## Connecting a service

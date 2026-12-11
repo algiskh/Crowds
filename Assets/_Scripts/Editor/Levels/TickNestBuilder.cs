@@ -7,7 +7,7 @@ using static Crowds.EditorTools.KeyLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Build Tick Nest — the tick nest: an immobile breathing mound of flesh with egg sacs (the blood
+	/// Tools ▸ Crowds ▸ Content ▸ Build Tick Nest — the tick nest: an immobile breathing mound of flesh with egg sacs (the blood
 	/// blob's materials, MoldBlobBuilder.LumpySphere), a <see cref="Breakable"/> with a lot of HP (bullets, explosions,
 	/// melee). Levels put tick spawn points around it for the stage that ends when it dies (BreakablesCleared with
 	/// <see cref="Id"/>) and a key that appears where it stood. Registered in BreakableConfigHolder. Idempotent.
@@ -31,7 +31,7 @@ namespace Crowds.EditorTools
 		private const string TelegraphTexPath = TelegraphDir + "/TentacleTelegraph.png";
 		private const string TelegraphMatPath = TelegraphDir + "/TentacleTelegraph.mat";
 
-		[MenuItem("Tools/Crowds/Build Tick Nest")]
+		[MenuItem("Tools/Crowds/Content/Build Tick Nest")]
 		public static void BuildMenu()
 		{
 			Build();

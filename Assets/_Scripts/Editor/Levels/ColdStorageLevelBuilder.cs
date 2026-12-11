@@ -8,7 +8,7 @@ using static Crowds.EditorTools.VenueKit;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Campaign level "Холодный склад" (Level_08_ColdStorage) — Tools ▸ Crowds ▸ Build Cold Storage Level.
+	/// Campaign level "Холодный склад" (Level_08_ColdStorage) — Tools ▸ Crowds ▸ Levels ▸ Build Cold Storage Level.
 	/// A linear run of corridors and halls toward −X (up the screen), six platforms linked by gates:
 	///   P1 Loading corridor    x[−36,0]     z[−6,6]   — start, wave 1 (Slow + Fast) out of wall pipes, pallets as cover.
 	///   P2 Cold corridor       x[−84,−36]   z[−7,7]   — warehouse fridges on both walls leak ice (slippery puddles in
@@ -106,7 +106,7 @@ namespace Crowds.EditorTools
 			("SlowStrong", 16, 2.6f), ("ToxicHelmet", 8, 4.5f), ("FatmanStrong", 5, 8f), ("GunnerMob", 6, 7f),
 			("Grenadier", 4, 9f));
 
-		[MenuItem("Tools/Crowds/Build Cold Storage Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Cold Storage Level")]
 		public static void Build()
 		{
 			Init();

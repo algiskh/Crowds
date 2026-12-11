@@ -7,7 +7,7 @@ open Main Street road beyond it.
 
 | | |
 |---|---|
-| Builder | **Tools ▸ Crowds ▸ Build Main Street Level** (`Editor/Levels/TownLevelBuilder.cs`, `KeyLevelBuilder` + `VenueKit` helpers) |
+| Builder | **Tools ▸ Crowds ▸ Levels ▸ Build Main Street Level** (`Editor/Levels/TownLevelBuilder.cs`, `KeyLevelBuilder` + `VenueKit` helpers) |
 | Prefab | `Assets/_Prefabs/Levels/Level_09_MainStreet.prefab` (+ `Meshes/`, minimap, footstep maps) |
 | Config / definition | `Assets/_Data/Levels/Configs/Level_MainStreet.asset`, `Definitions/Level_MainStreet.asset` |
 | Campaign | after "Задние дворы", before "Холодный склад" (`CampaignSetup.KnownOrder`) |
@@ -136,7 +136,7 @@ at the S1 side of `ms_g1` (x −28.9), and the stranded watchdog "relocated" the
 `Mob.Teleport` warps the agent; `MobSpawnSystem` instantiates mobs inactive and places them with it, and the stranded
 relocation uses it too and only picks spawn points of the current wave.
 
-## Navigation check: Tools ▸ Crowds ▸ Check Level Navigation
+## Navigation check: Tools ▸ Crowds ▸ Level Tools ▸ Check Level Navigation
 
 `LevelNavCheck` checks a level prefab without Play mode:
 - **Bake:** it bakes the prefab's navmesh the way the minimap baker does, with gates left out (open), then stamps every
@@ -151,7 +151,7 @@ relocation uses it too and only picks spawn points of the current wave.
 The level path is read from `Temp/AgentBridge/navcheck.txt` (Main Street if the file is missing). The report goes to
 `Temp/AgentBridge/navcheck_result.txt` and the console. Main Street: status=ok.
 
-## Preview renderer: Tools ▸ Crowds ▸ Render Prefab Previews
+## Preview renderer: Tools ▸ Crowds ▸ Debug ▸ Render Prefab Previews
 
 `PrefabPreviewRenderer` reads job lines from `Temp/AgentBridge/preview.txt` and writes PNGs to `Temp/Previews`:
 - `prop|<prefab>[!debris]` renders 6 views of a prop. The `!debris` suffix shows a breakable's debris state.
@@ -159,7 +159,7 @@ The level path is read from `Temp/AgentBridge/navcheck.txt` (Main Street if the 
 
 It needs no scene and no Play mode.
 
-## Reinforced dumpster: Tools ▸ Crowds ▸ Build Dumpster
+## Reinforced dumpster: Tools ▸ Crowds ▸ Content ▸ Build Dumpster
 
 `Editor/Levels/DumpsterBuilder.cs` builds a reusable breakable for any level: `DumpsterBuilder.Place(parent, pos, yaw)`.
 Main Street and Dinery use it.

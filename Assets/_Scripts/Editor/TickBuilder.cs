@@ -8,7 +8,7 @@ using UnityEngine.AI;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tick jumper mob (Docs/TickMobFeature.md). <b>Tools ▸ Crowds ▸ Build Tick</b>:
+	/// Tick jumper mob (Docs/TickMobFeature.md). <b>Tools ▸ Crowds ▸ Content ▸ Build Tick</b>:
 	/// <list type="bullet">
 	/// <item>imports <c>Assets/Model/Tick/Tick.fbx</c> (rigged + animated in Blender by <c>ArtSource/Models/tick_rig.py</c>)
 	/// as Generic with clips idle/move/jump/fallen/parasite, a URP Lit material (albedo, normal, metal-AO-smoothness mask);</item>
@@ -17,7 +17,7 @@ namespace Crowds.EditorTools
 	/// <item><c>_Prefabs/Mobs/Tick.prefab</c> from Mob.prefab (humanoid removed), the telegraph ring
 	/// <c>_Prefabs/Props/TickTarget.prefab</c>, config <c>_Data/Mobs/Tick.asset</c> in MobConfigHolder.</item>
 	/// </list>
-	/// <b>Tools ▸ Crowds ▸ Add Tick To Levels</b> puts it into the spawn lists (and wave quotas) of Dinery, Night Street,
+	/// <b>Tools ▸ Crowds ▸ Levels ▸ Add Tick To Levels</b> puts it into the spawn lists (and wave quotas) of Dinery, Night Street,
 	/// Key, Mall and Cold Storage. Main Street gets it from its own builder (waves + wall perches). Both idempotent.
 	/// </summary>
 	public static class TickBuilder
@@ -60,7 +60,7 @@ namespace Crowds.EditorTools
 			{ "idle", true }, { "move", true }, { "jump", false }, { "fallen", true }, { "parasite", true },
 		};
 
-		[MenuItem("Tools/Crowds/Build Tick")]
+		[MenuItem("Tools/Crowds/Content/Build Tick")]
 		public static void Build()
 		{
 			var material = Material();
@@ -412,12 +412,11 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>
-		/// <b>Tools ▸ Crowds ▸ Setup Tick Sounds</b> (also part of Build Tick): import settings of the tick clips, their
+		/// Part of Build Tick: import settings of the tick clips, their
 		/// slots in Tick.asset (idle / walk / bites / stunned, played by TickSystem) and the death effect
 		/// <c>tick_dead</c> = a ZombieDeadEffect variant screaming one of the two screams (SceneEffect._sounds,
 		/// routed through SfxPlayer, so a grenade into several ticks is one scream). Idempotent.
 		/// </summary>
-		[MenuItem("Tools/Crowds/Setup Tick Sounds")]
 		public static void SetupSounds()
 		{
 			foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { SoundFolder }))
@@ -498,7 +497,7 @@ namespace Crowds.EditorTools
 
 		// ------------------------------------------------------------------ levels
 
-		[MenuItem("Tools/Crowds/Add Tick To Levels")]
+		[MenuItem("Tools/Crowds/Levels/Add Tick To Levels")]
 		public static void AddToLevels()
 		{
 			const string levels = "Assets/_Prefabs/Levels/";

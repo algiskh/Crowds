@@ -8,7 +8,7 @@ using UnityEngine.AI;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Bake Minimaps — bakes the pixel minimap (<see cref="LevelMinimap"/>) of every finite level prefab
+	/// Tools ▸ Crowds ▸ Level Tools ▸ Bake Minimaps — bakes the pixel minimap (<see cref="LevelMinimap"/>) of every finite level prefab
 	/// (LevelConfig.SectorMode = Sliding; Infinite Scroll levels are skipped). Safe to re-run; LevelRenderOptimizer
 	/// calls it for the levels it optimizes after a rebuild. See Docs/MinimapFeature.md.
 	/// <list type="number">
@@ -45,7 +45,7 @@ namespace Crowds.EditorTools
 		private static readonly Color32 FloorB = new(0x2F, 0x25, 0x50, 235);
 		private static readonly Color32 Wall = new(0x3F, 0xE0, 0xD0, 235);
 
-		[MenuItem("Tools/Crowds/Bake Minimaps")]
+		[MenuItem("Tools/Crowds/Level Tools/Bake Minimaps")]
 		public static void BakeAll()
 		{
 			int baked = 0;

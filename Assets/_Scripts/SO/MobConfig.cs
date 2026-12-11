@@ -59,7 +59,7 @@ public class MobConfig: ScriptableObject
 	[SerializeField, MinValue(0.05f), Tooltip("Uniform size multiplier. 1 = prefab default.")]
 	private float _scale = 1f;
 
-	// Optional hat/helmet (Headwear prefab, Tools ▸ Crowds ▸ Build Helmet Models). Put on the Head bone once per
+	// Optional hat/helmet (Headwear prefab, Tools ▸ Crowds ▸ Content ▸ Build Helmet Models). Put on the Head bone once per
 	// pooled instance and fitted to the head size. Skinned mobs only — ignored when CrowdLibrary (VAT) is set.
 	[SerializeField, Tooltip("Optional helmet/hat on the Head bone (skinned mobs only). Null = bare head.")]
 	private Headwear _headwear;

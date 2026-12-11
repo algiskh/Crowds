@@ -9,7 +9,7 @@ using static Crowds.EditorTools.KeyLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Street vehicles — Tools ▸ Crowds ▸ Build Street Vehicles (Infinite Scroll) / Build Street Vehicle Models Only.
+	/// Street vehicles — Tools ▸ Crowds ▸ Levels ▸ Build Street Vehicles (Infinite Scroll) / Build Street Vehicle Models Only.
 	/// Primitive-style low-poly models after the 3D references in ArtSource/3dREFS (no brands, no lettering):
 	///   Pickup_Teal / Pickup_Red              — '80s square-body pickup (ref Pickup2, C10): long flat hood, quad stacked
 	///                                           headlights, flat-topped arches, two-tone band between the body lines;
@@ -97,10 +97,10 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>Rebuilds only the vehicle prefabs (meshes, obstacles); placements in the levels are kept.</summary>
-		[MenuItem("Tools/Crowds/Build Street Vehicle Models Only")]
+		[MenuItem("Tools/Crowds/Content/Build Street Vehicle Models Only")]
 		public static void BuildModelsOnly() => Build(placeInLevel: false);
 
-		[MenuItem("Tools/Crowds/Build Street Vehicles (Infinite Scroll)")]
+		[MenuItem("Tools/Crowds/Levels/Build Street Vehicles (Infinite Scroll)")]
 		public static void Build() => Build(placeInLevel: true);
 
 		private static void Build(bool placeInLevel)

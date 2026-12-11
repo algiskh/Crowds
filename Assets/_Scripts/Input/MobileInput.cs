@@ -15,7 +15,7 @@ public static class MobileInput
 	/// <summary>Debug: show the controls on desktop too — EntryPoint ▸ Debug ▸ Force Mobile Controls (read live).</summary>
 	public static bool Forced { get; set; }
 
-	/// <summary>Editor-wide debug toggle, independent of any scene: Tools ▸ Crowds ▸ Mobile ▸ Force Mobile Controls.</summary>
+	/// <summary>Editor-wide debug toggle, independent of any scene: Tools ▸ Crowds ▸ Debug ▸ Force Mobile Controls.</summary>
 	public static bool ForcedInEditor { get; set; }
 
 	/// <summary>Left stick, screen-space (x right, y up), magnitude 0..1 after the dead zone.</summary>

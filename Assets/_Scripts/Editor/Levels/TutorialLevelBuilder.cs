@@ -7,7 +7,7 @@ using static Crowds.EditorTools.KeyLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tutorial level "Учебный тоннель" (Level_00_Tutorial) — Tools ▸ Crowds ▸ Build Tutorial Level. A straight service
+	/// Tutorial level "Учебный тоннель" (Level_00_Tutorial) — Tools ▸ Crowds ▸ Levels ▸ Build Tutorial Level. A straight service
 	/// tunnel (10 m wide, runs toward −X = up the screen) split by gates into lesson rooms. Each lesson is one difficulty
 	/// stage: its objective line (ObjectiveBanner, {Action} tokens → current keys) says what to do, scene arrows
 	/// (TutorialArrow: floor chevrons + floating markers) show where, and the stage ends when it is done:
@@ -51,7 +51,7 @@ namespace Crowds.EditorTools
 
 		private static Material _arrow, _lamp, _lampHousing, _tray, _paintYellow, _paintWhite, _crateMark;
 
-		[MenuItem("Tools/Crowds/Build Tutorial Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Tutorial Level")]
 		public static void Build()
 		{
 			EnsureFolder(MaterialFolder);

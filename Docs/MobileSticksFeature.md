@@ -11,7 +11,7 @@ Touch controls drawn with MPUIKit in the "Diner neon" palette: two floating stic
 
 - `MobileInput.Wanted`, meaning one of:
   - `Application.isMobilePlatform` (a phone or tablet, and also the Unity **Device Simulator**);
-  - **Tools ▸ Crowds ▸ Mobile ▸ Force Mobile Controls**: an editor-wide toggle kept in EditorPrefs. It
+  - **Tools ▸ Crowds ▸ Debug ▸ Force Mobile Controls**: an editor-wide toggle kept in EditorPrefs. It
     works in any scene and can be switched during Play.
   - **EntryPoint ▸ Debug ▸ Force Mobile Controls**: read every frame, but stored in `SampleScene`. When the
     game starts from `MainMenu`, `SampleScene` is loaded from disk, so an unsaved checkbox has no effect.

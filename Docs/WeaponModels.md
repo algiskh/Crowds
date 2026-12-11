@@ -13,7 +13,7 @@ Pure view: no gameplay data lives here.
 | `WeaponHandIK` | `_Scripts/Animation/WeaponHandIK.cs` | Two-bone IK (LeftArm → LeftForeArm → LeftHand, bones found by name) in `LateUpdate`, target = `Mob.Weapon.LeftHandTarget` (or an explicit weapon via `SetWeapon`). Works on Generic rigs. Animated elbow = bend hint. Off in `_disabledStates` (default `die`; checked on `_stateLayer` — player: `UpperBody` — and always on the base layer), blended by `_blendSpeed`. `_rotationWeight` (default 0) also aligns the wrist to the target rotation. |
 | `GunConfig.Model` | `_Scripts/SO/GunConfig.cs` | Player gun model (optional). |
 | `PlayerAnimator` | `_Scripts/Animation/PlayerAnimator.cs` | `SetWeapon(GunConfig)` (called by `PlayerAnimationSystem` instead of `SetWeaponSet`): instantiates `GunConfig.Model` once per config under `_weaponBone` with the shared pose `_weaponLocalPosition/_weaponLocalEuler`, compensates bone scale (`_weaponScale` = world scale), toggles models on switch; `SetReloading` hides the magazine for the whole reload. Optional `_leftHandIK` gets the current model. Legacy `_rifleModel/_pistolModel` are hidden while a per-gun model is shown. |
-| `WeaponModelBuilder` | `_Scripts/Editor/Weapons/WeaponModelBuilder.cs` | **Tools ▸ Crowds ▸ Build Weapon Models**: creates materials (`_Materials/Weapons/Weapon_*.mat`, only if missing), (re)builds the prefabs in `_Prefabs/Weapons/` from the part specs in code and assigns `GunConfig._model`. |
+| `WeaponModelBuilder` | `_Scripts/Editor/Weapons/WeaponModelBuilder.cs` | **Tools ▸ Crowds ▸ Content ▸ Build Weapon Models**: creates materials (`_Materials/Weapons/Weapon_*.mat`, only if missing), (re)builds the prefabs in `_Prefabs/Weapons/` from the part specs in code and assigns `GunConfig._model`. |
 
 ## Convention
 
@@ -32,7 +32,7 @@ Because every gun shares it, one hand pose fits all (`Mob.ReplaceWeapon` keeps t
 | `Shotgun` | shotgun.png (Remington 870) | `ShotgunConfig` | polymer + blued | — (tube) | pump |
 | `SawedOff` | sawedoff shotgun.png | `SawedOffConfig` | wood + blued | — (break action) | forend |
 | `MachineGun` | machinegun m60.jpg (M60) | `MachineGunConfig` | polymer + blued, olive ammo box, brass belt | ammo box + belt | handguard |
-| `Revolver` | — (heavy six-shot) | `RevolverConfig` (**Tools ▸ Crowds ▸ Build Revolver**: 6 rounds, 0.9 s/shot, 160 dmg, 2.8 s reload, 9mm, on-hit `SpeedModifier` ×0.35 for 0.5 s; drops from Slow/SlowStrong/Fatman/GrenadierElite) | wood grip, blued steel | — (cylinder) | as the pistol |
+| `Revolver` | — (heavy six-shot) | `RevolverConfig` (`EliteGrenadierRevolverBuilder`: 6 rounds, 0.9 s/shot, 160 dmg, 2.8 s reload, 9mm, on-hit `SpeedModifier` ×0.35 for 0.5 s; drops from Slow/SlowStrong/Fatman/GrenadierElite) | wood grip, blued steel | — (cylinder) | as the pistol |
 
 `Mini14` **is** the former `MobRifle.prefab` (renamed by the builder with the same guid, so `Gunner.prefab` and
 `Gunner_ModelSetup` keep the reference and the pose override; the root and its component survive a rebuild).
@@ -63,7 +63,7 @@ Muzzle flash: `WeaponFireSystem` requests `MuzzleEffectId` (default `muzzle_flas
 
 ## Projectiles and the grenade (`ProjectileModelBuilder`)
 
-**Tools ▸ Crowds ▸ Build Projectile Models** (`_Scripts/Editor/Weapons/ProjectileModelBuilder.cs`, sizes in code).
+**Tools ▸ Crowds ▸ Content ▸ Build Projectile Models** (`_Scripts/Editor/Weapons/ProjectileModelBuilder.cs`, sizes in code).
 Prefabs are edited in place (guids kept): the root keeps `Bullet`/`Grenade`, `TrailRenderer` and its collider (world
 radius preserved), the legacy root ball mesh is removed (root scale → 1), visuals are collider-less child primitives.
 

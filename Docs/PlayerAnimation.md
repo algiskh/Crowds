@@ -70,7 +70,7 @@ flowchart LR
 
 ## Схемы контроллера
 
-Контроллер генерируется кнопкой **Tools ▸ Crowds ▸ Create Player Animator Controller**. Получаются `Assets/_Animations/Player/Player.controller` и маска `PlayerUpperBody.mask`. Все состояния, переходы и слоты уже на месте — остаётся перетащить клипы.
+Контроллер генерируется кнопкой **Tools ▸ Crowds ▸ Content ▸ Create Player Animator Controller**. Получаются `Assets/_Animations/Player/Player.controller` и маска `PlayerUpperBody.mask`. Все состояния, переходы и слоты уже на месте — остаётся перетащить клипы.
 
 ### Слой Base (всё тело)
 
@@ -181,7 +181,7 @@ stateDiagram-v2
 
 1. Скачанные клипы (Mixamo: *FBX for Unity, Without Skin, 30 fps*) разложите рядом с моделью по папкам `Rifle/`, `Pistol/`, `Common/` (Melee, Grenade Throw, Death). Слот определяется по словам в имени файла; учитываются **только** эти три папки (например, `Unsorted/` с паками целиком игнорируется). In Place не обязателен: горизонтальное смещение у локомоции, Idle/Aim/Fire/Reload/Hit отбрасывается (root motion не запекается, а Apply Root Motion выключен), у Death/Melee/Throw — остаётся в позе.
 2. Выделите FBX модели (со скином) → ПКМ **Crowds ▸ Create Player Model Preset**. Появится `Assets/_Data/Player/<модель>_PlayerModelSetup.asset`, клипы будут разложены по слотам (кнопка **Scan Clips** — пересканировать).
-3. Проверьте таблицу клипов в пресете (слот, файл, Mirror, Loop, обрезка From/To в секундах) и нажмите **Run Setup** (или Tools ▸ Crowds ▸ Run Selected Player Model Preset) при открытой `SampleScene`.
+3. Проверьте таблицу клипов в пресете (слот, файл, Mirror, Loop, обрезка From/To в секундах) и нажмите **Run Setup** при открытой `SampleScene`.
 4. Сохраните сцену и проверьте в Play mode.
 
 Что делает **Scan Clips**:
@@ -240,7 +240,7 @@ flowchart TD
     D --> F[Unity: Rig = Humanoid,<br/>Avatar = Copy From Other Avatar → база]
     F --> G[Animation tab:<br/>имена, Loop, Bake Into Pose,<br/>обрезка клипов]
     E --> H[Prefab игрока]
-    G --> I[Tools ▸ Crowds ▸ Create Player<br/>Animator Controller → клипы в слоты]
+    G --> I[Tools ▸ Crowds ▸ Content ▸ Create Player<br/>Animator Controller → клипы в слоты]
     I --> H
     H --> J[Play Mode: проверка]
 ```
@@ -271,7 +271,7 @@ flowchart TD
 
 ### 3. Контроллер
 
-1. **Tools ▸ Crowds ▸ Create Player Animator Controller**.
+1. **Tools ▸ Crowds ▸ Content ▸ Create Player Animator Controller**.
 2. Откройте `Player.controller`.
    - В слое **Base** двойной клик по `Locomotion_Rifle` → 9 пустых слотов дерева. Порядок слотов: Idle, Forward, Backward, Left, Right, Fwd-Left, Fwd-Right, Back-Left, Back-Right. То же для `Locomotion_Pistol`.
    - В слое **UpperBody** выберите каждое состояние и задайте **Motion**. В состоянии `Death` (слой Base) — клип смерти.
@@ -295,7 +295,7 @@ Player                      ← Player, NavMeshAgent, LookAtCursor вращае�
 2. На модель: **Animator** — Controller `Player.controller`, Avatar `PlayerAvatar`, **Apply Root Motion выкл.**, Culling Mode `Always Animate`.
 3. Туда же **PlayerAnimator**. Укажите `_animator`, поля `_runClipSpeed` и длины клипов перезарядки (таблица ниже).
 4. В компоненте **Player** на корне назначьте `_bodyAnimator` = этот `PlayerAnimator`.
-5. **Оружие в руке.** Модели берутся из `GunConfig.Model` (их собирает **Tools ▸ Crowds ▸ Build Weapon Models**) и создаются под костью руки при первой смене на этот ствол.
+5. **Оружие в руке.** Модели берутся из `GunConfig.Model` (их собирает **Tools ▸ Crowds ▸ Content ▸ Build Weapon Models**) и создаются под костью руки при первой смене на этот ствол.
    - `PlayerAnimator._weaponBone` = кость `mixamorig:RightHand`.
    - Поза: временно перетащите префаб `Mini14` дочерним к кости и в превью клипа Aim (Rifle Aiming Idle) поставьте его так, чтобы правая кисть лежала на шейке приклада, а ствол смотрел вперёд. Перепишите его поворот в `_weaponLocalEuler`, а позицию — **в метрах** (local position × масштаб кости) — в `_weaponLocalPosition`, и удалите временный объект. Проще: войдите в Play mode, подвигайте модель в руке, скопируйте значения и перенесите их в `PlayerAnimator`. Поза общая для всех стволов: у всех моделей корень = хват правой руки, ствол по +Z.
    - `_weaponScale` = 1 (масштаб кости, у Mixamo часто 0.01, компенсируется сам).

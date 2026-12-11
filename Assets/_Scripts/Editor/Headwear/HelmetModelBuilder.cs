@@ -7,7 +7,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Builds the primitive-style helmet prefabs (Assets/_Prefabs/Headwear) and wires them into the mob configs.
-	/// Tools ▸ Crowds ▸ Build Helmet Models. Safe to re-run: an existing prefab keeps its root and Headwear component
+	/// Tools ▸ Crowds ▸ Content ▸ Build Helmet Models. Safe to re-run: an existing prefab keeps its root and Headwear component
 	/// (offset/extra scale tweaks survive), only the children are rebuilt; meshes are rewritten in place (same guid);
 	/// materials are created once and never overwritten.
 	///
@@ -33,7 +33,7 @@ namespace Crowds.EditorTools
 		// PASGT sits this much higher than first modelled (it covered the eyes); the brow cut was raised too (74° → 68°).
 		private const float Lift = 0.024f;
 
-		[MenuItem("Tools/Crowds/Build Helmet Models")]
+		[MenuItem("Tools/Crowds/Content/Build Helmet Models")]
 		public static void BuildAll()
 		{
 			EnsureFolder(PrefabFolder);

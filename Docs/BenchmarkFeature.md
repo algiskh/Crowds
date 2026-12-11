@@ -59,7 +59,7 @@ OpenGL ES 3 instead of Vulkan; the API list is restored and saved after) | `menu
 then run that menu item, e.g. a builder) → `AssetDatabase.Refresh` +
 `RequestScriptCompilation` (state in `SessionState`, survives the domain reload) → compiler errors, or
 `AndroidBuild.Build` → `result.txt` (`status=ok|fail`, `apk=`, errors). `status.txt` shows the step. Waits while in Play
-mode. Toggle: **Tools ▸ Crowds ▸ Agent Bridge Enabled**. Host side: `bash Tools/Android/editor_build.sh <request>`
+mode. Toggle: **Tools ▸ Crowds ▸ Debug ▸ Agent Bridge Enabled**. Host side: `bash Tools/Android/editor_build.sh <request>`
 (falls back to batch mode when the Editor is closed). The bridge needs one compile by the Editor itself after it is
 first added (focus Unity once).
 

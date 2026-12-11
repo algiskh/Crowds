@@ -5,7 +5,7 @@ using UnityEngine;
 
 /// <summary>
 /// Local summary of everything <see cref="Analytics"/> saw on this device, kept in PlayerPrefs ("analytics.v1",
-/// JSON). Works without any service — read it in the Editor via Tools ▸ Crowds ▸ Analytics ▸ Log Local Stats,
+/// JSON). Works without any service — read it in the Editor via Tools ▸ Crowds ▸ Debug ▸ Analytics ▸ Log Local Stats,
 /// or show it in a debug panel. The services get the same numbers as events / user properties.
 /// </summary>
 [Serializable]

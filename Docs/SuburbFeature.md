@@ -9,7 +9,7 @@ The walkable platforms are unchanged. They keep the same `FloorSector` slabs, ar
 
 ## Building
 
-Run **Tools ▸ Crowds ▸ Build Suburb (Infinite Scroll)** (`Editor/Levels/SuburbBuilder.cs`). Re-running it is safe: meshes and prefabs are rewritten in place (same guids), and materials are created once and their colours enforced. The builder:
+Run **Tools ▸ Crowds ▸ Levels ▸ Build Suburb (Infinite Scroll)** (`Editor/Levels/SuburbBuilder.cs`). Re-running it is safe: meshes and prefabs are rewritten in place (same guids), and materials are created once and their colours enforced. The builder:
 
 1. creates the materials in `Assets/_Materials/Suburb/`;
 2. builds the prefabs in `Assets/_Prefabs/Suburb/` (the baked meshes go to `Meshes/`);

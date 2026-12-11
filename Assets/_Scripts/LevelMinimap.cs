@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// Baked pixel minimap of a finite level, on the level root next to <see cref="LevelRoot"/>. The texture (one texel per
 /// <see cref="MetresPerTexel"/>, point-filtered) holds the floor the player can reach plus a one-texel neon outline of
-/// walls and obstacles; everything else is transparent. Made by Tools ▸ Crowds ▸ Bake Minimaps (MinimapBaker) from a
+/// walls and obstacles; everything else is transparent. Made by Tools ▸ Crowds ▸ Level Tools ▸ Bake Minimaps (MinimapBaker) from a
 /// navmesh built out of the prefab; read at runtime by ECS.MinimapSystem → MinimapView. Levels without this component
 /// (Infinite Scroll) show no minimap. See Docs/MinimapFeature.md.
 /// </summary>

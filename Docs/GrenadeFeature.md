@@ -100,7 +100,7 @@ Also: `InputActionsComponent.ThrowAction` (resolved in `InputSystem.Init`, `thro
 ## View files
 
 - `Grenade.cs` — bare projectile view (pooled). Prefab assigned to `MainHolder._grenadePrefab`. Its visual (primitive
-  M67 after `Assets/REFs/M67.png`, no pin; root = body centre, fuze +Y) is built by **Tools ▸ Crowds ▸ Build
+  M67 after `Assets/REFs/M67.png`, no pin; root = body centre, fuze +Y) is built by **Tools ▸ Crowds ▸ Content ▸ Build
   Projectile Models** (`ProjectileModelBuilder`, see `Docs/WeaponModels.md`).
 - `GrenadeAimVisualizer.cs` — `Show(Vector3 pos, float radius)` / `Hide()`; serialized `_root`, `_marker`, `_scaleMarkerToRadius` (scales marker XZ to `radius*2`).
 - `UI/GrenadeCounter.cs` — `SetCount(int)`: whole widget (`_root`) active when count>0; `_countText` (UniText `"x{n}"`) active only when count>1.
@@ -187,7 +187,7 @@ modifiers — because its config inherits from `MobConfig`.
 - `GunConfig._friendlyFireScale` (enemy guns only): share of damage enemy bullets deal to mobs they fly through
   (`BulletOverlapSystem` lets them collect `MobHits`, `CollisionSystem` scales the damage, no shot debuffs,
   `RequestDamageComponent.FriendlyFire` skips the player's DamageDealt perk).
-- **GrenadierElite** (**Tools ▸ Crowds ▸ Build Elite Grenadier**, `EliteGrenadierRevolverBuilder`): variant of
+- **GrenadierElite** (`EliteGrenadierRevolverBuilder`, code only: no menu entry): variant of
   `Grenadier.prefab` with a red-tinted, red-emissive material (`GrenadierZombieEliteMaterial`), `MobConfig.Scale` 1.15,
   260 HP, `MobShrapnelGrenadeConfig` = the mob grenade + 5 bullets of `ShrapnelRed` (red, 12 dmg, ~12 m, friendly fire
   0.25). Spawns: Dinery level6/7 (next to the grenadier), Night Street level9 (street points).

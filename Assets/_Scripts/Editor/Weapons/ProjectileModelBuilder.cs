@@ -8,7 +8,7 @@ namespace Crowds.EditorTools
 	/// <summary>
 	/// Builds the primitive projectile visuals: bullets per caliber (cylinder + hemispherical nose along +Z),
 	/// shotgun pellets (spheres) and the M67 grenade (Assets/REFs/M67.png, without the pin).
-	/// Tools ▸ Crowds ▸ Build Projectile Models. Safe to re-run.
+	/// Tools ▸ Crowds ▸ Content ▸ Build Projectile Models. Safe to re-run.
 	///
 	/// Existing prefabs are edited in place (same guid → AmmoConfig / MainHolder references stay): the root keeps its
 	/// Bullet/Grenade component, TrailRenderer and collider (world radius preserved), the root mesh is removed and the
@@ -42,7 +42,7 @@ namespace Crowds.EditorTools
 		// M67: body diameter (the real one is 64 mm; enlarged ~4× for the camera like the bullets).
 		private const float GrenadeDiameter = 0.24f;
 
-		[MenuItem("Tools/Crowds/Build Projectile Models")]
+		[MenuItem("Tools/Crowds/Content/Build Projectile Models")]
 		public static void BuildAll()
 		{
 			var (head, trail) = EnsureTracerMaterials();
@@ -137,7 +137,7 @@ namespace Crowds.EditorTools
 			var seam = LoadMaterial("Weapon_Polymer");
 			if (olive == null || aluminum == null || copper == null || seam == null)
 			{
-				Debug.LogError("[ProjectileModelBuilder] Weapon_* materials missing — run Tools ▸ Crowds ▸ Build Weapon Models first.");
+				Debug.LogError("[ProjectileModelBuilder] Weapon_* materials missing — run Tools ▸ Crowds ▸ Content ▸ Build Weapon Models first.");
 				return;
 			}
 

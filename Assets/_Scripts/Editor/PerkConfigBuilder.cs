@@ -19,7 +19,7 @@ namespace Crowds.EditorTools
 		private const string ShrapnelGunPath = "Assets/_Data/Weapons/SMGConfig.asset";
 		private const string FanGunPath = "Assets/_Data/Weapons/ARConfig.asset";
 
-		[MenuItem("Tools/Crowds/Build Perks")]
+		[MenuItem("Tools/Crowds/Content/Build Perks")]
 		public static void Build()
 		{
 			var holder = AssetDatabase.LoadAssetAtPath<PerkConfigHolder>(HolderPath);

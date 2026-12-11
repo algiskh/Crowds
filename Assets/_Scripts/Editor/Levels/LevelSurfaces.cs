@@ -9,7 +9,7 @@ using static Crowds.EditorTools.KeyLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Level surfaces — Tools ▸ Crowds ▸ Apply Level Surfaces. Safe to re-run; the level builders call it after a
+	/// Level surfaces — Tools ▸ Crowds ▸ Level Tools ▸ Apply Level Surfaces. Safe to re-run; the level builders call it after a
 	/// rebuild. See Docs/LevelSurfacesFeature.md.
 	/// <list type="bullet">
 	/// <item>Textures (Assets/Textures, made from the photos in Assets/REFs by ArtSource/make_level_textures.py):
@@ -72,7 +72,7 @@ namespace Crowds.EditorTools
 
 		// ================================================================== menu
 
-		[MenuItem("Tools/Crowds/Apply Level Surfaces")]
+		[MenuItem("Tools/Crowds/Level Tools/Apply Level Surfaces")]
 		public static void ApplyAll()
 		{
 			ApplyMaterials();
@@ -162,7 +162,6 @@ namespace Crowds.EditorTools
 		/// Grass texture (LevelTextures.Grass, 256) on every grass material, 3 m per tile, world UVs — tinted so each
 		/// keeps its colour. Called by ApplyMaterials and SuburbBuilder (which resets the suburb colours on every run).
 		/// </summary>
-		[MenuItem("Tools/Crowds/Apply Grass Texture")]
 		internal static void ApplyGrass()
 		{
 			foreach (var (path, average) in GrassMaterials)
@@ -206,7 +205,6 @@ namespace Crowds.EditorTools
 		/// Textures for the outdoor street materials (StreetMaterials), tinted to keep their colours. Called by
 		/// ApplyMaterials, SuburbBuilder and BaseballLevelBuilder (which reset those colours on every run).
 		/// </summary>
-		[MenuItem("Tools/Crowds/Apply Street Textures")]
 		internal static void ApplyStreet()
 		{
 			foreach (var (path, texture, average, metres) in StreetMaterials)

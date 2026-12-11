@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Render Prefab Previews — agent/dev check of props and level prefabs without a scene or Play mode.
+	/// Tools ▸ Crowds ▸ Debug ▸ Render Prefab Previews — agent/dev check of props and level prefabs without a scene or Play mode.
 	/// Reads <c>Temp/AgentBridge/preview.txt</c>, one job per line:
 	/// <list type="bullet">
 	/// <item><c>prop|Assets/…/X.prefab</c> — six views (3/4 front/back, side, front, top, game camera) → Temp/Previews/X.png.</item>
@@ -28,7 +28,7 @@ namespace Crowds.EditorTools
 			(145f, 22f, false), (-35f, 22f, false), (90f, 0f, true), (180f, 0f, true), (180f, 89f, true), (-123f + 180f, 47f, false),
 		};
 
-		[MenuItem("Tools/Crowds/Render Prefab Previews")]
+		[MenuItem("Tools/Crowds/Debug/Render Prefab Previews")]
 		public static void Run()
 		{
 			if (!File.Exists(JobFile))

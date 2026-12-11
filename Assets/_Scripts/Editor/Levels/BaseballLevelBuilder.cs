@@ -8,7 +8,7 @@ using static Crowds.EditorTools.VenueKit;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Campaign level "Бейсбольное поле" (Level_06_Baseball) — Tools ▸ Crowds ▸ Build Baseball Level. A ballpark:
+	/// Campaign level "Бейсбольное поле" (Level_06_Baseball) — Tools ▸ Crowds ▸ Levels ▸ Build Baseball Level. A ballpark:
 	/// home plate near the camera (+X), the outfield up the screen (−X). Padded walls enclose fair + foul territory:
 	/// backstop, two foul-side walls, the outfield arc (R 58 from home). Zombies come out of both dugouts and three
 	/// doors in the outfield wall (dark vestibules on the MobOnly navmesh area).
@@ -30,7 +30,7 @@ namespace Crowds.EditorTools
 		private static Material _grass, _grassAlt, _dirt, _dirtDark, _chalk, _pad, _padTop, _foulPole, _seatA, _seatB, _riser;
 		private static Material _tarp, _cart, _net, _metal, _light, _board, _boardLit, _bench, _rubber;
 
-		[MenuItem("Tools/Crowds/Build Baseball Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Baseball Level")]
 		public static void Build()
 		{
 			Init();

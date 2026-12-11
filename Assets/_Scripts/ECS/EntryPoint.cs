@@ -62,7 +62,7 @@ namespace ECS
 			Tooltip("A frame longer than this (ms, and ~2x the average) is reported.")]
 		private float _hitchThresholdMs = 40f;
 		[SerializeField, BoxGroup("Debug"),
-			Tooltip("Show the touch controls on desktop too (mouse drags them); read every frame. Saved with the scene — when starting from MainMenu save SampleScene, or use Tools ▸ Crowds ▸ Mobile ▸ Force Mobile Controls instead. Phones and the Device Simulator show them anyway.")]
+			Tooltip("Show the touch controls on desktop too (mouse drags them); read every frame. Saved with the scene — when starting from MainMenu save SampleScene, or use Tools ▸ Crowds ▸ Debug ▸ Force Mobile Controls instead. Phones and the Device Simulator show them anyway.")]
 		private bool _forceMobileControls;
 		// ECS
 		private EcsWorld _world;

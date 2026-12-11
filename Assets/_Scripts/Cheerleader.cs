@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.AI;
 
 /// <summary>
-/// Cheerleader NPC view (prefab built by Tools ▸ Crowds ▸ Build Cheerleader NPC). Not an enemy: no Mob component,
+/// Cheerleader NPC view (prefab built by Tools ▸ Crowds ▸ Content ▸ Build Cheerleader NPC). Not an enemy: no Mob component,
 /// no collider in the damage maps → the player's bullets, melee and grenades ignore her. All behaviour lives in
 /// ECS.CheerleaderSystem (dance → hide-swap → forgotten/zombie swap on a breather → victory pose → escape on player
 /// death). This class only exposes the parts and plays Animator states by name (state names = clip names).

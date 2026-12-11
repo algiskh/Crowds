@@ -8,7 +8,7 @@ using static Crowds.EditorTools.VenueKit;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Campaign level "Склад-магазин" (Level_07_Mall) — Tools ▸ Crowds ▸ Build Mall Level. The sales floor of a
+	/// Campaign level "Склад-магазин" (Level_07_Mall) — Tools ▸ Crowds ▸ Levels ▸ Build Mall Level. The sales floor of a
 	/// members-only warehouse store: 8 blocks of tall pallet racking (4 rows × 2, a wide main aisle and a cross aisle),
 	/// a broken frozen-food department in place of the two +Z rows (screen right: glass-door cases on the side wall and
 	/// two rows of chest-freezer islands, iced over, inside an irregular slippery ice patch), steel columns, checkout lanes at the
@@ -57,7 +57,7 @@ namespace Crowds.EditorTools
 		private static Material _forklift, _black, _cartMetal, _sign, _glass;
 		private static Material _freezerDead, _freezerSign, _frost, _iceFrost, _iceGlaze;
 
-		[MenuItem("Tools/Crowds/Build Mall Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Mall Level")]
 		public static void Build()
 		{
 			Init();

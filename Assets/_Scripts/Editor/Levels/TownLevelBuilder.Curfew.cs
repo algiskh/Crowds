@@ -8,7 +8,7 @@ using static Crowds.EditorTools.VenueKit;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Campaign level "Комендантский час" (Level_10_Curfew) — Tools ▸ Crowds ▸ Build Curfew Level. The same small-town
+	/// Campaign level "Комендантский час" (Level_10_Curfew) — Tools ▸ Crowds ▸ Levels ▸ Build Curfew Level. The same small-town
 	/// downtown as Main Street (shared Building / Barricade / Sandbags / Jersey helpers of this partial class), harder: two
 	/// parallel streets the army held with sandbag positions and armour (MRAP, Humvee, a burnt MRAP), now overrun —
 	/// gunners, grenadiers (and an elite one) and ticks. The camera looks toward −X/−Z: up the screen is −X, right is +Z.
@@ -60,7 +60,7 @@ namespace Crowds.EditorTools
 		private static readonly Wave WB2 = new(DifficultyLevel.level7, ("Fast", 40, 1.4f), ("SlowStrong", 12, 3f), ("FatmanStrong", 4, 9f),
 			("GunnerMob", 8, 5f), ("Grenadier", 5, 7f), ("GrenadierElite", 2, 12f), ("ToxicHelmet", 6, 6f), ("Tick", 6, 5f));
 
-		[MenuItem("Tools/Crowds/Build Curfew Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Curfew Level")]
 		public static void BuildCurfew()
 		{
 			Init();

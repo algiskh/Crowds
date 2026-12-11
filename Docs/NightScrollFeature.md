@@ -4,7 +4,7 @@ The Infinite Scroll street at night. It plays like Infinite Scroll, but instead 
 
 | | |
 |---|---|
-| Builder | **Tools ▸ Crowds ▸ Build Night Infinite Scroll** (`Editor/Levels/NightScrollLevelBuilder.cs`) |
+| Builder | **Tools ▸ Crowds ▸ Levels ▸ Build Night Infinite Scroll** (`Editor/Levels/NightScrollLevelBuilder.cs`) |
 | Prefab | `Assets/_Prefabs/Levels/Level_S_NightScroll.prefab`, a copy of `Level_01.prefab` |
 | Config | `Assets/_Data/Levels/Configs/Level_NightScroll.asset`, a copy of `Level1.asset` |
 | Definition | `Assets/_Data/Levels/Definitions/Survival/NightScroll.asset`, appended to `SurvivalLibrary` |

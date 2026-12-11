@@ -9,7 +9,7 @@ using static Crowds.EditorTools.VenueKit;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Campaign level "Мейн-стрит" (Level_09_MainStreet) — Tools ▸ Crowds ▸ Build Main Street Level. A small American
+	/// Campaign level "Мейн-стрит" (Level_09_MainStreet) — Tools ▸ Crowds ▸ Levels ▸ Build Main Street Level. A small American
 	/// downtown of two- and three-storey brick blocks (refs Assets/REFs/Building*.jpg, buildings2.png, building_windows*):
 	/// a maze of back alleys behind the shops, ending at a big crossroads where the National Guard closed every road with
 	/// NBC barricades. Runs toward −X (up the screen):
@@ -115,7 +115,7 @@ namespace Crowds.EditorTools
 		private const int WinShutters = 0, WinSashA = 1, WinSashB = 2, WinBoarded = 3, WinCasement = 4;
 		private static Material _chainLink, _postMetal, _corrugated, _jersey, _sandbag, _signalBody, _lampRed, _lampAmber, _lampGreen;
 
-		[MenuItem("Tools/Crowds/Build Main Street Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Main Street Level")]
 		public static void Build()
 		{
 			Init();

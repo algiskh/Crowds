@@ -9,7 +9,7 @@ using static Crowds.EditorTools.KeyLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Optimize Level Rendering. Levels are Instantiated at runtime, so Unity's static batching never
+	/// Tools ▸ Crowds ▸ Level Tools ▸ Optimize Level Rendering. Levels are Instantiated at runtime, so Unity's static batching never
 	/// applies, and the builders make hundreds of small primitives (floor dashes, gate stripes, lamps, cages, board
 	/// panels…). Almost all of them cast shadows, and each shadow cascade draws them all again. Two passes over each
 	/// built level prefab, both safe to re-run. The level builders call it after a rebuild.
@@ -48,7 +48,7 @@ namespace Crowds.EditorTools
 			"Assets/_Prefabs/Levels/Level_S_Dinery.prefab",
 		};
 
-		[MenuItem("Tools/Crowds/Optimize Level Rendering")]
+		[MenuItem("Tools/Crowds/Level Tools/Optimize Level Rendering")]
 		public static void OptimizeAll()
 		{
 			foreach (var path in LevelPaths)

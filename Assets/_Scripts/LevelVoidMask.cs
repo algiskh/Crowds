@@ -5,7 +5,7 @@ using UnityEngine;
 /// Hides what lies outside a closed level's playable area: while enabled it feeds a baked top-down mask to the
 /// Crowds/Lit See-Through shader (CrowdsLevelSurface.hlsl), which fades every level surface outside the platforms
 /// (outer faces of walls, cut wall ends, floor skirts) to <see cref="_color"/>; a big unlit plane in the same colour
-/// under the level (built with the mask) fills the empty background. Baked by Tools ▸ Crowds ▸ Apply Level Surfaces
+/// under the level (built with the mask) fills the empty background. Baked by Tools ▸ Crowds ▸ Level Tools ▸ Apply Level Surfaces
 /// (LevelSurfaces). Cost: 3 global sets on enable, one texture sample per lit level pixel.
 /// </summary>
 public class LevelVoidMask : MonoBehaviour

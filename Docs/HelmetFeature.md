@@ -9,7 +9,7 @@ Mobs can wear a helmet. The helmets are primitive-style models without textures,
 
 ## Building
 
-Run **Tools ▸ Crowds ▸ Build Helmet Models** (`Editor/Headwear/HelmetModelBuilder.cs`). It does the following:
+Run **Tools ▸ Crowds ▸ Content ▸ Build Helmet Models** (`Editor/Headwear/HelmetModelBuilder.cs`). It does the following:
 
 1. **Meshes.** Builds the shells in code (an outer and an inner surface plus a rim, so they look solid from any side) into `_Prefabs/Headwear/Meshes/*.asset`. It overwrites them in place, so the guids stay the same.
 2. **Materials.** Creates URP/Lit materials in `_Materials/Headwear/` once and never overwrites them.

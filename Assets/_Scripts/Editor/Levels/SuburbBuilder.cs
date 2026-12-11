@@ -8,7 +8,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Dresses the Infinite Scroll level (Level_01, SectorMode.Recycling) as an endless "liminal" American suburb —
-	/// Tools ▸ Crowds ▸ Build Suburb (Infinite Scroll). Safe to re-run (meshes/prefabs rewritten in place, same guids).
+	/// Tools ▸ Crowds ▸ Levels ▸ Build Suburb (Infinite Scroll). Safe to re-run (meshes/prefabs rewritten in place, same guids).
 	///
 	/// The walkable platforms (FloorSector slabs, 49.5 × 50 m) keep their area and colliders; nothing is added ON them
 	/// except flat surface dressing (no navmesh effect, receives decals). Cross-section along X (the street runs along
@@ -118,7 +118,7 @@ namespace Crowds.EditorTools
 			};
 		}
 
-		[MenuItem("Tools/Crowds/Build Suburb (Infinite Scroll)")]
+		[MenuItem("Tools/Crowds/Levels/Build Suburb (Infinite Scroll)")]
 		public static void Build()
 		{
 			EnsureFolder(PrefabFolder);

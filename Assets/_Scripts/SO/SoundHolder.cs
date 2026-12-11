@@ -44,7 +44,7 @@ public class SfxClusterSettings
 	[Min(1)] public int MaxVoices = 16;
 }
 
-/// <summary>One surface's footstep clips (Docs/FootstepsFeature.md). Filled by Tools ▸ Crowds ▸ Setup Footstep Sounds.</summary>
+/// <summary>One surface's footstep clips (Docs/FootstepsFeature.md). Filled by FootstepSoundSetup.</summary>
 [Serializable]
 public class FootstepSurfaceSet
 {

@@ -9,7 +9,7 @@ using UnityEngine.AI;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Builds the campaign level "Запертая дверь" (ref: Assets/REFs/LEVEL_KEY.png) — Tools ▸ Crowds ▸ Build Key Level.
+	/// Builds the campaign level "Запертая дверь" (ref: Assets/REFs/LEVEL_KEY.png) — Tools ▸ Crowds ▸ Levels ▸ Build Key Level.
 	/// Safe to re-run: every asset is rewritten in place (same guids), materials are created once.
 	///
 	/// Layout (floor top y = -0.5, one FloorSector, SectorMode.Sliding):
@@ -77,7 +77,7 @@ namespace Crowds.EditorTools
 		internal static Material _wall, _wallCap, _gate, _hazard, _hazardDark, _hatch, _hatchRim, _keyGold, _keyGlow, _lampRed, _exitMark;
 		internal static Material _pipeSupply, _pipeReturn, _boiler, _valve, _outlet, _outletDark, _sludge, _oil;
 
-		[MenuItem("Tools/Crowds/Build Key Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Key Level")]
 		public static void Build()
 		{
 			EnsureFolder(MaterialFolder);

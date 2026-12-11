@@ -7,7 +7,7 @@ using static Crowds.EditorTools.KeyLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Builds the campaign level "Ледовая арена" — Tools ▸ Crowds ▸ Build Hockey Level. Safe to re-run (assets are
+	/// Builds the campaign level "Ледовая арена" — Tools ▸ Crowds ▸ Levels ▸ Build Hockey Level. Safe to re-run (assets are
 	/// rewritten in place, same guids). Reuses the KeyLevelBuilder helpers (materials, primitives, spawn/loot helpers,
 	/// wall-spark effect, conditions).
 	///
@@ -68,7 +68,7 @@ namespace Crowds.EditorTools
 		private static Material _tunnelBlack, _resurfacerWhite, _tire, _headlight, _beacon;
 		private static Material _outerWall, _outerWallTrim, _screenOff, _guitarBody, _guitarNeck;
 
-		[MenuItem("Tools/Crowds/Build Hockey Level")]
+		[MenuItem("Tools/Crowds/Levels/Build Hockey Level")]
 		public static void Build()
 		{
 			EnsureFolder(MaterialFolder);
@@ -980,7 +980,7 @@ namespace Crowds.EditorTools
 		/// <summary>
 		/// Cheerleader stage set into the stands in the cheer corner (deck 0.9 m, just under the 1.1 m board rail):
 		/// skirt, deck with a yellow edge toward the ice, speakers in the back corners. Not Walkable for the bake.
-		/// Three cheerleader NPCs (Assets/_Prefabs/Npc/Cheerleader.prefab — Tools ▸ Crowds ▸ Build Cheerleader NPC)
+		/// Three cheerleader NPCs (Assets/_Prefabs/Npc/Cheerleader.prefab — Tools ▸ Crowds ▸ Content ▸ Build Cheerleader NPC)
 		/// stand on the slots facing the ice and the camera; <see cref="CheerleaderStand"/> holds them, the floor points
 		/// in the passage in front of the stage (escape start / zombie spawns) and the escape point in the opposite corner.
 		/// Local −Z = toward the ice.
@@ -1029,7 +1029,7 @@ namespace Crowds.EditorTools
 			var girls = new List<Cheerleader>();
 			var npcPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(CheerleaderNpcBuilder.PrefabPath);
 			if (npcPrefab == null)
-				Debug.LogWarning($"[HockeyLevelBuilder] {CheerleaderNpcBuilder.PrefabPath} not found — run Tools ▸ Crowds ▸ Build Cheerleader NPC, then rebuild the level.");
+				Debug.LogWarning($"[HockeyLevelBuilder] {CheerleaderNpcBuilder.PrefabPath} not found — run Tools ▸ Crowds ▸ Content ▸ Build Cheerleader NPC, then rebuild the level.");
 			else
 			{
 				var girlsRoot = Child(stage, "Cheerleaders");

@@ -10,7 +10,7 @@ namespace Crowds.EditorTools
 	[InitializeOnLoad]
 	internal static class MobileControlsMenu
 	{
-		private const string MenuPath = "Tools/Crowds/Mobile/Force Mobile Controls";
+		private const string MenuPath = "Tools/Crowds/Debug/Force Mobile Controls";
 		private const string PrefKey = "Crowds.ForceMobileControls";
 
 		static MobileControlsMenu()

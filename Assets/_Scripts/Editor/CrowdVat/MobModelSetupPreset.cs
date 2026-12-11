@@ -8,7 +8,7 @@ namespace Crowds.EditorTools
 	/// <summary>
 	/// Editor-only recipe for turning a rigged (Mixamo) FBX into a mob visual: which model, which animation
 	/// FBXs map to which Animator states, textures, the target mob prefab and the MobConfigs that get the baked
-	/// VAT library. Press "Run Setup" (or Tools ▸ Crowds ▸ Run Selected Mob Model Preset) — see
+	/// VAT library. Press "Run Setup" — see
 	/// <see cref="MobModelPipeline"/>. Presets live in Assets/_Data/Crowd/Setup/ and are re-runnable after
 	/// the art changes (e.g. a decimated FBX). Full guide: Docs/CrowdRenderingFeature.md.
 	/// </summary>

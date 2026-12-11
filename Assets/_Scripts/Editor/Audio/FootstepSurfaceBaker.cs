@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Bake Footstep Surfaces (Docs/FootstepsFeature.md): for every level prefab in
+	/// Tools ▸ Crowds ▸ Level Tools ▸ Bake Footstep Surfaces (Docs/FootstepsFeature.md): for every level prefab in
 	/// Assets/_Prefabs/Levels, rasterises the upward faces of ground materials (FootstepSurfaces.Classify on the
 	/// material name: asphalt/concrete/tile/grass/gravel/wood/ice/water…) top-down into a 0.5 m grid; the highest
 	/// classified face wins per cell. One FootstepSurfaceMap per FloorSector (in its local space, so Infinite Scroll's
@@ -19,7 +19,7 @@ namespace Crowds.EditorTools
 		private const float CellSize = 0.5f;
 		private const int MaxCells = 1600; // per side: 800 m
 
-		[MenuItem("Tools/Crowds/Bake Footstep Surfaces")]
+		[MenuItem("Tools/Crowds/Level Tools/Bake Footstep Surfaces")]
 		public static void BakeAll()
 		{
 			foreach (var path in Directory.GetFiles(LevelsFolder, "*.prefab"))

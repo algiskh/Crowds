@@ -9,7 +9,7 @@ using UnityEngine.AI;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Builds the cheerleader NPC — Tools ▸ Crowds ▸ Build Cheerleader NPC. Safe to re-run.
+	/// Builds the cheerleader NPC — Tools ▸ Crowds ▸ Content ▸ Build Cheerleader NPC. Safe to re-run.
 	/// Model: Assets/Model/Cheerleader (Mixamo, mesh in "cheerleader_v2_10k (1).fbx", one take per "@Clip.fbx").
 	///  1. Textures (BaseColor sRGB, Normal → NormalMap) → URP Lit "Cheerleader.mat" next to the model, remapped onto
 	///     the FBX material (MobModelPipeline.SetupModel: Generic rig).
@@ -21,7 +21,7 @@ namespace Crowds.EditorTools
 	///  5. Assets/_Prefabs/Npc/Cheerleader.prefab — root: Cheerleader + NavMeshAgent (disabled until the escape);
 	///     child "Visual" = the model scaled to <see cref="TargetHeight"/>, Animator (no root motion, always animate),
 	///     a Pompom under each hand bone (Cheerleader._props, shown only while dancing).
-	/// Run it before Tools ▸ Crowds ▸ Build Hockey Level (that one places 3 instances on the stage).
+	/// Run it before Tools ▸ Crowds ▸ Levels ▸ Build Hockey Level (that one places 3 instances on the stage).
 	/// See Docs/CheerleaderFeature.md.
 	/// </summary>
 	public static class CheerleaderNpcBuilder
@@ -46,7 +46,7 @@ namespace Crowds.EditorTools
 		private const string Run = "Goofy Running";
 		private const string Death = "Falling Forward Death";
 
-		[MenuItem("Tools/Crowds/Build Cheerleader NPC")]
+		[MenuItem("Tools/Crowds/Content/Build Cheerleader NPC")]
 		public static void Build()
 		{
 			string modelPath = $"{ModelFolder}/{ModelFile}";

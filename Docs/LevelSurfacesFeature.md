@@ -1,6 +1,6 @@
 # Level surfaces: textures + void around closed levels
 
-**Tools ▸ Crowds ▸ Apply Level Surfaces** (`Assets/_Scripts/Editor/Levels/LevelSurfaces.cs`). You can run it again
+**Tools ▸ Crowds ▸ Level Tools ▸ Apply Level Surfaces** (`Assets/_Scripts/Editor/Levels/LevelSurfaces.cs`). You can run it again
 at any time. The Tutorial, Key, Mall and Cold Storage builders call `LevelSurfaces.ApplyLevel(path)` after a rebuild,
 and the Dinery builder calls `ApplyMaterials()`.
 
@@ -15,7 +15,7 @@ Pillow + numpy).
 | `Concrete.jpg` (grey) | `NEW_Floor_Texture.jpg` | square crop, low-frequency light flattened, half-roll blend per axis | `Level_Wall`, `Level_WallCap`, `Cold_Concrete`, `Diner_Concrete` — 3 m per texture |
 | `Asphalt.jpg` (grey) | `asphalt.jpg` | same, +35 % contrast | parking: `Diner_Asphalt`, `Diner_AsphaltPatch`, `Cold_ParkingFloor` (Cold Storage P6) — 3 m |
 | `Tile_White.jpg` (grey) | `old-white-tile-wall.jpg` | **regular 8×8 grid**: each cell is a real tile cut out of the photo (cells that straddle a joint are dropped), randomly rotated, light-grey grout on the cell borders, so it wraps by construction | `Surface_FloorTile` (0.5 m tiles), `Surface_FloorTileStore` (Mall, 0.6 m) |
-| `Grass.jpg` (colour-neutral, **256²**) | `grass.jpg` | lighting flattened, colour divided by its mean (≈ grey on average, hue spread halved), contrast ×0.8, slight blur — patches, not single blades | every grass material: `Suburb_Grass`/`Suburb_GrassAlt` (lawns, Infinite Scroll + suburb levels + menu backdrop), `Diner_Grass`, `Ball_Grass`/`Ball_GrassAlt` — 3 m, via `LevelSurfaces.ApplyGrass` (**Tools ▸ Crowds ▸ Apply Grass Texture**; also run by `ApplyMaterials` and `SuburbBuilder`, which resets the suburb colours) |
+| `Grass.jpg` (colour-neutral, **256²**) | `grass.jpg` | lighting flattened, colour divided by its mean (≈ grey on average, hue spread halved), contrast ×0.8, slight blur — patches, not single blades | every grass material: `Suburb_Grass`/`Suburb_GrassAlt` (lawns, Infinite Scroll + suburb levels + menu backdrop), `Diner_Grass`, `Ball_Grass`/`Ball_GrassAlt` — 3 m, via `LevelSurfaces.ApplyGrass` (run by `ApplyMaterials` and `SuburbBuilder`, which resets the suburb colours) |
 | `Hedge.jpg` (colour-neutral, **256²**) | `ArtSource/Textures/bush.jpg` | like the grass: lighting flattened, colour divided by its mean (hue spread ×0.6), contrast ×0.9, slight blur, made seamless | `Suburb_Hedge` / `Suburb_HedgeTop` (hedge walls: Infinite Scroll, suburb levels, menu backdrop) — 1.2 m, world UVs, via `LevelSurfaces.ApplyStreet` (**Tools ▸ Crowds ▸ Apply Street Textures**; also run by `SuburbBuilder`) |
 | `Tile_Broken.jpg` (colour) | `tile_wall_broken.jpg` | same grid, cells sorted by how yellow (intact) they are: 72 % intact glazed, 28 % broken (brick or plaster showing), toned down for a floor | `Surface_TileBroken` — the floor and walls of rooms with sewer hatches |
 | `Brick_Red.jpg` (colour, 512) | `ArtSource/Textures/vintage-red-brick-wall_boracity_1k` | seamless crop + half-roll blend | `Town_BrickRed` (Main Street), `Suburb_Brick` — 2 m |
@@ -28,7 +28,7 @@ Pillow + numpy).
 | `Town_Stencils.png` (1024, RGBA, 4 rows 1024×256) | drawn (Impact + stencil bridges, chipped paint in alpha) | MAPLE GARAGES, HOLT & SONS, ROOMS $2, DRINK FIZZ | Main Street stencil ads on brick walls (`TownLevelBuilder` `Bld.Stencil`, own importer: alpha from input, coverage-preserving mips) |
 | `Town_Signs.png` (1024, 2×8 boards) | drawn (Unbounded/Manrope) | HARDWARE, PHARMACY, … QUARANTINE, ROAD CLOSED, CAFE | Main Street signboards (`TownLevelBuilder.SignQuad`) |
 
-**Street materials** (`LevelSurfaces.ApplyStreet`, **Tools ▸ Crowds ▸ Apply Street Textures**, table `StreetMaterials`;
+**Street materials** (`LevelSurfaces.ApplyStreet`, table `StreetMaterials`;
 also run by `ApplyMaterials`, `SuburbBuilder` and `BaseballLevelBuilder`, which reset these colours): `Suburb_Asphalt`
 (Asphalt 3 m), `Suburb_Sidewalk`/`Curb`/`Driveway`/`PoolCoping`/`Soil` and `Diner_Curb` (Concrete), `Suburb_Gravel`
 (Asphalt 1.2 m), `Suburb_Brick` (Brick_Red), `Suburb_FenceWood`/`FenceWoodDark`/`PorchWood` (Wood_PaintedWhite tinted

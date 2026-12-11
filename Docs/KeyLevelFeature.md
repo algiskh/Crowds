@@ -4,7 +4,7 @@ This is the 2nd campaign level, after `Assets/REFs/LEVEL_KEY.png`. It has three 
 
 ## Building
 
-Run **Tools ▸ Crowds ▸ Build Key Level** (`Editor/Levels/KeyLevelBuilder.cs`). Re-running it rewrites everything in place and keeps the guids. Materials are created once.
+Run **Tools ▸ Crowds ▸ Levels ▸ Build Key Level** (`Editor/Levels/KeyLevelBuilder.cs`). Re-running it rewrites everything in place and keeps the guids. Materials are created once.
 
 | Output | Path |
 |---|---|

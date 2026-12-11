@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Render Vehicle Previews: renders every prefab in Assets/_Prefabs/Vehicles from six angles
+	/// Tools ▸ Crowds ▸ Debug ▸ Render Vehicle Previews: renders every prefab in Assets/_Prefabs/Vehicles from six angles
 	/// (front 3/4, rear 3/4, side, front, top, game camera) into one contact sheet per vehicle,
 	/// Temp/VehiclePreviews/&lt;name&gt;.png — to check the models (and their proportions on a 1 m grid) without a scene.
 	/// </summary>
@@ -39,7 +39,7 @@ namespace Crowds.EditorTools
 			RenderAll();
 		}
 
-		[MenuItem("Tools/Crowds/Render Vehicle Previews")]
+		[MenuItem("Tools/Crowds/Debug/Render Vehicle Previews")]
 		public static void RenderAll()
 		{
 			Directory.CreateDirectory(OutDir);

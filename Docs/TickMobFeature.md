@@ -17,7 +17,7 @@
 (шаг ног, скорость клипа от скорости моба через параметр `MoveSpeed`), `jump`, `fallen` (на спине, лапки), `parasite`
 (вцепился, покачивается). Импорт в `Assets/Model/Tick/` (Tick.fbx, Albedo / Normal / Mask: R metal, G AO, A smoothness).
 
-**Сборка: Tools ▸ Crowds ▸ Build Tick** (`Editor/TickBuilder.cs`, идемпотентно): импорт FBX (Generic, лупы), материал URP
+**Сборка: Tools ▸ Crowds ▸ Content ▸ Build Tick** (`Editor/TickBuilder.cs`, идемпотентно): импорт FBX (Generic, лупы), материал URP
 Lit, `Assets/_Animations/Mob/Tick.controller` (idle, run/walk = move, jump, fallen, parasite), `_Prefabs/Mobs/Tick.prefab`
 из `Mob.prefab` (гуманоид снят, сфера-коллайдер 0.42 м), кольцо-телеграф `_Prefabs/Props/TickTarget.prefab`, конфиг
 `_Data/Mobs/Tick.asset` (`TickMobConfig : MobConfig`, 60 HP, скорость 1.5, контактного урона нет) в `MobConfigHolder`.
@@ -54,7 +54,7 @@ Lit, `Assets/_Animations/Mob/Tick.controller` (idle, run/walk = move, jump, fall
   не считают. Клещи из квоты всё равно спавнятся, пока стадия идёт; живые переходят в следующую.
 - **Лут:** редкий, только полезное — здоровье 15 (3 %), щит (1 %), ускорение (1 %), всего 5 %. Убитый на стене / в прыжке
   / на игроке роняет лут на пол под собой (`TickSystem.GroundSpot` в `DamageSystem`).
-- **Звук** (**Tools ▸ Crowds ▸ Setup Tick Sounds**, вызывается и из Build Tick; идемпотентно): исходники
+- **Звук** (`TickBuilder.SetupSounds`, часть Build Tick; идемпотентно): исходники
   `ArtSource/Sounds/Tick_Idle/*.mp3` → `Assets/_Sounds/Tick/*.wav` (моно; stunned +22 дБ, walk +9 дБ, bite2 −2 дБ —
   исходные записи сильно тише остальных; Vorbis в памяти). Слоты в `TickMobConfig` (раздел «Tick: sound»), играет
   `TickSystem` на двух своих `AudioSource` клеща (дочерний `TickAudio`, создаётся один раз на инстанс и живёт в пуле;
@@ -73,7 +73,7 @@ Lit, `Assets/_Animations/Mob/Tick.controller` (idle, run/walk = move, jump, fall
 - Main Street (`TownLevelBuilder`, пересобрать **Build Main Street Level**): клещ во всех 5 волнах (2/3/3/4/4 по квоте,
   с первой волны, сверх обязательных мобов) + 10 точек засады `Bld.Perch(...)` на фасадах, обращённых к камере (S1 — стадия 1, S2 — 3, SE1 — 5,
   аптека — 7 и 8).
-- **Tools ▸ Crowds ▸ Add Tick To Levels** (идемпотентно): Dinery (со стадии 3, рядом с SlowStrong), Night Street
+- **Tools ▸ Crowds ▸ Levels ▸ Add Tick To Levels** (идемпотентно): Dinery (со стадии 3, рядом с SlowStrong), Night Street
   (финал, из люков рядом с ToxicHelmet), Key (стадии 7–8), Mall (квоты волн 2–3: +3/+4), Cold Storage (квоты стадий
   3/5/8: +3/+3/+4). Точек засады на этих уровнях пока нет — ставить `TickPerch` вручную или в их билдерах.
 
@@ -189,7 +189,7 @@ Lit, `Assets/_Animations/Mob/Tick.controller` (idle, run/walk = move, jump, fall
 | `CollisionSystem` | контактный урон для клеща выключен |
 | Индикатор | круг приземления: декаль/проектор из пула (как прицел гранаты) |
 | Звук | стрекот (подход), щелчок замаха, шлепок приземления, всасывание; через `SfxPlayer` |
-| `TickBuilder` (Editor) | **Tools ▸ Crowds ▸ Build Tick**: импорт FBX, сборка префаба из `Mob.prefab`, конфиг, регистрация в `MobConfigHolder`; идемпотентный |
+| `TickBuilder` (Editor) | **Tools ▸ Crowds ▸ Content ▸ Build Tick**: импорт FBX, сборка префаба из `Mob.prefab`, конфиг, регистрация в `MobConfigHolder`; идемпотентный |
 
 ## Открытые вопросы
 

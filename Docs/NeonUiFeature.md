@@ -217,12 +217,11 @@ The skinned walkers have their particle systems switched off, menu only. This re
 toxic zombies.
 
 Walker helmets are scene objects parented to the prefab's Head bone. A model swap (new rig) breaks that bone reference
-and the helmet hangs at the wrong place (the 5k Toxic swap: hard hats between the legs). **Neon UI ▸ Refit Backdrop
+and the helmet hangs at the wrong place (the 5k Toxic swap: hard hats between the legs). **Neon UI ▸ 3. Build
 Helmets** (`MenuBackdropHelmetFixer`) re-attaches every walker's `MobConfig.Headwear` without rebuilding the menu.
 Toxic, FastToxic and ToxicHelmet (5k VAT models, the hard hat baked into ToxicHelmet's library) run in the VAT crowd
 (`FillCrowdKinds` weights); kind scale = `MobConfig.Scale`, as in gameplay. `PlaceSkinnedWalkers` takes only mobs
-without a VAT library (GunnerMob, Grenadier). **Neon UI ▸ Refresh Backdrop Crowd** re-applies the kinds and drops
-skinned walkers whose mob got a VAT library, without rebuilding the menu.
+without a VAT library (GunnerMob, Grenadier). **Neon UI ▸ 3. Build Main Menu** re-applies both.
 
 Mob prefabs carry an extra empty `Animator` (no controller) besides the model's one. `MenuBackdrop.FindAnimator`
 takes the animator that has a controller. Taking the first animator left fast toxics and grenadiers gliding without a
@@ -231,7 +230,7 @@ run, and the victory fatmen running in place.
 `PlaceLawnExtras` adds more dressing on the lawns:
 
 - three Fatmen facing random directions (`MenuBackdrop._posers`). Each one picks **idle** or **victory** at start.
-- six ticks (`Tick.prefab`, stripped) clinging to one house of `Segment_1` that is in the opening frame (`PlaceWallTicks`: rays from the menu camera at a temporary MeshCollider of the house, one height band each from 0.5 m to the roof, whole body on one face, in frame) — group `WallTicks` under the segment's `Props`, Animators in `MenuBackdrop._idlers` (idle at a random phase and speed, no blob shadow). Re-place without rebuilding the menu: **Neon UI ▸ Place Backdrop Wall Ticks**.
+- six ticks (`Tick.prefab`, stripped) clinging to one house of `Segment_1` that is in the opening frame (`PlaceWallTicks`: rays from the menu camera at a temporary MeshCollider of the house, one height band each from 0.5 m to the roof, whole body on one face, in frame) — group `WallTicks` under the segment's `Props`, Animators in `MenuBackdrop._idlers` (idle at a random phase and speed, no blob shadow).
 - a `Truck_Hazmat` on the west lawn;
 - `Prop_HazmatBags` by the houses.
 

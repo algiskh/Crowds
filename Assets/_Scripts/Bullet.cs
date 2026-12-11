@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Projectile view (pooled per prefab by BulletSystem). Visual convention (Tools ▸ Crowds ▸ Build Projectile Models):
+/// Projectile view (pooled per prefab by BulletSystem). Visual convention (Tools ▸ Crowds ▸ Content ▸ Build Projectile Models):
 /// the root holds Bullet + TrailRenderer (+ collider), the mesh is in children, the nose points along +Z —
 /// BulletSystem turns the root along the flight direction.
 /// </summary>

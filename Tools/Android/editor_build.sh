@@ -1,7 +1,7 @@
 #!/bin/bash
 # Compile / build through the Unity Editor that is open on the project (AgentBuildBridge, Docs/BenchmarkFeature.md).
 #   bash Tools/Android/editor_build.sh compile|build-dev|build-release[-gles3] [timeout_s]   (-gles3: GLES3 instead of Vulkan for that build)
-#   bash Tools/Android/editor_build.sh "menu:Tools/Crowds/Build Weapon Models"   (run an Editor menu item, Editor open only)
+#   bash Tools/Android/editor_build.sh "menu:Tools/Crowds/Content/Build Weapon Models"   (run an Editor menu item, Editor open only)
 # The Editor must have compiled AgentBuildBridge once (focus it after the first checkout). If the Editor is closed,
 # falls back to batch mode (Unity.exe -batchmode ... AndroidBuild.BuildFromCommandLine). Prints result.txt; exit 0 = ok.
 cd "$(dirname "$0")/../.." || exit 1

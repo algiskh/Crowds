@@ -22,7 +22,7 @@ The zone settings are written by `KeyLevelBuilder.BuildHatchPrefab`, so every re
 
 ## Infinite Scroll placement
 
-Run **Tools ▸ Crowds ▸ Build Sewer Hatches (Infinite Scroll)** (`Editor/Levels/SewerHatchBuilder.cs`) **after** *Build Suburb* and *Build Street Vehicles*. Re-running it is safe. The builder:
+Run **Tools ▸ Crowds ▸ Levels ▸ Build Sewer Hatches (Infinite Scroll)** (`Editor/Levels/SewerHatchBuilder.cs`) **after** *Build Suburb* and *Build Street Vehicles*. Re-running it is safe. The builder:
 
 1. rebuilds `SewerHatch.prefab` (same guid, so the Key level keeps its hatches and gets the poison too);
 2. removes every `ToxicPoint` instance from `Level_01`;

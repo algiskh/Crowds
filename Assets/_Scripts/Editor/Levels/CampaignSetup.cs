@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Campaign order + menu icons — Tools ▸ Crowds ▸ Update Campaign (Order + Icons). Also run at the end of the
+	/// Campaign order + menu icons — Tools ▸ Crowds ▸ Levels ▸ Update Campaign (Order + Icons). Also run at the end of the
 	/// tutorial and suburb-level builders.
 	///  • Order: known levels by difficulty (KnownOrder: tutorial, tutorial 2, Key, Baseball, Mall, Hockey, Cul-de-sac, Backyards,
 	///    Main Street, Curfew, Cold Storage, Infinite Scroll as the finale) if built, then any other library entries in their current order.
@@ -29,7 +29,7 @@ namespace Crowds.EditorTools
 			"Level_CulDeSac", "Level_Backyards", "Level_MainStreet", "Level_Curfew", "Level_ColdStorage", "LevelDefinition",
 		};
 
-		[MenuItem("Tools/Crowds/Update Campaign (Order + Icons)")]
+		[MenuItem("Tools/Crowds/Levels/Update Campaign (Order + Icons)")]
 		public static void Apply()
 		{
 			AssignIcons();

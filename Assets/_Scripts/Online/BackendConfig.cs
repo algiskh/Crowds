@@ -22,7 +22,7 @@ public class BackendProfile
 
 /// <summary>
 /// Online backend settings: which Nakama server this build talks to. Lives at Resources/BackendConfig
-/// (Tools ▸ Crowds ▸ Online ▸ Create Backend Config). Missing asset or Enabled = false → the game stays offline.
+/// (Tools ▸ Crowds ▸ Debug ▸ Online ▸ Create Backend Config). Missing asset or Enabled = false → the game stays offline.
 /// The store build picks the profile (T-005). See Docs/OnlineBackendFeature.md.
 /// </summary>
 [CreateAssetMenu(menuName = "Crowds/Online/Backend Config", fileName = "BackendConfig")]

@@ -4,7 +4,7 @@ Three cheerleader NPCs dance on a stage in a corner of the hockey arena ("Лед
 
 ## Building
 
-1. **Tools ▸ Crowds ▸ Build Cheerleader NPC** (`Editor/Npc/CheerleaderNpcBuilder.cs`), from `Assets/Model/Cheerleader`:
+1. **Tools ▸ Crowds ▸ Content ▸ Build Cheerleader NPC** (`Editor/Npc/CheerleaderNpcBuilder.cs`), from `Assets/Model/Cheerleader`:
    - Textures: `_BaseColor.jpg` (sRGB) and `_Normal.jpg` (NormalMap). They were JPEGs saved as `.png`; they were renamed together with their metas, so the guids are kept. `_face.png` is a portrait, not a mesh texture. It can serve as the future achievement icon.
    - Material: URP Lit `Assets/Model/Cheerleader/Cheerleader.mat`, remapped onto the FBX material. The model is imported as Generic via `MobModelPipeline.SetupModel`.
    - Clips: every `cheerleader_v2_10k@<Take>.fbx` becomes a clip `Cheerleader_<Take>`, and the **state name = take name** (e.g. `Can Can`). Everything loops except `Falling Forward Death`. If the hips drift, looping clips get an in-place copy in `Assets/_Animations/Npc/`. This reuses `MobModelPipeline.SetupClip/MakeInPlaceIfDrifting/ValidateBindings/SetupController` (now `internal`).
@@ -13,14 +13,14 @@ Three cheerleader NPCs dance on a stage in a corner of the hockey arena ("Лед
      - Root: `Cheerleader` + `NavMeshAgent` (r 0.3, 4.5 m/s, **disabled** until the escape).
      - Child `Visual`: the model scaled to **1.8 m**, with an Animator (no root motion, AlwaysAnimate). A `Pompom` under each hand bone (`mixamorig:LeftHand/RightHand`, scale compensated for the bone), listed in `Cheerleader._props`.
    - Pompom: `Assets/_Prefabs/Npc/Pompom.prefab`, primitive (white handle, green core, 26 white/green strands). Materials `Assets/_Materials/Npc/Pompom_*`. Root = grip, +Y = toward the fingers. **Shown only while dancing** (`Cheerleader.SetPropsVisible`).
-2. **Tools ▸ Crowds ▸ Build Cheer Zombie Mob** (`Editor/Npc/CheerZombieMobBuilder.cs`), from `Assets/Model/Cheerleader Zombie`. The rigged mesh is `cheerleader_zombie_5k (1).fbx`; the other FBX has no skeleton. The textures were also JPEG-as-png and are renamed to `.jpg`. Steps:
+2. **Tools ▸ Crowds ▸ Content ▸ Build Cheer Zombie Mob** (`Editor/Npc/CheerZombieMobBuilder.cs`), from `Assets/Model/Cheerleader Zombie`. The rigged mesh is `cheerleader_zombie_5k (1).fbx`; the other FBX has no skeleton. The textures were also JPEG-as-png and are renamed to `.jpg`. Steps:
    - copies `FastMob.prefab` → `_Prefabs/Mobs/CheerZombieMob.prefab` once;
    - writes the preset `_Data/Crowd/Setup/CheerZombieMob_ModelSetup.asset` with idle = Zombie Idle, run = Treadmill Running, die = Dying, 1.8 m, VAT bake into `_Data/Crowd/CheerZombieMob/` (the library goes to the config; VAT has no live Animator, so the 2 s death animation only plays on the skinned fallback);
    - runs `MobModelPipeline`;
    - sets `CheerZombie.asset`: prefab → CheerZombieMob, **150 HP**, death animation 2 s (the crowd library is set by the pipeline). The other stats are copied from Fast.
 
    No pompoms on the zombie.
-3. **Tools ▸ Crowds ▸ Build Hockey Level**. Run it after steps 1–2. It places 3 instances on the stage (and creates `CheerZombie.asset` from Fast if it's missing; re-runs only enforce the id).
+3. **Tools ▸ Crowds ▸ Levels ▸ Build Hockey Level**. Run it after steps 1–2. It places 3 instances on the stage (and creates `CheerZombie.asset` from Fast if it's missing; re-runs only enforce the id).
 
 Log prefixes: `[CheerleaderNpc]`, `[CheerZombie]`, `[MobModel]`.
 

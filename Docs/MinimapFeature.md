@@ -13,7 +13,7 @@ offline. At runtime it shows the player, mobs (red dots), loot and keys (yellow)
 - **Memory:** one RGBA32 texture per level, up to 264×46 (Cold Storage), so tens of KB.
 - **Load:** nothing. The map is part of the level prefab.
 
-## Bake — Tools ▸ Crowds ▸ Bake Minimaps
+## Bake — Tools ▸ Crowds ▸ Level Tools ▸ Bake Minimaps
 
 `MinimapBaker` (Editor) handles every prefab in `Assets/_Prefabs/Levels/` whose `LevelConfig.SectorMode` is `Sliding`.
 Infinite Scroll levels (`Level_01`, `Level_S_NightScroll`) are skipped: there is no fixed layout to draw.

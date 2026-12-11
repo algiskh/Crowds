@@ -4,7 +4,7 @@ This is the 3rd campaign level: a hockey rink inside a small arena enclosed by p
 
 ## Building
 
-Run **Tools ▸ Crowds ▸ Build Hockey Level** (`Editor/Levels/HockeyLevelBuilder.cs`). Re-running it rewrites the assets in place. It reuses the `KeyLevelBuilder` helpers (now `internal`): materials, primitives, spawn and loot helpers, conditions, and the `wall_spark` effect.
+Run **Tools ▸ Crowds ▸ Levels ▸ Build Hockey Level** (`Editor/Levels/HockeyLevelBuilder.cs`). Re-running it rewrites the assets in place. It reuses the `KeyLevelBuilder` helpers (now `internal`): materials, primitives, spawn and loot helpers, conditions, and the `wall_spark` effect.
 
 | Output | Path |
 |---|---|

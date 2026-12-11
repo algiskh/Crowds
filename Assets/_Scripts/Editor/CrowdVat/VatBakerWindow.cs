@@ -9,7 +9,7 @@ namespace Crowds.EditorTools
 	/// <summary>
 	/// Bakes a mob's SkinnedMeshRenderer + Animator clips into a Vertex Animation Texture (VAT)
 	/// and produces a <see cref="CrowdAnimationLibrary"/> (render mesh + position/normal maps + material).
-	/// Window: Tools ▸ Crowds ▸ VAT Baker.
+	/// Window: Tools ▸ Crowds ▸ Content ▸ VAT Baker.
 	///
 	/// It enumerates the Animator controller's states, maps each state name to an
 	/// <see cref="AnimationType"/> (via <see cref="AnimationTypes.TryFromStateName"/>), and bakes each
@@ -26,7 +26,7 @@ namespace Crowds.EditorTools
 		private int _textureWidth = 8192; // data is flat-wrapped into this width; decouples from vertex count
 		private string _outputFolder = "Assets/_Data/Crowd";
 
-		[MenuItem("Tools/Crowds/VAT Baker")]
+		[MenuItem("Tools/Crowds/Content/VAT Baker")]
 		private static void Open() => GetWindow<VatBakerWindow>("VAT Baker");
 
 		private void OnGUI()

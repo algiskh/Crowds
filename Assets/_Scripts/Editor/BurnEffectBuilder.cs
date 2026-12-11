@@ -9,7 +9,7 @@ namespace Crowds.EditorTools
 	/// = an unpacked copy of the Epic Toon FX cartoon torch fire (no lights), raised to the mob's body, particles in
 	/// world space (the flames trail a running mob) and scaled with the hierarchy; registered in Resources/FxHolder as a
 	/// child effect (follows the mob) with no duration (lives while the Fire DoT does, see EffectsSystem). Called by
-	/// Tools ▸ Crowds ▸ Build Perks; re-running rebuilds the prefab in place (same guid).
+	/// Tools ▸ Crowds ▸ Content ▸ Build Perks; re-running rebuilds the prefab in place (same guid).
 	/// </summary>
 	public static class BurnEffectBuilder
 	{

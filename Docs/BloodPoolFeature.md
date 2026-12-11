@@ -56,7 +56,7 @@ DecalSystem
 A grown pool counts the blood decal requests landing on it (`BloodPool.Fed`): anything within `BlobFeedZone` (1.1) ×
 radius, not only the swallowed ones inside `NoDecalZone` (0.7) — with just the inner zone a pool hardly ever got there
 (≤ 10/20 in a 550-kill Dinery run). At `BloodPoolSettings.BlobFeedCount` (20)
-it gives birth: `BloodPoolSettings.Blob` (BloodBlob, **Tools ▸ Crowds ▸ Build Blood Blob**) rises from the centre,
+it gives birth: `BloodPoolSettings.Blob` (BloodBlob, **Tools ▸ Crowds ▸ Content ▸ Build Blood Blob**) rises from the centre,
 the pool keeps `BlobKeep` of its stains and shrinks at `BlobShrinkSpeed`; at most `BlobsPerPool` per pool. Null `Blob`
 = off. See Docs/MoldBlobFeature.md.
 

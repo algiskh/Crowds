@@ -20,39 +20,6 @@ namespace Crowds.EditorTools
 		private const string Log = "[BlenderClip]";
 		private const string HipsBone = "mixamorig:Hips";
 
-		// Zombie1: Mixamo "Zombie Running" holds the mesh + rig; "Wobbling" was posed in Blender (ice skid).
-		private const string Zombie1Folder = "Assets/Model/Zombie1";
-		private const string Zombie1Model = Zombie1Folder + "/model@Zombie Running.fbx";
-		private const string Zombie1Idle = Zombie1Folder + "/model@Zombie Idle.fbx";
-		private const string Zombie1Wobbling = Zombie1Folder + "/model@Wobbling.fbx";
-		private const string Zombie1Controller = "Assets/_Animations/Mob/Zombie1.controller";
-
-		[MenuItem("Tools/Crowds/Zombie1 ▸ Import Wobbling (skid) Clip")]
-		private static void ImportZombie1Wobbling()
-		{
-			var clip = Import(Zombie1Wobbling, Zombie1Model, "Assets/_Animations/Mob/Zombie1_skid.anim", loop: true, referenceClipFbx: Zombie1Idle, lastFrame: 45);
-			if (clip == null) return;
-			SetState(Zombie1Controller, "skid", clip);
-			RebakeZombie1Vat();
-		}
-
-		// Zombie1 is the visual of the first zombie: Mob.prefab (the Zombie Running model with
-		// Zombie1.controller) → configs Slow/SlowStrong render it via Mob_CrowdLibrary. The VAT bake takes every
-		// controller state named after an AnimationType, so a new state needs a re-bake (assets overwritten in place,
-		// GUIDs kept — the configs keep their library reference).
-		private const string Zombie1MobPrefab = "Assets/_Prefabs/Mobs/Mob.prefab";
-
-		[MenuItem("Tools/Crowds/Zombie1 ▸ Rebake Mob VAT (Slow, SlowStrong)")]
-		private static void RebakeZombie1Vat()
-		{
-			var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Zombie1MobPrefab);
-			if (prefab == null) { Debug.LogError($"{Log} {Zombie1MobPrefab} not found."); return; }
-			var library = VatBakerWindow.Bake(prefab);
-			Debug.Log(library != null
-				? $"{Log} VAT re-baked for {Zombie1MobPrefab} → {AssetDatabase.GetAssetPath(library)}."
-				: $"{Log} VAT bake failed for {Zombie1MobPrefab} — see [VAT] errors.", library);
-		}
-
 		/// <summary>Imports <paramref name="fbxPath"/> (Blender export) as a clip bound to <paramref name="modelPath"/>'s hierarchy.</summary>
 		public static AnimationClip Import(string fbxPath, string modelPath, string outPath, bool loop, string referenceClipFbx = null, int lastFrame = -1)
 		{

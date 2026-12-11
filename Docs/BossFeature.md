@@ -12,7 +12,7 @@ slams toward the player after a telegraph.
 | `BossComponent` / `BossTentacleComponent` / `BossTentaclePhase` | `ECS/Components.cs` (region Boss) |
 | `BossSystem` | `ECS/BossSystem.cs` — engagement, bar, tentacle state machine + hit; registered after `TickSystem` |
 | `BossBar` | `UI/BossBar.cs` — runtime overlay (own Canvas, sortingOrder 445), Neon style |
-| Nest prefab | **Tools ▸ Crowds ▸ Build Tick Nest** (`TickNestBuilder`) adds `Boss` ("Гнездо клещей", radius 17), the `Tentacle` child and `TentacleTelegraph` (+ `_Materials/Fx/TentacleTelegraph.png/.mat`, `Props/Meshes/TentacleTelegraph_Strip.asset`) |
+| Nest prefab | **Tools ▸ Crowds ▸ Content ▸ Build Tick Nest** (`TickNestBuilder`) adds `Boss` ("Гнездо клещей", radius 17), the `Tentacle` child and `TentacleTelegraph` (+ `_Materials/Fx/TentacleTelegraph.png/.mat`, `Props/Meshes/TentacleTelegraph_Strip.asset`) |
 
 ## Registration
 

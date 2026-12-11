@@ -8,7 +8,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Builds the primitive-style gun prefabs (Assets/_Prefabs/Weapons) from the specs below and assigns them to the
-	/// GunConfigs (GunConfig.Model). Tools ▸ Crowds ▸ Build Weapon Models. Safe to re-run: an existing prefab keeps its
+	/// GunConfigs (GunConfig.Model). Tools ▸ Crowds ▸ Content ▸ Build Weapon Models. Safe to re-run: an existing prefab keeps its
 	/// root object and WeaponModel component (so nested instances, e.g. the Mini-14 in Gunner.prefab, keep their
 	/// pose overrides) — only the children are rebuilt. Materials are created once and never overwritten.
 	///
@@ -37,7 +37,7 @@ namespace Crowds.EditorTools
 			{ Mat.Olive,      ("Weapon_Olive",      new Color(0.24f, 0.26f, 0.16f), 0.0f, 0.30f) },
 		};
 
-		[MenuItem("Tools/Crowds/Build Weapon Models")]
+		[MenuItem("Tools/Crowds/Content/Build Weapon Models")]
 		public static void BuildAll()
 		{
 			EnsureFolder(PrefabFolder);

@@ -20,14 +20,6 @@ namespace Crowds.EditorTools
 		private const string HipsBone = "mixamorig:Hips";
 		private const string ControllerFolder = "Assets/_Animations/Mob";
 
-		[MenuItem("Tools/Crowds/Run Selected Mob Model Preset")]
-		private static void RunSelected()
-		{
-			var presets = Selection.objects.OfType<MobModelSetupPreset>().ToArray();
-			if (presets.Length == 0) { Debug.LogError($"{Log} Select a MobModelSetupPreset asset (Assets/_Data/Crowd/Setup/)."); return; }
-			foreach (var p in presets) Run(p);
-		}
-
 		/// <summary>
 		/// Batchmode entry (Editor closed): Unity.exe -batchmode -projectPath . -executeMethod
 		/// Crowds.EditorTools.MobModelPipeline.RunFromCommandLine -mobPreset Assets/_Data/Crowd/Setup/X.asset -quit

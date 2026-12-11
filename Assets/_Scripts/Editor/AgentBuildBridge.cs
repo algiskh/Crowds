@@ -16,12 +16,12 @@ namespace Crowds.EditorTools
 	/// <list type="bullet">
 	/// <item><c>compile</c> — AssetDatabase.Refresh (imports changed files, recompiles scripts), report errors.</item>
 	/// <item><c>build-dev</c> / <c>build-release</c> — the same, then <see cref="AndroidBuild.Build"/> (APK).</item>
-	/// <item><c>menu:Tools/Crowds/Build Weapon Models</c> — compile, then run that Editor menu item (builders).</item>
+	/// <item><c>menu:Tools/Crowds/Content/Build Weapon Models</c> — compile, then run that Editor menu item (builders).</item>
 	/// <item>a <c>-gles3</c> suffix (<c>build-dev-gles3</c>) — that build with OpenGL ES 3 instead of Vulkan, setting restored after.</item>
 	/// </list>
 	/// and polls <c>Temp/AgentBridge/result.txt</c> (<c>status=ok|fail</c>, <c>apk=</c>, <c>errors=</c>, then the
 	/// compiler errors). <c>status.txt</c> shows the current step. Works with the Editor in the background; skipped while
-	/// in Play mode (status says so). Off switch: <b>Tools ▸ Crowds ▸ Agent Bridge Enabled</b> (EditorPrefs).
+	/// in Play mode (status says so). Off switch: <b>Tools ▸ Crowds ▸ Debug ▸ Agent Bridge Enabled</b> (EditorPrefs).
 	/// </summary>
 	[InitializeOnLoad]
 	internal static class AgentBuildBridge
@@ -31,7 +31,7 @@ namespace Crowds.EditorTools
 		private const string ResultPath = Dir + "/result.txt";
 		private const string StatusPath = Dir + "/status.txt";
 		private const string PrefKey = "Crowds.AgentBridge.Enabled";
-		private const string MenuPath = "Tools/Crowds/Agent Bridge Enabled";
+		private const string MenuPath = "Tools/Crowds/Debug/Agent Bridge Enabled";
 
 		// SessionState survives the domain reload that the refresh causes.
 		private const string StepKey = "Crowds.AgentBridge.Step";      // "" | "refreshing"

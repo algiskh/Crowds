@@ -4,9 +4,9 @@ Parked and abandoned vehicles that dress the endless suburb (`Docs/SuburbFeature
 
 ## Building
 
-- **Tools ▸ Crowds ▸ Build Street Vehicles (Infinite Scroll)** (`Editor/Levels/VehicleBuilder.cs`) — models + prefabs + placement in `Level_01`. Run it **after** *Build Suburb*: the driveway spots are read from the ranch houses.
-- **Tools ▸ Crowds ▸ Build Street Vehicle Models Only** — models + prefabs, placements in all levels kept.
-- **Tools ▸ Crowds ▸ Render Vehicle Previews** (`VehiclePreviewRenderer`) — one contact sheet per prefab (front 3/4, rear 3/4, side, front, top, game angle, on a 1 m grid) in `Temp/VehiclePreviews/<name>.png`. Batch: `-executeMethod Crowds.EditorTools.VehiclePreviewRenderer.BuildModelsAndRender` (or `BuildAllAndRender` with the placement).
+- **Tools ▸ Crowds ▸ Levels ▸ Build Street Vehicles (Infinite Scroll)** (`Editor/Levels/VehicleBuilder.cs`) — models + prefabs + placement in `Level_01`. Run it **after** *Build Suburb*: the driveway spots are read from the ranch houses.
+- **Tools ▸ Crowds ▸ Content ▸ Build Street Vehicle Models Only** — models + prefabs, placements in all levels kept.
+- **Tools ▸ Crowds ▸ Debug ▸ Render Vehicle Previews** (`VehiclePreviewRenderer`) — one contact sheet per prefab (front 3/4, rear 3/4, side, front, top, game angle, on a 1 m grid) in `Temp/VehiclePreviews/<name>.png`. Batch: `-executeMethod Crowds.EditorTools.VehiclePreviewRenderer.BuildModelsAndRender` (or `BuildAllAndRender` with the placement).
 
 Re-running is safe: meshes and prefabs are rewritten in place (same guids). The builder:
 

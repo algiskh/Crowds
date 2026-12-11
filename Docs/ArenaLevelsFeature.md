@@ -4,8 +4,8 @@ Two campaign levels sit between the Key level and the Ice arena. Both are closed
 
 | Level | Builder (menu) | Prefab / config / definition | Campaign slot |
 |---|---|---|---|
-| Бейсбольное поле | **Tools ▸ Crowds ▸ Build Baseball Level** (`BaseballLevelBuilder`) | `Level_06_Baseball` / `Level_Baseball` / `Level_Baseball` | after the Key level |
-| Склад-магазин | **Tools ▸ Crowds ▸ Build Mall Level** (`MallLevelBuilder`) | `Level_07_Mall` / `Level_Mall` / `Level_Mall` | after Baseball, before Hockey |
+| Бейсбольное поле | **Tools ▸ Crowds ▸ Levels ▸ Build Baseball Level** (`BaseballLevelBuilder`) | `Level_06_Baseball` / `Level_Baseball` / `Level_Baseball` | after the Key level |
+| Склад-магазин | **Tools ▸ Crowds ▸ Levels ▸ Build Mall Level** (`MallLevelBuilder`) | `Level_07_Mall` / `Level_Mall` / `Level_Mall` | after Baseball, before Hockey |
 
 Both builders are safe to re-run: assets are rewritten in place and keep their guids. Each one ends with `CampaignSetup.Apply()`, which sets the campaign order and assigns the logos `Sprites/LevelIcons/Level_Baseball.png` and `Level_Mall.png`. See `Docs/TutorialLevelFeature.md`.
 

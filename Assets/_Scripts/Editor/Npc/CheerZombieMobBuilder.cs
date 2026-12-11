@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Builds the zombie cheerleader mob — Tools ▸ Crowds ▸ Build Cheer Zombie Mob. Safe to re-run.
+	/// Builds the zombie cheerleader mob — Tools ▸ Crowds ▸ Content ▸ Build Cheer Zombie Mob. Safe to re-run.
 	///  1. Mob prefab Assets/_Prefabs/Mobs/CheerZombieMob.prefab — copied once from FastMob.prefab (collider, health
 	///     bar, Mob component), its visual is then swapped by the standard pipeline.
 	///  2. Preset Assets/_Data/Crowd/Setup/CheerZombieMob_ModelSetup.asset (created/updated in code) for
@@ -33,7 +33,7 @@ namespace Crowds.EditorTools
 		private const float DeathAnimationTime = 2f;
 		private const float Height = 1.8f;
 
-		[MenuItem("Tools/Crowds/Build Cheer Zombie Mob")]
+		[MenuItem("Tools/Crowds/Content/Build Cheer Zombie Mob")]
 		public static void Build()
 		{
 			var model = AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath);

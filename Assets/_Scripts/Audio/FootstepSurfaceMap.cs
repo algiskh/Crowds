@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Baked top-down grid of footstep surfaces (Docs/FootstepsFeature.md), in this transform's local XZ, so it moves
-/// with a recycled FloorSector. Made by Tools ▸ Crowds ▸ Bake Footstep Surfaces (FootstepSurfaceBaker) from the
+/// with a recycled FloorSector. Made by Tools ▸ Crowds ▸ Level Tools ▸ Bake Footstep Surfaces (FootstepSurfaceBaker) from the
 /// ground materials under this object; runtime cost = a bounds test + one array read per footstep.
 /// </summary>
 [DisallowMultipleComponent]

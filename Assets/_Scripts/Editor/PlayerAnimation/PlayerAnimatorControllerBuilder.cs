@@ -6,7 +6,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Generates the player's Animator Controller skeleton + upper-body Avatar Mask:
-	/// Tools ▸ Crowds ▸ Create Player Animator Controller.
+	/// Tools ▸ Crowds ▸ Content ▸ Create Player Animator Controller.
 	///
 	/// Every state, blend-tree slot, parameter and transition is created; motions are left empty —
 	/// drag the Mixamo clips into them (Docs/PlayerAnimation.md has the clip ↔ slot table).
@@ -27,7 +27,7 @@ namespace Crowds.EditorTools
 			(WeaponAnimationSet.Pistol, "Pistol"),
 		};
 
-		[MenuItem("Tools/Crowds/Create Player Animator Controller")]
+		[MenuItem("Tools/Crowds/Content/Create Player Animator Controller")]
 		public static void Create()
 		{
 			if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath) != null &&

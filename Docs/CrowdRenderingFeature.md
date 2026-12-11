@@ -17,7 +17,7 @@ navmesh, health bars, death and pooling are untouched — only the *visual* laye
 | `CrowdAnimationLibrary` | `Animation/Crowd/CrowdAnimationLibrary.cs` — baked asset: render mesh + position/normal maps + material + per-`AnimationType` clip table (`CrowdClip`). `GetFrame(clip, normTime)` → frame slot; `TryGetClip(type)`. |
 | `CrowdClip` (struct) | same file — one baked clip: `Type`, `StartFrame`, `FrameCount`, `Loop` |
 | `CrowdVat` shader | `Shader/CrowdVat.shader` — URP instanced; ForwardLit + ShadowCaster. Vertex stage reads the pose from `_PositionMap`. |
-| `VatBakerWindow` | `_Scripts/Editor/CrowdVat/VatBakerWindow.cs` — the baker (**Tools ▸ Crowds ▸ VAT Baker**) |
+| `VatBakerWindow` | `_Scripts/Editor/CrowdVat/VatBakerWindow.cs` — the baker (**Tools ▸ Crowds ▸ Content ▸ VAT Baker**) |
 | `CrowdInstanceComponent` | `ECS/Components.cs` — marks a VAT mob: `Library`, `CurrentClip`, `ClipTime`, `Initialized`, `Tint` (per-config `_InstColor`) |
 | `CrowdRenderSystem` | `ECS/CrowdRenderSystem.cs` — batches VAT mobs per library, advances clips, issues `DrawMeshInstanced` |
 | `MobConfig.CrowdLibrary` | `SO/MobConfig.cs` — optional `CrowdAnimationLibrary`; null ⇒ classic skinned path |
@@ -71,7 +71,7 @@ transforms are current for the frame. Order matters: it must run after movement.
 
 For a new or replaced rigged (Mixamo) model, use a **`MobModelSetupPreset`** asset
 (`Assets/_Data/Crowd/Setup/<Prefab>_ModelSetup.asset`, create via *Create ▸ Crowds ▸ Mob Model Setup Preset*)
-and press **Run Setup** (or select it → **Tools ▸ Crowds ▸ Run Selected Mob Model Preset**).
+and press **Run Setup**.
 `MobModelPipeline` (`_Scripts/Editor/CrowdVat/`) then does everything below in one go, idempotently:
 
 1. textures: Normal → NormalMap; URP Lit material (BaseColor + Normal) next to the model, remapped onto every
@@ -124,7 +124,7 @@ All steps log with `[MobModel]` (verts/tris, scale, clip bindings, drift). Examp
 
 ## How to convert a mob to VAT
 
-1. **Bake.** Open **Tools ▸ Crowds ▸ VAT Baker**. Assign the mob **prefab** (the one that gets spawned,
+1. **Bake.** Open **Tools ▸ Crowds ▸ Content ▸ VAT Baker**. Assign the mob **prefab** (the one that gets spawned,
    e.g. `Mob.prefab` — *not* the raw FBX; the bake is stored in that prefab's root space). Set FPS
    (30 is fine), Bake Normals on, leave Texture Width 8192. Click **Bake**. Assets land in
    `_Data/Crowd/<prefab>/`.
@@ -187,7 +187,7 @@ Notes:
 - Skinned tint assumes a URP-Lit-style `_BaseColor` property; a mob on a custom shader without it is left
   untinted (VAT path is unaffected — `CrowdVat` always has `_InstColor`).
 
-**Clips posed in Blender** (`BlenderClipImport`, Tools ▸ Crowds ▸ Zombie1 ▸ Import Wobbling (skid) Clip): Blender's
+**Clips posed in Blender** (`BlenderClipImport`, called from code): Blender's
 FBX exporter always adds the armature object as an extra root node (`Armature/mixamorig:Hips/...`) and, with
 *Add Leaf Bones*, `*_end` bones — such a clip doesn't bind to a Mixamo model. `BlenderClipImport.Import(fbx, model,
 out.anim, loop)` aligns the import scale with the model (`MobModelPipeline.SetupClip`), writes an `.anim` copy with
@@ -202,4 +202,4 @@ clip stands where the reference clip's feet do — Blender's rest pose may keep 
 clip in-place, validates bindings and logs the hip height next to a reference clip
 (`[BlenderClip]`); `SetState` adds/repoints one controller state. Used for `Zombie1_skid.anim` → `Zombie1.controller`; Zombie1 is the first zombie's visual (`Mob.prefab` with the
 `Model/Zombie1` "Zombie Running" model, configs Slow/SlowStrong), so the import menu then re-bakes its VAT
-(`Mob_CrowdLibrary`, also **Tools ▸ Crowds ▸ Zombie1 ▸ Rebake Mob VAT**).
+(`Mob_CrowdLibrary`, re-bake in the VAT Baker).

@@ -11,7 +11,7 @@ namespace Crowds.EditorTools
 	{
 		private const string AssetPath = "Assets/Resources/" + BackendConfig.ResourcePath + ".asset";
 
-		[MenuItem("Tools/Crowds/Online/Create Backend Config")]
+		[MenuItem("Tools/Crowds/Debug/Online/Create Backend Config")]
 		private static void CreateConfig()
 		{
 			var existing = AssetDatabase.LoadAssetAtPath<BackendConfig>(AssetPath);
@@ -30,27 +30,17 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>Logs in with the active profile (even if the config is disabled) and logs the user id.</summary>
-		[MenuItem("Tools/Crowds/Online/Test Connection")]
+		[MenuItem("Tools/Crowds/Debug/Online/Test Connection")]
 		private static void TestConnection()
 		{
 			var config = BackendConfig.Load();
 			var profile = config != null ? config.ActiveProfile : null;
 			if (profile == null)
 			{
-				Debug.LogWarning("[Online] No BackendConfig or active profile — Tools ▸ Crowds ▸ Online ▸ Create Backend Config.");
+				Debug.LogWarning("[Online] No BackendConfig or active profile — Tools ▸ Crowds ▸ Debug ▸ Online ▸ Create Backend Config.");
 				return;
 			}
 			TestAsync(new NakamaRestClient(profile, verbose: true)).Forget();
-		}
-
-		[MenuItem("Tools/Crowds/Online/Reset Session")]
-		private static void ResetSession()
-		{
-			var profile = BackendConfig.Load()?.ActiveProfile;
-			if (profile == null)
-				return;
-			new NakamaRestClient(profile).ClearSession();
-			Debug.Log($"[Online] Session for '{profile.Id}' cleared; the device id stays (same account on next login).");
 		}
 
 		private static async UniTaskVoid TestAsync(NakamaRestClient client)

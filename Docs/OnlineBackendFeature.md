@@ -142,7 +142,7 @@ BACKUP_S3_ENDPOINT=https://storage.yandexcloud.net   # + ключи в ~/.aws/cr
 8. `curl https://api-<region>.<домен>/healthcheck` → `{}`.
 9. Консоль: `ssh -L 7351:127.0.0.1:7351 deploy@<ip>` → `http://localhost:7351`; проверить, что лидерборды созданы.
 10. Бэкап по расписанию (ниже) и первый тестовый restore.
-11. Смоук из Unity: профиль региона в `BackendConfig` → **Tools ▸ Crowds ▸ Online ▸ Test Connection**.
+11. Смоук из Unity: профиль региона в `BackendConfig` → **Tools ▸ Crowds ▸ Debug ▸ Online ▸ Test Connection**.
 
 ## Бэкапы, обновления, мониторинг
 
@@ -237,7 +237,7 @@ const redeemPromo: nkruntime.RpcFunction = (ctx, logger, nk, payload) => {
 Без Nakama Unity SDK: тонкий клиент к REST API Nakama (`UnityWebRequest` + UniTask + Newtonsoft — всё уже в
 проекте). Код — `Assets/_Scripts/Online/`.
 
-- `BackendConfig` (`Assets/Resources/BackendConfig.asset`, создаётся **Tools ▸ Crowds ▸ Online ▸ Create Backend Config**):
+- `BackendConfig` (`Assets/Resources/BackendConfig.asset`, создаётся **Tools ▸ Crowds ▸ Debug ▸ Online ▸ Create Backend Config**):
   `Enabled` + список профилей (`Id`, scheme/host/port, `ServerKey`, таймаут) + активный профиль. Профиль выбирает
   сборка под магазин (`AndroidBuild`, шаг T-005); нет ассета или `Enabled = false` → игра офлайн, как раньше.
 - `NakamaRestClient` — вход по устройству (`POST /v2/account/authenticate/device`, Basic `ServerKey:`), refresh

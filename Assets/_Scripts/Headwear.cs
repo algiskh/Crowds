@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// A hat/helmet worn by a mob (MobConfig.Headwear). Prefabs are built by Tools ▸ Crowds ▸ Build Helmet Models
+/// A hat/helmet worn by a mob (MobConfig.Headwear). Prefabs are built by Tools ▸ Crowds ▸ Content ▸ Build Helmet Models
 /// (HelmetModelBuilder) from primitives and procedural shells — no textures.
 ///
 /// Convention: root = the Head bone pivot (Mixamo "mixamorig:Head", the skull base), +Y toward the head top

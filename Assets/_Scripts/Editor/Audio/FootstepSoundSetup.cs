@@ -10,7 +10,7 @@ namespace Crowds.EditorTools
 	/// Footstep / crowd-run sounds (Docs/FootstepsFeature.md).
 	/// Import: step_*.wav (Assets/_Sounds/Footsteps) → mono ADPCM, decompressed on load (short, many, played often:
 	/// no decoding cost at play time); crowd loops (Assets/_Sounds/Crowd) → mono Vorbis compressed in memory.
-	/// Tools ▸ Crowds ▸ Setup Footstep Sounds: fills SoundHolder.Footsteps (one set per surface from the step_&lt;surface&gt;_NN
+	/// Setup: fills SoundHolder.Footsteps (one set per surface from the step_&lt;surface&gt;_NN
 	/// names, loudness-matched volumes) and SoundHolder.CrowdRun (the two loops). Clips come from
 	/// ArtSource/make_footstep_sounds.py.
 	/// </summary>
@@ -57,7 +57,6 @@ namespace Crowds.EditorTools
 			importer.defaultSampleSettings = settings;
 		}
 
-		[MenuItem("Tools/Crowds/Setup Footstep Sounds")]
 		public static void Setup()
 		{
 			var holder = AssetDatabase.LoadAssetAtPath<SoundHolder>(SoundHolderPath);

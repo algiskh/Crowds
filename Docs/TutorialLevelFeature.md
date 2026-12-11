@@ -9,7 +9,7 @@ Hints use the existing UI:
 
 On top of that, **scene arrows** show where to go.
 
-Build it with **Tools ▸ Crowds ▸ Build Tutorial Level** (`Editor/Levels/TutorialLevelBuilder.cs`). Re-running is safe: assets are rewritten in place and keep their guids.
+Build it with **Tools ▸ Crowds ▸ Levels ▸ Build Tutorial Level** (`Editor/Levels/TutorialLevelBuilder.cs`). Re-running is safe: assets are rewritten in place and keep their guids.
 
 | Output | Path |
 |---|---|
@@ -81,7 +81,7 @@ Config rules:
 ## Tutorial 2 "Учебный полигон"
 
 The second campaign level teaches what the first one skips: slippery and slowing floors, grenades, toxic zombies and
-the Rage bonus. Build it with **Tools ▸ Crowds ▸ Build Tutorial 2 Level** (`Editor/Levels/Tutorial2LevelBuilder.cs`).
+the Rage bonus. Build it with **Tools ▸ Crowds ▸ Levels ▸ Build Tutorial 2 Level** (`Editor/Levels/Tutorial2LevelBuilder.cs`).
 It reuses the first tutorial's kit (`TutorialLevelBuilder` helpers are `internal`: `Quota`, `LootCollected`,
 `TunnelGate`, `PipeSpawn`, `Chain`, `Marker`, `BuildDressing(root, xStart, xEnd, gateLines)`).
 
@@ -119,7 +119,7 @@ prefab had been built before the surfaces pass and had no void; it was re-applie
 
 ## Campaign order and level logos
 
-`Editor/Levels/CampaignSetup.cs` adds the menu item **Tools ▸ Crowds ▸ Update Campaign (Order + Icons)**. It also runs at the end of the tutorial and suburb-level builders. It does two things:
+`Editor/Levels/CampaignSetup.cs` adds the menu item **Tools ▸ Crowds ▸ Levels ▸ Update Campaign (Order + Icons)**. It also runs at the end of the tutorial and suburb-level builders. It does two things:
 
 - **Order.** Levels are sorted by difficulty using `KnownOrder`: Tutorial → Tutorial 2 → Key → Baseball → Mall → Hockey → Cul-de-sac → Backyards → Cold Storage → Infinite Scroll (the finale). A level is included if it is built or already in the library. Any other library entries follow in their current order.
 - **Icons.** `Assets/Sprites/LevelIcons/<DefinitionAssetName>.png` (256², drawn logos) is imported as a single sprite (no mips, uncompressed) and assigned to the matching `LevelDefinition`. Current logos:

@@ -10,7 +10,7 @@ using static Crowds.EditorTools.KeyLevelBuilder;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Survival level "Night Street" (Level_S_NightScroll) — Tools ▸ Crowds ▸ Build Night Infinite Scroll. The Infinite
+	/// Survival level "Night Street" (Level_S_NightScroll) — Tools ▸ Crowds ▸ Levels ▸ Build Night Infinite Scroll. The Infinite
 	/// Scroll street (Level_01) at night, lit like the main menu backdrop: violet moonlight + fog + bloom
 	/// (<see cref="NightLighting"/> on the LevelRoot) and the menu's cyan/pink street lamps in every sector
 	/// (NeonUiBuilder.PlaceLamps).
@@ -43,15 +43,15 @@ namespace Crowds.EditorTools
 			("CheerZombie", 1f, 4f),
 			("FatmanStrong", 0.8f, 6f),
 			("GunnerMob", 0.8f, 5f),
-			("GrenadierElite", 0.5f, 9f), // Tools ▸ Crowds ▸ Build Elite Grenadier
+			("GrenadierElite", 0.5f, 9f), // EliteGrenadierRevolverBuilder
 		};
 		private static readonly (string id, float weight, float cooldown)[] HatchMobs =
 		{
 			("ToxicHelmet", 1f, 6f),
-			(MoldBlobBuilder.BigId, 0.6f, 10f), // Tools ▸ Crowds ▸ Build Mold Blob
+			(MoldBlobBuilder.BigId, 0.6f, 10f), // Tools ▸ Crowds ▸ Content ▸ Build Mold Blob
 		};
 
-		[MenuItem("Tools/Crowds/Build Night Infinite Scroll")]
+		[MenuItem("Tools/Crowds/Levels/Build Night Infinite Scroll")]
 		public static void Build()
 		{
 			var config = BuildConfig();
