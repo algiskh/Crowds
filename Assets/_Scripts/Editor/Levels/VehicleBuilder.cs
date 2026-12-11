@@ -280,7 +280,7 @@ namespace Crowds.EditorTools
 			Wheels(m, r, w, wx, zF, zR, 0.2f);
 			Chassis(m, 0.6f, 0.3f, 0.38f, -1.95f, 2.05f); // kept above the sills' bottom: the reference is open underneath
 			Tub(m, wx - w * 0.5f - 0.01f, archF, 0.3f, 0.72f);
-			Tub(m, wx - w * 0.5f - 0.01f, archR, 0.3f, 0.69f);
+			Tub(m, wx - w * 0.5f - 0.01f, archR, 0.3f, 0.455f); // under the bed floor; the wheel humps close the arch above
 
 			// Front clip + cab: flat sides, the body line (the widest point, ~0.76) as the band between the two extra
 			// edges — in the second colour (same teal on Pickup_Teal like the reference, white on Pickup_Red).
@@ -306,9 +306,10 @@ namespace Crowds.EditorTools
 				new Ring(1.05f, Ring3(belt, 0.715f, belt + 0.001f, 0.71f, belt + 0.002f, 0.70f)),
 			}, (seg, edge) => edge == 0 ? null : seg switch
 			{
-				3 => edge == 3 ? Sw.Glass : Sw.Paint, // windshield
-				_ => Sw.Paint,
+				3 => edge == 3 ? null : Sw.Paint, // windshield: the pane below
+				_ => (Sw?)Sw.Paint,
 			}, Sw.Paint, null);
+			Windshield(m, 0.54f, 1.58f, 0.53f, 1.05f, belt + 0.002f, 0.70f);
 			m.Box(Sw.Glass, new Vector3(0, 1.36f, -0.206f), new Vector3(1.0f, 0.3f, 0.012f)); // rear window
 			m.BoxPair(Sw.Paint, new Vector3(0.61f, 1.56f, 0.12f), new Vector3(0.025f, 0.025f, 0.66f)); // drip rails
 			m.Box(Sw.Paint, new Vector3(0, 1.585f, 0.47f), new Vector3(1.08f, 0.02f, 0.07f));          // roof visor lip
@@ -339,7 +340,8 @@ namespace Crowds.EditorTools
 					new BodyKey(tail, 0.41f, belt, hw, hwTop + 0.01f, 0.05f, 0.03f),
 					new BodyKey(-0.22f, 0.29f, belt, hw, hwTop + 0.01f, 0.05f, 0.03f), // flush with the cab like the reference
 				}, new[] { archR },
-				(edge, _) => edge == 0 ? Sw.Under : edge == 6 ? null : edge == 3 ? Sw.Paint2 : Sw.Paint, Sw.Paint, Sw.Paint,
+				(edge, z) => edge == 0 ? Mathf.Abs(z - archR.Z) < archR.Radius ? null : Sw.Under // no arch roof across the bed: it stood above the floor
+					: edge == 6 ? null : edge == 3 ? Sw.Paint2 : Sw.Paint, Sw.Paint, Sw.Paint,
 				0.78f, 0.86f);
 			BodyLine(m, 0.82f, tail + 0.03f, -0.24f, archR);
 			BedInside(m, tail, -0.22f, 0.665f, 0.5f, belt, Sw.Bed, archR);
@@ -389,6 +391,20 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>
+		/// Dusty windscreen (atlas "windshield") on the slope from the roof edge (z0, y0, half width hw0) down to the cowl
+		/// (z1, y1, hw1), standing <paramref name="lift"/> proud of it.
+		/// </summary>
+		private static void Windshield(VehicleMesh m, float z0, float y0, float hw0, float z1, float y1, float hw1, float lift = 0f)
+		{
+			var n = new Vector3(0, z1 - z0, y0 - y1).normalized;
+			var d = n * lift;
+			m.GlassPane("windshield", n, new[]
+			{
+				new Vector3(-hw1, y1, z1) + d, new Vector3(hw1, y1, z1) + d, new Vector3(hw0, y0, z0) + d, new Vector3(-hw0, y0, z0) + d,
+			});
+		}
+
+		/// <summary>
 		/// Flat glass panel on the cab side (both sides), just proud of it: <paramref name="zy"/> is its convex outline
 		/// (z, y); the side leans in from (hwBelt, belt) to (hwRail, rail).
 		/// </summary>
@@ -435,62 +451,87 @@ namespace Crowds.EditorTools
 			Wheels(m, r, w, wx, zF, zR, 0.27f); // the disc reaches the tyre: whitewall (Teal) or rusty rim (Rust) in the picture
 			Chassis(m, 0.82f, 0.22f, 0.46f, -2.1f, 2.15f);
 			Tub(m, wx - w * 0.5f - 0.01f, archF, 0.15f, 0.8f);
-			Tub(m, wx - w * 0.5f - 0.01f, archR, 0.15f, 0.74f);
+			Tub(m, wx - w * 0.5f - 0.01f, archR, 0.15f, 0.69f); // below the bed floor (0.70-0.74), else they z-fight
 
-			// Front clip + cab: rounded shoulders. Edges: 0 bottom, 1-3 sides, 4 top.
-			m.Body(new[]
-				{
-					new BodyKey(-0.48f, 0.45f, 1.16f, hw, 0.95f, 0.06f, 0.07f),
-					new BodyKey(0.98f, 0.45f, 1.16f, hw, 0.95f, 0.06f, 0.07f),
-					new BodyKey(1.12f, 0.45f, 1.16f, hw, 0.94f, 0.06f, 0.13f),
-					new BodyKey(2.1f, 0.45f, 1.12f, hw, 0.93f, 0.06f, 0.14f),
-					new BodyKey(2.25f, 0.5f, 1.06f, 0.95f, 0.88f, 0.06f, 0.12f),
-				}, new[] { archF }, (edge, _) => edge == 0 ? Sw.Under : Sw.Paint, Sw.Paint, Sw.Paint);
-			// The side crease running nose to tail.
-			m.BoxPair(Sw.Paint, new Vector3(0.985f, 0.835f, 0.87f), new Vector3(0.03f, 0.06f, 2.7f));
-			m.BoxPair(Sw.Paint, new Vector3(0.985f, 0.835f, -1.39f), new Vector3(0.03f, 0.06f, 1.66f));
+			// Front clip + cab and the bed: rounded shoulders, flat sides with the arches cut out (BodyFlatArches: Body
+			// would bulge the sides over the arches, and nothing laid on the skin would fit). Edges: 0 bottom, 1-4 sides, 5 top.
+			var front = new[]
+			{
+				new BodyKey(-0.48f, 0.45f, 1.16f, hw, 0.95f, 0.06f, 0.07f),
+				new BodyKey(0.98f, 0.45f, 1.16f, hw, 0.95f, 0.06f, 0.07f),
+				new BodyKey(1.12f, 0.45f, 1.16f, hw, 0.94f, 0.06f, 0.13f),
+				new BodyKey(2.1f, 0.45f, 1.12f, hw, 0.93f, 0.06f, 0.14f),
+				new BodyKey(2.25f, 0.5f, 1.06f, 0.95f, 0.88f, 0.06f, 0.12f),
+			};
+			var bed = new[]
+			{
+				new BodyKey(-2.22f, 0.45f, 1.16f, hw, 0.95f, 0.06f, 0.03f),
+				new BodyKey(-0.56f, 0.45f, 1.16f, hw, 0.95f, 0.06f, 0.03f),
+			};
+			float wellX = wx - w * 0.5f - 0.01f;
+			m.BodyFlatArches(front, new[] { archF }, (edge, _) => edge == 0 ? Sw.Under : Sw.Paint, Sw.Paint, Sw.Paint, Sw.Under, wellX);
+			// The side crease running nose to tail, hugging the skin.
+			m.SkinPatchPair(Sw.Paint, front, -0.48f, 2.24f, 0.805f, 0.865f, 0.014f);
+			m.SkinPatchPair(Sw.Paint, bed, -2.22f, -0.56f, 0.805f, 0.865f, 0.014f);
+			// Hood seams: on the flat of the hood (its rounded edge starts at |x| 0.82-0.84), along its slope.
 			foreach (float s in new[] { -1f, 1f })
-				m.Box(Sw.Black, new Vector3(s * 0.88f, 1.143f, 1.57f), new Vector3(0.012f, 0.006f, 1.14f), Quaternion.Euler(2f, 0, 0));
+				m.Box(Sw.Black, new Vector3(s * 0.8f, 1.1405f, 1.61f), new Vector3(0.012f, 0.006f, 0.96f),
+					Quaternion.Euler(Mathf.Atan2(0.04f, 0.98f) * Mathf.Rad2Deg, 0, 0));
 
-			// Cab: steep small windshield, narrow rounded roof in the second colour.
-			// Ring edges: 1 side glass, 2-4 rounded roof edge, 5 roof.
+			// Cab: narrow rounded roof in the second colour, its front cut by one slanted windshield plane, so the A pillars
+			// keep one width from the roof to the hood. The sides start inside the body (y 1.10). Points: belt, rail, roof edge.
+			const float belt = 1.10f, hwBelt = 0.94f, rail = 1.6f, hwRail = 0.86f, slope = 0.448f;
 			var cab = new[]
 			{
-				new Vector2(0.93f, 1.16f), new Vector2(0.86f, 1.6f), new Vector2(0.835f, 1.69f), new Vector2(0.78f, 1.75f),
+				new Vector2(hwBelt, belt), new Vector2(hwRail, rail), new Vector2(0.835f, 1.69f), new Vector2(0.78f, 1.75f),
 				new Vector2(0.68f, 1.785f),
 			};
-			var cabBase = new[]
+			float WindZ(float y) => 0.98f - (y - 1.16f) * slope; // the windshield plane
+			const float cabMid = 0.6f;
+			m.Loft(new[] { new Ring(-0.48f, cab), new Ring(cabMid, cab) },
+				(_, edge) => edge == 0 ? null : edge >= 3 ? Sw.Paint2 : Sw.Paint, Sw.Paint, null);
+			Vector3 Wind(float x, float y) => new(x, y, WindZ(y));
+			var windN = new Vector3(0, slope, 1f).normalized;
+			for (int i = 0; i < cab.Length; i++)
 			{
-				new Vector2(0.93f, 1.16f), new Vector2(0.927f, 1.1605f), new Vector2(0.924f, 1.161f), new Vector2(0.92f, 1.1615f),
-				new Vector2(0.9f, 1.162f),
-			};
-			m.Loft(new[]
+				var a = cab[i];
+				var b = i + 1 < cab.Length ? cab[i + 1] : new Vector2(-a.x, a.y);
+				var slot = i >= 2 ? Sw.Paint2 : Sw.Paint;
+				foreach (float s in i + 1 < cab.Length ? new[] { 1f, -1f } : new[] { 1f }) // sides, roof edge, roof
+					m.Quad(slot, new Vector3(s * a.x, a.y, cabMid), new Vector3(s * b.x, b.y, cabMid), Wind(s * b.x, b.y), Wind(s * a.x, a.y),
+						new Vector3(s * (a.x + b.x), i == 0 ? 0.1f : a.y + b.y - 2.4f, 0));
+				if (i + 1 < cab.Length) // the front face: pillars + header, behind the glass
+					m.Quad(slot, Wind(a.x, a.y), Wind(b.x, b.y), Wind(-b.x, b.y), Wind(-a.x, a.y), windN);
+			}
+			// Windshield glass, 8 cm inside the pillars all the way; side glass up to the A pillar (the same width).
+			var pane = new[] { new Vector2(0.845f, 1.19f), new Vector2(0.782f, 1.6f), new Vector2(0.755f, 1.655f) };
+			Vector3 OnPane(float x, float y) => Wind(x, y) + windN * 0.006f;
+			m.GlassPane("windshield", windN, new[]
 			{
-				new Ring(-0.48f, cab), new Ring(-0.3f, cab), new Ring(0.64f, cab), new Ring(0.7f, cab), new Ring(0.98f, cabBase),
-			}, (seg, edge) =>
+				OnPane(pane[0].x, pane[0].y), OnPane(pane[1].x, pane[1].y), OnPane(pane[2].x, pane[2].y),
+				OnPane(-pane[2].x, pane[2].y), OnPane(-pane[1].x, pane[1].y), OnPane(-pane[0].x, pane[0].y),
+			});
+			SideGlass(m, belt, hwBelt, rail, hwRail, new[]
 			{
-				if (edge == 0) return null;
-				if (seg == 3) return edge == 5 ? Sw.Glass : edge >= 3 ? Sw.Paint2 : Sw.Paint;
-				if (edge >= 3) return Sw.Paint2;
-				return seg == 1 && edge == 1 ? Sw.Glass : Sw.Paint;
-			}, Sw.Paint, null);
+				V(-0.3f, 1.19f), V(-0.3f, 1.57f), V(WindZ(1.57f) - 0.08f, 1.57f), V(WindZ(1.19f) - 0.08f, 1.19f),
+			});
 			m.Box(Sw.Glass, new Vector3(0, 1.46f, -0.486f), new Vector3(0.9f, 0.26f, 0.012f));
-			m.BoxPair(Sw.Chrome, new Vector3(0.9f, 1.4f, 0.45f), new Vector3(0.02f, 0.46f, 0.025f), Quaternion.Euler(0, 0, 8.7f));
-			m.BoxPair(Sw.Black, new Vector3(0.983f, 0.8f, 0.95f), new Vector3(0.012f, 0.7f, 0.02f));
-			m.BoxPair(Sw.Black, new Vector3(0.983f, 0.8f, -0.4f), new Vector3(0.012f, 0.7f, 0.02f));
-			m.BoxPair(Sw.Chrome, new Vector3(0.986f, 1.04f, -0.25f), new Vector3(0.02f, 0.035f, 0.1f));
-			m.BoxPair(Sw.Chrome, new Vector3(1.02f, 1.4f, 0.7f), new Vector3(0.14f, 0.025f, 0.025f));
-			m.BoxPair(Sw.Chrome, new Vector3(1.1f, 1.47f, 0.7f), new Vector3(0.03f, 0.16f, 0.2f));
+			float tumble = Mathf.Atan2(hwBelt - hwRail, rail - belt) * Mathf.Rad2Deg;
+			m.BoxPair(Sw.Chrome, new Vector3(Mathf.Lerp(hwBelt, hwRail, (1.38f - belt) / (rail - belt)) + 0.006f, 1.38f, 0.45f),
+				new Vector3(0.02f, 0.385f, 0.025f), Quaternion.Euler(0, 0, tumble)); // vent window post
+			foreach (float z in new[] { 0.95f, -0.4f }) // door seams
+				m.SkinPatchPair(Sw.Black, front, z - 0.009f, z + 0.009f, 0.46f, 1.15f, 0.004f);
+			m.SkinPatchPair(Sw.Chrome, front, -0.3f, -0.2f, 1.02f, 1.055f, 0.014f); // handle
+			m.BoxPair(Sw.Chrome, new Vector3(1.0f, 1.165f, 0.8f), new Vector3(0.2f, 0.025f, 0.025f));
+			m.BoxPair(Sw.Chrome, new Vector3(1.1f, 1.25f, 0.8f), new Vector3(0.03f, 0.16f, 0.2f));
 
 			// Bed: shell (open top), wood plank floor with steel strips.
-			m.Body(new[]
-				{
-					new BodyKey(-2.22f, 0.48f, 1.16f, hw, 0.975f, 0.06f, 0.03f),
-					new BodyKey(-0.56f, 0.46f, 1.16f, hw, 0.975f, 0.06f, 0.03f),
-				}, new[] { archR }, (edge, _) => edge == 0 ? Sw.Under : edge == 4 ? null : Sw.Paint, Sw.Paint, Sw.Paint);
-			BedInside(m, -2.22f, -0.56f, 0.91f, 0.74f, 1.16f, Sw.Wood, archR);
+			m.BodyFlatArches(bed, new[] { archR }, (edge, _) => edge == 0 ? Sw.Under : edge == 5 ? null : Sw.Paint, Sw.Paint, Sw.Paint,
+				Sw.Under, wellX);
+			BedInside(m, -2.22f, -0.56f, 0.88f, 0.74f, 1.16f, Sw.Wood, archR);
+			m.BoxPair(Sw.Under, new Vector3(0.884f, 0.73f, zR), new Vector3(0.012f, 0.12f, 0.7f)); // the floor edge, seen through the arch
 			for (int i = -3; i <= 3; i++)
-				m.Box(Sw.Black, new Vector3(i * 0.24f, 0.762f, -1.39f), new Vector3(0.025f, 0.006f, 1.58f));
+				m.Box(Sw.Black, new Vector3(i * 0.24f, 0.742f, -1.39f), new Vector3(0.025f, 0.008f, 1.5f));
 
 			// Front: full-width chrome grille frame, round headlights in bezels, bar grille, slim chrome bumper.
 			// (within the nose: 0.95 wide at the bottom, 0.88 at the top)
@@ -507,19 +548,21 @@ namespace Crowds.EditorTools
 
 			// Rust (Rust.Edges / Rust.Spots of the variant): rotten sills under the cab doors and the bed sides, rusty
 			// fender and tailgate bottoms; patches on the doors, fenders, bed sides and the hood (not mirrored).
-			const float rx = hw + 0.004f;
-			// Only in places (not the whole bottom edge), different on the two sides, low on the panels.
-			RustSide(m, "rust_edge_b", rx, 0.46f, 0.2f, -0.4f, 0.5f, 1f);                // cab sill, right
-			RustSide(m, "rust_edge_a", rx, 0.46f, 0.15f, 0.05f, 0.85f, -1f);             // cab sill, left
-			RustSide(m, "rust_edge_a", rx, 0.46f, 0.14f, 2.0f, 2.22f);                   // front fender tips
-			RustSide(m, "rust_edge_b", rx, 0.48f, 0.18f, -0.94f, -0.6f, 1f);             // bed side ahead of the arch, right
-			RustSide(m, "rust_edge_a", rx, 0.48f, 0.15f, -2.2f, -1.86f, -1f);            // bed side behind the arch, left
+			const float rt = 0.004f;
+			// Only in places (not the whole bottom edge), different on the two sides, low on the panels. All on the skin.
+			RustSide(m, "rust_edge_b", front, rt, 0.46f, 0.2f, -0.4f, 0.5f, 1f);         // cab sill, right
+			RustSide(m, "rust_edge_a", front, rt, 0.46f, 0.15f, 0.05f, 0.85f, -1f);      // cab sill, left
+			RustSide(m, "rust_edge_a", front, rt, 0.48f, 0.14f, 1.9f, 2.22f);            // front fender tips
+			RustSide(m, "rust_edge_b", bed, rt, 0.46f, 0.18f, -0.94f, -0.6f, 1f);        // bed side ahead of the arch, right
+			RustSide(m, "rust_edge_a", bed, rt, 0.46f, 0.15f, -2.2f, -1.86f, -1f);       // bed side behind the arch, left
 			RustEnd(m, "rust_edge_a", -2.224f, -1f, 0.49f, 0.15f, 0.6f);                 // tailgate bottom
-			m.Decal("rust_spot_b", new Vector3(rx, 0.86f, 0.28f), new Vector2(0.46f, 0.35f), Vector3.right);
-			m.Decal("rust_spot_c", new Vector3(-rx, 0.78f, 0.55f), new Vector2(0.36f, 0.3f), Vector3.left);
-			m.Decal("rust_spot_a", new Vector3(rx, 0.95f, 1.82f), new Vector2(0.24f, 0.3f), Vector3.right);
-			m.Decal("rust_spot_c", new Vector3(-rx, 0.98f, -1.68f), new Vector2(0.34f, 0.28f), Vector3.left);
-			m.Decal("rust_spot_a", new Vector3(rx, 0.9f, -2.02f), new Vector2(0.2f, 0.26f), Vector3.right);
+			void Spot(string id, BodyKey[] body, float sx, float z, float y, float len, float h) =>
+				m.SkinDecal(id, body, sx, z - len * 0.5f, z + len * 0.5f, y - h * 0.5f, y + h * 0.5f, rt);
+			Spot("rust_spot_b", front, 1f, 0.28f, 0.64f, 0.46f, 0.32f);
+			Spot("rust_spot_c", front, -1f, 0.55f, 0.65f, 0.36f, 0.3f);
+			Spot("rust_spot_a", front, 1f, 1.82f, 0.98f, 0.2f, 0.22f);
+			Spot("rust_spot_c", bed, -1f, -1.68f, 1.0f, 0.32f, 0.25f);
+			Spot("rust_spot_a", bed, 1f, -2.02f, 1.0f, 0.2f, 0.25f);
 			m.DecalOn("rust_spot_b", new Vector3(-0.42f, 1.135f + 0.004f, 1.85f), new Vector2(0.5f, 0.38f),
 				new Vector3(0, 1f, 0.04f), Vector3.forward, 25f);                         // hood
 			m.Decal("rust_spot_c", new Vector3(-0.55f, 0.85f, -2.226f), new Vector2(0.3f, 0.25f), Vector3.back); // tailgate
@@ -608,9 +651,10 @@ namespace Crowds.EditorTools
 				0 => edge == 3 ? Sw.Glass : edge == 1 ? Sw.Glass : Sw.Paint,            // rear window + quarter glass, slim C pillar
 				2 or 4 => edge == 1 ? Sw.Glass : Sw.Paint,                              // side glass
 				3 => edge == 1 ? Sw.Black : Sw.Paint,                                   // B-pillar
-				5 => edge == 2 ? Sw.Paint : Sw.Glass,                                   // windshield, body-colour A-pillars
-				_ => Sw.Paint,
+				5 => edge == 2 ? Sw.Paint : edge == 3 ? null : Sw.Glass,                // windshield (the pane below), body-colour A-pillars
+				_ => (Sw?)Sw.Paint,
 			}, null, null);
+			Windshield(m, 0.32f, 1.35f, 0.47f, 0.92f, 0.952f, 0.655f);
 
 			// Nose: headlights and grille on the upright panel; black bumper with amber lamps and the plate.
 			const float nose = 1.99f, tail = -1.98f;
@@ -685,6 +729,7 @@ namespace Crowds.EditorTools
 					};
 				}, Sw.White, Sw.White, 0.62f, 0.66f, 1.12f, 1.17f, 1.21f, 1.36f);
 			m.BoxMinMax(Sw.White, new Vector3(-0.95f, 2.04f, -2.18f), new Vector3(0.95f, 2.12f, 1.1f)); // roof cap
+			Windshield(m, 1.11f, 2.06f - 0.03f * 0.88f / 0.52f, 0.84f, 1.575f, 1.18f + 0.025f * 0.88f / 0.52f, 0.84f, 0.005f);
 			m.Cyl(Sw.White, Sw.White, new Vector3(0, 2.14f, -0.6f), 0.12f, 0.05f, Vector3.up, 10);   // roof vent
 
 			// Cab: door window + door seams both sides (the driver's sliding door is on the right), big mirrors.
@@ -751,6 +796,11 @@ namespace Crowds.EditorTools
 			// Nose (hood over the engine) + flat two-pane windshield.
 			m.Extrude(Sw.IceBlue, new[] { V(1.9f, floor), V(2.6f, floor), V(2.6f, 1.05f), V(2.25f, 1.42f), V(1.9f, 1.45f) }, -1.05f, 1.05f);
 			m.BoxPair(Sw.Glass, new Vector3(0.48f, 2.15f, z1 + 0.01f), new Vector3(0.82f, 0.72f, 0.03f));
+			Vector3[] WindPane(float a, float b) => new Vector3[]
+			{
+				new(a, 1.79f, z1 + 0.032f), new(b, 1.79f, z1 + 0.032f), new(b, 2.51f, z1 + 0.032f), new(a, 2.51f, z1 + 0.032f),
+			};
+			m.GlassPane("windshield", Vector3.forward, WindPane(-0.89f, -0.07f), WindPane(0.07f, 0.89f));
 			m.Box(Sw.White, new Vector3(0, 2.15f, z1 + 0.012f), new Vector3(0.1f, 0.74f, 0.03f));
 			m.BoxPair(Sw.Chrome, new Vector3(0.72f, 0.95f, 2.6f), new Vector3(0.26f, 0.26f, 0.02f));
 			m.DecalPair("head_round_sq", new Vector3(0.72f, 0.95f, 2.613f), new Vector2(0.26f, 0.26f), Vector3.forward);
@@ -867,9 +917,10 @@ namespace Crowds.EditorTools
 			}, (seg, edge) => edge == 0 ? null : seg switch
 			{
 				1 or 2 or 4 => edge == 1 ? Sw.Glass : Sw.Paint, // door windows
-				6 => edge == 3 ? Sw.Glass : Sw.Paint,           // windshield
-				_ => Sw.Paint,
+				6 => edge == 3 ? null : Sw.Paint,               // windshield: the pane below
+				_ => (Sw?)Sw.Paint,
 			}, Sw.Paint, null);
+			Windshield(m, 0.66f, 1.77f, 1.0f, 0.86f, 1.292f, 1.02f);
 			m.Box(Sw.Paint, new Vector3(0, 1.53f, 0.765f), new Vector3(0.08f, 0.52f, 0.03f), Quaternion.Euler(-22.6f, 0, 0));
 			m.Box(Sw.Glass, new Vector3(0, 1.485f, -1.75f), new Vector3(1.3f, 0.012f, 0.5f), Quaternion.Euler(-19.4f, 0, 0));
 			// Door seams, hinges and handles.
@@ -990,12 +1041,16 @@ namespace Crowds.EditorTools
 			float rake = Mathf.Atan2(1.7f - 1.32f, roof - belt) * Mathf.Rad2Deg;
 			var rakeQ = Quaternion.Euler(-rake, 0, 0);
 			var rakeN = rakeQ * Vector3.forward;
+			var windPanes = new List<Vector3[]>();
 			foreach (float s in new[] { -1f, 1f })
 			{
 				var c = new Vector3(s * 0.55f, 2.6f, Mathf.Lerp(1.7f, 1.32f, (2.6f - belt) / (roof - belt)));
 				m.Box(Sw.Paint2, c + rakeN * 0.01f, new Vector3(1.0f, 0.66f, 0.02f), rakeQ);
 				m.Box(Sw.Glass, c + rakeN * 0.022f, new Vector3(0.9f, 0.56f, 0.01f), rakeQ);
+				Vector3 Corner(float x, float y) => c + rakeN * 0.03f + rakeQ * new Vector3(x, y, 0);
+				windPanes.Add(new[] { Corner(-0.45f, -0.28f), Corner(0.45f, -0.28f), Corner(0.45f, 0.28f), Corner(-0.45f, 0.28f) });
 			}
+			m.GlassPane("windshield", rakeN, windPanes.ToArray());
 
 			// Side windows: glass inset in a darker frame (rear cabin window, both doors).
 			void Window(float side, float z0, float z1, float y0, float y1)
@@ -1262,12 +1317,14 @@ namespace Crowds.EditorTools
 		/// <see cref="RustSide(VehicleMesh,string,float,float,float,float,float,float)"/> wrapped onto a lower body's skin
 		/// (<see cref="VehicleMesh.SkinDecal"/>: follows the tumblehome and the bottom chamfer), <paramref name="t"/> off it.
 		/// </summary>
-		private static void RustSide(VehicleMesh m, string id, BodyKey[] body, float t, float y0, float h, float z0, float z1)
+		private static void RustSide(VehicleMesh m, string id, BodyKey[] body, float t, float y0, float h, float z0, float z1,
+			float onlySide = 0f)
 		{
 			float aspect = id == "rust_edge_b" ? 3f : 4f;
 			int n = Mathf.Max(1, Mathf.RoundToInt((z1 - z0) / (h * aspect)));
 			float len = (z1 - z0) / n;
 			foreach (float side in new[] { -1f, 1f })
+				if (onlySide == 0f || Mathf.Sign(onlySide) == side)
 				for (int i = 0; i < n; i++)
 					m.SkinDecal(id, body, side, z0 + len * i, z0 + len * (i + 1), y0, y0 + h, t);
 		}

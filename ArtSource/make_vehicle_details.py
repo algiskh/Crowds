@@ -517,6 +517,48 @@ def plate(txt, band=PLATE_INK):
     return draw
 
 
+def windshield(L):
+    """Dusty dark grey windscreen after Assets/REFs/wipers.png (without its snow): matt dust with two wiped sectors
+    (tandem wipers, faint arc streaks) and the blades parked at the bottom."""
+    rng = np.random.default_rng(11)
+    w, h = L.w, L.h
+
+    def soft(cols, rows):  # smooth noise 0..1
+        n = Image.fromarray(rng.integers(0, 256, (rows, cols), dtype=np.uint8).astype(np.uint8))
+        return np.asarray(n.resize((w, h), Image.BICUBIC), np.float32) / 255
+
+    def step(lo, hi, v):
+        t = np.clip((v - lo) / (hi - lo), 0, 1)
+        return t * t * (3 - 2 * t)
+
+    X, Y = np.meshgrid((np.arange(w) + 0.5) / h, 1 - (np.arange(h) + 0.5) / h)  # units of the height, y up
+    aspect = w / h
+    edge = np.minimum(np.minimum(X, aspect - X), np.minimum(Y, 1 - Y))
+    dust = 0.72 + 0.22 * (soft(9, 5) - 0.5) + 0.16 * (soft(40, 18) - 0.5) + 0.08 * (soft(110, 48) - 0.5)
+    dust += 0.22 * (1 - step(0, 0.16, edge)) + 0.10 * (1 - Y)   # gathers in the corners and along the bottom
+    clean = np.zeros_like(X)
+    for px in (0.17 * aspect, 0.575 * aspect):
+        dx, dy = X - px, Y - 0.06
+        r, a = np.hypot(dx, dy), np.degrees(np.arctan2(dy, dx))
+        sector = step(0.19, 0.22, r) * (1 - step(0.83, 0.86, r)) * step(1, 4, a) * (1 - step(96, 101, a))
+        radii = np.linspace(0, 1, 34)
+        ring = np.interp(r, radii, np.convolve(rng.random(34), [0.25, 0.5, 0.25], "same"))
+        fine = np.interp(r, np.linspace(0, 1, 90), rng.random(90))
+        streak = (0.62 * step(0.42, 0.72, ring) + 0.12 * fine) * step(88, 12, a)  # thicker where the blade stops
+        rim = 0.30 * step(0.79, 0.84, r)                                          # dust pushed to the outer edge
+        clean = np.maximum(clean, sector * np.clip(0.96 - streak - rim, 0, 1))
+    k = np.clip(dust * (1 - clean) + 0.05 * clean, 0, 1)[..., None]
+    col = np.array([34, 36, 39]) * (1 - k) + np.array([96, 96, 95]) * k
+    smooth = 0.82 * (1 - k[..., 0]) + 0.28 * k[..., 0]
+    ms = np.zeros((h, w, 4), np.uint8)
+    ms[..., 3] = (smooth * 255).astype(np.uint8)
+    L.a.paste(Image.fromarray(col.astype(np.uint8), "RGB"))
+    L.m.paste(Image.fromarray(ms, "RGBA"))
+    for px in (0.17, 0.575):   # blade just above the cowl + its arm from the pivot
+        L.polygon([(px + 0.085, 0.925), (px + 0.375, 0.915), (px + 0.375, 0.94), (px + 0.085, 0.95)], BLACK)
+        L.polygon([(px - 0.01, 1.0), (px + 0.015, 1.0), (px + 0.235, 0.93), (px + 0.22, 0.915)], BLACK)
+
+
 ITEMS = [
     ("front_c10", 1.86, 0.40, front_c10),
     ("front_f100", 1.90, 0.39, front_f100),
@@ -545,6 +587,7 @@ ITEMS = [
     ("rust_spot_b", (92, 70), None, rust_spot((0.07, 0.1, 0.71, 0.6))),
     ("rust_spot_c", (72, 60), None, rust_spot((0.06, 0.58, 0.56, 1.0))),
     ("rim", (RIM_PX, RIM_PX), None, None),   # repainted per variant from the rim library
+    ("windshield", (224, 96), None, windshield),   # put on by VehicleMesh.GlassPane
     ("plate_a", (128, 64), None, plate("4KX 217")),
     ("plate_b", (128, 64), None, plate("8MPL 03", PLATE_RED)),
     ("plate_c", (128, 64), None, plate("BR1 559")),

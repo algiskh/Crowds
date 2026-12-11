@@ -246,6 +246,37 @@ namespace Crowds.EditorTools
 			}
 		}
 
+		/// <summary>
+		/// Windscreen: flat convex panes on one plane (listed in order round the outline), sharing one atlas picture
+		/// stretched over their common bounds, bottom edge level — a split windscreen is several panes.
+		/// </summary>
+		public void GlassPane(string id, Vector3 normal, params Vector3[][] panes)
+		{
+			var rect = DetailUV(id);
+			if (rect == null) return;
+			var r = rect.Value;
+			normal.Normalize();
+			var up = Vector3.ProjectOnPlane(Vector3.up, normal).normalized;
+			var right = Vector3.Cross(normal, up);
+			Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+			Vector2 Flat(Vector3 p) => new(Vector3.Dot(p, right), Vector3.Dot(p, up));
+			foreach (var pane in panes)
+			foreach (var p in pane)
+			{
+				min = Vector2.Min(min, Flat(p));
+				max = Vector2.Max(max, Flat(p));
+			}
+			Vector2 UV(Vector3 p)
+			{
+				var f = Flat(p);
+				return new Vector2(Mathf.Lerp(r.xMin, r.xMax, Mathf.InverseLerp(min.x, max.x, f.x)),
+					Mathf.Lerp(r.yMin, r.yMax, Mathf.InverseLerp(min.y, max.y, f.y)));
+			}
+			foreach (var pane in panes)
+				for (int i = 1; i < pane.Length - 1; i++)
+					TriUV(pane[0], pane[i], pane[i + 1], UV(pane[0]), UV(pane[i]), UV(pane[i + 1]), normal);
+		}
+
 		public void Quad(Sw s, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward)
 		{
 			Tri(s, a, b, c, outward);
