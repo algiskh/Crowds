@@ -616,6 +616,8 @@ namespace ECS
 
 			if (_activeLevelConfig == null)
 				Debug.LogError("[EntryPoint] Failed to resolve LevelConfig (no LevelRoot and no fallback config).");
+			else if (_player != null)
+				_player.SetBody(_activeLevelConfig.PlayerBody);
 		}
 
 		// Scripted-level objects (gates / keys / zones / stage loot, see Docs/KeyLevelFeature.md). Keys start hidden
@@ -693,11 +695,13 @@ namespace ECS
 				.Add(new MeleeAttackerSystem())
 				.Add(new RangedAttackerSystem())
 				.Add(new TickSystem()) // tick jumper: leap / latch / wall ambush (after the attackers, before MoveSystem)
+				.Add(new CorpseEatingSystem()) // zombies eat the fallen player / allies (after the attackers, before MoveSystem)
 				.Add(new MoveSystem())
 				.Add(new MobSkidSystem()) // after MoveSystem (overrides its facing), before AnimationSystem/CrowdRenderSystem
 				.Add(new CameraShakeSystem(apply: false)) // remove last frame's shake before following
 				.Add(new CameraViewSystem()) // camera distance/tilt options → follower offset (+ snap, also while paused)
 				.Add(new FollowSystem())
+				.Add(new IntroSystem()) // story intro (winter level): camera, unarmed walk, cutscene, blizzard, own ending
 				.Add(new LookAtCameraSystem())
 				.Add(new LookAtCursorSystem())
 

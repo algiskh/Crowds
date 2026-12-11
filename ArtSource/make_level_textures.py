@@ -973,6 +973,16 @@ def warning():
     print(path)
 
 
+def snow():
+    """Fresh snow (REFs/snow.jpg, 447², near white and almost flat): colour-neutral, 512. The soft relief is
+    amplified, otherwise it vanishes from the top-down camera; mean about 0.88, tinted per material (Snow_Ground)."""
+    a = load("snow.jpg")
+    a = np.repeat(lum(a)[..., None], 3, -1)
+    a = flatten(a, 60, keep=0.3)
+    a = np.clip(0.88 + (a - a.mean()) * 2.4, 0, 1)
+    save(make_seamless(a), "Snow.jpg", grey=True)
+
+
 ALL = {
     "concrete": concrete,
     "asphalt": asphalt,
@@ -996,6 +1006,7 @@ ALL = {
     "warning": warning,             # warning signs + barrier tape atlas, 1024×512 (WarningKit)
     "trash_cans": trash_cans,       # wheelie bin atlas (green + grey + rubber), 1024×512 (Prop_TrashCans)
     "utility": utility,             # wall meter / enclosure / rusty panel + rooftop condenser atlas, 1024×512 (Main Street)
+    "snow": snow,                   # fresh snow, greyscale (tinted), 512 (winter level)
     "galvanized": galvanized,       # galvanized steel, greyscale (tinted), 256 (pipes, vents, fence posts)
 }
 

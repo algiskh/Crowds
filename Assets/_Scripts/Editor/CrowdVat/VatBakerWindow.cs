@@ -300,6 +300,7 @@ namespace Crowds.EditorTools
 				case AnimationType.Aim:
 				case AnimationType.Skid:
 				case AnimationType.Victory:
+				case AnimationType.Eat:
 					return true;
 				default:
 					return false; // attack/die/throw/throw_cooldown/shoot/charge play once

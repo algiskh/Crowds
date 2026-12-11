@@ -151,6 +151,11 @@ public class LevelConfig : SerializedScriptableObject
 	 Tooltip("Per-level bonus overrides: loot icon and extra modifiers by BonusConfig.Id (map, crate and mob loot alike).")]
 	private BonusLevelOverride[] _bonusOverrides = System.Array.Empty<BonusLevelOverride>();
 
+	[SerializeField, BoxGroup("Player"),
+	 Tooltip("Player skin on this level (Tools ▸ Crowds ▸ Content ▸ Build Player Skins). Empty = the scene's body.")]
+	private PlayerAnimator _playerBody;
+	public PlayerAnimator PlayerBody => _playerBody;
+
 	/// <summary>Override for the bonus <paramref name="bonusId"/> on this level, or null.</summary>
 	public BonusLevelOverride GetBonusOverride(string bonusId)
 	{

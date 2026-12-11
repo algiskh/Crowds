@@ -76,6 +76,10 @@ public class MainMenuController : MonoBehaviour
 	private Game.Settings.SettingsMenu _settingsMenu;
 	#endregion
 
+	/// <summary>What the next start of the menu does (end of the intro). Reset once done.</summary>
+	public enum StartAction { None, PlayCampaign, Survival }
+	public static StartAction OnStart { get; set; }
+
 	private GameMode _currentMode;
 	private readonly List<LevelSelectButton> _buttons = new();
 	private readonly List<string> _levelIds = new();
@@ -100,7 +104,20 @@ public class MainMenuController : MonoBehaviour
 
 		// Benchmark requested through bench.txt (Docs/BenchmarkFeature.md): straight into the level, no clicks.
 		if (Crowds.Bench.BenchConfig.TryConsume() && !Crowds.Bench.BenchConfig.Pending.Launched)
+		{
 			StartBenchmark(Crowds.Bench.BenchConfig.Pending);
+			return;
+		}
+
+		var action = OnStart;
+		OnStart = StartAction.None;
+		if (action == StartAction.PlayCampaign)
+			PlayNextCampaignLevel();
+		else if (action == StartAction.Survival)
+			OpenLevelList(GameMode.Survival);
+		// The very first launch: the story intro before the menu.
+		else if (!IntroLevel.Seen && _campaignLibrary != null && _campaignLibrary.Intro != null)
+			Play(_campaignLibrary.Intro);
 	}
 
 	private void StartBenchmark(Crowds.Bench.BenchConfig bench)

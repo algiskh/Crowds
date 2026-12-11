@@ -18,7 +18,8 @@ namespace Scene.Animation
 		Charge,  // cutscene charge (Fatman); optional, not played by gameplay systems
 		Jump,    // tick leap (TickSystem): crouch → push → tucked flight → landing
 		Fallen,  // tick on its back, legs kicking (missed leap / knocked off a wall / shaken off)
-		Parasite // tick latched on the player, sucking
+		Parasite, // tick latched on the player, sucking
+		Eat      // zombie eating a fallen human (CorpseEatingSystem); optional
 	}
 
 	/// <summary>
@@ -44,7 +45,8 @@ namespace Scene.Animation
 			"charge",          // Charge
 			"jump",            // Jump
 			"fallen",          // Fallen
-			"parasite"         // Parasite
+			"parasite",        // Parasite
+			"eat"              // Eat
 		};
 
 		private static readonly int[] _hashes = BuildHashes();

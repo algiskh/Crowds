@@ -170,7 +170,7 @@ Transform:
   m_Children:
   - {fileID: 1552429719070492869}
   - {fileID: 3198252904759334250}
-  - {fileID: 456936820334087279}
+  - {fileID: 6935278349237957110}
   - {fileID: 6511059740535179359}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -188,7 +188,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _valueBar: {fileID: 5938165553061817486}
   _collider: {fileID: 4358559445545799627}
-  _animator: {fileID: 7331128375210593306}
+  _animator: {fileID: 2864462391497632696}
   _weapon: {fileID: 0}
 --- !u!195 &8641291612382326793
 NavMeshAgent:
@@ -212,111 +212,6 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
---- !u!1001 &134515216803310468
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 5689457051142550505}
-    m_Modifications:
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 1.0704494
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 1.0704494
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 1.0704494
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 919132149155446097, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_Name
-      value: FastToxicZombie
-      objectReference: {fileID: 0}
-    - target: {fileID: 5866666021909216657, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: 4f757d25467b58846ac95b9c456ed551, type: 2}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7331128375210593306}
-  m_SourcePrefab: {fileID: 100100000, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
---- !u!4 &456936820334087279 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-  m_PrefabInstance: {fileID: 134515216803310468}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &944785265153480405 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-  m_PrefabInstance: {fileID: 134515216803310468}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &7331128375210593306
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 944785265153480405}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: eee9ce9dc587fa148b4326eb7ff824b3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SimpleAnimator
-  _animator: {fileID: 5816242004160583189}
-  _defaultAnimationName: idle
---- !u!95 &5816242004160583189 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
-  m_PrefabInstance: {fileID: 134515216803310468}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &6389383358462560392
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -488,3 +383,108 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 496474, guid: e8bb3298d1ff4a44baa4bbd063c83b95, type: 3}
   m_PrefabInstance: {fileID: 6511059740535413509}
   m_PrefabAsset: {fileID: 0}
+--- !u!1001 &7473081005230020125
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 5689457051142550505}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 1.0704491
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 1.0704491
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 1.0704491
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_Name
+      value: FastToxicZombie
+      objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: 4f757d25467b58846ac95b9c456ed551, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2864462391497632696}
+  m_SourcePrefab: {fileID: 100100000, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+--- !u!95 &3953916645351943052 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+  m_PrefabInstance: {fileID: 7473081005230020125}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &6935278349237957110 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+  m_PrefabInstance: {fileID: 7473081005230020125}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &7743058048942959436 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 6c8a90139e8092c40b7188310ec9d510, type: 3}
+  m_PrefabInstance: {fileID: 7473081005230020125}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2864462391497632696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7743058048942959436}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eee9ce9dc587fa148b4326eb7ff824b3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SimpleAnimator
+  _animator: {fileID: 3953916645351943052}
+  _defaultAnimationName: idle

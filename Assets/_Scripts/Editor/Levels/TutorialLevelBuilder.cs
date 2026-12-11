@@ -37,8 +37,8 @@ namespace Crowds.EditorTools
 		private const string MeshFolder = PropFolder + "/Meshes";
 		private const string HatchPrefabPath = PropFolder + "/SewerHatch.prefab";
 		private const string GatePrefabPath = PropFolder + "/LevelGate.prefab";
-		private const string ArrowFloorPath = PropFolder + "/TutorialArrow_Floor.prefab";
-		private const string ArrowMarkerPath = PropFolder + "/TutorialArrow_Marker.prefab";
+		internal const string ArrowFloorPath = PropFolder + "/TutorialArrow_Floor.prefab";
+		internal const string ArrowMarkerPath = PropFolder + "/TutorialArrow_Marker.prefab";
 
 		internal const string DisplayName = "Учебный тоннель";
 		private const string CrateId = "TutorialCrate";
@@ -447,7 +447,7 @@ namespace Crowds.EditorTools
 			SetupArrow(go, stage, 0f);
 		}
 
-		private static void SetupArrow(GameObject go, DifficultyLevel stage, float phase)
+		internal static void SetupArrow(GameObject go, DifficultyLevel stage, float phase)
 		{
 			var so = new SerializedObject(go.GetComponent<TutorialArrow>());
 			var stages = so.FindProperty("_stages");

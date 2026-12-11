@@ -280,6 +280,9 @@ public struct WeaponComponent
 // The magazine (CurrentMagazineCount) lives in WeaponComponent; the reserve lives here.
 public struct AmmoInventoryComponent
 {
+	/// <summary>A reserve this big counts as infinite: the HUD shows ∞ (the intro level).</summary>
+	public const int Infinite = 9999;
+
 	public Dictionary<Caliber, int> Ammo;
 
 	public int Get(Caliber caliber)
@@ -439,6 +442,44 @@ public struct EndGameComponent
 {
 	public bool isWin;
 }
+
+#region Intro
+/// <summary>Phases of the story intro (IntroSystem, Docs/WinterLevelFeature.md).</summary>
+public enum IntroPhase : byte
+{
+	FlyIn,
+	Approach,
+	Talk,
+	Lookout,
+	Fight,
+	Ending
+}
+
+/// <summary>Singleton, only on a level with an IntroLevel.</summary>
+public struct IntroComponent
+{
+	public IntroPhase Phase;
+	public float Timer;  // seconds in the phase
+	public bool Unarmed; // see world.IsUnarmed()
+}
+#endregion
+
+#region Corpse eating
+public enum CorpseEaterState : byte
+{
+	None,
+	Eating,
+	Waiting // can't get to the body through the crowd
+}
+
+/// <summary>A zombie at a fallen player / allied soldier (CorpseEatingSystem).</summary>
+public struct CorpseEaterComponent
+{
+	public CorpseEaterState State;
+	public float Timer;    // until the next "is it stuck" check
+	public Vector3 Anchor; // where it stood at the last check
+}
+#endregion
 
 #region FailSequence
 /// <summary>

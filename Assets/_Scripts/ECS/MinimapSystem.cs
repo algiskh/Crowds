@@ -40,6 +40,8 @@ namespace ECS
 
 		public void Run(IEcsSystems systems)
 		{
+			if (!_searched && systems.GetWorld().TryGetAsSingleton<IntroComponent>(out _))
+				_searched = true; // the intro plays without a map
 			if (!_searched)
 			{
 				_searched = true;

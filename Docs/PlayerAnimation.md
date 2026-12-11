@@ -346,3 +346,18 @@ Player                      ← Player, NavMeshAgent, LookAtCursor вращае�
 ## Ствол всегда по прицелу
 
 Бег качает руки, а с ними и оружие в руке: ствол «гулял» относительно линии стрельбы (пули летят из `Weapon.Muzzle` по направлению взгляда игрока). Поэтому `PlayerAnimator` в `LateUpdate` после анимации и процедурной отдачи доворачивает кость `_weaponBone` (правая кисть) так, чтобы модель оружия смотрела ровно вперёд по телу (= на курсор) и стояла верхом вверх. Отдача добавляется поверх. Левая рука (`WeaponHandIK`, выполняется позже) следует за цевьём. Группа *Barrel aim*: `_aimBarrel` (вкл/выкл), `_freeBarrelStates` — состояния, где ствол не фиксируется (Reload_*, Melee, ThrowCharge, Throw, Death), `_aimBlendSpeed` — скорость перехода.
+
+## Скин игрока на уровне
+
+`LevelConfig.PlayerBody` — префаб тела (`PlayerAnimator` + `WeaponHandIK` на другой Humanoid-модели); `EntryPoint.LoadLevel`
+надевает его через `Player.SetBody` вместо `Body` сцены (пусто = обычный Survivor). Префабы собирает **Tools ▸ Crowds ▸
+Content ▸ Build Player Skins** (`PlayerSkinBuilder`): контроллер, поза оружия, IK, отдача, рост и подошвы копируются с `Body`
+из `SampleScene`, поэтому после перенастройки игрока меню надо запустить снова. Сейчас один скин:
+`Assets/_Prefabs/Player/PlayerBody_Soldier.prefab` (модель `SoldierUCP_Survivor`) на зимнем уровне.
+
+## Без оружия (интро)
+
+Состояние `Locomotion_Unarmed` (idle ↔ walk, параметры `Unarmed`, `Walk`), включается `PlayerAnimator.SetUnarmed`, пока
+`world.IsUnarmed()`. Клипы `Unarmed_Idle` / `Unarmed_Walk` собирает **Tools ▸ Crowds ▸ Content ▸ Build Player Unarmed Animations**
+(`PlayerUnarmedBuilder`): ходьба — из Universal Animation Library (её idle — боевая стойка), idle — солдатский Rifle Idle
+с опущенными руками (средняя поза рук из ходьбы).

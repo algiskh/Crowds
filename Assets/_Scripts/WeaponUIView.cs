@@ -12,7 +12,7 @@ public class WeaponUIView : MonoBehaviour
 	public void SetWeaponView(GunConfig config, int ammo)
 	{
 		_weaponView.sprite = config.Preview;
-		_ammoText.Text = $"{config.MagazineCapacity} / {ammo}";
+		_ammoText.Text = $"{config.MagazineCapacity} / {Reserve(ammo)}";
 		_weaponTitle.Text = config.Id;
 		if (_caliberText != null)
 			_caliberText.Text = config.Caliber.ToDisplay();
@@ -20,8 +20,11 @@ public class WeaponUIView : MonoBehaviour
 
 	public void UpdateMagazine(int currentAmmo, int maxAmmo)
 	{
-		_ammoText.Text = $"{currentAmmo} / {maxAmmo}";
+		_ammoText.Text = $"{currentAmmo} / {Reserve(maxAmmo)}";
 	}
+
+	// The reload spends from the reserve before it is topped up again: anything close to Infinite is infinite.
+	private static string Reserve(int ammo) => ammo >= AmmoInventoryComponent.Infinite / 2 ? "∞" : ammo.ToString();
 
 	public void ShowReloading(float progress)
 	{

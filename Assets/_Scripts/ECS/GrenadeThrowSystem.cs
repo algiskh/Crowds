@@ -21,7 +21,7 @@ namespace ECS
 
 			ref var pauseState = ref world.GetAsSingleton<PauseStateComponent>();
 			ref var inputLock = ref world.GetAsSingleton<InputLockComponent>();
-			if (pauseState.IsPaused || inputLock.Locked)
+			if (pauseState.IsPaused || inputLock.Locked || world.IsUnarmed())
 				return;
 
 			ref var inputActions = ref world.GetAsSingleton<InputActionsComponent>();

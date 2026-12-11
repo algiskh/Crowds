@@ -48,6 +48,9 @@ namespace ECS
 
 			if (seq.Phase == FailSequencePhase.Inactive)
 				return;
+			// The intro has its own ending (IntroSystem): no veil, no fail window, the world goes on.
+			if (world.TryGetAsSingleton<IntroComponent>(out _))
+				return;
 			if (seq.Phase == FailSequencePhase.Done)
 			{
 				// Fail window is up over a living world (friendly NPCs were alive): once none are left, give the last
@@ -88,7 +91,7 @@ namespace ECS
 					break;
 
 				case FailSequencePhase.RedScreen:
-					// -> Menu. Normally + full game stop; with living friendly NPCs (e.g. cheerleaders fleeing the
+					// -> Menu. Normally + full game stop; with living friendly NPCs (cheerleaders fleeing the
 					// horde, soldiers fighting on) the world keeps running behind the window until none are left.
 					overlay.Value.SetAlpha(RedAlpha);
 					ref var requestOpenWindow = ref world.CreateSimpleEntity<RequestOpenWindowComponent>();

@@ -13,6 +13,10 @@ namespace ECS
 			if (world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive)
 				return;
 
+			// No gun yet (intro): the player looks where they walk (IntroSystem).
+			if (world.IsUnarmed())
+				return;
+
 			ref var camera = ref world.GetAsSingleton<CameraComponent>().Value;
 			ref var cursor = ref world.GetAsSingleton<VirtualAimCursorComponent>();
 

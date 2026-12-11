@@ -21,6 +21,7 @@ namespace ECS
 		private int _shownRemaining = -1;
 		// Stage objective with the {Action} tokens replaced by key names (InputHintFormatter).
 		private string _objective;
+		private bool _bannerHidden;
 
 		public void Run(IEcsSystems systems)
 		{
@@ -38,6 +39,18 @@ namespace ECS
 			{
 				_banner.Hide();
 				return;
+			}
+
+			// The intro's fly-in and cutscene are clean of UI.
+			bool clean = world.TryGetAsSingleton<IntroComponent>(out var intro) &&
+			             intro.Phase is IntroPhase.FlyIn or IntroPhase.Talk or IntroPhase.Lookout;
+			if (clean != _bannerHidden)
+			{
+				_bannerHidden = clean;
+				if (clean)
+					_banner.Hide();
+				else
+					_banner.SetText(_objective);
 			}
 
 			var stage = difficulty.Stage;
@@ -140,7 +153,8 @@ namespace ECS
 			// {Attack} / {Melee} / {Move}… → current key names (rebinds respected).
 			var map = world.TryGetAsSingleton<InputActionsComponent>(out var input) ? input.ActionMap : null;
 			_objective = InputHintFormatter.Format(stage.Objective, map);
-			_banner.SetText(_objective);
+			if (!_bannerHidden)
+				_banner.SetText(_objective);
 		}
 
 		// A marker arrow floats over the key and is shown for a whole stage, which may go on after the pickup (Cold

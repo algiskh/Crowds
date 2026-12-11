@@ -22,6 +22,24 @@ public class Player : MonoBehaviour
 		_entity = entity;
 	}
 
+	/// <summary>
+	/// Level skin (LevelConfig.PlayerBody): replaces the scene's body model. Call before the systems start — they take
+	/// the animator from <see cref="BodyAnimator"/> every frame.
+	/// </summary>
+	public void SetBody(PlayerAnimator prefab)
+	{
+		if (prefab == null)
+			return;
+		var old = _bodyAnimator;
+		_bodyAnimator = Instantiate(prefab, transform);
+		_bodyAnimator.name = prefab.name;
+		if (old != null)
+		{
+			old.gameObject.SetActive(false);
+			Destroy(old.gameObject);
+		}
+	}
+
 	public void SetSector(FloorSector sector)
 	{
 		_currentSector = sector;

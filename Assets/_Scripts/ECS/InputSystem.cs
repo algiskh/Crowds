@@ -67,7 +67,7 @@ namespace ECS
 			// Touch buttons (MobileControls) count as presses too; consumed every frame so a stale press never lingers.
 			bool mobileReload = MobileInput.ConsumeReload();
 			bool mobileMelee = MobileInput.ConsumeMelee();
-			if ((inputActions.ReloadAction != null && inputActions.ReloadAction.triggered) || mobileReload)
+			if (((inputActions.ReloadAction != null && inputActions.ReloadAction.triggered) || mobileReload) && !world.IsUnarmed())
 			{
 				ref var requestReload = ref world.CreateSimpleEntity<RequestReloadComponent>();
 			}
@@ -114,9 +114,11 @@ namespace ECS
 				moveDir = new Vector3(moveInput.x, 0f, moveInput.y);
 			}
 
+			// No gun yet (intro level): only walking.
+			bool unarmed = world.IsUnarmed();
 			input.Move = moveDir;
-			input.IsFiring = isFiring;
-			input.IsMeleeing = isMeleeing;
+			input.IsFiring = isFiring && !unarmed;
+			input.IsMeleeing = isMeleeing && !unarmed;
 			input.InteractPressed = inputActions.InteractAction != null && inputActions.InteractAction.triggered;
 		}
 	}

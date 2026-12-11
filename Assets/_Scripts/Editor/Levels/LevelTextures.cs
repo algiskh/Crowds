@@ -29,6 +29,7 @@ namespace Crowds.EditorTools
 		internal const string Asphalt = Folder + "/Asphalt.jpg";                 // fine aggregate, greyscale
 		internal const string TileWhite = Folder + "/Tile_White.jpg";            // 8×8 square tiles, greyscale
 		internal const string TileBroken = Folder + "/Tile_Broken.jpg";          // 8×8 glazed tiles, some broken; colour
+		internal const string Snow = Folder + "/Snow.jpg";                       // fresh snow, greyscale (winter level)
 		// Lawn grass (ArtSource/make_level_textures.py `grass`, ref Assets/REFs/grass.jpg): 256, colour divided by its mean
 		// (≈ grey on average, a hint of hue variation), tinted per material — LevelSurfaces.ApplyGrass.
 		internal const string Grass = Folder + "/Grass.jpg";
@@ -77,6 +78,7 @@ namespace Crowds.EditorTools
 			Sandbags => 0.704f,
 			GlassFrosted => 0.741f,
 			MetalGalvanized => 0.718f,
+			Snow => 0.88f,
 			_ => 1f,
 		};
 
@@ -116,7 +118,7 @@ namespace Crowds.EditorTools
 				return null;
 			}
 			int maxSize = path is TownSigns or TownDoors or TownWindows or TownSewer or WarningAtlas or TrashCans or TownUtility ? 1024 :
-				path is Ice or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken or BrickRed or Dumpster ? 512 : 256;
+				path is Ice or Snow or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken or BrickRed or Dumpster ? 512 : 256;
 			bool dirty = importer.textureType != TextureImporterType.Default || importer.maxTextureSize != maxSize ||
 			             !importer.mipmapEnabled || importer.wrapMode != TextureWrapMode.Repeat ||
 			             importer.textureCompression != TextureImporterCompression.Compressed || importer.anisoLevel != 1 ||

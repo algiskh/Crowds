@@ -242,6 +242,7 @@ namespace ECS
 			var rangedAttackerPool = world.GetPool<RangedAttackerComponent>();
 			var tickPool = world.GetPool<TickComponent>();
 			var mobFilter = world.Filter<MobComponent>().End();
+			bool playerDead = world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive;
 			foreach (var mobEntity in mobFilter)
 			{
 				// Melee mobs (MeleeAttackerSystem) and ranged mobs (RangedAttackerSystem) deal damage
@@ -251,7 +252,7 @@ namespace ECS
 
 				ref var mob = ref mobPool.Get(mobEntity);
 				var distance = mob.Value.transform.position.DistanceTo(playerPos);
-				if (distance < mob.Config.HitRadius && mob.Cooldown <= 0)
+				if (!playerDead && distance < mob.Config.HitRadius && mob.Cooldown <= 0)
 				{
 					ref var requestDamage = ref world.CreateSimpleEntity<RequestDamageComponent>();
 					requestDamage.Target = world.PackEntity(player.Value.Entity);

@@ -59,11 +59,12 @@ namespace ECS
 			// Player dead: the fail window may open over a still-running world (friendly NPCs alive → no pause),
 			// so death alone must also give the cursor back and hide the crosshair.
 			bool playerDown = world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive;
-			if (pauseState.IsPaused || playerDown)
+			bool unarmed = world.IsUnarmed(); // intro level: nothing to aim yet
+			if (pauseState.IsPaused || playerDown || unarmed)
 			{
 				// Don't draw the crosshair over the pause/fail menus; SetAim shows it again on resume.
 				aimVisualizer.Value.SetCrosshairVisible(false);
-				Cursor.visible = true;
+				Cursor.visible = !unarmed || pauseState.IsPaused || playerDown;
 				return;
 			}
 
