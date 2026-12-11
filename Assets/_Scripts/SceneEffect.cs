@@ -94,8 +94,7 @@ public class SceneEffect : MonoBehaviour
 	/// </summary>
 	public void BeginWarmUp()
 	{
-		if (_audioSource != null)
-			_audioSource.enabled = false;
+		SetSoundEnabled(false);
 		gameObject.SetActive(true);
 		if (_particles != null)
 			_particles.Play(true);
@@ -107,7 +106,13 @@ public class SceneEffect : MonoBehaviour
 		if (_particles != null)
 			_particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 		gameObject.SetActive(false);
-		if (_audioSource != null)
-			_audioSource.enabled = true;
+		SetSoundEnabled(true);
+	}
+
+	// All the sources, not just _audioSource: nested particle prefabs bring their own, playing on awake.
+	private void SetSoundEnabled(bool on)
+	{
+		foreach (var source in GetComponentsInChildren<AudioSource>(true))
+			source.enabled = on;
 	}
 }
