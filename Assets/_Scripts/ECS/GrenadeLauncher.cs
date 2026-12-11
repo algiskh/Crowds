@@ -37,6 +37,7 @@ namespace ECS
 
 			grenade.transform.position = start;
 			grenade.gameObject.SetActive(true);
+			grenade.SetTeam(team); // enemy grenades get a red, longer trail
 
 			// --- Trail effect accompanying the grenade ---
 			SceneEffect trail = null;
