@@ -695,6 +695,7 @@ namespace ECS
 				.Add(new MeleeAttackerSystem())
 				.Add(new RangedAttackerSystem())
 				.Add(new TickSystem()) // tick jumper: leap / latch / wall ambush (after the attackers, before MoveSystem)
+				.Add(new BossSystem()) // bosses: top boss bar + tentacle strikes (tick nest)
 				.Add(new CorpseEatingSystem()) // zombies eat the fallen player / allies (after the attackers, before MoveSystem)
 				.Add(new MoveSystem())
 				.Add(new MobSkidSystem()) // after MoveSystem (overrides its facing), before AnimationSystem/CrowdRenderSystem
@@ -732,7 +733,6 @@ namespace ECS
 				.Add(new BreakableSystem())
 				.Add(new PerkCardSystem()) // campaign perk cards: one per wave from a mob kill / crate (before LootSystem)
 				.Add(new BonusSystem())
-				.Add(new BossSystem()) // bosses: top boss bar + tentacle strikes (tick nest)
 				// Other spawning systems
 				.Add(new LootSystem())
 				.Add(new EffectsSystem())

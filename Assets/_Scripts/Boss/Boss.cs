@@ -21,10 +21,32 @@ public sealed class Boss : MonoBehaviour
 	[SerializeField, BoxGroup("Attacks")]
 	private BossTentacle[] _tentacles;
 
+	[SerializeField, BoxGroup("Rage"), Range(0f, 1f), Tooltip("Share of health left at which the second phase starts (0 = never).")]
+	private float _rageHealth = 0.5f;
+	[SerializeField, BoxGroup("Rage"), Min(1f), Tooltip("How much more often the tentacles strike in the second phase (full attack cycle; the dodge window stays).")]
+	private float _rageAttackRate = 1.33f;
+	[SerializeField, BoxGroup("Rage"), Tooltip("Blob spawned in the second phase. Null = none.")]
+	private MoldBlobConfig _brood;
+	[SerializeField, BoxGroup("Rage"), Min(0), Tooltip("Blobs thrown out at once when the second phase starts.")]
+	private int _broodBurst = 2;
+	[SerializeField, BoxGroup("Rage"), Min(0.5f), Tooltip("Pause between blobs after that (s).")]
+	private float _broodInterval = 8f;
+	[SerializeField, BoxGroup("Rage"), Min(1), Tooltip("No new blob while this many (with the split pieces) are alive.")]
+	private int _broodMaxAlive = 4;
+	[SerializeField, BoxGroup("Rage"), Min(0f), Tooltip("Distance from the boss's centre where the blobs come out (m, outside its footprint).")]
+	private float _broodRadius = 2.6f;
+
 	public string DisplayName => _displayName;
 	public string ZoneId => _zoneId;
 	public float EngageRadius => _engageRadius;
 	public BossTentacle[] Tentacles => _tentacles;
+	public float RageHealth => _rageHealth;
+	public float RageAttackRate => Mathf.Max(1f, _rageAttackRate);
+	public MoldBlobConfig Brood => _brood;
+	public int BroodBurst => _broodBurst;
+	public float BroodInterval => _broodInterval;
+	public int BroodMaxAlive => _broodMaxAlive;
+	public float BroodRadius => _broodRadius;
 
 #if UNITY_EDITOR
 	private void OnDrawGizmosSelected()

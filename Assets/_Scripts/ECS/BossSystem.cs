@@ -1,5 +1,6 @@
 using Leopotam.EcsLite;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace ECS
 {
@@ -13,7 +14,10 @@ namespace ECS
 	///    last BossTentacle.CommitTime s the aim is locked: the dodge window) → Strike (whip slam; the player inside the
 	///    strip takes BossTentacle.Damage) → Down → Retract → Idle with a cooldown. A tentacle strikes only while its
 	///    boss is engaged and the player is within reach. When the boss entity is gone (destroyed) its tentacles
-	///    shrivel (BossTentacle.Die) and their entities are deleted.
+	///    shrivel (BossTentacle.Die) and their entities are deleted;
+	///  • second phase (Boss.RageHealth, half the health): the tentacles strike Boss.RageAttackRate times more often and
+	///    blobs (Boss.Brood) fly out of the boss while it is engaged, capped by Boss.BroodMaxAlive. The blobs are extras
+	///    (ExtraMobComponent): the ones left behind a closed gate don't hold a later wave.
 	/// Registered with the mob attackers (after TickSystem, before MoveSystem); damage requests are packed and resolve
 	/// in DamageSystem the same frame. See Docs/BossFeature.md.
 	/// </summary>
@@ -23,6 +27,9 @@ namespace ECS
 		private const float BarTopWithBanner = 132f;
 		private const float BarTopAlone = 24f;
 		private const int TrailEffects = 3;
+		private const float PuddleFrom = 2.2f; // m from the root: past the body
+		private const float PuddleStep = 1.2f;
+		private const float BroodFly = 1.2f;   // m, a blob's flight out of the boss
 
 		private BossBar _bar;
 		private EcsPackedEntity _shown;
@@ -38,6 +45,8 @@ namespace ECS
 			ref var component = ref bossPool.Has(entity) ? ref bossPool.Get(entity) : ref bossPool.Add(entity);
 			component.View = boss;
 			component.Engaged = false;
+			component.Enraged = false;
+			component.BroodTimer = 0f;
 
 			if (boss.Tentacles == null)
 				return;
@@ -90,6 +99,7 @@ namespace ECS
 			var healthPool = world.GetPool<HealthComponent>();
 			UpdateEngagement(world, bossFilter, bossPool, playerPos);
 			UpdateBar(world, bossFilter, bossPool, healthPool, playerPos);
+			UpdateRage(world, bossFilter, bossPool, healthPool, playerPos);
 			UpdateTentacles(world, tentacleFilter, bossPool, healthPool, player.Value.Entity, playerPos);
 		}
 
@@ -154,6 +164,77 @@ namespace ECS
 			_hasShown = true;
 			_bar.Show(pool.Get(best).View.DisplayName,
 				health.MaxHealth > 0f ? health.CurrentHealth / health.MaxHealth : 0f);
+		}
+
+		// ------------------------------------------------------------------ second phase
+
+		private static void UpdateRage(EcsWorld world, EcsFilter filter, EcsPool<BossComponent> pool,
+			EcsPool<HealthComponent> healthPool, Vector3 playerPos)
+		{
+			float dt = world.GameDeltaTime();
+			foreach (var entity in filter)
+			{
+				ref var boss = ref pool.Get(entity);
+				var view = boss.View;
+				var health = healthPool.Get(entity);
+				if (view == null || health.CurrentHealth <= 0f)
+					continue;
+
+				int count = 0;
+				if (!boss.Enraged)
+				{
+					if (!boss.Engaged || health.CurrentHealth > health.MaxHealth * view.RageHealth)
+						continue;
+					boss.Enraged = true;
+					count = view.BroodBurst;
+				}
+				else if (boss.Engaged && (boss.BroodTimer -= dt) <= 0f)
+					count = 1;
+				if (count == 0 || view.Brood == null)
+					continue;
+
+				// At the cap the timer stays expired: the next blob comes as soon as one dies.
+				count = Mathf.Min(count, view.BroodMaxAlive - CountBrood(world, view.Brood));
+				if (count <= 0)
+					continue;
+				boss.BroodTimer = view.BroodInterval;
+				for (int i = 0; i < count; i++)
+					SpawnBrood(world, view, playerPos, count > 1 ? Mathf.Lerp(-60f, 60f, i / (count - 1f)) : Random.Range(-60f, 60f));
+			}
+		}
+
+		// Live blobs of the brood, with the pieces they split into.
+		private static int CountBrood(EcsWorld world, MoldBlobConfig brood)
+		{
+			int count = 0;
+			var pool = world.GetPool<MoldBlobComponent>();
+			foreach (var entity in world.Filter<MoldBlobComponent>().Inc<MobComponent>().End())
+			{
+				var config = pool.Get(entity).Config;
+				if (config == brood || (brood.SplitInto != null && config == brood.SplitInto))
+					count++;
+			}
+			return count;
+		}
+
+		// A blob flies out of the boss's side, <paramref name="angle"/> degrees off the direction to the player.
+		private static void SpawnBrood(EcsWorld world, Boss view, Vector3 playerPos, float angle)
+		{
+			Vector3 centre = view.transform.position;
+			Vector3 toPlayer = playerPos - centre;
+			toPlayer.y = 0f;
+			if (toPlayer.sqrMagnitude < 0.01f)
+				toPlayer = Vector3.forward;
+			Vector3 direction = Quaternion.Euler(0f, angle, 0f) * toPlayer.normalized;
+			if (!NavMesh.SamplePosition(centre + direction * view.BroodRadius, out var hit, 1.5f, NavMesh.AllAreas))
+				return;
+
+			int entity = MobSpawnSystem.CreateMob(world, view.Brood, hit.position);
+			MoldBlobSystem.MarkExtra(world, entity);
+			ref var blob = ref world.GetPool<MoldBlobComponent>().Get(entity);
+			blob.Eject = direction * (BroodFly / MoldBlobSystem.EjectDuration);
+			blob.EjectTime = MoldBlobSystem.EjectDuration;
+			Effect(world, "blood", hit.position);
 		}
 
 		// ------------------------------------------------------------------ tentacles
@@ -252,7 +333,8 @@ namespace ECS
 						if (tentacle.Timer <= 0f)
 						{
 							tentacle.Phase = BossTentaclePhase.Idle;
-							tentacle.Cooldown = view.NextCooldown();
+							tentacle.Cooldown = view.NextCooldown(
+								bossPool.Get(bossEntity).Enraged ? bossPool.Get(bossEntity).View.RageAttackRate : 1f);
 						}
 						break;
 				}
@@ -282,6 +364,19 @@ namespace ECS
 			if (!string.IsNullOrEmpty(view.TrailEffectId))
 				for (int i = 0; i < TrailEffects; i++)
 					Effect(world, view.TrailEffectId, origin + direction * (view.Reach * (0.3f + 0.2f * i)));
+
+			// Blood slime along the strip (the blood blob's trail), drawn by MoldBlobSystem.
+			if (view.Puddle == null)
+				return;
+			Vector3 side = Vector3.Cross(Vector3.up, direction);
+			for (float at = PuddleFrom; at <= view.Reach; at += PuddleStep)
+			{
+				ref var puddle = ref world.CreateSimpleEntity<RequestMoldTrailComponent>();
+				puddle.Prefab = view.Puddle;
+				puddle.Position = origin + direction * at + side * Random.Range(-0.25f, 0.25f) + Vector3.up * 0.02f;
+				puddle.Radius = view.PuddleRadius * Random.Range(0.85f, 1.15f);
+				puddle.Lifetime = view.PuddleLifetime * Random.Range(0.9f, 1.1f);
+			}
 		}
 
 		private static void Effect(EcsWorld world, string id, Vector3 position)

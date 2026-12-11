@@ -16,7 +16,7 @@ namespace Crowds.EditorTools
 	///                                       block (mob spawns behind it).
 	///   Yard      x[−68,−44]   z[12,44]   — the inner yard of the block between the streets, entered through a gate on
 	///                                       the right at the end of street A. The tick nest sits here (TickNestBuilder: an
-	///                                       immobile 3000 HP breakable blob; ticks crawl out around it and drop from the
+	///                                       immobile 5000 HP breakable blob; ticks crawl out around it and drop from the
 	///                                       walls). The stage ends when the nest dies; the key to the gate onto street B
 	///                                       lies in its remains.
 	///   Street B  x[−132,−42]  z[44,68]   — parallel to street A, like it: a road block behind the entry, two heavier

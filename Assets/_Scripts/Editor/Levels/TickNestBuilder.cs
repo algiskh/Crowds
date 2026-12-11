@@ -22,8 +22,10 @@ namespace Crowds.EditorTools
 		private const string MeshDir = "Assets/_Prefabs/Props/Meshes";
 		private const string FleshMatPath = "Assets/Model/BloodBlob/BloodBlob.mat";
 		private const string SacMatPath = "Assets/Model/BloodBlob/BloodBlob_Meat.mat";
+		private const string PuddlePath = "Assets/_Prefabs/Props/BloodTrail.prefab";
+		private const string BroodPath = "Assets/_Data/Mobs/BloodBlob.asset";
 		internal const string Id = "tick_nest";
-		internal const float MaxHealth = 3000f;
+		internal const float MaxHealth = 5000f;
 		internal const float Radius = 1.7f; // footprint half size: spawn points go outside it
 		internal const string BossName = "Гнездо клещей";
 		private const float TentacleRoot = 0.9f; // tentacle pivot above the floor, inside the mound
@@ -46,7 +48,12 @@ namespace Crowds.EditorTools
 			var flesh = AssetDatabase.LoadAssetAtPath<Material>(FleshMatPath);
 			var sac = AssetDatabase.LoadAssetAtPath<Material>(SacMatPath);
 			if (flesh == null || sac == null)
-				Debug.LogWarning($"{Log} Blood blob materials not found: run Tools ▸ Crowds ▸ Build Blood Blob first.");
+				Debug.LogWarning($"{Log} Blood blob materials not found: run Tools ▸ Crowds ▸ Content ▸ Build Blood Blob first.");
+
+			var puddle = AssetDatabase.LoadAssetAtPath<MoldTrail>(PuddlePath);
+			var brood = AssetDatabase.LoadAssetAtPath<MoldBlobConfig>(BroodPath);
+			if (puddle == null || brood == null)
+				Debug.LogWarning($"{Log} Blood blob / its trail not found: run Tools ▸ Crowds ▸ Content ▸ Build Blood Blob first.");
 
 			var mound = SuburbBuilder.SaveMesh(MoldBlobBuilder.LumpySphere(1f, 3, 41), $"{MeshDir}/TickNest_Mound.asset");
 			var sacMesh = SuburbBuilder.SaveMesh(MoldBlobBuilder.LumpySphere(1f, 2, 7), $"{MeshDir}/TickNest_Sac.asset");
@@ -123,6 +130,7 @@ namespace Crowds.EditorTools
 
 				SetField(tentacle, "_meshFilter", tentacleFilter);
 				SetField(tentacle, "_baseHeight", TentacleRoot);
+				SetField(tentacle, "_puddle", puddle);
 				SetField(tentacle, "_telegraph", telegraph);
 				SetField(tentacle, "_telegraphRenderer", telegraphRenderer);
 				SetField(tentacle, "_telegraphFill", fill);
@@ -131,6 +139,7 @@ namespace Crowds.EditorTools
 				var boss = root.AddComponent<Boss>();
 				SetField(boss, "_displayName", BossName);
 				SetField(boss, "_engageRadius", 17f);
+				SetField(boss, "_brood", brood); // from half health
 				SetField(boss, "_tentacles", new[] { tentacle });
 			});
 

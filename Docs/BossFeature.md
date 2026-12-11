@@ -37,11 +37,21 @@ one entity with `BossTentacleComponent` (packed reference to the boss) per tenta
 
 | Phase | Default | What happens |
 |---|---|---|
-| Idle | cooldown 3–5 s (first strike 2 s after engaging) | sways, tip turns slowly toward the player; strikes only if engaged and the player is within reach (8.5 m from the root) |
+| Idle | cooldown 2–4 s (first strike 2 s after engaging) | sways, tip turns slowly toward the player; strikes only if engaged and the player is within reach (8.5 m from the root) |
 | Windup | 1.25 s | rears up and trembles; ground strip (reach × 1.5 m) **orange while it tracks the player**, then for the last **0.6 s (CommitTime) red and pulsing with a fill growing to the tip — the aim is locked, step aside** |
-| Strike | 0.16 s | whip slam (root first, tip last, arcing over). At the end: player inside the strip (± half width + 0.4 m) takes 30 damage (`RequestDamageComponent` with source → hit marker / vignette); `FatmanMelee` at the tip, `blood` along the line |
+| Strike | 0.16 s | whip slam (root first, tip last, arcing over). At the end: player inside the strip (± half width + 0.4 m) takes 30 damage (`RequestDamageComponent` with source → hit marker / vignette); `FatmanMelee` at the tip, `blood` along the line, plus a row of **blood-slime puddles** (`BloodTrail`, the blood blob's trail: slows the player, 4.5 s; `RequestMoldTrailComponent` → `MoldBlobSystem`'s pool) |
 | Down | 0.7 s | lies on the ground, writhing |
-| Retract | 0.6 s | back to idle |
+| Retract | 1.6 s | slithers back like a snake: the root pulls first, the tip drags along the floor, side waves run down the body (`Slither*` constants) |
+
+## Second phase (`Boss ▸ Rage`)
+
+From 50 % health (`RageHealth`), while the player is on the platform:
+
+- **Attack rate ×1.33** (`RageAttackRate`): a full tentacle cycle 6.7 → 5.0 s on average. Only the pause shrinks
+  (`BossTentacle.NextCooldown(rate)`); the telegraph and the dodge window stay.
+- **Blood blobs** (`Brood`): 2 at once, then one every 8 s; none while 4 (split pieces included) are alive. They fly out
+  of the side facing the player. They and their pieces are `ExtraMobComponent`, so survivors locked in the yard don't
+  hold the next waves.
 
 When the boss dies the tentacle shrivels and sinks (0.6 s, `BossTentacle.Die`) and its entity is deleted. Paused /
 frozen world = frozen tentacle (game delta time).

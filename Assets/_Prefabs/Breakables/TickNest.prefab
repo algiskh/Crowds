@@ -141,6 +141,13 @@ MonoBehaviour:
   _engageRadius: 17
   _tentacles:
   - {fileID: 8356207598070749791}
+  _rageHealth: 0.5
+  _rageAttackRate: 1.33
+  _brood: {fileID: 11400000, guid: b80dc79cc9cf24249a8e0d2d761a818b, type: 2}
+  _broodBurst: 2
+  _broodInterval: 8
+  _broodMaxAlive: 4
+  _broodRadius: 2.6
 --- !u!1 &2001108672395233231
 GameObject:
   m_ObjectHideFlags: 0
@@ -1573,11 +1580,14 @@ MonoBehaviour:
   _commitTime: 0.6
   _strikeTime: 0.16
   _downTime: 0.7
-  _retractTime: 0.6
-  _cooldown: {x: 3, y: 5}
+  _retractTime: 1.6
+  _cooldown: {x: 2, y: 4}
   _firstDelay: 2
   _impactEffectId: FatmanMelee
   _trailEffectId: blood
+  _puddle: {fileID: 1341146815040446813, guid: 67f6cc6415bd9f244ae03f23c562bfd8, type: 3}
+  _puddleRadius: 0.7
+  _puddleLifetime: 4.5
   _baseHeight: 0.9
   _idleHeight: 2.4
   _rearHeight: 3.8

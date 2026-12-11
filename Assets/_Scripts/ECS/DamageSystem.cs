@@ -206,6 +206,7 @@ namespace ECS
 						split.Config = blobConfig;
 						split.Position = position;
 						split.Scale = blobConfig.Scale;
+						split.Extra = world.GetPool<ExtraMobComponent>().Has(mobEntity);
 					}
 
 					//Request Effect (per-mob-type death effect, fallback to the shared "zombie_dead")

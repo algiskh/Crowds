@@ -1229,6 +1229,16 @@ public struct MoldSplitRequestComponent
 	public MoldBlobConfig Config;
 	public Vector3 Position;
 	public float Scale;
+	public bool Extra; // the dead blob was an ExtraMobComponent: so are its pieces
+}
+
+/// <summary>Request (→ MoldBlobSystem): put a pooled slime puddle on the floor (boss tentacle strikes).</summary>
+public struct RequestMoldTrailComponent
+{
+	public MoldTrail Prefab;
+	public Vector3 Position;
+	public float Radius;
+	public float Lifetime;
 }
 
 /// <summary>
@@ -1513,6 +1523,8 @@ public struct BossComponent
 {
 	public Boss View;
 	public bool Engaged; // the player is on the boss's platform (zone / radius), set every frame by BossSystem
+	public bool Enraged; // second phase (Boss.RageHealth): strikes more often, spawns Boss.Brood
+	public float BroodTimer; // second phase: until the next blob
 }
 
 public enum BossTentaclePhase : byte

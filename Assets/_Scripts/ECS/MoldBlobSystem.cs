@@ -26,7 +26,7 @@ namespace ECS
 		private const float IdlePulse = 2.5f;  // rad/s of the squash phase while standing
 		private const float GrowIn = 0.5f;     // s, scale-up of a fresh blob
 		private const int MaxSquelches = 3;    // concurrent squelches
-		private const float EjectDuration = 0.4f; // s, a split piece flying out of the dead blob
+		internal const float EjectDuration = 0.4f; // s, a split piece flying out of the dead blob
 		private const float EjectHop = 0.5f;      // m, height of that hop
 
 		private readonly EcsCustomInject<SoundHolder> _sounds = default;
@@ -54,6 +54,7 @@ namespace ECS
 			float dt = world.GameDeltaTime(); // 0 while paused: no pulse, puddles don't dry
 
 			HandleSplits(world);
+			HandleTrailRequests(world);
 			AnimateBlobs(world, dt);
 			UpdatePuddles(dt);
 		}
@@ -166,6 +167,8 @@ namespace ECS
 					float angle = start + i * Mathf.PI * 2f / cfg.SplitCount + Random.Range(-0.3f, 0.3f);
 					var direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
 					int child = MobSpawnSystem.CreateMob(world, cfg.SplitInto, hit.position + direction * 0.05f);
+					if (request.Extra)
+						MarkExtra(world, child);
 					if (!blobPool.Has(child))
 						continue;
 					ref var piece = ref blobPool.Get(child);
@@ -173,6 +176,26 @@ namespace ECS
 					piece.EjectTime = EjectDuration;
 					piece.Age = GrowIn * 0.4f; // already a bit grown: it was inside the big one
 				}
+			}
+		}
+
+		/// <summary>The mob is not needed to clear a wave (ExtraMobComponent).</summary>
+		internal static void MarkExtra(EcsWorld world, int entity)
+		{
+			var pool = world.GetPool<ExtraMobComponent>();
+			if (!pool.Has(entity))
+				pool.Add(entity);
+		}
+
+		private void HandleTrailRequests(EcsWorld world)
+		{
+			var requests = world.GetPool<RequestMoldTrailComponent>();
+			foreach (int entity in world.Filter<RequestMoldTrailComponent>().End())
+			{
+				var request = requests.Get(entity);
+				world.DelEntity(entity);
+				if (request.Prefab != null)
+					Spawn(request.Prefab, request.Position, request.Radius, request.Lifetime);
 			}
 		}
 

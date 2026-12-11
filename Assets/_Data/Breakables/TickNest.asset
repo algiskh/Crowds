@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BreakableConfig
   _id: tick_nest
   _prefab: {fileID: 220039977606065951, guid: 6d7def19035b9d64e9d0c7910881e4bd, type: 3}
-  _maxHealth: 3000
+  _maxHealth: 5000
   _damageableBy: 7
   _hitEffectId: blood
   _hitEffectHeight: 0.9

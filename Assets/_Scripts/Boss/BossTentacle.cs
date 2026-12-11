@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// A boss's flexible tentacle (view + attack tuning). The tentacle is a procedural tube rebuilt every frame along a
 /// spine that blends between poses: idle sway → rearing up (windup, trembling) → whip slam along the ground →
-/// lying on the ground → retract. The ground telegraph (a strip of <see cref="Reach"/> × <see cref="Width"/>) shows
+/// lying on the ground → slow snake-like retract. The ground telegraph (a strip of <see cref="Reach"/> × <see cref="Width"/>) shows
 /// where it will land: orange while it still tracks the player, red with a growing fill once it has locked its aim
 /// (the last <see cref="CommitTime"/> s: the time to step aside). The state machine and the hit live in
 /// <c>ECS.BossSystem</c>; this component only draws what it is told. Pivot = the tentacle's root inside the body,
@@ -15,6 +15,12 @@ public sealed class BossTentacle : MonoBehaviour
 	private const int Rings = 18;
 	private const int Sides = 10;
 	private const float DeathTime = 0.6f;
+	// Retract: bends of the snake-like body.
+	private const float SlitherLag = 0.45f;   // how much later the tip moves than the root (share of the retract)
+	private const float SlitherWaves = 1.35f; // bends along the body
+	private const float SlitherSpeed = 5f;    // rad/s, the bends run from the root to the tip
+	private const float SlitherWidth = 0.5f;  // m to each side
+	private const float SlitherHump = 0.12f;  // m, slight rise of the bends off the floor
 
 	[SerializeField, BoxGroup("Attack"), Min(1f), Tooltip("Strike length from the root along the ground (m).")]
 	private float _reach = 8.5f;
@@ -28,15 +34,19 @@ public sealed class BossTentacle : MonoBehaviour
 	[SerializeField, BoxGroup("Attack"), Min(0.02f)] private float _strikeTime = 0.16f;
 	[SerializeField, BoxGroup("Attack"), Min(0f), Tooltip("Lies on the ground after the slam (s).")]
 	private float _downTime = 0.7f;
-	[SerializeField, BoxGroup("Attack"), Min(0.05f)] private float _retractTime = 0.6f;
+	[SerializeField, BoxGroup("Attack"), Min(0.05f)] private float _retractTime = 1.6f;
 	[SerializeField, BoxGroup("Attack"), Tooltip("Pause between strikes (s), random in [x, y].")]
-	private Vector2 _cooldown = new(3f, 5f);
+	private Vector2 _cooldown = new(2f, 4f);
 	[SerializeField, BoxGroup("Attack"), Min(0f), Tooltip("Pause after the player enters the boss's platform (s).")]
 	private float _firstDelay = 2f;
 	[SerializeField, BoxGroup("Attack"), Tooltip("Effect at the tip on impact (EffectsHolder id).")]
 	private string _impactEffectId = "FatmanMelee";
 	[SerializeField, BoxGroup("Attack"), Tooltip("Effect along the strip on impact (EffectsHolder id).")]
 	private string _trailEffectId = "blood";
+	[SerializeField, BoxGroup("Attack"), Tooltip("Slime puddles left along the strip on impact (the blood blob's trail). Null = none.")]
+	private MoldTrail _puddle;
+	[SerializeField, BoxGroup("Attack"), Min(0.1f)] private float _puddleRadius = 0.7f;
+	[SerializeField, BoxGroup("Attack"), Min(0.1f)] private float _puddleLifetime = 4.5f;
 
 	[SerializeField, BoxGroup("Shape"), Min(0f), Tooltip("Height of the pivot above the floor (m).")]
 	private float _baseHeight = 0.9f;
@@ -79,7 +89,20 @@ public sealed class BossTentacle : MonoBehaviour
 	public float FirstDelay => _firstDelay;
 	public string ImpactEffectId => _impactEffectId;
 	public string TrailEffectId => _trailEffectId;
-	public float NextCooldown() => Random.Range(Mathf.Min(_cooldown.x, _cooldown.y), Mathf.Max(_cooldown.x, _cooldown.y));
+	public MoldTrail Puddle => _puddle;
+	public float PuddleRadius => _puddleRadius;
+	public float PuddleLifetime => _puddleLifetime;
+
+	/// <summary>
+	/// Pause before the next strike. <paramref name="rate"/> &gt; 1 = strikes that many times more often: the whole cycle
+	/// gets shorter at the cost of the pause only, so the telegraph and the dodge window never change.
+	/// </summary>
+	public float NextCooldown(float rate)
+	{
+		float pause = Random.Range(Mathf.Min(_cooldown.x, _cooldown.y), Mathf.Max(_cooldown.x, _cooldown.y));
+		float strike = _windup + _strikeTime + _downTime + _retractTime;
+		return Mathf.Max(0.3f, (strike + pause) / Mathf.Max(0.01f, rate) - strike);
+	}
 
 	/// <summary>Root of the tentacle on the floor (world).</summary>
 	public Vector3 FloorBase => transform.position - Vector3.up * _baseHeight;
@@ -145,14 +168,20 @@ public sealed class BossTentacle : MonoBehaviour
 					break;
 				}
 				case BossTentaclePhase.Down:
-					p = Slam(s);
-					p.z += Mathf.Sin(_time * 9f + s * 7f) * 0.08f * s * (1f - 0.5f * t); // writhing
+					p = Lying(s, t);
 					break;
 				case BossTentaclePhase.Retract:
 				{
-					float e = Mathf.SmoothStep(0f, 1f, t);
-					p = Vector3.Lerp(Slam(s), Idle(s), e);
-					p.y += Mathf.Sin(Mathf.PI * e) * 0.8f * s;
+					// Snake: the root pulls first, the tip is dragged along the floor and lifts last, while waves
+					// run down the body. The waves fade in and out, so it joins the lying and the idle poses.
+					float e = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t * (1f + SlitherLag) - s * SlitherLag));
+					Vector3 lying = Lying(s, 1f), idle = Idle(s);
+					p = Vector3.Lerp(lying, idle, e);
+					p.y = Mathf.Lerp(lying.y, idle.y, e * e);
+					float wave = Mathf.Sin(Mathf.PI * t) * Mathf.SmoothStep(0f, 1f, s / 0.3f);
+					float phase01 = s * SlitherWaves * Mathf.PI * 2f - _time * SlitherSpeed;
+					p.z += Mathf.Sin(phase01) * SlitherWidth * wave;
+					p.y += (0.5f + 0.5f * Mathf.Cos(phase01)) * SlitherHump * wave;
 					break;
 				}
 				default:
@@ -255,6 +284,14 @@ public sealed class BossTentacle : MonoBehaviour
 		float r = Mathf.Lerp(_baseRadius, _tipRadius, Mathf.Pow(s, 0.8f));
 		float down = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(s / 0.22f));
 		return new Vector3(_reach * s, Mathf.Lerp(0.15f, -_baseHeight + r * 0.8f, down), 0f);
+	}
+
+	// Lying after the slam, writhing a little.
+	private Vector3 Lying(float s, float t)
+	{
+		var p = Slam(s);
+		p.z += Mathf.Sin(_time * 9f + s * 7f) * 0.08f * s * (1f - 0.5f * t);
+		return p;
 	}
 
 	private void ToWorld()
