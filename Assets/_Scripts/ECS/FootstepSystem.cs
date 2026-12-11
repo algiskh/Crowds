@@ -114,7 +114,7 @@ namespace ECS
 				return;
 			_distance -= _nextStride;
 			_nextStride = Stride(speedT);
-			PlayStep(Resolve(position), speedT);
+			PlayStep(SurfaceAt(position, _settings.DefaultSurface, out _), speedT);
 		}
 
 		private float Stride(float speedT) =>
@@ -129,8 +129,10 @@ namespace ECS
 			return !healthPool.Has(player.Value.Entity) || healthPool.Get(player.Value.Entity).CurrentHealth > 0f;
 		}
 
-		private FootstepSurface Resolve(Vector3 position)
+		/// <summary>What is under <paramref name="position"/> (feet) and, where a baked map knows it, at what height.</summary>
+		public static FootstepSurface SurfaceAt(Vector3 position, FootstepSurface fallback, out float groundY)
 		{
+			groundY = position.y;
 			var zones = ModifierZone.Active;
 			for (int i = 0; i < zones.Count; i++)
 			{
@@ -151,7 +153,10 @@ namespace ECS
 					best = surface;
 					bestY = y;
 				}
-			return best != FootstepSurface.None ? best : _settings.DefaultSurface;
+			if (best == FootstepSurface.None)
+				return fallback;
+			groundY = bestY;
+			return best;
 		}
 
 		private void PlayStep(FootstepSurface surface, float speedT)

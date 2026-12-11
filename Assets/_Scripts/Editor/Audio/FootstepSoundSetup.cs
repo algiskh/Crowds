@@ -12,12 +12,14 @@ namespace Crowds.EditorTools
 	/// no decoding cost at play time); crowd loops (Assets/_Sounds/Crowd) → mono Vorbis compressed in memory.
 	/// Setup: fills SoundHolder.Footsteps (one set per surface from the step_&lt;surface&gt;_NN
 	/// names, loudness-matched volumes) and SoundHolder.CrowdRun (the two loops). Clips come from
-	/// ArtSource/make_footstep_sounds.py.
+	/// ArtSource/make_footstep_sounds.py and make_winter_sounds.py.
+	/// The winter ambience (Assets/_Sounds/Winter) → stereo Vorbis compressed in memory.
 	/// </summary>
 	public sealed class FootstepSoundSetup : AssetPostprocessor
 	{
 		private const string StepsFolder = "Assets/_Sounds/Footsteps";
 		private const string CrowdFolder = "Assets/_Sounds/Crowd";
+		private const string WinterFolder = "Assets/_Sounds/Winter";
 		private const string SoundHolderPath = "Assets/_Data/SoundHolder.asset";
 
 		// Per-surface volume: evens out the recordings' loudness (RMS -23..-31 dB) plus a little character.
@@ -30,16 +32,18 @@ namespace Crowds.EditorTools
 			[FootstepSurface.Wood] = (0.5f, 0.95f),
 			[FootstepSurface.Water] = (0.85f, 1f),
 			[FootstepSurface.Ice] = (0.85f, 1f),
+			[FootstepSurface.Snow] = (0.7f, 1f),
 		};
 
 		private void OnPreprocessAudio()
 		{
 			bool step = assetPath.StartsWith(StepsFolder + "/", StringComparison.Ordinal);
 			bool loop = assetPath.StartsWith(CrowdFolder + "/", StringComparison.Ordinal);
-			if (!step && !loop)
+			bool winter = assetPath.StartsWith(WinterFolder + "/", StringComparison.Ordinal);
+			if (!step && !loop && !winter)
 				return;
 			var importer = (AudioImporter)assetImporter;
-			importer.forceToMono = true;
+			importer.forceToMono = !winter;
 			importer.loadInBackground = false;
 			var settings = importer.defaultSampleSettings;
 			if (step)
@@ -100,6 +104,14 @@ namespace Crowds.EditorTools
 				AssetDatabase.LoadAssetAtPath<AudioClip>(CrowdFolder + "/zombie_run_loop.wav");
 			so.FindProperty("_crowdRun.CrowdLoop").objectReferenceValue =
 				AssetDatabase.LoadAssetAtPath<AudioClip>(CrowdFolder + "/crowd_run_loop.wav");
+			so.FindProperty("_crowdRun.SnowCrowdLoop").objectReferenceValue =
+				AssetDatabase.LoadAssetAtPath<AudioClip>(CrowdFolder + "/crowd_snow_loop.wav");
+			var snowSteps = AssetDatabase.FindAssets("t:AudioClip mob_snow_", new[] { StepsFolder })
+				.Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p).ToList();
+			var mobSteps = so.FindProperty("_crowdRun.SnowSteps");
+			mobSteps.arraySize = snowSteps.Count;
+			for (int c = 0; c < snowSteps.Count; c++)
+				mobSteps.GetArrayElementAtIndex(c).objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(snowSteps[c]);
 			so.ApplyModifiedPropertiesWithoutUndo();
 			EditorUtility.SetDirty(holder);
 			AssetDatabase.SaveAssets();

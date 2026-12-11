@@ -14,16 +14,21 @@ public sealed class IntroLevel : MonoBehaviour
 	[BoxGroup("Scene"), Tooltip("The soldier who looks around (idle 2) after the dialogue.")]
 	[SerializeField] private AllySoldier _lookout;
 	[BoxGroup("Scene")] [SerializeField] private Blizzard _blizzard;
+	[BoxGroup("Scene")] [SerializeField] private StormAudio _stormAudio;
 	[BoxGroup("Scene"), Required, Tooltip("Handed to the player after the cutscene; its ammo reserve is infinite.")]
 	[SerializeField] private GunConfig _gun;
 
 	[BoxGroup("Camera"), MinValue(0.1f)] [SerializeField] private float _flyInTime = 6f;
 	[BoxGroup("Camera"), MinValue(0f), Tooltip("The fly-in starts this much higher than the game camera, m.")]
 	[SerializeField] private float _flyInHeight = 45f;
+	[BoxGroup("Camera"), MinValue(0.1f), Tooltip("On the player's death the camera first comes closer, s.")]
+	[SerializeField] private float _pushInTime = 2.4f;
+	[BoxGroup("Camera"), Range(0f, 0.8f), Tooltip("...by this share of its distance.")]
+	[SerializeField] private float _pushIn = 0.3f;
 	[BoxGroup("Camera"), MinValue(0.1f)] [SerializeField] private float _flyOutTime = 8f;
 	[BoxGroup("Camera"), MinValue(0f)] [SerializeField] private float _flyOutHeight = 60f;
 	[BoxGroup("Camera"), MinValue(0f), Tooltip("Seconds on the fallen player before the camera leaves.")]
-	[SerializeField] private float _flyOutDelay = 4f;
+	[SerializeField] private float _flyOutDelay = 2.6f;
 
 	[BoxGroup("Cutscene"), MinValue(0.1f)] [SerializeField] private float _walkSpeed = 1.6f;
 	[BoxGroup("Cutscene"), MinValue(0.5f), Tooltip("The cutscene starts this close to a soldier, m.")]
@@ -35,6 +40,8 @@ public sealed class IntroLevel : MonoBehaviour
 
 	[BoxGroup("Fight"), MinValue(1f), Tooltip("Seconds of the fight until the blizzard is at its worst.")]
 	[SerializeField] private float _stormTime = 40f;
+	[BoxGroup("Fight"), Tooltip("Seconds of the fight when a gust howls (one more when the camera leaves).")]
+	[SerializeField] private float[] _gustTimes = { 8f, 20f };
 	[BoxGroup("Fight"), MinValue(0f), Tooltip("From here on the player freezes: slower and slower.")]
 	[SerializeField] private float _freezeStart = 22f;
 	[BoxGroup("Fight"), MinValue(1f)] [SerializeField] private float _freezeTime = 16f;
@@ -46,9 +53,12 @@ public sealed class IntroLevel : MonoBehaviour
 	public AllySquad Squad => _squad;
 	public AllySoldier Lookout => _lookout;
 	public Blizzard Blizzard => _blizzard;
+	public StormAudio StormAudio => _stormAudio;
 	public GunConfig Gun => _gun;
 	public float FlyInTime => _flyInTime;
 	public float FlyInHeight => _flyInHeight;
+	public float PushInTime => _pushInTime;
+	public float PushIn => _pushIn;
 	public float FlyOutTime => _flyOutTime;
 	public float FlyOutHeight => _flyOutHeight;
 	public float FlyOutDelay => _flyOutDelay;
@@ -57,6 +67,7 @@ public sealed class IntroLevel : MonoBehaviour
 	public float DialogueTime => _dialogueTime;
 	public float LookoutTime => _lookoutTime;
 	public float StormTime => _stormTime;
+	public float[] GustTimes => _gustTimes;
 	public float FreezeStart => _freezeStart;
 	public float FreezeTime => _freezeTime;
 	public float FrozenSpeed => _frozenSpeed;

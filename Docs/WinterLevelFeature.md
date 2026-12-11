@@ -7,11 +7,11 @@ of the game starts it before the menu. Not in the campaign or survival list; pla
 
 ## The intro (`IntroLevel` on the level root + `ECS/IntroSystem`)
 
-`IntroPhase`: **FlyIn** (camera from above, controls locked; the HUD and the objective banner are hidden here and in the
+`IntroPhase`: **FlyIn** (camera from above out of a thick haze: `IntroEndScreen`'s veil + `Blizzard.Set(haze)`; controls locked; the HUD and the objective banner are hidden here and in the
 cutscene) → **Approach** (no gun: `world.IsUnarmed()` blocks fire / melee / grenades / aiming, walking speed, floor arrows)
 → **Talk** (camera closer; the dialogue's place: for now a pause of `IntroLevel._dialogueTime`) → **Lookout** (one soldier's
 second idle, `AllySoldier.SetIdleVariant`) → **Fight** (AR, `AmmoInventoryComponent.Infinite`, the soldiers join, the horde
-starts) → **Ending** (death: `FailSequenceSystem` stands aside, the camera leaves into the snow, `IntroEndScreen` offers
+starts) → **Ending** (death: `FailSequenceSystem` stands aside, the camera comes a little closer to the body (`_pushInTime`, `_pushIn`), then eases away up into the snow, `IntroEndScreen` offers
 campaign or survival = the main menu on that list, `MainMenuController.OnStart`).
 
 - **Always lost, in well under a minute** (about 30 s in an automated run): stages of 14 s + 14 s + endless with denser and denser spawns
@@ -19,6 +19,9 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
   All timings: `IntroLevel` (defaults in code, the builder doesn't override them).
 - **Blizzard** (`Blizzard` + `Snowfall.SetStorm` + ground drift quad `Crowds/Snow Drift`): over `_stormTime` (40 s) more and
   faster flakes, wind streaks over the snow, thicker and lighter fog.
+- **Sound** (`StormAudio` next to `Blizzard`, clips from `ArtSource/make_winter_sounds.py` → `Assets/_Sounds/Winter`): the
+  wind loop all the time, louder with the storm; `snowstorm_turn` when the soldier looks round (Lookout);
+  `snowstorm_gust` in the fight (`IntroLevel._gustTimes`: 8 and 20 s) and when the camera leaves.
 - **Mobs** (**Tools ▸ Crowds ▸ Content ▸ Build Intro Mobs**, `IntroMobsBuilder`): `ZombieSoldier` (SoldierUCP body, zombie
   texture, Fast stats, 120 HP) and `NbcZombie` (FastToxic's hazmat visual without gas or poison), 3 : 1.
 - **Eating the fallen** (`ECS/CorpseEatingSystem`, any level): a mob within 1 m of the dead player or a dead allied soldier
@@ -32,7 +35,8 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
 
 - **Ground**: one 120 × 120 m `FloorSector` (`Snow_Ground`: `Assets/Textures/Snow.jpg`, made from `Assets/REFs/snow.jpg` by
   `py ArtSource/make_level_textures.py snow`), continued 80 m further by `FarField` (visual only) into the fog; `SnowSwells` —
-  low visual mounds. Footsteps: materials with "snow" in the name → `Gravel` (crunch) in `FootstepSurfaces.Classify`.
+  low visual mounds. Footsteps: materials with "snow" in the name → `Snow` in `FootstepSurfaces.Classify`
+  (own steps for the player, the nearest zombies and the crowd: `Docs/FootstepsFeature.md`).
 - **`Mrap_Snow.prefab`** (`_Prefabs/Vehicles`): the nested `Mrap_Wreck`, sunk and tilted, plus
   - `Snow` — one mesh: lumpy pads on the roof, the hood and against the windshield + caps on every small upward face of the
     wreck (`SnowMesh.Caps` finds them in the mesh, so it follows a remodelled MRAP; the pads use the roof/hood constants);
@@ -40,11 +44,20 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
   - Everything but the wreck is ignored by the navmesh (`NavMeshModifier` on the root); the wreck's obstacle cuts it.
 - **Dusk**: `NightLighting` on the level root with brighter, blue values (`WinterLevelBuilder.Dusk`).
 
+## Footprints (reusable)
+
+`SnowPrints` on an empty object with the `Crowds/Snow Print` material (`Snow_Print`); `SnowPrintSystem` adds a print every
+0.75 m walked by the player, the allies and the mobs within 26 m, where the baked `FootstepSurfaceMap` says Snow (its height
+too). Not `DecalSystem`: a projector per print is far too dear. All prints are **one mesh, one draw call**, a ring of 1400
+(half on phones): a new print uploads 4 vertices, the fading (28 s, or the ring's end) is in the shader. Look: the material.
+
 ## Snowfall (reusable on any level)
 
 `Snowfall` component + `Crowds/Snowfall` material (`Snow_Fall`). One mesh of quads built once (4500 flakes, half on
 phones), **one draw call and no CPU work per frame**: the vertex shader moves every flake (fall, wind, sway) and wraps it into
 a box around what the camera looks at, so the snow goes on wherever the player walks. It stops with the pause (`_Time`).
+With the camera higher than 15–28 m (`_Air`) up to 80 % of the flakes move into an 80 × 50 × 80 m box hanging from the camera
+(`_AirBox`), so the fly-in and the fly-out go through the snow instead of looking down at a patch of it.
 Flakes inside the beams of up to 2 listed spot lights light up (positions are read once, on enable: static lights only).
 
 To add it to a level: an empty object with `Snowfall`, the `Snow_Fall` material, optionally the lights. Tuning on the
@@ -56,7 +69,7 @@ material: `_Wind` (x, fall speed, z), `_Size`, `_Color`, `_Box`, `_GroundY`. No 
 
 ## Not done yet
 
-The dialogue, wind sound, a measurement on the phone.
+The dialogue, a measurement on the phone.
 
 ## Player skin
 

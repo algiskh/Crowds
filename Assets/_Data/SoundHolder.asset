@@ -122,6 +122,22 @@ MonoBehaviour:
       - {fileID: 8300000, guid: 93e496e983e73ae4f95a498f42b99c25, type: 3}
       Volume: 0.85
       Pitch: 1
+    - Surface: 9
+      Clips:
+      - {fileID: 8300000, guid: d2dc43dab49d4964da38a009535120d8, type: 3}
+      - {fileID: 8300000, guid: c46611e3c27666f4fb3ee54eedb52200, type: 3}
+      - {fileID: 8300000, guid: a2bb017e96da62948b5498273237b408, type: 3}
+      - {fileID: 8300000, guid: f1af7674fc877074b89a0b8b29849d39, type: 3}
+      - {fileID: 8300000, guid: cb512384f4b29594096c29ea13c0a46c, type: 3}
+      - {fileID: 8300000, guid: 4992417557787d84794591e4f880bca5, type: 3}
+      - {fileID: 8300000, guid: dec055ef7ea50fb4283ff32c60e96e94, type: 3}
+      - {fileID: 8300000, guid: 712fecbd2253bee42bd57e022c52dfbd, type: 3}
+      - {fileID: 8300000, guid: ca8c305e69dfa024fbed5294a0b94311, type: 3}
+      - {fileID: 8300000, guid: d74f42fb6e17f87459b098ee04432e99, type: 3}
+      - {fileID: 8300000, guid: 47f1adfc304e0c14a80e3073e8f85c7b, type: 3}
+      - {fileID: 8300000, guid: 35fdc290a0c84af4f8b6e2b4167c67ae, type: 3}
+      Volume: 0.7
+      Pitch: 1
     DefaultSurface: 1
     StrideAtRun: 1.45
     StrideAtWalk: 0.8
@@ -147,3 +163,23 @@ MonoBehaviour:
     ScanInterval: 0.15
     Fade: 2.5
     Pan: 0.55
+    HeavyRadius: 15
+    HeavyVoices: 2
+    HeavyVolume: 0.75
+    HeavyPitch: 0.55
+    HeavyCrowdDuck: 0.6
+    SnowCrowdLoop: {fileID: 8300000, guid: d7c224609279fb3429b1a850d9f041bb, type: 3}
+    SnowSteps:
+    - {fileID: 8300000, guid: c6afe1173af48d0499d6a8d0a8b4b640, type: 3}
+    - {fileID: 8300000, guid: a37c36eea89c7454abf94b48393bf76f, type: 3}
+    - {fileID: 8300000, guid: f730cb2e2a0cac641b7002d9cadeb535, type: 3}
+    - {fileID: 8300000, guid: f430560d19d2c29458b11e223e14c5c6, type: 3}
+    - {fileID: 8300000, guid: c4526d87401a89f4d932b5c56560d33b, type: 3}
+    - {fileID: 8300000, guid: 35763381c9cf3be46876ad76fa5e8201, type: 3}
+    - {fileID: 8300000, guid: 86d82b55b98c212499b706f7be133059, type: 3}
+    - {fileID: 8300000, guid: ec64db6a876f4a94a92851334f780d94, type: 3}
+    - {fileID: 8300000, guid: 71049a7c36f04ad4c836afe8da6268e0, type: 3}
+    - {fileID: 8300000, guid: 4718cbdc979c3e74fb9a631af9a33370, type: 3}
+    SnowVoices: 3
+    SnowStride: 1.3
+    SnowStepVolume: 0.4

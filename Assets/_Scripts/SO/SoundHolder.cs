@@ -122,6 +122,17 @@ public class CrowdRunSettings
 	public float HeavyPitch = 0.55f;
 	[Range(0f, 1f), Tooltip("How much the stampede loop masks the stomps (volume × (1 − this × crowd)).")]
 	public float HeavyCrowdDuck = 0.6f;
+
+	[Header("Snow (the player stands on FootstepSurface.Snow)")]
+	[Tooltip("Stampede over snow, instead of CrowdLoop.")]
+	public AudioClip SnowCrowdLoop;
+	[Tooltip("Single steps of the nearest zombies, instead of RunnerLoop.")]
+	public AudioClip[] SnowSteps = Array.Empty<AudioClip>();
+	[Tooltip("At most this many nearest zombies are heard step by step (the rest are the stampede loop).")]
+	[Range(0, 4)] public int SnowVoices = 3;
+	[Tooltip("Metres per step.")]
+	[Min(0.3f)] public float SnowStride = 1.3f;
+	[Range(0f, 1f)] public float SnowStepVolume = 0.4f;
 }
 
 [CreateAssetMenu(fileName = "SoundHolder", menuName = "Scriptable Objects/SoundHolder")]

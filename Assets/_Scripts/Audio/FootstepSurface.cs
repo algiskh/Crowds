@@ -12,6 +12,7 @@ public enum FootstepSurface : byte
 	Ice = 6,
 	Water = 7,
 	Mud = 8,   // oil, blood, mold: the water set, lower and quieter
+	Snow = 9,
 }
 
 /// <summary>Ground material name → footstep surface, used by the editor baker (FootstepSurfaceBaker).</summary>
@@ -27,6 +28,8 @@ public static class FootstepSurfaces
 		string n = materialName.ToLowerInvariant();
 		if (n.StartsWith("veh_", StringComparison.Ordinal)) // vehicle palettes (Veh_Truck_IceCream): never ground
 			return FootstepSurface.None;
+		if (Has(n, "snow")) // the blown-snow quad hangs above the ground: not a floor
+			return Has(n, "drift", "fall", "beam") ? FootstepSurface.None : FootstepSurface.Snow;
 		if (Has(n, "water", "sludge", "puddle"))
 			return FootstepSurface.Water;
 		if (Has(n, "_oil", "blood"))

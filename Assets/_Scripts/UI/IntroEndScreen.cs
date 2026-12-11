@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// End of the intro (ECS.IntroSystem): a veil of the fog's colour that swallows the view, then the choice —
+/// The intro's veil of the fog's colour (ECS.IntroSystem): the fly-in comes out of it, the ending goes into it. Then the choice —
 /// campaign (its next level right away) or survival (the menu's survival list). Runtime UI, neon style.
 /// </summary>
 public sealed class IntroEndScreen : MonoBehaviour
@@ -32,7 +32,11 @@ public sealed class IntroEndScreen : MonoBehaviour
 		return screen;
 	}
 
-	public void SetVeil(Color color, float alpha) => _veil.color = NeonPalette.WithAlpha(color, alpha);
+	public void SetVeil(Color color, float alpha)
+	{
+		_veil.enabled = alpha > 0f; // an invisible full-screen quad isn't free on phones
+		_veil.color = NeonPalette.WithAlpha(color, alpha);
+	}
 
 	public void ShowChoice()
 	{

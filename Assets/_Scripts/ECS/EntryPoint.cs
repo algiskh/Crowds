@@ -748,6 +748,7 @@ namespace ECS
 				.Add(new PlayerAnimationSystem())
 				.Add(new FootstepSystem()) // player steps by distance, surface from zones / baked FootstepSurfaceMap
 				.Add(new CrowdRunAudioSystem()) // running-zombie loops (lone runner ↔ stampede) by nearby mob weight
+				.Add(new SnowPrintSystem()) // footprints in deep snow on levels with SnowPrints (the winter level)
 				.Add(new CheckEndSystem())
 				.Add(new FailSequenceSystem())
 				.Add(new ScoreboardSystem()) // level scoreboards: deaths:frags (after the fail sequence starts)

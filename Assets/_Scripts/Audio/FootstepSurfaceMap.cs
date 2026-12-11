@@ -71,7 +71,7 @@ public sealed class FootstepSurfaceMap : MonoBehaviour
 			int i = z * _width + x;
 			if (_surfaces[i] == 0)
 				continue;
-			Gizmos.color = Color.HSVToRGB(_surfaces[i] / 9f, 0.8f, 1f);
+			Gizmos.color = Color.HSVToRGB(_surfaces[i] / 10f, 0.8f, 1f);
 			Gizmos.DrawCube(new Vector3(_origin.x + (x + 1) * _cellSize, _heights[i] * 0.01f + 0.05f,
 				_origin.y + (z + 1) * _cellSize), new Vector3(_cellSize * 1.8f, 0.02f, _cellSize * 1.8f));
 		}

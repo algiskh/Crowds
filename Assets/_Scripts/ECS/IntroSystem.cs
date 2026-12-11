@@ -28,7 +28,10 @@ namespace ECS
 		private CanvasGroup _hud;
 		private IntroEndScreen _end;
 		private float _closeUp, _coldTimer, _storm, _lookout;
-		private bool _endShown;
+		private int _gusts;
+		private bool _endShown, _leaving, _cameraTaken;
+		private Vector3 _deathCameraPos;
+		private Quaternion _deathCameraRot;
 
 		public void Init(IEcsSystems systems)
 		{
@@ -52,7 +55,11 @@ namespace ECS
 					_hud = root.AddComponent<CanvasGroup>();
 				_hud.alpha = 0f;
 			}
+			_end = IntroEndScreen.Create();
+			_end.SetVeil(FogColor, 1f); // the fly-in comes out of the haze
 		}
+
+		private Color FogColor => _level.Blizzard != null ? _level.Blizzard.FogColor : Snow;
 
 		public void Run(IEcsSystems systems)
 		{
@@ -76,6 +83,7 @@ namespace ECS
 			{
 				case IntroPhase.FlyIn:
 					Lock(world, true);
+					_end.SetVeil(FogColor, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, 0.5f, intro.Timer / _level.FlyInTime)));
 					if (intro.Timer >= _level.FlyInTime)
 					{
 						Lock(world, false);
@@ -93,7 +101,11 @@ namespace ECS
 				case IntroPhase.Talk:
 					FaceSoldiers(world, player.transform);
 					if (intro.Timer >= _level.DialogueTime)
+					{
 						Enter(ref intro, IntroPhase.Lookout);
+						if (_level.StormAudio != null)
+							_level.StormAudio.PlayTurn();
+					}
 					break;
 				case IntroPhase.Lookout:
 					FaceSoldiers(world, player.transform);
@@ -107,6 +119,11 @@ namespace ECS
 					KeepAmmo(world);
 					Freeze(world, player, intro.Timer, dt);
 					_storm = intro.Timer / _level.StormTime;
+					if (_gusts < _level.GustTimes.Length && intro.Timer >= _level.GustTimes[_gusts])
+					{
+						_gusts++;
+						Gust();
+					}
 					break;
 				case IntroPhase.Ending:
 					Ending(ref intro);
@@ -119,7 +136,11 @@ namespace ECS
 			if (_level.Lookout != null)
 				_level.Lookout.SetIdleVariant(_lookout);
 			if (_level.Blizzard != null)
-				_level.Blizzard.Set(_storm, dt);
+				_level.Blizzard.Set(_storm, dt, intro.Phase == IntroPhase.FlyIn
+					? 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.1f, 0.85f, intro.Timer / _level.FlyInTime))
+					: 0f);
+			if (_level.StormAudio != null)
+				_level.StormAudio.SetStorm(_storm);
 			if (_hud != null)
 				_hud.alpha = Mathf.MoveTowards(_hud.alpha, intro.Phase == IntroPhase.Fight ? 1f : 0f, HudFade * dt);
 			MoveCamera(world, player.transform, intro, dt);
@@ -223,14 +244,22 @@ namespace ECS
 
 		// ------------------------------------------------------------------ ending
 
+		private void Gust()
+		{
+			if (_level.StormAudio != null)
+				_level.StormAudio.PlayGust();
+		}
+
 		private void Ending(ref IntroComponent intro)
 		{
+			if (!_leaving && intro.Timer >= _level.FlyOutDelay)
+			{
+				_leaving = true; // the camera goes up
+				Gust();
+			}
 			float t = Mathf.Clamp01((intro.Timer - _level.FlyOutDelay) / _level.FlyOutTime);
 			_storm = Mathf.Max(_storm, t);
-			if (_end == null)
-				_end = IntroEndScreen.Create();
-			if (_level.Blizzard != null)
-				_end.SetVeil(Color.Lerp(_level.Blizzard.FogColor, Snow, t), Mathf.SmoothStep(0f, 1f, (t - 0.45f) / 0.5f));
+			_end.SetVeil(Color.Lerp(FogColor, Snow, t), Mathf.SmoothStep(0f, 1f, (t - 0.45f) / 0.5f));
 			if (t >= 1f && !_endShown)
 			{
 				_endShown = true;
@@ -247,19 +276,38 @@ namespace ECS
 			bool talking = intro.Phase is IntroPhase.Talk or IntroPhase.Lookout;
 			_closeUp = Mathf.MoveTowards(_closeUp, talking ? 1f : 0f, dt / CloseUpTime);
 
+			Vector3 flat = rotation * Vector3.forward;
+			flat.y = 0f;
+			flat.Normalize();
+			Vector3 from = player.position + offset;
 			float up;
-			float height;
 			if (intro.Phase == IntroPhase.FlyIn)
 			{
 				float t = Mathf.Clamp01(intro.Timer / _level.FlyInTime);
 				up = 1f - t * t * t * (t * (t * 6f - 15f) + 10f);
-				height = _level.FlyInHeight;
+				// From straight above the player to the game framing.
+				var down = Quaternion.LookRotation(Vector3.down, flat);
+				Vector3 above = player.position + Vector3.up * (offset.y + _level.FlyInHeight);
+				view.Camera.SetPositionAndRotation(Vector3.Lerp(from, above, up), Quaternion.Slerp(rotation, down, Mathf.Sqrt(up)));
 			}
 			else if (intro.Phase == IntroPhase.Ending)
 			{
 				float t = Mathf.Clamp01((intro.Timer - _level.FlyOutDelay) / _level.FlyOutTime);
-				up = t * t;
-				height = _level.FlyOutHeight;
+				up = t * t; // ease in
+				if (!_cameraTaken)
+				{
+					_cameraTaken = true; // where the game camera lagged behind the player: no jump
+					_deathCameraPos = view.Camera.position;
+					_deathCameraRot = view.Camera.rotation;
+				}
+				// Closer to the fallen player, then away until straight above; the player stays in the frame all the way.
+				float near = Mathf.SmoothStep(0f, 1f, intro.Timer / _level.PushInTime);
+				Vector3 body = player.position;
+				Vector3 close = Vector3.Lerp(from, body, _level.PushIn), above = body + Vector3.up * (offset.y + _level.FlyOutHeight);
+				Vector3 position = Vector3.Lerp(Vector3.Lerp(_deathCameraPos, close, near), above, up);
+				var framing = Quaternion.Inverse(Quaternion.LookRotation(body - close, flat)) * rotation;
+				var look = Quaternion.LookRotation(body - position, flat) * Quaternion.Slerp(framing, Quaternion.identity, up);
+				view.Camera.SetPositionAndRotation(position, Quaternion.Slerp(_deathCameraRot, look, near));
 			}
 			else
 			{
@@ -268,15 +316,7 @@ namespace ECS
 				Vector3 target = Vector3.Lerp(view.Target.position, SquadCenter(world, player.position), 0.5f) + offset * CloseUp;
 				view.Camera.SetPositionAndRotation(
 					Vector3.Lerp(view.Camera.position, target, Mathf.SmoothStep(0f, 1f, _closeUp) * Mathf.Min(1f, 4f * dt)), rotation);
-				return;
 			}
-
-			// From straight above the player to the game framing (and back).
-			Vector3 flat = rotation * Vector3.forward;
-			flat.y = 0f;
-			var down = Quaternion.LookRotation(Vector3.down, flat.normalized);
-			Vector3 from = player.position + offset, above = player.position + Vector3.up * (offset.y + height);
-			view.Camera.SetPositionAndRotation(Vector3.Lerp(from, above, up), Quaternion.Slerp(rotation, down, Mathf.Sqrt(up)));
 		}
 
 		private static Vector3 SquadCenter(EcsWorld world, Vector3 fallback)

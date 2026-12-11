@@ -219,6 +219,7 @@ namespace Crowds.EditorTools
 			var squad = Allies(l, mrap.transform);
 			HordeSpawns(l);
 			Intro(l, squad, (Blizzard)blizzard.targetObject);
+			Atmosphere(l.Root);
 			// Out in the dark beyond the headlights, facing the wreck.
 			Dusk(l.Root);
 			return VenueKit.Finish(l, config, Start, -124f, PrefabPath);
@@ -259,6 +260,29 @@ namespace Crowds.EditorTools
 				go.transform.SetPositionAndRotation(Start + way.normalized * (first + i * step) + Vector3.up * 0.15f, facing);
 				TutorialLevelBuilder.SetupArrow(go, DifficultyLevel.level1, i * 0.18f);
 			}
+		}
+
+		// The storm's sound and the footprints.
+		private static void Atmosphere(GameObject root)
+		{
+			const string sounds = "Assets/_Sounds/Winter";
+			var audio = root.GetComponentInChildren<Blizzard>().gameObject.AddComponent<StormAudio>();
+			var so = new SerializedObject(audio);
+			void Clip(string field, string file) => so.FindProperty(field).objectReferenceValue =
+				AssetDatabase.LoadAssetAtPath<AudioClip>($"{sounds}/{file}.ogg");
+			Clip("_loop", "snowstorm_loop");
+			Clip("_turn", "snowstorm_turn");
+			Clip("_gust", "snowstorm_gust");
+			so.ApplyModifiedPropertiesWithoutUndo();
+			if (root.TryGetComponent<IntroLevel>(out var intro))
+				SetField(intro, "_stormAudio", audio);
+
+			var prints = new GameObject("SnowPrints");
+			prints.transform.SetParent(root.transform, false);
+			prints.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+			so = new SerializedObject(prints.AddComponent<SnowPrints>());
+			so.FindProperty("_material").objectReferenceValue = ShaderMat("Snow_Print", "Crowds/Snow Print");
+			so.ApplyModifiedPropertiesWithoutUndo();
 		}
 
 		// Two soldiers at the hood of the wreck, waiting for the player (AllySquad; Docs/AllySoldierFeature.md).

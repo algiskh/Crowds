@@ -14,6 +14,8 @@ Shader "Crowds/Snowfall"
 		_Wind ("Wind X, fall speed, wind Z (m/s)", Vector) = (1.1, 1.7, -0.6, 0)
 		_Sway ("Sway (m)", Float) = 0.35
 		_Size ("Flake radius min / max (m)", Vector) = (0.022, 0.052, 0, 0)
+		_AirBox ("High camera: box around it (m)", Vector) = (80, 50, 80, 0)
+		_Air ("High camera: from / full height (m), share of flakes, size x", Vector) = (15, 28, 0.8, 2.2)
 		[HDR] _BeamColor ("Headlight colour", Color) = (2.2, 1.9, 1.4, 1)
 	}
 	SubShader
@@ -37,6 +39,8 @@ Shader "Crowds/Snowfall"
 				float4 _Box;
 				float4 _Wind;
 				float4 _Size;
+				float4 _AirBox;
+				float4 _Air;
 				half4 _BeamColor;
 				float _Ahead;
 				float _GroundY;
@@ -70,25 +74,37 @@ Shader "Crowds/Snowfall"
 				Varyings output;
 				float3 viewForward = -UNITY_MATRIX_V[2].xyz;
 				float3 ahead = float3(viewForward.x, 0.0, viewForward.z);
-				ahead /= max(length(ahead), 1e-3);
+				float flat = length(ahead);
+				ahead *= saturate(flat * 1.5) / max(flat, 1e-3); // a camera looking straight down: nothing ahead
 				float3 eye = GetCameraPositionWS();
+				float3 box = _Box.xyz;
 				float3 center = float3(eye.x + ahead.x * _Ahead, _GroundY + _Box.y * 0.5, eye.z + ahead.z * _Ahead);
+
+				// A camera high above the field (the intro's fly-in and fly-out): most of the flakes move into a big box
+				// hanging from the camera, or the snow would be a patch far below. A flake changes boxes once, by its seed.
+				float lift = saturate((eye.y - _GroundY - _Air.x) / max(_Air.y - _Air.x, 0.01));
+				float air = step(frac(input.random.y * 53.3 + input.random.w), lift * _Air.z - 1e-4);
+				box = lerp(box, _AirBox.xyz, air);
+				center = lerp(center, float3(eye.x, eye.y + 2.0 - _AirBox.y * 0.5, eye.z), air);
 
 				float t = _Time.y;
 				float speed = lerp(0.7, 1.3, input.random.y);
 				float phase = input.random.z * 6.2832;
-				float3 p = input.seed * _Box.xyz + (_Travel.w > 0.5 ? _Travel.xyz : float3(_Wind.x, -_Wind.y, _Wind.z) * t) * speed;
+				float3 p = input.seed * box + (_Travel.w > 0.5 ? _Travel.xyz : float3(_Wind.x, -_Wind.y, _Wind.z) * t) * speed;
 				p.x += sin(t * 1.3 * speed + phase) * _Sway;
 				p.z += cos(t * 1.1 * speed + phase * 1.7) * _Sway;
 
 				// Wrap into the box around the camera's view: -0.5..0.5 of the box.
-				float3 rel = frac((p - center) / _Box.xyz) - 0.5;
-				float3 positionWS = center + rel * _Box.xyz;
+				float3 rel = frac((p - center) / box) - 0.5;
+				float3 positionWS = center + rel * box;
 
 				// Fade at the box sides and top (no popping on the wrap), and right in front of the lens.
 				float2 side = saturate((0.5 - abs(rel.xz)) / 0.12);
 				float fade = side.x * side.y * saturate((0.5 - rel.y) / 0.1);
-				fade *= saturate((distance(positionWS, eye) - 1.5) / 2.0);
+				float away = distance(positionWS, eye);
+				fade *= saturate((away - 1.5) / 2.0);
+				// From high above neither box may show its edges: the far flakes drown in the haze.
+				fade *= lerp(1.0 - lift, lerp(1.0, saturate((46.0 - away) / 18.0), lift), air);
 
 				half beam = 0.0h;
 				for (int i = 0; i < 2; i++)
@@ -104,11 +120,11 @@ Shader "Crowds/Snowfall"
 					}
 				}
 
-				float size = lerp(_Size.x, _Size.y, input.random.x);
+				float size = lerp(_Size.x, _Size.y, input.random.x) * lerp(1.0, _Air.w, air);
 				float3 right = UNITY_MATRIX_V[0].xyz, up = UNITY_MATRIX_V[1].xyz;
 				if (_Travel.w > 0.5)
 				{
-					size *= step(frac(input.random.x * 91.7 + input.random.z), _Storm.x);
+					size *= step(frac(input.random.x * 91.7 + input.random.z), max(_Storm.x, air * 0.8));
 					float3 across = cross(viewForward, _StormDir.xyz);
 					right = _StormDir.xyz * (1.0 + _Storm.y);
 					up = across / max(length(across), 0.05);

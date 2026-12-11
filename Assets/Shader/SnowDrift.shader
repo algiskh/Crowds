@@ -77,7 +77,10 @@ Shader "Crowds/Snow Drift"
 				half a = smoothstep(0.45, 0.75, thin * 0.6 + wide * 0.5) * smoothstep(0.2, 0.6, gust);
 				a *= saturate(1.0 - distance(input.positionWS.xz, _WorldSpaceCameraPos.xz) / _Fade) * _Intensity;
 				// Thinner in the fog, but not darker: white streaks, or they vanish against the snow.
-				a *= lerp(0.4, 1.0, ComputeFogIntensity(input.fog));
+				// From high above they do drown in it: no edge of the streaks is seen.
+				half clear = ComputeFogIntensity(input.fog);
+				half high = saturate((_WorldSpaceCameraPos.y - input.positionWS.y - 15.0) / 13.0);
+				a *= lerp(lerp(0.4, 1.0, clear), clear, high);
 				return half4(_Color.rgb, a * 0.75);
 			}
 			ENDHLSL

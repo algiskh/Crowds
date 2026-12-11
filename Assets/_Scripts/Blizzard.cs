@@ -17,6 +17,8 @@ public sealed class Blizzard : MonoBehaviour
 	[SerializeField, BoxGroup("Snow"), Tooltip("Flakes stretched along the wind in the storm (0 = round).")] private float _stormStretch = 4f;
 	[SerializeField, BoxGroup("Fog")] private float _stormFogDensity = 0.06f;
 	[SerializeField, BoxGroup("Fog")] private Color _stormFogColor = new(0.43f, 0.47f, 0.57f);
+	[SerializeField, BoxGroup("Fog"), Tooltip("Thick haze: nothing below is seen from high above (the fly-in).")]
+	private float _hazeFogDensity = 0.09f;
 	[SerializeField, BoxGroup("Ground"), Range(0f, 1f)] private float _calmDrift = 0.15f;
 	[SerializeField, BoxGroup("Ground"), Range(0f, 1f)] private float _stormDrift = 1f;
 
@@ -31,8 +33,9 @@ public sealed class Blizzard : MonoBehaviour
 
 	public Color FogColor => RenderSettings.fogColor;
 
-	/// <summary>Every frame: storm strength 0..1 and the frame's time (the wind's way is integrated, so it can change).</summary>
-	public void Set(float storm, float dt)
+	/// <summary>Every frame: storm strength 0..1 and the frame's time (the wind's way is integrated, so it can change).
+	/// <paramref name="haze"/> 0..1: thick fog on top of it.</summary>
+	public void Set(float storm, float dt, float haze = 0f)
 	{
 		if (!_captured)
 		{
@@ -44,7 +47,7 @@ public sealed class Blizzard : MonoBehaviour
 		_travel += Vector3.Lerp(_calmWind, _stormWind, storm) * dt;
 		_snowfall.SetStorm(_travel, Vector3.Lerp(_calmWind, _stormWind, storm), Mathf.Lerp(_calmFlakes, 1f, storm), _stormStretch * storm);
 
-		RenderSettings.fogDensity = Mathf.Lerp(_calmFogDensity, _stormFogDensity, storm);
+		RenderSettings.fogDensity = Mathf.Lerp(Mathf.Lerp(_calmFogDensity, _stormFogDensity, storm), _hazeFogDensity, haze);
 		RenderSettings.fogColor = Color.Lerp(_calmFogColor, _stormFogColor, storm);
 		var camera = Camera.main;
 		if (camera != null)

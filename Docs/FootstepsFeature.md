@@ -44,6 +44,11 @@ ice/frost/glaze → Ice; water/sludge → Water; oil/blood → Mud; `Veh_*` ни
 шагов игрока (без повтора подряд), тон `HeavyPitch` (0.55) ±6 %, громкость `HeavyVolume` × близость ×
 (1 − `HeavyCrowdDuck` × уровень топота толпы), панорама по `camera.right`; 3 2D-источника по кругу.
 
+**Снег.** Если под игроком `FootstepSurface.Snow`, вместо петли одиночного бегуна поштучно слышны шаги `SnowVoices` (3)
+ближайших зомби (тот же механизм, клипы `SnowSteps`, шаг `SnowStride`, `SnowStepVolume`), а топот толпы — петля
+`SnowCrowdLoop`. Клипы: `ArtSource/make_winter_sounds.py` (игрок — `step_snow_*` из slow-записи, зомби — `mob_snow_*` и
+`crowd_snow_loop` из fast-записи).
+
 ## Звуки
 
 `ArtSource/make_footstep_sounds.py` (ffmpeg + numpy) из `ArtSource/Sounds`: шаги из записей с несколькими шагами
