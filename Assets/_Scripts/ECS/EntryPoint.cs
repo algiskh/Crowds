@@ -718,6 +718,7 @@ namespace ECS
 				.Add(new BulletOverlapSystem())
 				// Collision and Damage Systems
 				.Add(new CollisionSystem())
+				.Add(new AllySystem()) // allied soldiers: formation, shooting, mob contact damage (mob cooldowns tick above)
 				.Add(new GrenadeProjectileSystem())
 				.Add(new ExplosionSystem())
 				.Add(new DamageSystem())

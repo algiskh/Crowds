@@ -33,6 +33,8 @@ public class PlayerAnimator : MonoBehaviour
 	public const string ThrowParam = "Throw";
 	public const string HitParam = "Hit";
 	public const string IsDeadParam = "IsDead";
+	public const string UnarmedParam = "Unarmed";
+	public const string WalkParam = "Walk";
 	public const string UpperBodyLayer = "UpperBody";
 
 	private static readonly int MoveX = Animator.StringToHash(MoveXParam);
@@ -49,6 +51,9 @@ public class PlayerAnimator : MonoBehaviour
 	private static readonly int Throw = Animator.StringToHash(ThrowParam);
 	private static readonly int Hit = Animator.StringToHash(HitParam);
 	private static readonly int IsDead = Animator.StringToHash(IsDeadParam);
+	private static readonly int Unarmed = Animator.StringToHash(UnarmedParam);
+	private static readonly int Walk = Animator.StringToHash(WalkParam);
+	private const float ArmFade = 4f; // upper-body layer weight per second when the gun is taken
 
 	[BoxGroup("Animator")]
 	[SerializeField] private Animator _animator;
@@ -169,6 +174,8 @@ public class PlayerAnimator : MonoBehaviour
 	private float _shotPumpTime = float.MaxValue;
 	private Vector3 _handLocal;
 	private bool _handDriven;
+	private bool _unarmed;
+	private float _armedWeight = 1f;
 
 	public Animator Animator => _animator;
 	/// <summary>The gun model shown in the hand right now (GunConfig.Model), or null.</summary>
@@ -397,6 +404,34 @@ public class PlayerAnimator : MonoBehaviour
 		if (Has(MoveSpeed)) _animator.SetFloat(MoveSpeed, speed > 0.01f ? speed / _runClipSpeed : 1f);
 	}
 
+	/// <summary>
+	/// Empty hands (the intro level): idle / walk instead of the aim-and-strafe set, no gun model, no upper-body layer.
+	/// Call before SetWeapon every frame; SetWeapon brings the gun back. <paramref name="walk"/>: 0 = standing, 1 = walking.
+	/// </summary>
+	public void SetUnarmed(bool unarmed, float walk = 0f)
+	{
+		if (!unarmed && !_unarmed && _armedWeight >= 1f)
+			return; // the usual case: armed all along
+		if (unarmed && !_unarmed)
+		{
+			_unarmed = true;
+			_armedWeight = 0f;
+			if (_gunModel != null) _gunModel.gameObject.SetActive(false);
+			if (_rifleModel != null) _rifleModel.SetActive(false);
+			if (_pistolModel != null) _pistolModel.SetActive(false);
+			if (_leftHandIK != null) _leftHandIK.SetWeapon(null);
+			_gunModel = null;
+			_gun = null;
+			_weaponSet = (WeaponAnimationSet)(-1);
+		}
+		_unarmed = unarmed;
+		if (!unarmed)
+			_armedWeight = Mathf.MoveTowards(_armedWeight, 1f, ArmFade * Time.deltaTime);
+		if (Has(Unarmed)) _animator.SetBool(Unarmed, unarmed);
+		if (Has(Walk)) _animator.SetFloat(Walk, walk, _moveDamping, Time.deltaTime);
+		if (_upperBodyLayer >= 0) _animator.SetLayerWeight(_upperBodyLayer, _armedWeight);
+	}
+
 	public void SetWeaponSet(WeaponAnimationSet set)
 	{
 		if (set == _weaponSet)
@@ -413,7 +448,7 @@ public class PlayerAnimator : MonoBehaviour
 	/// </summary>
 	public void SetWeapon(GunConfig gun)
 	{
-		if (gun == null)
+		if (gun == null || _unarmed)
 			return;
 		SetWeaponSet(gun.AnimationSet);
 		if (gun == _gun)

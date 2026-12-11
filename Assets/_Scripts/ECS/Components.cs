@@ -1393,6 +1393,8 @@ public struct FriendlyNpcComponent
 public struct ZombieTargetComponent
 {
 	public Transform Value;
+	// Also while the player is alive: mobs chase the nearest of the player and such targets (allied soldiers).
+	public bool Always;
 }
 
 /// <summary>
@@ -1403,6 +1405,36 @@ public struct CheerleaderQuestComponent
 {
 	public bool Forgotten;
 	public bool Saved;
+}
+#endregion
+
+#region Allies
+public enum AllyState : byte
+{
+	Waiting,   // idle on the spot until the squad joins the player
+	Following, // in formation behind the player
+	Dead       // the body stays, nothing else
+}
+
+/// <summary>One allied soldier (ECS.AllySystem). Not a mob; has HealthComponent + MoveComponent + ZombieTargetComponent while alive.</summary>
+public struct AllyComponent
+{
+	public AllySoldier View;
+	public AllySquad Squad;
+	public AllyState State;
+	public Quaternion HomeRotation; // where it looks while waiting
+	public bool Moving;             // formation hysteresis
+	public float AlertTimer;        // > 0 = combat (mobs around a moment ago)
+	public float RaiseTimer;        // gun going up, no shots yet
+	public bool HasTarget;
+	public EcsPackedEntity Target;
+	public float RetargetTimer;
+	public int Magazine;
+	public float FireCooldown;
+	public float ReloadTimer;
+	public float Invulnerability;
+	public int LastHitCounter;
+	public float HitReaction;
 }
 #endregion
 

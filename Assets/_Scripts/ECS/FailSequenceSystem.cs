@@ -11,7 +11,7 @@ namespace ECS
 	///  2) RedScreen — gradually fades a red veil in over the screen;
 	///  3) Menu — shows the defeat window (RequestOpenWindow → UISystem) and pauses the game (RequestPause), stopping
 	///     movement/animators (GameOverActions). Exception: while living friendly NPCs exist (FriendlyNpcComponent —
-	///     the cheerleaders), the window opens over a LIVING world (no pause, spawns blocked, controls locked) so the
+	///     cheerleaders, allied soldiers), the window opens over a LIVING world (no pause, spawns blocked, controls locked) so the
 	///     escape and the chase play out behind it; the full stop comes <see cref="LastNpcGrace"/> s after the last
 	///     one dies or turns.
 	///
@@ -89,7 +89,7 @@ namespace ECS
 
 				case FailSequencePhase.RedScreen:
 					// -> Menu. Normally + full game stop; with living friendly NPCs (e.g. cheerleaders fleeing the
-					// horde) the world keeps running behind the window until none are left.
+					// horde, soldiers fighting on) the world keeps running behind the window until none are left.
 					overlay.Value.SetAlpha(RedAlpha);
 					ref var requestOpenWindow = ref world.CreateSimpleEntity<RequestOpenWindowComponent>();
 					requestOpenWindow.WindowType = WindowType.FailWindow;

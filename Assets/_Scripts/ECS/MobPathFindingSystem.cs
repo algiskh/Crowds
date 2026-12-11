@@ -92,6 +92,10 @@ namespace ECS
 			bool useAltTargets = altTargetFilter.GetEntitiesCount() > 0
 			                     && world.TryGetAsSingleton<FailSequenceComponent>(out var fail)
 			                     && fail.Phase != FailSequencePhase.Inactive;
+			// Allied soldiers: mobs go for the nearest of the player and them.
+			bool hasLiveTargets = false;
+			foreach (var e in altTargetFilter)
+				hasLiveTargets |= altTargetPool.Get(e).Always;
 
 			var rangedPool = world.GetPool<RangedAttackerComponent>();
 
@@ -150,6 +154,8 @@ namespace ECS
 				{
 					targetOnMesh = playerOnMesh;
 					to = playerNavPos;
+					if (hasLiveTargets && TryNearestLiveTarget(altTargetPool, altTargetFilter, mobPos, targetPos, out var livePos))
+						targetOnMesh = Snap(livePos, out to);
 				}
 
 				bool found = TryCalculate(mobPos, to, _navPath, out bool complete);
@@ -357,6 +363,28 @@ namespace ECS
 			return v.z > 0f
 			       && v.x > -ScreenMargin && v.x < 1f + ScreenMargin
 			       && v.y > -ScreenMargin && v.y < 1f + ScreenMargin;
+		}
+
+		/// <summary>The closest target marked Always, if it is closer to the mob than the player.</summary>
+		private static bool TryNearestLiveTarget(EcsPool<ZombieTargetComponent> pool, EcsFilter filter, Vector3 from,
+			Vector3 player, out Vector3 result)
+		{
+			float best = (player - from).sqrMagnitude;
+			bool found = false;
+			result = player;
+			foreach (var entity in filter)
+			{
+				ref var target = ref pool.Get(entity);
+				if (!target.Always || target.Value == null)
+					continue;
+				float d = (target.Value.position - from).sqrMagnitude;
+				if (d >= best)
+					continue;
+				best = d;
+				result = target.Value.position;
+				found = true;
+			}
+			return found;
 		}
 
 		private static Vector3 NearestTarget(EcsPool<ZombieTargetComponent> pool, EcsFilter filter, Vector3 from, Vector3 fallback)
