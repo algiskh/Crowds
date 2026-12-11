@@ -334,6 +334,14 @@ namespace ECS
 						continue;
 					}
 
+					// A medkit at full health stays on the ground for later.
+					if (loot.LootType == LootType.Health)
+					{
+						ref var currentHealth = ref healthPool.Get(player.Value.Entity);
+						if (currentHealth.CurrentHealth >= currentHealth.MaxHealth)
+							continue;
+					}
+
 					if (pickupRequiresInteract && loot.LootType == LootType.Weapon && !IsCurrentWeapon(loot, muzzle))
 					{
 						// One weapon per press: with several guns underfoot the first one wins.
