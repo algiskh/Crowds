@@ -64,6 +64,9 @@ namespace ECS
 		[SerializeField, BoxGroup("Debug"),
 			Tooltip("Show the touch controls on desktop too (mouse drags them); read every frame. Saved with the scene — when starting from MainMenu save SampleScene, or use Tools ▸ Crowds ▸ Debug ▸ Force Mobile Controls instead. Phones and the Device Simulator show them anyway.")]
 		private bool _forceMobileControls;
+		[SerializeField, BoxGroup("Debug"),
+			Tooltip("Auto-pause on focus loss also in the Editor (builds always do it). Off by default: clicking out of the Editor to the IDE would pause every time.")]
+		private bool _autoPauseInEditor;
 		// ECS
 		private EcsWorld _world;
 		private ProfiledEcsSystems _systems;
@@ -79,6 +82,8 @@ namespace ECS
 		private NavMeshManager _navMeshManager;
 		// While false — the level is still loading, systems don't run (see Update).
 		private bool _initialized;
+		// The app lost focus / went to the background mid-run: open the pause menu before the next frame's systems.
+		private bool _autoPausePending;
 
 		#endregion
 
@@ -109,7 +114,36 @@ namespace ECS
 			if (!_initialized)
 				return;
 
+			if (_autoPausePending)
+			{
+				_autoPausePending = false;
+				PauseMenuSystem.AutoPause(_world);
+			}
 			_systems?.Run();
+		}
+
+		// Phone call, notification shade, app switch, alt-tab: the run must not go on (or resume) under the player.
+		// Android: the shade gives only a focus loss, going to the background gives both. A rewarded ad also takes
+		// the focus — that one is ignored (the ad callback drives what happens next).
+		private void OnApplicationPause(bool paused)
+		{
+			if (paused)
+				RequestAutoPause();
+		}
+
+		private void OnApplicationFocus(bool focused)
+		{
+			if (!focused)
+				RequestAutoPause();
+		}
+
+		private void RequestAutoPause()
+		{
+			if (Application.isEditor && !_autoPauseInEditor)
+				return;
+			if (RewardedAds.IsShowing)
+				return;
+			_autoPausePending = true; // applied in Update (also once the level finishes loading)
 		}
 
 		// Step-by-step async level boot. Between steps we yield a frame so the curtain updates;

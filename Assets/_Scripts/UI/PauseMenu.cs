@@ -16,30 +16,46 @@ using UnityEngine.UI;
 /// The card is frosted glass: on open the screen is captured once at the end of the frame, blurred at 1/4
 /// resolution (<c>Hidden/Crowds/UIFrostBlur</c>, a few dual-Kawase passes) and shown through the rounded mask.
 /// The world is frozen while paused, so the single snapshot stays valid and the blur costs nothing per frame.
-/// <para><b>Камера</b> opens the camera page (Docs/CameraSettingsFeature.md): the card and the dim hide, a compact
-/// panel with the distance / tilt − / + rows sits on the left, and the live (frozen) level shows the player with the
-/// new framing at once (ECS.CameraViewSystem snaps the camera while paused). Back on the card the glass snapshot is
-/// taken again, since the view behind it changed.</para>
+/// <para>Card buttons: Продолжить · Заново с платформы (only with a campaign checkpoint, Docs/CheckpointFeature.md:
+/// free once a day, otherwise for a rewarded ad — the label says which) · Начать заново · Настройки · Главное меню.
+/// The card resizes when the checkpoint button comes and goes.</para>
+/// <para><b>Настройки</b> opens the settings page (Docs/PauseMenuFeature.md): the card and the dim hide, a compact
+/// panel with the Автоприцел toggle and the camera distance / tilt − / + rows (Docs/CameraSettingsFeature.md) sits on
+/// the left, and the live (frozen) level shows the player with the new framing at once (ECS.CameraViewSystem snaps the
+/// camera while paused). Back on the card the glass snapshot is taken again, since the view behind it changed.
+/// Key rebinding stays in the main menu.</para>
 /// </summary>
 public sealed class PauseMenu : MonoBehaviour
 {
 	// Above gameplay UI, below the fail sequence veil (1000) and the loading curtain.
 	private const int SortingOrder = 900;
 	private static readonly Color DimColor = NeonPalette.WithAlpha(NeonPalette.Shade, 0.55f);
-	private static readonly Vector2 PanelSize = new(528f, 455f);
-	private static readonly Vector2 CameraPageSize = new(600f, 470f);
+	private const float PanelWidth = 528f;
+	private static readonly Vector2 SettingsPageSize = new(600f, 660f);
 	private static readonly Vector2 PanelPosition = new(0f, 20f);
 	private const float CornerRadius = 43f;
+	private const float GlowSpread = 12f;
 	private const float Padding = 38f;
+	private const float Spacing = 14f;
+	private const float PrimaryHeight = 74f;
+	private const float ButtonHeight = 62f;
+	private const float HeaderHeight = 54f + 26f + 4f; // title + subtitle + gap
 
 	private Canvas _canvas;
 	private Image _dim;
 	private RectTransform _main;
-	private GameObject _cameraPage;
+	private GameObject _settingsPage;
 	private CameraSettingsPanel _cameraPanel;
-	private Button _cameraButton;
+	private SettingsToggleRow _autoAimRow;
+	private Button _settingsButton;
 	private Button _continueButton;
+	private NeonButton _checkpointButton;
+	private Button _restartButton;
+	private Button _mainMenuButton;
 	private RectTransform _panel;
+	private RectTransform _panelGlow;
+	private RectTransform _frame;
+	private RectTransform _content;
 	private RawImage _glass;
 	private UniText _subtitle;
 	private PausePerksPanel _perks;
@@ -49,8 +65,11 @@ public sealed class PauseMenu : MonoBehaviour
 
 	public bool ContinueRequested { get; private set; }
 	public bool MainMenuRequested { get; private set; }
+	public bool RestartRequested { get; private set; }
+	/// <summary>"Заново с платформы" pressed; the system runs CheckpointSession.Respawn and reports back.</summary>
+	public bool CheckpointRequested { get; private set; }
 	public bool IsOpen => _open;
-	public bool IsCameraPageOpen => _cameraPage != null && _cameraPage.activeSelf;
+	public bool IsSettingsPageOpen => _settingsPage != null && _settingsPage.activeSelf;
 
 	public static PauseMenu Create()
 	{
@@ -68,8 +87,10 @@ public sealed class PauseMenu : MonoBehaviour
 	{
 		ContinueRequested = false;
 		MainMenuRequested = false;
+		RestartRequested = false;
+		CheckpointRequested = false;
 		_open = open;
-		ShowCameraPage(false);
+		ShowSettingsPage(false);
 		if (_openRoutine != null)
 		{
 			StopCoroutine(_openRoutine);
@@ -81,6 +102,7 @@ public sealed class PauseMenu : MonoBehaviour
 		if (open)
 		{
 			_subtitle.Text = Subtitle();
+			RefreshCheckpointButton();
 			_openRoutine = StartCoroutine(OpenRoutine());
 		}
 		else
@@ -97,6 +119,50 @@ public sealed class PauseMenu : MonoBehaviour
 		var target = focus != null ? focus : _continueButton;
 		if (EventSystem.current != null)
 			EventSystem.current.SetSelectedGameObject(target.gameObject); // gamepad navigation
+	}
+
+	// ---------------------------------------------------------------- checkpoint button
+
+	private static string CheckpointText =>
+		CheckpointSession.FreeRespawnToday ? "Заново с платформы" : "Заново с платформы за рекламу";
+
+	/// <summary>The respawn is under way (ad on screen): the button waits.</summary>
+	public void SetCheckpointBusy()
+	{
+		CheckpointRequested = false;
+		_checkpointButton.Button.interactable = false;
+	}
+
+	/// <summary>No reward: say so, the button stays for another try.</summary>
+	public void ShowCheckpointUnavailable()
+	{
+		_checkpointButton.Label.Text = "Реклама недоступна";
+		_checkpointButton.Button.interactable = true;
+	}
+
+	// Shown only with a checkpoint (campaign, a stage after the first); the card grows / shrinks with it.
+	private void RefreshCheckpointButton()
+	{
+		bool show = CheckpointSession.CanRespawn;
+		_checkpointButton.gameObject.SetActive(show);
+		_checkpointButton.Label.Text = CheckpointText;
+		_checkpointButton.Button.interactable = true;
+
+		int secondary = show ? 4 : 3;
+		float height = Padding * 2f + HeaderHeight + PrimaryHeight + ButtonHeight * secondary + Spacing * (3 + secondary);
+		var size = new Vector2(PanelWidth, height);
+		_panel.sizeDelta = size;
+		_frame.sizeDelta = size;
+		_content.sizeDelta = size;
+		if (_panelGlow != null)
+			_panelGlow.sizeDelta = size + Vector2.one * (GlowSpread * 2f);
+
+		// Explicit vertical navigation for the gamepad (wraps around) over the visible buttons.
+		var buttons = show
+			? new Selectable[] { _continueButton, _checkpointButton.Button, _restartButton, _settingsButton, _mainMenuButton }
+			: new Selectable[] { _continueButton, _restartButton, _settingsButton, _mainMenuButton };
+		for (int i = 0; i < buttons.Length; i++)
+			Link(buttons[i], buttons[(i - 1 + buttons.Length) % buttons.Length], buttons[(i + 1) % buttons.Length]);
 	}
 
 	private void OnDestroy()
@@ -151,51 +217,52 @@ public sealed class PauseMenu : MonoBehaviour
 		BuildPanel();
 		BuildContent();
 		_perks = new PausePerksPanel(_main, PanelPosition.y);
-		BuildCameraPage();
+		BuildSettingsPage();
 	}
 
-	// ---------------------------------------------------------------- camera page
+	// ---------------------------------------------------------------- settings page
 
-	/// <summary>Camera page → back to the card (Esc / Start / Готово).</summary>
-	public void CloseCameraPage()
+	/// <summary>Settings page → back to the card (Esc / Start / Готово).</summary>
+	public void CloseSettingsPage()
 	{
-		if (!IsCameraPageOpen)
+		if (!IsSettingsPageOpen)
 			return;
-		ShowCameraPage(false);
+		ShowSettingsPage(false);
 		if (_open)
 		{
 			if (_openRoutine != null)
 				StopCoroutine(_openRoutine);
-			_openRoutine = StartCoroutine(OpenRoutine(_cameraButton)); // the view changed: new glass snapshot
+			_openRoutine = StartCoroutine(OpenRoutine(_settingsButton)); // the view changed: new glass snapshot
 		}
 	}
 
-	private void OpenCameraPage()
+	private void OpenSettingsPage()
 	{
-		ShowCameraPage(true);
-		if (EventSystem.current != null && _cameraPanel.FirstSelectable != null)
-			EventSystem.current.SetSelectedGameObject(_cameraPanel.FirstSelectable.gameObject);
+		ShowSettingsPage(true);
+		_autoAimRow.Refresh();
+		if (EventSystem.current != null)
+			EventSystem.current.SetSelectedGameObject(_autoAimRow.Button.gameObject);
 	}
 
-	private void ShowCameraPage(bool show)
+	private void ShowSettingsPage(bool show)
 	{
-		if (_cameraPage == null)
+		if (_settingsPage == null)
 			return;
-		_cameraPage.SetActive(show);
+		_settingsPage.SetActive(show);
 		_main.gameObject.SetActive(!show);
 		// The dim stays as a click blocker, but clear: the player must see the level behind.
 		_dim.color = show ? new Color(0f, 0f, 0f, 0f) : DimColor;
 	}
 
-	private void BuildCameraPage()
+	private void BuildSettingsPage()
 	{
-		var page = NeonUi.Shape("CameraPage", transform, Color.white, CornerRadius);
+		var page = NeonUi.Shape("SettingsPage", transform, Color.white, CornerRadius);
 		NeonUi.StylePanel(page, CornerRadius, 0.9f);
 		NeonUi.Place(page.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(64f, 0f),
-			CameraPageSize);
-		_cameraPage = page.gameObject;
+			SettingsPageSize);
+		_settingsPage = page.gameObject;
 
-		var layout = _cameraPage.AddComponent<VerticalLayoutGroup>();
+		var layout = _settingsPage.AddComponent<VerticalLayoutGroup>();
 		int pad = Mathf.RoundToInt(Padding);
 		layout.padding = new RectOffset(pad, pad, pad - 6, pad);
 		layout.spacing = 12f;
@@ -205,30 +272,36 @@ public sealed class PauseMenu : MonoBehaviour
 		layout.childForceExpandWidth = true;
 		layout.childForceExpandHeight = false;
 
-		var title = NeonUi.Label("Title", page.transform, "КАМЕРА", NeonFont.Display, 32f, NeonPalette.CyanLight);
+		float width = SettingsPageSize.x - Padding * 2f;
+		var title = NeonUi.Label("Title", page.transform, "НАСТРОЙКИ", NeonFont.Display, 32f, NeonPalette.CyanLight);
 		Fixed(title.gameObject, 46f);
-		_cameraPanel = CameraSettingsPanel.Build(page.transform, caption: false);
-		var hint = NeonUi.Label("Hint", page.transform, "Так игрок будет виден на уровне.", NeonFont.TextRegular, 17f,
-			NeonPalette.Muted, HorizontalAlignment.Left);
-		Fixed(hint.gameObject, 28f);
+		_autoAimRow = SettingsToggleRow.Create(page.transform, "AutoAimRow", "Автоприцел", width);
+		_autoAimRow.Bind(() => GameSettings.AutoAim, value => GameSettings.AutoAim = value);
+		_cameraPanel = CameraSettingsPanel.Build(page.transform);
+		var hint = NeonUi.Label("Hint", page.transform,
+			"Камера меняется сразу — так игрок будет виден на уровне. Клавиши настраиваются в главном меню.",
+			NeonFont.TextRegular, 17f, NeonPalette.Muted, HorizontalAlignment.Left);
+		hint.VerticalAlignment = VerticalAlignment.Top;
+		Fixed(hint.gameObject, 50f);
 		var done = NeonUi.Button(page.transform, "Done", "ГОТОВО", NeonButton.Variant.Primary,
-			new Vector2(CameraPageSize.x - Padding * 2f, 67f), CloseCameraPage, NeonFont.Display, 20f).Button;
+			new Vector2(width, 67f), CloseSettingsPage, NeonFont.Display, 20f).Button;
 
-		_cameraPanel.LinkOutside(done, done);
-		var nav = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = _cameraPanel.ResetButton,
-			selectOnDown = _cameraPanel.FirstSelectable };
-		done.navigation = nav;
-		_cameraPage.SetActive(false);
+		// Gamepad: Автоприцел → camera rows → Сбросить → Готово, wrapping around.
+		_cameraPanel.LinkOutside(_autoAimRow.Button, done);
+		Link(_autoAimRow.Button, done, _cameraPanel.FirstSelectable);
+		Link(done, _cameraPanel.ResetButton, _autoAimRow.Button);
+		_settingsPage.SetActive(false);
 	}
 
 	// Rounded glass card: faint cyan ring behind, MPImage mask (shape only) → blurred snapshot → violet tint, then a
 	// stroke-only MPImage on top as the 2 px frame (it also hides the mask's hard stencil edge).
 	private void BuildPanel()
 	{
+		var size = new Vector2(PanelWidth, 500f); // the height follows the buttons (RefreshCheckpointButton)
 		var maskShape = NeonUi.Shape("Panel", _main, Color.white, CornerRadius);
-		_panel = NeonUi.Place(maskShape.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), PanelPosition, PanelSize);
+		_panel = NeonUi.Place(maskShape.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), PanelPosition, size);
 		maskShape.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-		NeonUi.GlowBehind(_panel, NeonPalette.Cyan, 0.16f, CornerRadius, 12f);
+		_panelGlow = NeonUi.GlowBehind(_panel, NeonPalette.Cyan, 0.16f, CornerRadius, GlowSpread).rectTransform;
 
 		var glassGo = new GameObject("Glass", typeof(RectTransform));
 		glassGo.transform.SetParent(_panel, false);
@@ -244,19 +317,20 @@ public sealed class PauseMenu : MonoBehaviour
 		var frame = NeonUi.Shape("Frame", _main, NeonPalette.Stroke, CornerRadius);
 		frame.StrokeWidth = NeonUi.StrokeWidth;
 		frame.raycastTarget = false;
-		NeonUi.Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), PanelPosition, PanelSize);
+		_frame = NeonUi.Place(frame.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), PanelPosition, size);
 	}
 
 	private void BuildContent()
 	{
 		var contentGo = new GameObject("Content", typeof(RectTransform));
 		contentGo.transform.SetParent(_main, false);
-		var content = NeonUi.Place((RectTransform)contentGo.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-			PanelPosition, PanelSize);
+		_content = NeonUi.Place((RectTransform)contentGo.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+			PanelPosition, _panel.sizeDelta);
+		var content = _content;
 		var layout = contentGo.AddComponent<VerticalLayoutGroup>();
 		int pad = Mathf.RoundToInt(Padding);
 		layout.padding = new RectOffset(pad, pad, pad, pad);
-		layout.spacing = 16f;
+		layout.spacing = Spacing;
 		layout.childAlignment = TextAnchor.UpperCenter;
 		layout.childControlWidth = true;
 		layout.childControlHeight = true;
@@ -271,18 +345,18 @@ public sealed class PauseMenu : MonoBehaviour
 		gap.transform.SetParent(content, false);
 		Fixed(gap, 4f);
 
-		float width = PanelSize.x - Padding * 2f;
+		float width = PanelWidth - Padding * 2f;
 		_continueButton = NeonUi.Button(content, "Continue", "ПРОДОЛЖИТЬ", NeonButton.Variant.Primary,
-			new Vector2(width, 74f), () => ContinueRequested = true, NeonFont.Display, 21f).Button;
-		_cameraButton = NeonUi.Button(content, "Camera", "Камера", NeonButton.Variant.Secondary,
-			new Vector2(width, 67f), OpenCameraPage, NeonFont.Text, 20f).Button;
-		var mainMenu = NeonUi.Button(content, "MainMenu", "Главное меню", NeonButton.Variant.Danger,
-			new Vector2(width, 67f), () => MainMenuRequested = true, NeonFont.Text, 20f).Button;
-
-		// Explicit vertical navigation for the gamepad (wraps around).
-		Link(_continueButton, mainMenu, _cameraButton);
-		Link(_cameraButton, _continueButton, mainMenu);
-		Link(mainMenu, _cameraButton, _continueButton);
+			new Vector2(width, PrimaryHeight), () => ContinueRequested = true, NeonFont.Display, 21f).Button;
+		_checkpointButton = NeonUi.Button(content, "Checkpoint", "Заново с платформы", NeonButton.Variant.Secondary,
+			new Vector2(width, ButtonHeight), () => CheckpointRequested = true, NeonFont.Text, 20f);
+		_restartButton = NeonUi.Button(content, "Restart", "Начать заново", NeonButton.Variant.Secondary,
+			new Vector2(width, ButtonHeight), () => RestartRequested = true, NeonFont.Text, 20f).Button;
+		_settingsButton = NeonUi.Button(content, "Settings", "Настройки", NeonButton.Variant.Secondary,
+			new Vector2(width, ButtonHeight), OpenSettingsPage, NeonFont.Text, 20f).Button;
+		_mainMenuButton = NeonUi.Button(content, "MainMenu", "Главное меню", NeonButton.Variant.Danger,
+			new Vector2(width, ButtonHeight), () => MainMenuRequested = true, NeonFont.Text, 20f).Button;
+		RefreshCheckpointButton(); // sizes + navigation
 	}
 
 	private static void Link(Selectable selectable, Selectable up, Selectable down)

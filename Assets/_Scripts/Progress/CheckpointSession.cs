@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Run progress at the start of a difficulty stage (a platform / wave after the first one), taken by
@@ -53,6 +56,9 @@ public sealed class CheckpointSnapshot
 public static class CheckpointSession
 {
 	public const string AdPlacement = "checkpoint_respawn";
+	/// <summary>The first respawn of the day is free (no ad); the day turns over at this local hour.</summary>
+	public const int FreeDayRolloverHour = 4;
+	private const string FreeDayKey = "checkpoint.freeRespawn.day.v1";
 
 	private static bool _restoreRequested;
 
@@ -65,7 +71,67 @@ public static class CheckpointSession
 
 	public static bool Available => Current != null;
 
+	/// <summary>The respawn buttons are offered: a checkpoint exists and it can be paid for — today's free respawn or
+	/// an ad network (a release build without one shows no "for an ad" button that could never work).</summary>
+	public static bool CanRespawn => Current != null && (FreeRespawnToday || RewardedAds.HasNetwork);
+
 	public static void Save(CheckpointSnapshot snapshot) => Current = snapshot;
+
+	/// <summary>Today's free respawn is still unused: the buttons drop the "for an ad" wording.</summary>
+	public static bool FreeRespawnToday => PlayerPrefs.GetString(FreeDayKey, string.Empty) != Today();
+
+	private static string Today() =>
+		DateTime.Now.AddHours(-FreeDayRolloverHour).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+	/// <summary>
+	/// Respawn at <see cref="Current"/>: free once a day, otherwise after a rewarded video. On success the restore is
+	/// requested (the caller reloads the level, <see cref="ReloadLevel"/>) and <paramref name="onDone"/>(true) runs;
+	/// no reward / no checkpoint → false. <paramref name="source"/> goes to analytics (fail_window / pause_menu).
+	/// </summary>
+	public static void Respawn(string source, Action<bool> onDone)
+	{
+		if (Current == null)
+		{
+			onDone?.Invoke(false);
+			return;
+		}
+		if (FreeRespawnToday)
+		{
+			PlayerPrefs.SetString(FreeDayKey, Today());
+			PlayerPrefs.Save();
+			Grant(source, free: true);
+			onDone?.Invoke(true);
+			return;
+		}
+		RewardedAds.Show(AdPlacement, rewarded =>
+		{
+			if (rewarded && Current != null)
+				Grant(source, free: false);
+			onDone?.Invoke(rewarded && Current != null);
+		});
+	}
+
+	private static void Grant(string source, bool free)
+	{
+		Analytics.Track("checkpoint_respawn", new()
+		{
+			["level"] = Current.Level != null ? Current.Level.name : string.Empty,
+			["stage"] = Current.Stage.ToString(),
+			["respawns"] = Respawns + 1,
+			["free"] = free,
+			["source"] = source,
+		});
+		RequestRestore();
+	}
+
+	/// <summary>Reloads the current level under the loading curtain (restart, or a respawn after <see cref="Respawn"/>).</summary>
+	public static void ReloadLevel()
+	{
+		// Pause is a flag, not timeScale, but reset it anyway so the reloaded scene starts "alive".
+		Time.timeScale = 1f;
+		LoadingScreen.Show();
+		SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().buildIndex);
+	}
 
 	/// <summary>The next level boot continues from <see cref="Current"/>.</summary>
 	public static void RequestRestore() => _restoreRequested = Current != null;

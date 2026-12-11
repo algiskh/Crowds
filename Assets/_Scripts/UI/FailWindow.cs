@@ -20,7 +20,8 @@ public class FailWindow : MonoBehaviour
 	// when the run has a checkpoint (died on a platform / wave after the first one); the panel grows by it.
 	private const float CheckpointButtonHeight = 74f;
 	private const float CheckpointButtonGrow = CheckpointButtonHeight + 16f; // + the panel layout spacing
-	private const string CheckpointText = "ПРОДОЛЖИТЬ ЗА РЕКЛАМУ";
+	// The first respawn of the day is free (CheckpointSession.FreeRespawnToday): no ad in the wording then.
+	private static string CheckpointText => CheckpointSession.FreeRespawnToday ? "ПРОДОЛЖИТЬ С ПЛАТФОРМЫ" : "ПРОДОЛЖИТЬ ЗА РЕКЛАМУ";
 
 	public void Awake()
 	{
@@ -42,12 +43,8 @@ public class FailWindow : MonoBehaviour
 
 	private void OnPressRestart()
 	{
-		// Pause is implemented via a flag, not timeScale, but we reset it just in case,
-		// so the reloaded scene definitely starts "alive".
-		Time.timeScale = 1f;
 		// Loading curtain for the level restart (EntryPoint lifts it once the scene is ready).
-		LoadingScreen.Show();
-		SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().buildIndex);
+		CheckpointSession.ReloadLevel();
 	}
 
 	private void OnPressCheckpoint()
@@ -56,28 +53,18 @@ public class FailWindow : MonoBehaviour
 			return;
 		_checkpointBusy = true;
 		_checkpointButton.Button.interactable = false;
-		RewardedAds.Show(CheckpointSession.AdPlacement, rewarded =>
+		CheckpointSession.Respawn("fail_window", granted =>
 		{
 			if (this == null)
 				return;
 			_checkpointBusy = false;
-			if (!rewarded)
+			if (!granted)
 			{
 				_checkpointButton.Label.Text = "РЕКЛАМА НЕДОСТУПНА";
 				_checkpointButton.Button.interactable = true;
 				return;
 			}
-			var checkpoint = CheckpointSession.Current;
-			Analytics.Track("checkpoint_respawn", new()
-			{
-				["level"] = checkpoint.Level != null ? checkpoint.Level.name : string.Empty,
-				["stage"] = checkpoint.Stage.ToString(),
-				["respawns"] = CheckpointSession.Respawns + 1,
-			});
-			CheckpointSession.RequestRestore();
-			Time.timeScale = 1f;
-			LoadingScreen.Show();
-			SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().buildIndex);
+			CheckpointSession.ReloadLevel();
 		});
 	}
 
@@ -85,7 +72,7 @@ public class FailWindow : MonoBehaviour
 	{
 		if (_glassPanel == null)
 			_glassPanel = FindPanel(transform);
-		bool show = CheckpointSession.Available && _glassPanel != null && _restartButton != null;
+		bool show = CheckpointSession.CanRespawn && _glassPanel != null && _restartButton != null;
 		if (!show)
 		{
 			if (_checkpointButton != null)
