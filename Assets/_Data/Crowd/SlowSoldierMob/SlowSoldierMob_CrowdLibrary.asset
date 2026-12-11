@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e994f1007505d9144be5c3386ef5d9e3, type: 3}
+  m_Name: SlowSoldierMob_CrowdLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::Scene.Animation.CrowdAnimationLibrary
+  _renderMesh: {fileID: 4300000, guid: b49651ea1c5ffc14db1e3b3bc451813d, type: 2}
+  _positionMap: {fileID: 2800000, guid: b468bb95f201b30499df82f94007a1d6, type: 2}
+  _normalMap: {fileID: 2800000, guid: a647b49ee42fe694197c4f36b5cfc275, type: 2}
+  _material: {fileID: 2100000, guid: 87475691d4b7cc44697c74d03f94860e, type: 2}
+  _vertexCount: 3412
+  _frameCount: 336
+  _textureWidth: 8192
+  _textureHeight: 140
+  _bakeFps: 30
+  _clips:
+  - Type: 0
+    StartFrame: 0
+    FrameCount: 128
+    Loop: 1
+  - Type: 2
+    StartFrame: 128
+    FrameCount: 25
+    Loop: 1
+  - Type: 9
+    StartFrame: 153
+    FrameCount: 112
+    Loop: 1
+  - Type: 15
+    StartFrame: 265
+    FrameCount: 71
+    Loop: 1
+  _bakedHeadwear: {fileID: 0}

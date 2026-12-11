@@ -41,9 +41,9 @@ namespace ECS
 				return;
 			}
 
-			// The intro's fly-in and cutscene are clean of UI.
-			bool clean = world.TryGetAsSingleton<IntroComponent>(out var intro) &&
-			             intro.Phase is IntroPhase.FlyIn or IntroPhase.Talk or IntroPhase.Lookout;
+			// Dialogues, the intro's fly-in and cutscene are clean of UI.
+			bool clean = world.IsDialogueActive() || (world.TryGetAsSingleton<IntroComponent>(out var intro) &&
+			             intro.Phase is IntroPhase.FlyIn or IntroPhase.Talk or IntroPhase.Lookout);
 			if (clean != _bannerHidden)
 			{
 				_bannerHidden = clean;

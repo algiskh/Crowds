@@ -67,7 +67,7 @@ MonoBehaviour:
   _crowdLibrary: {fileID: 11400000, guid: 1ee8c901a3bafa943aa72ba9a91cc1eb, type: 2}
   _skidAnimationSpeed: 1
   _tint: {r: 1.4, g: 1.5, b: 1.35, a: 1}
-  _scale: 1
+  _scale: 1.2
   _headwear: {fileID: 0}
   _heavyStride: 0
   _deathAnimationTime: 0

@@ -464,6 +464,15 @@ public struct IntroComponent
 }
 #endregion
 
+#region Dialogue
+/// <summary>Singleton while a dialogue runs (DialogueSystem, world.StartDialogue).</summary>
+public struct DialogueComponent
+{
+	public DialogueConfig Config;
+	public int Line;
+}
+#endregion
+
 #region Corpse eating
 public enum CorpseEaterState : byte
 {

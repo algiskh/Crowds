@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Over an allied soldier's head: a cyan "ours" arrow and a health bar (always shown, unlike the mobs'). Child of the
-/// AllySoldier prefab (Build Ally Soldier), shown and fed by ECS.AllySystem, turned to the camera by LookAtCameraSystem.
+/// AllySoldier prefab (Build Ally Soldier), shown and fed by ECS.AllySystem.
 /// </summary>
 public sealed class AllyIndicator : MonoBehaviour
 {
@@ -11,6 +11,7 @@ public sealed class AllyIndicator : MonoBehaviour
 	[SerializeField] private MeshFilter _arrow;
 
 	private static Mesh _arrowMesh;
+	private Camera _camera;
 	private bool _shown;
 	private float _health = -1f;
 
@@ -33,6 +34,15 @@ public sealed class AllyIndicator : MonoBehaviour
 			return;
 		_health = health;
 		_bar.ApplyValue(health);
+	}
+
+	// Not by LookAtCameraSystem: it runs before the soldier turns, and the bar came out tilted.
+	private void LateUpdate()
+	{
+		if (_camera == null)
+			_camera = Camera.main;
+		if (_camera != null)
+			transform.rotation = _camera.transform.rotation;
 	}
 
 	// A triangle pointing down, 1 × 1.

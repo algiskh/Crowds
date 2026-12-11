@@ -736,6 +736,7 @@ namespace ECS
 				.Add(new CameraShakeSystem(apply: false)) // remove last frame's shake before following
 				.Add(new CameraViewSystem()) // camera distance/tilt options → follower offset (+ snap, also while paused)
 				.Add(new FollowSystem())
+				.Add(new DialogueSystem()) // dialogue lines at the bottom of the screen; locks the player's input
 				.Add(new IntroSystem()) // story intro (winter level): camera, unarmed walk, cutscene, blizzard, own ending
 				.Add(new LookAtCameraSystem())
 				.Add(new LookAtCursorSystem())

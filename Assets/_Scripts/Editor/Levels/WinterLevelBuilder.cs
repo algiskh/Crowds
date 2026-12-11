@@ -222,10 +222,60 @@ namespace Crowds.EditorTools
 			Atmosphere(l.Root);
 			// Out in the dark beyond the headlights, facing the wreck.
 			Dusk(l.Root);
-			return VenueKit.Finish(l, config, Start, -124f, PrefabPath);
+			return VenueKit.Finish(l, config, Start, -104f, PrefabPath);
 		}
 
-		private static readonly Vector3 Start = V(19f, 13f);
+		// On the screen: 23 m from the wreck at azimuth 170 (almost straight below it; the camera looks at yaw -98).
+		private static readonly Vector3 Start = V(21.9f, 7.1f);
+
+		// Created once, then edited in the Inspector (Docs/DialogueFeature.md).
+		private static DialogueConfig IntroDialogue()
+		{
+			const string folder = "Assets/_Data/Dialogues";
+			var hero = Speaker($"{folder}/Speaker_Hero.asset", "Боец", NeonPalette.Cyan, true);
+			var sergeant = Speaker($"{folder}/Speaker_Sergeant.asset", "Сержант", NeonPalette.Ammo, false);
+			var rookie = Speaker($"{folder}/Speaker_Private.asset", "Рядовой", NeonPalette.PinkLight, false);
+			return Asset<DialogueConfig>($"{folder}/Intro.asset", so =>
+			{
+				var lines = so.FindProperty("_lines");
+				var script = new (DialogueSpeaker who, string text)[]
+				{
+					(sergeant, "Живой! А мы уж думали, тебя совсем замело."),
+					(hero, "Дорогу впереди завалило, не пройти. Что с машиной?"),
+					(sergeant, "Села намертво. Рация молчит. Ждём рассвета и держимся вместе."),
+					(rookie, "Тихо… Слышите? Там, в метели, кто-то есть."),
+					(sergeant, "Это не наши. Держи автомат. Спина к спине!"),
+				};
+				lines.arraySize = script.Length;
+				for (int i = 0; i < script.Length; i++)
+				{
+					var line = lines.GetArrayElementAtIndex(i);
+					line.FindPropertyRelative("Speaker").objectReferenceValue = script[i].who;
+					line.FindPropertyRelative("Text").stringValue = script[i].text;
+				}
+			});
+		}
+
+		private static DialogueSpeaker Speaker(string path, string name, Color color, bool right) => Asset<DialogueSpeaker>(path, so =>
+		{
+			so.FindProperty("_name").stringValue = name;
+			so.FindProperty("_color").colorValue = color;
+			so.FindProperty("_onTheRight").boolValue = right;
+		});
+
+		private static T Asset<T>(string path, System.Action<SerializedObject> fill) where T : ScriptableObject
+		{
+			var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+			if (asset != null)
+				return asset;
+			System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+			asset = ScriptableObject.CreateInstance<T>();
+			var so = new SerializedObject(asset);
+			fill(so);
+			so.ApplyModifiedPropertiesWithoutUndo();
+			AssetDatabase.CreateAsset(asset, path);
+			return asset;
+		}
 
 		// The intro script and the arrows from the start to the soldiers (ECS.IntroSystem).
 		private static void Intro(Level l, AllySquad squad, Blizzard blizzard)
@@ -238,6 +288,7 @@ namespace Crowds.EditorTools
 			so.FindProperty("_lookout").objectReferenceValue = soldiers[^1];
 			so.FindProperty("_blizzard").objectReferenceValue = blizzard;
 			so.FindProperty("_gun").objectReferenceValue = AssetDatabase.LoadAssetAtPath<GunConfig>(GunPath);
+			so.FindProperty("_dialogue").objectReferenceValue = IntroDialogue();
 			so.ApplyModifiedPropertiesWithoutUndo();
 
 			var floor = AssetDatabase.LoadAssetAtPath<GameObject>(TutorialLevelBuilder.ArrowFloorPath);

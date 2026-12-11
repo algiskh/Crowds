@@ -77,9 +77,6 @@ namespace ECS
 				if (view.Indicator != null)
 				{
 					view.Indicator.Setup(view.MaxHealth);
-					ref var looker = ref world.CreateSimpleEntity<LookerAtCamera>();
-					looker.Transform = view.Indicator.transform;
-					looker.FlatBillboard = true;
 				}
 
 				int entity = world.NewEntity();

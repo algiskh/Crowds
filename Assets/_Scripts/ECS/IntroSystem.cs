@@ -7,18 +7,16 @@ namespace ECS
 	/// The story intro on a level with an <see cref="IntroLevel"/> (the winter level); elsewhere does nothing.
 	///  • FlyIn    — the camera comes down to the player, controls locked.
 	///  • Approach — the unarmed player walks up to the soldiers (arrows, objective: the level's first stage).
-	///  • Talk     — cutscene: the dialogue's place. Not written yet: a pause with the camera closer.
+	///  • Talk     — the dialogue with the soldiers (DialogueSystem).
 	///  • Lookout  — one soldier looks around.
 	///  • Fight    — gun in hand, infinite reserve, the soldiers join (AllySystem.Join → the next stage, the horde). The
 	///    blizzard grows; later the player freezes, so the fight always ends in death.
 	///  • Ending   — death: instead of the usual fail sequence (FailSequenceSystem stands aside) the camera leaves into the
 	///    snow and <see cref="IntroEndScreen"/> offers the campaign or survival.
-	/// Registered after FollowSystem: in the cutscene phases it overrides the camera. See Docs/WinterLevelFeature.md.
+	/// Registered after FollowSystem: in the fly-in and the ending it overrides the camera. See Docs/WinterLevelFeature.md.
 	/// </summary>
 	public sealed class IntroSystem : IEcsInitSystem, IEcsRunSystem
 	{
-		private const float CloseUp = 0.6f;        // camera distance in the cutscene, share of the game camera's
-		private const float CloseUpTime = 1.2f;
 		private const float TurnSpeed = 420f;
 		private const float HudFade = 2f;          // alpha per second
 		private const float ColdTick = 0.5f;
@@ -27,9 +25,9 @@ namespace ECS
 		private IntroLevel _level;
 		private CanvasGroup _hud;
 		private IntroEndScreen _end;
-		private float _closeUp, _coldTimer, _storm, _lookout;
+		private float _coldTimer, _storm, _lookout;
 		private int _gusts;
-		private bool _endShown, _leaving, _cameraTaken;
+		private bool _endShown, _talked, _leaving, _cameraTaken;
 		private Vector3 _deathCameraPos;
 		private Quaternion _deathCameraRot;
 
@@ -83,10 +81,12 @@ namespace ECS
 			{
 				case IntroPhase.FlyIn:
 					Lock(world, true);
+					ShowArrows(world, false); // MissionSystem shows them when the stage starts
 					_end.SetVeil(FogColor, 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.08f, 0.5f, intro.Timer / _level.FlyInTime)));
 					if (intro.Timer >= _level.FlyInTime)
 					{
 						Lock(world, false);
+						ShowArrows(world, true);
 						Enter(ref intro, IntroPhase.Approach);
 					}
 					break;
@@ -100,7 +100,14 @@ namespace ECS
 					break;
 				case IntroPhase.Talk:
 					FaceSoldiers(world, player.transform);
-					if (intro.Timer >= _level.DialogueTime)
+					if (intro.Timer < _level.DialogueDelay)
+						break;
+					if (!_talked)
+					{
+						_talked = true;
+						world.StartDialogue(_level.Dialogue);
+					}
+					if (!world.IsDialogueActive())
 					{
 						Enter(ref intro, IntroPhase.Lookout);
 						if (_level.StormAudio != null)
@@ -143,7 +150,7 @@ namespace ECS
 				_level.StormAudio.SetStorm(_storm);
 			if (_hud != null)
 				_hud.alpha = Mathf.MoveTowards(_hud.alpha, intro.Phase == IntroPhase.Fight ? 1f : 0f, HudFade * dt);
-			MoveCamera(world, player.transform, intro, dt);
+			MoveCamera(world, player.transform, intro);
 		}
 
 		private static void Enter(ref IntroComponent intro, IntroPhase phase)
@@ -201,6 +208,15 @@ namespace ECS
 					ally.HomeRotation = Quaternion.LookRotation(to); // AllySystem turns a waiting soldier there
 			}
 			Turn(player, sum);
+		}
+
+		private static void ShowArrows(EcsWorld world, bool show)
+		{
+			if (!world.TryGetAsSingleton<MissionComponent>(out var mission) || mission.Arrows == null)
+				return;
+			foreach (var arrow in mission.Arrows)
+				if (arrow != null)
+					arrow.gameObject.SetActive(show && arrow.IsShownOn(DifficultyLevel.level1));
 		}
 
 		private static void DismissArrows(EcsWorld world)
@@ -269,13 +285,10 @@ namespace ECS
 
 		// ------------------------------------------------------------------ camera
 
-		private void MoveCamera(EcsWorld world, Transform player, in IntroComponent intro, float dt)
+		private void MoveCamera(EcsWorld world, Transform player, in IntroComponent intro)
 		{
 			var view = world.GetAsSingleton<CameraViewComponent>();
 			CameraView.Compute(view.BaseOffset, view.BaseRotation, out var offset, out var rotation);
-			bool talking = intro.Phase is IntroPhase.Talk or IntroPhase.Lookout;
-			_closeUp = Mathf.MoveTowards(_closeUp, talking ? 1f : 0f, dt / CloseUpTime);
-
 			Vector3 flat = rotation * Vector3.forward;
 			flat.y = 0f;
 			flat.Normalize();
@@ -309,27 +322,6 @@ namespace ECS
 				var look = Quaternion.LookRotation(body - position, flat) * Quaternion.Slerp(framing, Quaternion.identity, up);
 				view.Camera.SetPositionAndRotation(position, Quaternion.Slerp(_deathCameraRot, look, near));
 			}
-			else
-			{
-				if (_closeUp <= 0f)
-					return; // the game camera
-				Vector3 target = Vector3.Lerp(view.Target.position, SquadCenter(world, player.position), 0.5f) + offset * CloseUp;
-				view.Camera.SetPositionAndRotation(
-					Vector3.Lerp(view.Camera.position, target, Mathf.SmoothStep(0f, 1f, _closeUp) * Mathf.Min(1f, 4f * dt)), rotation);
-			}
-		}
-
-		private static Vector3 SquadCenter(EcsWorld world, Vector3 fallback)
-		{
-			var pool = world.GetPool<AllyComponent>();
-			var sum = Vector3.zero;
-			int count = 0;
-			foreach (var entity in world.Filter<AllyComponent>().End())
-			{
-				sum += pool.Get(entity).View.transform.position;
-				count++;
-			}
-			return count > 0 ? sum / count : fallback;
 		}
 	}
 

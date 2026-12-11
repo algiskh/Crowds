@@ -9,7 +9,7 @@ of the game starts it before the menu. Not in the campaign or survival list; pla
 
 `IntroPhase`: **FlyIn** (camera from above out of a thick haze: `IntroEndScreen`'s veil + `Blizzard.Set(haze)`; controls locked; the HUD and the objective banner are hidden here and in the
 cutscene) → **Approach** (no gun: `world.IsUnarmed()` blocks fire / melee / grenades / aiming, walking speed, floor arrows)
-→ **Talk** (camera closer; the dialogue's place: for now a pause of `IntroLevel._dialogueTime`) → **Lookout** (one soldier's
+→ **Talk** (the dialogue `_Data/Dialogues/Intro`, `Docs/DialogueFeature.md`; the camera stays) → **Lookout** (one soldier's
 second idle, `AllySoldier.SetIdleVariant`) → **Fight** (AR, `AmmoInventoryComponent.Infinite`, the soldiers join, the horde
 starts) → **Ending** (death: `FailSequenceSystem` stands aside, the camera comes a little closer to the body (`_pushInTime`, `_pushIn`), then eases away up into the snow, `IntroEndScreen` offers
 campaign or survival = the main menu on that list, `MainMenuController.OnStart`).
@@ -23,7 +23,9 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
   wind loop all the time, louder with the storm; `snowstorm_turn` when the soldier looks round (Lookout);
   `snowstorm_gust` in the fight (`IntroLevel._gustTimes`: 8 and 20 s) and when the camera leaves.
 - **Mobs** (**Tools ▸ Crowds ▸ Content ▸ Build Intro Mobs**, `IntroMobsBuilder`): `ZombieSoldier` (SoldierUCP body, zombie
-  texture, Fast stats, 120 HP) and `NbcZombie` (FastToxic's hazmat visual without gas or poison), 3 : 1.
+  texture, Fast stats, 120 HP) and `NbcZombie` (FastToxic's hazmat visual without gas or poison), 3 : 1, ×1.2
+  and ×1.1 in size (`MobConfig` scale). Plus `SlowSoldier` for any other level (not in any spawn list yet): the same soldier
+  with the Slow gait, SlowStrong's stats and loot, 230 HP.
 - **Eating the fallen** (`ECS/CorpseEatingSystem`, any level): a mob within 1 m of the dead player or a dead allied soldier
   stops and plays `AnimationType.Eat` (Toxic's "Zombie Biting" take). Only mobs whose view has the clip: these two and
   FastToxic. The dead player's NavMeshAgent is switched off, so the body isn't pushed; mobs that can't reach the body through
@@ -69,7 +71,7 @@ material: `_Wind` (x, fall speed, z), `_Size`, `_Color`, `_Box`, `_GroundY`. No 
 
 ## Not done yet
 
-The dialogue, a measurement on the phone.
+The final dialogue text and portraits, a measurement on the phone.
 
 ## Player skin
 

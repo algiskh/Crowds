@@ -17,6 +17,7 @@ namespace Crowds.EditorTools
 		private const string Log = "[IntroMobs]";
 		internal const string SoldierId = "ZombieSoldier";
 		internal const string NbcId = "NbcZombie";
+		internal const string SlowSoldierId = "SlowSoldier";
 
 		private const string ModelFolder = "Assets/Model/ZombieSoldierUCP";
 		private const string MobPrefabs = "Assets/_Prefabs/Mobs";
@@ -24,7 +25,10 @@ namespace Crowds.EditorTools
 		private const string HolderPath = "Assets/_Data/MobConfigHolder.asset";
 		private const string PresetPath = "Assets/_Data/Crowd/Setup/ZombieSoldierMob_ModelSetup.asset";
 		private const float SoldierHealth = 120f;
+		private const float SlowSoldierHealth = 230f; // SlowStrong has 200
 		private const float Height = 1.85f;
+		// MobConfig.Scale (with the collider). The soldier is drawn smaller than the other mobs.
+		private const float SoldierScale = 1.2f, NbcScale = 1.1f;
 
 		[MenuItem("Tools/Crowds/Content/Build Intro Mobs")]
 		public static void Build()
@@ -33,8 +37,11 @@ namespace Crowds.EditorTools
 			var nbc = BuildNbc();
 			if (soldier == null || nbc == null)
 				return;
+			var slow = BuildSlowSoldier();
 			Register(soldier);
 			Register(nbc);
+			if (slow != null)
+				Register(slow);
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Done: {SoldierId}, {NbcId}.");
 		}
@@ -54,16 +61,7 @@ namespace Crowds.EditorTools
 			tint.FindProperty("_tint").colorValue = new Color(1.4f, 1.5f, 1.35f); // the texture is dark: lost at dusk
 			tint.ApplyModifiedPropertiesWithoutUndo();
 
-			var preset = AssetDatabase.LoadAssetAtPath<MobModelSetupPreset>(PresetPath);
-			if (preset == null)
-			{
-				preset = ScriptableObject.CreateInstance<MobModelSetupPreset>();
-				AssetDatabase.CreateAsset(preset, PresetPath);
-			}
-			preset.Model = model;
-			preset.BaseColor = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ModelFolder}/ZombieSoldierUCP_BaseColor.jpg");
-			preset.Normal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ModelFolder}/ZombieSoldierUCP_Normal.png");
-			preset.MaterialName = "ZombieSoldierMaterial";
+			var preset = Preset(PresetPath, model);
 			preset.Clips = new List<MobModelSetupPreset.ClipSource>
 			{
 				Clip("idle", "Zombie Idle", true), Clip("run", "Zombie Running", true),
@@ -72,9 +70,6 @@ namespace Crowds.EditorTools
 			};
 			preset.Prefab = mob;
 			preset.VisualName = "ZombieSoldier";
-			preset.TargetHeight = Height;
-			preset.WeaponPrefab = null;
-			preset.BakeVat = true;
 			preset.VatSkipStates = new List<string> { "die" };
 			preset.Configs = new List<MobConfig> { config };
 			EditorUtility.SetDirty(preset);
@@ -83,6 +78,70 @@ namespace Crowds.EditorTools
 				return config;
 			Debug.LogError($"{Log} MobModelPipeline failed — see [MobModel] errors above.");
 			return null;
+		}
+
+		// The zombie soldier as a tougher SlowStrong (its stats and loot), for any level: the Slow mob's gait, so its own
+		// clips, prefab and VAT.
+		private static MobConfig BuildSlowSoldier()
+		{
+			const string folder = "Assets/Model/SlowSoldier";
+			if (!AssetDatabase.IsValidFolder(folder))
+				AssetDatabase.CreateFolder("Assets/Model", "SlowSoldier");
+			var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelFolder}/ZombieSoldierUCP.fbx");
+			var mob = CopyOnce<GameObject>($"{MobPrefabs}/ZombieSoldierMob.prefab", $"{MobPrefabs}/SlowSoldierMob.prefab")?.GetComponent<Mob>();
+			var config = CopyOnce<MobConfig>($"{Configs}/SlowStrong.asset", $"{Configs}/{SlowSoldierId}.asset");
+			if (model == null || mob == null || config == null)
+			{
+				Debug.LogError($"{Log} The model, ZombieSoldierMob or SlowStrong config is missing.");
+				return null;
+			}
+			Set(config, SlowSoldierId, mob, SlowSoldierHealth);
+			var so = new SerializedObject(config);
+			so.FindProperty("_tint").colorValue = new Color(1.4f, 1.5f, 1.35f);
+			so.ApplyModifiedPropertiesWithoutUndo();
+
+			// The pipeline renames the clip inside an FBX after the visual: copies, not the other soldier's files. Both
+			// Mixamo rigs have the same bones and almost the same proportions, so the Slow clip fits as it is.
+			MobModelSetupPreset.ClipSource Copy(string state, string from, string take) => new()
+			{
+				State = state, Loop = true, RemoveRootDrift = true,
+				Fbx = CopyOnce<GameObject>($"{from}@{take}.fbx", $"{folder}/SlowSoldier@{take}.fbx"),
+			};
+			const string soldier = ModelFolder + "/ZombieSoldierUCP";
+			var preset = Preset("Assets/_Data/Crowd/Setup/SlowSoldierMob_ModelSetup.asset", model);
+			preset.Clips = new List<MobModelSetupPreset.ClipSource>
+			{
+				Copy("idle", soldier, "Zombie Idle"), Copy("run", "Assets/Model/SlowZombie/SlowZombie", "Zombie Run"),
+				Copy("skid", soldier, "Wobbling"), Copy("eat", soldier, "Zombie Biting"),
+			};
+			preset.Prefab = mob;
+			preset.VisualName = "SlowSoldier";
+			preset.Configs = new List<MobConfig> { config };
+			EditorUtility.SetDirty(preset);
+			AssetDatabase.SaveAssets();
+			if (MobModelPipeline.Run(preset))
+				return config;
+			Debug.LogError($"{Log} {SlowSoldierId}: MobModelPipeline failed — see [MobModel] errors above.");
+			return null;
+		}
+
+		// The zombie soldier's look.
+		private static MobModelSetupPreset Preset(string path, GameObject model)
+		{
+			var preset = AssetDatabase.LoadAssetAtPath<MobModelSetupPreset>(path);
+			if (preset == null)
+			{
+				preset = ScriptableObject.CreateInstance<MobModelSetupPreset>();
+				AssetDatabase.CreateAsset(preset, path);
+			}
+			preset.Model = model;
+			preset.BaseColor = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ModelFolder}/ZombieSoldierUCP_BaseColor.jpg");
+			preset.Normal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{ModelFolder}/ZombieSoldierUCP_Normal.png");
+			preset.MaterialName = "ZombieSoldierMaterial";
+			preset.TargetHeight = Height;
+			preset.WeaponPrefab = null;
+			preset.BakeVat = true;
+			return preset;
 		}
 
 		// The NBC zombie is drawn with the FastToxic VAT: the eating clip (CorpseEatingSystem) goes in there.
@@ -146,6 +205,7 @@ namespace Crowds.EditorTools
 			var so = new SerializedObject(config);
 			so.FindProperty("_id").stringValue = id;
 			so.FindProperty("_prefab").objectReferenceValue = prefab;
+			so.FindProperty("_scale").floatValue = id == NbcId ? NbcScale : SoldierScale;
 			if (health > 0f)
 				so.FindProperty("_health").floatValue = health;
 			so.ApplyModifiedPropertiesWithoutUndo();

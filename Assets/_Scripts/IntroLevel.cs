@@ -33,8 +33,10 @@ public sealed class IntroLevel : MonoBehaviour
 	[BoxGroup("Cutscene"), MinValue(0.1f)] [SerializeField] private float _walkSpeed = 1.6f;
 	[BoxGroup("Cutscene"), MinValue(0.5f), Tooltip("The cutscene starts this close to a soldier, m.")]
 	[SerializeField] private float _talkRadius = 3f;
-	[BoxGroup("Cutscene"), MinValue(0f), Tooltip("Pause kept for the dialogue (not written yet).")]
-	[SerializeField] private float _dialogueTime = 3f;
+	[BoxGroup("Cutscene"), Tooltip("The talk with the soldiers.")]
+	[SerializeField] private DialogueConfig _dialogue;
+	[BoxGroup("Cutscene"), MinValue(0f), Tooltip("Pause before the dialogue: everybody turns to each other.")]
+	[SerializeField] private float _dialogueDelay = 0.7f;
 	[BoxGroup("Cutscene"), MinValue(0f), Tooltip("The lookout looks around; then the fight starts.")]
 	[SerializeField] private float _lookoutTime = 3f;
 
@@ -64,7 +66,8 @@ public sealed class IntroLevel : MonoBehaviour
 	public float FlyOutDelay => _flyOutDelay;
 	public float WalkSpeed => _walkSpeed;
 	public float TalkRadius => _talkRadius;
-	public float DialogueTime => _dialogueTime;
+	public DialogueConfig Dialogue => _dialogue;
+	public float DialogueDelay => _dialogueDelay;
 	public float LookoutTime => _lookoutTime;
 	public float StormTime => _stormTime;
 	public float[] GustTimes => _gustTimes;
