@@ -32,7 +32,7 @@ PerkSystem: ролл 3 карточек (вес по редкости, без п
 | `_Scripts/ECS/PerkSystem.cs` | `PerkSystem` (перед `PauseMenuSystem`) + `PerkExtensions.GetPerk(stat)` / `MagazineCapacity(gun)` |
 | `ECS/Components.cs` | `PerkStateComponent` (singleton, есть только в забеге с перками): `Values[]`, `Stacks`, `Picks` |
 | `_Scripts/UI/PerkChoiceWindow.cs` | runtime-окно в стиле Neon: карточки на `NeonButton` (обычные — Secondary/циан, редкие — Accent/розовый), иконка в круглом MPImage, «уровень N / M», навигация геймпадом; появление на unscaled time: затемнение, заголовок, карточки по очереди 0→1 (EaseOutBack), строка переброса; звук `Collect` (как у подбора бонуса); клики первые 0.3 с игнорируются |
-| `_Scripts/Ads/RewardedAds.cs` | фасад rewarded-видео + `IRewardedAdsProvider`; сейчас `StubRewardedAdsProvider` (награда сразу). Счётчик просмотров в PlayerPrefs `ads.rewarded.views.v1`, события `ad_rewarded_show/result` |
+| `_Scripts/Ads/RewardedAds.cs` | фасад rewarded-видео + `IRewardedAdsProvider`; без SDK: в редакторе / dev-сборке `StubRewardedAdsProvider` (награда сразу), в release `NoRewardedAdsProvider` (никогда не готов → кнопки переброса нет; `RewardedAds.HasNetwork` = false). Счётчик просмотров в PlayerPrefs `ads.rewarded.views.v1`, события `ad_rewarded_show/result` |
 
 ## Стат → потребитель
 
@@ -59,7 +59,8 @@ PerkSystem: ролл 3 карточек (вес по редкости, без п
 | Regeneration | по уровню (HP/с) | `PerkSystem.Regenerate` каждый кадр: копит игровое время в `PerkStateComponent.RegenPool`, лечит целыми HP до максимума; любая потеря HP (удар, яд) ставит паузу `PerkConfigHolder.RegenDelayAfterHit` (3 с) |
 | BulletFan | по уровню (пуль) | `PerkSystem.BulletFan`: прямой удар по игроку (рост `HealthComponent.HitCounter`, яд не считается) → кольцо пуль `PerkConfigHolder.FanGun` (AR) от высоты дула во все стороны, затем `FanCooldown` (15 с) игрового времени; лог «Веер пуль!», звук выстрела AR |
 | PassiveAggression | по уровню (радиус, м) | `PerkSystem.PassiveAggression` раз в `AuraScanInterval` (0.2 с) игрового времени: каждому мобу ближе радиуса (XZ) — `PerkConfigHolder.AuraBurn` (Fire-DoT `DamageAuraBurning`, 4.6 HP раз в 0.5 с, первый тик сразу → Fast 50 HP умирает за 5 с) через `TryApplyModifierComponent` (ModifiersSystem вешает пламя `burnDamage`); пока моб в радиусе, у уже горящего только продлевается `Lifetime` (0.6 с — догорает после выхода). Уровень < `AuraAlwaysFromLevel` (2) — только когда у калибра оружия в руках пустой запас (`AmmoInventoryComponent`) |
-| FavoriteWeapon | × (1.05) только для любимого ствола | `PerkSystem.ChooseFavorite`: оружие в руках в момент выбора → `PerkStateComponent.FavoriteGun` (переживает респаун с контрольной точки); оружие других типов, лежащее на земле, исчезает, новое не выпадает (`LootSystem`: `world.IsWeaponAllowed`, мобы / ящики / StageLoot); `PerkExtensions.MagazineCapacity` (магазин ×1.05, но минимум +1 патрон — на дробовике 6 → 7) и `ReloadTimeFactor` (время перезарядки ÷1.05) — только для этого ствола; «Поставки» других стволов после выбора не предлагаются (`PerkSystem.Contradicts`); карточка называет оружие в руках, лог «Улучшение: Любимое оружие — AR» |
+| FavoriteWeapon | × (1.1) только для любимого ствола | `PerkSystem.ChooseFavorite`: оружие в руках в момент выбора → `PerkStateComponent.FavoriteGun` (переживает респаун с контрольной точки); оружие других типов, лежащее на земле, исчезает, новое не выпадает (`LootSystem`: `world.IsWeaponAllowed`, мобы / ящики / StageLoot); `PerkExtensions.MagazineCapacity` (магазин ×1.1, но минимум +1 патрон — на дробовике 6 → 7) и `ReloadTimeFactor` (время перезарядки ÷1.1) — только для этого ствола; «Поставки» других стволов после выбора не предлагаются (`PerkSystem.Contradicts`); карточка называет оружие в руках, лог «Улучшение: Любимое оружие — AR» |
+| Spread | по уровню (×0.85, ×0.67) | `BulletSystem`: угол разброса (`(1 − GunConfig.Accuracy) × 90°`) × стат, только у выстрелов оружия в руках (`RequestSpawnBulletComponent.PlayerGun`, ставит `WeaponFireSystem`) — каждая дробина дробовика тоже; осколки гранат и веер пуль не меняются |
 | WeaponGrant | разово | `PerkSystem.GrantWeapon`: `PerkConfig.Gun` в руки с полным магазином (с учётом перка магазина), перезарядка сбрасывается, в запас калибра `Magazines` × магазин; поля `Gun`/`Magazines` видны в инспекторе только у этого стата |
 
 `PerkConfig.ValuePerLevel` (если задан) — абсолютное значение стата на уровне 1, 2, … вместо правила ×/+ (`Value`).
@@ -95,13 +96,26 @@ Number / Integer). `PerkConfig.ValueAt(stacks)` считает итог (ValuePe
 | `regeneration` | Регенерация | 0.5 / 1 / 2 HP в секунду, если 3 с не получать урон (при 100 HP: полное лечение за 200 / 100 / 50 с) | редк. | 3 |
 | `bullet_fan` | Веер пуль | при ударе по игроку кольцо из 24 / 40 пуль AR во все стороны, не чаще раза в 15 с | редк. | 2 |
 | `passive_aggression` | Пассивная агрессия | враги в радиусе 3 м горят, пока к оружию в руках нет запаса патронов; 2-й уровень — радиус 5 м и всегда (Fast-зомби сгорает за 5 с) | редк. | 2 |
-| `favorite_gun` | Любимое оружие | оружие в руках — любимое: другое не выпадает до конца забега; его магазин +5 %, перезарядка на 5 % быстрее | редк. | 1 |
+| `favorite_gun` | Любимое оружие | оружие в руках — любимое: другое не выпадает до конца забега; его магазин +10 %, перезарядка на 10 % быстрее | редк. | 1 |
+| `precision` | Точность | разброс оружия в руках −15 % / −33 % (дробовик тоже) | обычн. | 2 |
 | `supply_mg` | Поставка: пулемёт | пулемёт в руки + полный магазин + 3 магазина в запас (50 + 150) | редк. | 1 |
 | `supply_shotgun` | Поставка: дробовик | дробовик в руки + полный магазин + 3 магазина в запас (6 + 18) | обычн. | 1 |
 
 Веса: обычные 10, редкие 4. Иконки: белый атлас Modern GDR (`*_Bright`) и белые иконки Navidtbt (128 px),
 тонируются цветом редкости; чего нет в паках — рисует `ArtSource/make_perk_icons.py` в `Assets/Sprites/Perks`
-(`Flame.png` у пассивной агрессии, `FavoriteGun.png` — винтовка Navidtbt с сердцем — у любимого оружия). Пламя горящих мобов — `BurnEffectBuilder` (вызывается из **Build Perks**):
+(`Flame.png` у пассивной агрессии; `FavoriteGun.png` — пистолет с цветочным узором и сердцем из дула, по
+`Assets/REFs/lovely_weapon_logo.png`; `Armor1.png` / `Armor2.png` — плитник / полный бронежилет с воротником, наплечниками
+и паховой защитой, по `plate_carrier*.png|jpg`; `Blast1.png` / `Blast2.png` — облако взрыва с шипами / взрыв мощнее
+с кольцом лучей и обломками, по `explosion_logo.png`).
+
+**Иконка по уровню:** `PerkConfig.IconPerLevel` (необязательно) — иконка уровня 1, 2, …; дальше последняя заданная,
+иначе `Icon` (`PerkConfig.IconAt(level)`). Карточка показывает уровень, который даст выбор, панель паузы — текущий.
+Сейчас: бронежилет (ур. 1 — плитник, ур. 2–3 — полный), мощные гранаты (ур. 1 / ур. 2 — взрыв мощнее).
+
+**Текст на карточке** лежит в фиксированных рамках сверху вниз (название / описание / строка значения / «уровень N / M»),
+каждая строка ужимается под свою рамку (UniText `AutoSize`: название 18–25, описание и значение 13–19), поэтому
+длинное описание не наезжает на строку уровня. В панели паузы название и деталь — по одной строке с `AutoSize`
+(деталь от 10 px), без переноса на следующую строку. Пламя горящих мобов — `BurnEffectBuilder` (вызывается из **Build Perks**):
 `_Prefabs/Effects/BurnDamage.prefab` = распакованная копия ETFX `ToonFireTorchRed` без света, на высоте корпуса,
 частицы в world space (тянутся за бегущим мобом), в `FxHolder` как `burnDamage`, `IsChild`, без длительности.
 `SceneEffect.Hide` теперь чистит частицы (эффект из пула не вспыхивает на старом месте).
@@ -139,7 +153,7 @@ Number / Integer). `PerkConfig.ValueAt(stacks)` считает итог (ValuePe
 
 Новый перк на существующий стат: строка в `PerkConfigBuilder.Catalogue()` и **Build Perks** (или правка ассета в
 инспекторе). Новая «поставка» другого оружия: строка `Grant(Perk(..., PerkStat.WeaponGrant, ...), "<GunConfig asset>", магазинов)`.
-Новый стат: член `PerkStat` (последний — `FavoriteWeapon`; новый последний = обновить `PerkExtensions.StatCount`), потребитель с `world.GetPerk(stat)` и строка в таблице выше.
+Новый стат: член `PerkStat` (последний — `Spread`; новый последний = обновить `PerkExtensions.StatCount`), потребитель с `world.GetPerk(stat)` и строка в таблице выше.
 
 ## Не сделано / дальше
 

@@ -580,7 +580,7 @@ namespace ECS
 	/// <summary>Read side of the run perks: neutral values when perks are off (campaign) or not taken.</summary>
 	public static class PerkExtensions
 	{
-		public const int StatCount = (int)PerkStat.FavoriteWeapon + 1;
+		public const int StatCount = (int)PerkStat.Spread + 1;
 
 		public static bool IsAdditive(PerkStat stat) =>
 			stat is PerkStat.Pierce or PerkStat.Grenades or PerkStat.Shrapnel or PerkStat.Dodge

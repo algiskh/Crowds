@@ -212,8 +212,9 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 		card.Rarity.color = accentLight;
 		card.Badge.OutlineColor = accent;
 		card.Badge.color = rare ? NeonPalette.PinkDeep : NeonPalette.Panel;
-		card.Icon.sprite = perk.Icon;
-		card.Icon.enabled = perk.Icon != null;
+		var icon = perk.IconAt(Mathf.Min(taken + 1, perk.MaxStacks)); // the level this pick gives
+		card.Icon.sprite = icon;
+		card.Icon.enabled = icon != null;
 		card.Icon.color = accentLight;
 		card.Title.Text = perk.Title;
 		card.Description.Text = perk.Stat == PerkStat.FavoriteWeapon && !string.IsNullOrEmpty(heldGun)
@@ -342,24 +343,37 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 		card.Icon.raycastTarget = false;
 		NeonUi.Stretch(card.Icon.rectTransform, 26f);
 
+		// Fixed boxes top to bottom (title / description / value / level), each text shrinks to fit its own box
+		// (UniText AutoSize) instead of running into the next one: long descriptions and "сейчас → будет" lines.
 		card.Title = NeonUi.Label("Title", go.transform, "", NeonFont.Display, 25f, NeonPalette.Text);
 		card.Title.WordWrap = true;
-		NeonUi.Place(card.Title.rectTransform, top, top, new Vector2(0f, -226f), new Vector2(CardSize.x - 40f, 64f));
+		AutoSize(card.Title, 18f, 25f);
+		NeonUi.Place(card.Title.rectTransform, top, top, new Vector2(0f, -224f), new Vector2(CardSize.x - 40f, 62f));
 
 		card.Description = NeonUi.Label("Description", go.transform, "", NeonFont.TextRegular, 19f, NeonPalette.Muted);
-		card.Description.VerticalAlignment = VerticalAlignment.Top;
+		card.Description.VerticalAlignment = VerticalAlignment.Middle;
 		card.Description.WordWrap = true;
-		NeonUi.Place(card.Description.rectTransform, top, top, new Vector2(0f, -296f), new Vector2(CardSize.x - 56f, 78f));
+		AutoSize(card.Description, 13f, 19f);
+		NeonUi.Place(card.Description.rectTransform, top, top, new Vector2(0f, -290f), new Vector2(CardSize.x - 48f, 86f));
 
 		card.Value = NeonUi.Label("Value", go.transform, "", NeonFont.TextStrong, 19f, NeonPalette.CyanLight);
-		card.Value.VerticalAlignment = VerticalAlignment.Top;
+		card.Value.VerticalAlignment = VerticalAlignment.Middle;
 		card.Value.WordWrap = true;
-		NeonUi.Place(card.Value.rectTransform, top, top, new Vector2(0f, -378f), new Vector2(CardSize.x - 40f, 50f));
+		AutoSize(card.Value, 13f, 19f);
+		NeonUi.Place(card.Value.rectTransform, top, top, new Vector2(0f, -382f), new Vector2(CardSize.x - 40f, 44f));
 
 		card.Stacks = NeonUi.Label("Stacks", go.transform, "", NeonFont.Text, 18f, NeonPalette.CyanLight);
 		var bottom = new Vector2(0.5f, 0f);
 		NeonUi.Place(card.Stacks.rectTransform, bottom, bottom, new Vector2(0f, 14f), new Vector2(CardSize.x - 40f, 28f));
 		return card;
+	}
+
+	// Shrink-to-fit inside the label's rect (set after NeonUi.Label, which turns AutoSize off for an explicit size).
+	private static void AutoSize(UniText label, float min, float max)
+	{
+		label.MinFontSize = min;
+		label.MaxFontSize = max;
+		label.AutoSize = true;
 	}
 
 	private static void EnsureEventSystem()

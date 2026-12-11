@@ -106,12 +106,13 @@ public sealed class PausePerksPanel
 			NeonUi.StrokeWidth, accent);
 		badge.raycastTarget = false;
 		NeonUi.Place(badge.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, Vector2.one * Badge);
-		if (perk.Icon != null)
+		var sprite = perk.IconAt(Mathf.Min(entry.Stacks, perk.MaxStacks)); // current level's icon
+		if (sprite != null)
 		{
 			var iconGo = new GameObject("Icon", typeof(RectTransform));
 			iconGo.transform.SetParent(badge.transform, false);
 			var icon = iconGo.AddComponent<Image>();
-			icon.sprite = perk.Icon;
+			icon.sprite = sprite;
 			icon.preserveAspect = true;
 			icon.raycastTarget = false;
 			icon.color = accentLight;
@@ -122,13 +123,25 @@ public sealed class PausePerksPanel
 		float textW = (compact ? NarrowColumn : WideColumn) - textX;
 		var title = NeonUi.Label("Title", row.transform, perk.Title, NeonFont.Text, compact ? 17f : 19f, NeonPalette.Text,
 			HorizontalAlignment.Left);
+		FitLine(title, compact ? 13f : 14f, compact ? 17f : 19f);
 		NeonUi.Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(textX, -2f),
 			new Vector2(textW, 28f));
 
 		var detail = NeonUi.Label("Detail", row.transform, Detail(entry, compact), NeonFont.TextRegular, compact ? 14f : 15f,
 			accentLight, HorizontalAlignment.Left);
+		FitLine(detail, 10f, compact ? 14f : 15f);
 		NeonUi.Place(detail.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(textX, -30f),
 			new Vector2(textW, 24f));
+	}
+
+	// One line that shrinks to the row's width (UniText AutoSize) instead of wrapping into the line below.
+	private static void FitLine(UniText label, float min, float max)
+	{
+		label.WordWrap = false;
+		label.VerticalAlignment = VerticalAlignment.Middle;
+		label.MinFontSize = min;
+		label.MaxFontSize = max;
+		label.AutoSize = true;
 	}
 
 	// "ур. 2 / 3 · +56 % к магазину"; the narrow column keeps only the level (+ the extra, e.g. the favourite gun).

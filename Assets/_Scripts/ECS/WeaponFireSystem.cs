@@ -56,6 +56,7 @@ namespace ECS
 				requestSpawnBullet.Position = GetBulletOrigin(weapon.Weapon.Muzzle, heldModel);
 				requestSpawnBullet.GunConfig = weapon.GunConfig;
 				requestSpawnBullet.Team = BulletTeam.Player;
+				requestSpawnBullet.PlayerGun = true; // the Precision perk narrows its spread
 				AimAtLowTarget(world, ref requestSpawnBullet);
 
 				weapon.IsFiring = true;

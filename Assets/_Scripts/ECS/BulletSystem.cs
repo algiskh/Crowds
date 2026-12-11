@@ -146,6 +146,9 @@ namespace ECS
 
 			float accuracy = bulletRequest.GunConfig.Accuracy;
 			float maxAngle = (1f - accuracy) * 90f;
+			// Precision perk (Docs/PerkFeature.md): the player's own gun scatters less, each shotgun pellet as well.
+			if (bulletRequest.PlayerGun)
+				maxAngle *= world.GetPerk(PerkStat.Spread);
 
 			// Deviation only in the horizontal plane
 			float deviationAngle = Random.Range(-maxAngle, maxAngle);

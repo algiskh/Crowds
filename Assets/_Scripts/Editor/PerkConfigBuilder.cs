@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Tools ▸ Crowds ▸ Build Perks (Docs/PerkFeature.md): creates/refreshes Assets/_Data/PerkConfigHolder.asset with
+	/// Tools ▸ Crowds ▸ Content ▸ Build Perks (Docs/PerkFeature.md): creates/refreshes Assets/_Data/PerkConfigHolder.asset with
 	/// the starting catalogue (icons from the Modern GDR white atlas and the Navidtbt white weapon icons) and assigns it
 	/// to MainHolder. Re-running replaces the perk list (offer settings on the holder are kept).
 	/// </summary>
@@ -70,6 +70,10 @@ namespace Crowds.EditorTools
 
 		private const string FlameIconPath = "Assets/Sprites/Perks/Flame.png"; // ArtSource/make_perk_icons.py
 		private const string FavoriteIconPath = "Assets/Sprites/Perks/FavoriteGun.png"; // ArtSource/make_perk_icons.py
+		private const string ArmorIconPath = "Assets/Sprites/Perks/Armor1.png";         // plate carrier
+		private const string ArmorFullIconPath = "Assets/Sprites/Perks/Armor2.png";     // full body armour (level 2+)
+		private const string BlastIconPath = "Assets/Sprites/Perks/Blast1.png";         // explosion
+		private const string BlastBigIconPath = "Assets/Sprites/Perks/Blast2.png";      // bigger explosion (level 2)
 
 		private static Sprite Icon(string path) =>
 			LoadSprite(path, $"[Perks] icon {path} not found (run ArtSource/make_perk_icons.py).");
@@ -129,8 +133,9 @@ namespace Crowds.EditorTools
 				"пробивает мобов: {0}", PerkValueStyle.Integer),
 			Line(Perk("thick_skin", "Толстая кожа", "Больше максимум здоровья, прибавка сразу лечится",
 				PerkRarity.Common, 3, PerkStat.MaxHealth, 1.2f, Gdr("Heart01")), "{0} к максимуму HP"),
-			Line(Perk("armor", "Бронежилет", "Получаешь меньше урона",
-				PerkRarity.Rare, 3, PerkStat.DamageTaken, 0.9f, Gdr("Shield")), "{0} получаемого урона"),
+			Line(Icons(Perk("armor", "Бронежилет", "Получаешь меньше урона",
+				PerkRarity.Rare, 3, PerkStat.DamageTaken, 0.9f, Icon(ArmorIconPath)), Icon(ArmorIconPath), Icon(ArmorFullIconPath)),
+				"{0} получаемого урона"),
 			Line(Perk("field_medic", "Полевой медик", "Аптечки лечат больше",
 				PerkRarity.Common, 2, PerkStat.HealthPickup, 1.4f, Gdr("Potion01")), "{0} к лечению аптечек"),
 			Line(Perk("light_step", "Лёгкий шаг", "Бегаешь быстрее",
@@ -148,8 +153,8 @@ namespace Crowds.EditorTools
 			Line(Levels(Perk("grenade_bag", "Подсумок для гранат", "Носишь больше гранат",
 				PerkRarity.Common, 2, PerkStat.GrenadeCapacity, 0f, Weapon("Grenade", "MK-3 High Explosive", "30°")), 2f, 4f),
 				"×{0} к запасу гранат", PerkValueStyle.Integer),
-			Line(Levels(Perk("grenade_power", "Мощные гранаты", "Твои гранаты бьют сильнее и накрывают большую площадь",
-				PerkRarity.Common, 2, PerkStat.GrenadePower, 0f, Weapon("Grenade", "TNT", "0°")), 1.2f, 1.4f),
+			Line(Icons(Levels(Perk("grenade_power", "Мощные гранаты", "Твои гранаты бьют сильнее и накрывают большую площадь",
+				PerkRarity.Common, 2, PerkStat.GrenadePower, 0f, Icon(BlastIconPath)), 1.2f, 1.4f), Icon(BlastIconPath), Icon(BlastBigIconPath)),
 				"{0} к урону и радиусу взрыва"),
 			Line(Levels(Perk("shrapnel", "Осколочные гранаты", "Взрыв твоей гранаты выпускает пули SMG во все стороны",
 				PerkRarity.Rare, 2, PerkStat.Shrapnel, 0f, Weapon("Grenade", "Pineapple", "0°")), 5f, 10f),
@@ -169,8 +174,10 @@ namespace Crowds.EditorTools
 				"горят в радиусе {0} м", PerkValueStyle.Number),
 			Line(Perk("favorite_gun", "Любимое оружие",
 				"Оружие в руках становится любимым: другое оружие больше не выпадает до конца забега",
-				PerkRarity.Rare, 1, PerkStat.FavoriteWeapon, 1.05f, Icon(FavoriteIconPath)),
+				PerkRarity.Rare, 1, PerkStat.FavoriteWeapon, 1.1f, Icon(FavoriteIconPath)),
 				"{0} к магазину и скорости перезарядки"),
+			Line(Levels(Perk("precision", "Точность", "Меньше разброс пуль у оружия в руках, у дробовика тоже",
+				PerkRarity.Common, 2, PerkStat.Spread, 0f, Gdr("Aim02")), 0.85f, 0.67f), "{0} к разбросу"),
 			Grant(Perk("supply_mg", "Поставка: пулемёт", "Сразу в руки пулемёт с полным магазином и ещё 3 магазина к нему",
 				PerkRarity.Rare, 1, PerkStat.WeaponGrant, 0f, Weapon("Heavy Gun", "M240", "0°")), "MachineGunConfig", 3),
 			Grant(Perk("supply_shotgun", "Поставка: дробовик", "Сразу в руки дробовик с полным магазином и ещё 3 магазина к нему",
@@ -194,6 +201,13 @@ namespace Crowds.EditorTools
 			if (perk.Gun == null)
 				Debug.LogError($"[Perks] {perk.Id}: {WeaponsFolder}/{gunAsset}.asset not found.");
 			perk.Magazines = magazines;
+			return perk;
+		}
+
+		// Icon per level (level 1, 2, …); later levels keep the last one.
+		private static PerkConfig Icons(PerkConfig perk, params Sprite[] icons)
+		{
+			perk.IconPerLevel = icons;
 			return perk;
 		}
 

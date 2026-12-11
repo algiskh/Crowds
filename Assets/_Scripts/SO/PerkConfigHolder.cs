@@ -35,8 +35,10 @@ public enum PerkStat
 	GrenadePower = 20,  // mul / per level (1.2, 1.4): damage and radius of the player's grenades → GrenadeThrowSystem
 	PassiveAggression = 21, // per level (radius m: 3, 5): mobs that close burn (AuraBurn DoT); level 1 only while the
 	                        // current gun's reserve is empty → PerkSystem.PassiveAggression
-	FavoriteWeapon = 22, // mul (1.05), only for the gun in hands at the pick (PerkStateComponent.FavoriteGun): magazine ×,
+	FavoriteWeapon = 22, // mul (1.1), only for the gun in hands at the pick (PerkStateComponent.FavoriteGun): magazine ×,
 	                     // reload ÷; other guns stop dropping for the rest of the run → PerkExtensions, LootSystem
+	Spread = 23,        // mul / per level (0.85, 0.67): spread angle of the player's own gun shots, every shotgun
+	                    // pellet too (not shrapnel / bullet fan) → BulletSystem
 	// Keep the last member in PerkExtensions.StatCount.
 }
 
@@ -64,6 +66,9 @@ public class PerkConfig
 	[VerticalGroup("Top/Right")] public string Id;
 	[VerticalGroup("Top/Right")] public string Title;
 	[VerticalGroup("Top/Right"), TextArea(2, 3)] public string Description;
+	[Tooltip("Optional: icon per level (1, 2, …) — the card shows the level the pick gives, the pause list the current " +
+	         "one. Empty slots / past the end fall back to the last one set, then to Icon.")]
+	public Sprite[] IconPerLevel;
 
 	public PerkRarity Rarity;
 	[MinValue(1)] public int MaxStacks = 1;
@@ -86,6 +91,16 @@ public class PerkConfig
 	public int Magazines = 3;
 
 	private bool HasLevelFormat => !string.IsNullOrEmpty(LevelFormat);
+
+	/// <summary>Icon of level <paramref name="level"/> (1-based): <see cref="IconPerLevel"/>, else <see cref="Icon"/>.</summary>
+	public Sprite IconAt(int level)
+	{
+		if (IconPerLevel != null)
+			for (int i = Mathf.Min(level, IconPerLevel.Length) - 1; i >= 0; i--)
+				if (IconPerLevel[i] != null)
+					return IconPerLevel[i];
+		return Icon;
+	}
 
 	/// <summary>The stat's value after <paramref name="stacks"/> picks of this perk (0 = not taken = neutral).</summary>
 	public float ValueAt(int stacks)

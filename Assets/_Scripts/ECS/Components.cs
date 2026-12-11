@@ -831,6 +831,8 @@ public struct RequestSpawnBulletComponent
 	// Shot pitched down at a low target (WeaponFireSystem): the bullet dies on the floor at FloorY with a spark.
 	public bool HitsFloor;
 	public float FloorY;
+	// Shot of the player's own gun (WeaponFireSystem): the Spread perk narrows its scatter (not shrapnel / bullet fan).
+	public bool PlayerGun;
 }
 
 public struct SmartConditionComponent
