@@ -27,7 +27,7 @@ namespace ECS
 		private IntroEndScreen _end;
 		private float _coldTimer, _storm, _lookout;
 		private int _gusts;
-		private bool _endShown, _talked, _leaving, _cameraTaken;
+		private bool _endShown, _talked, _leaving, _cameraTaken, _trailLaid;
 		private Vector3 _deathCameraPos;
 		private Quaternion _deathCameraRot;
 
@@ -36,7 +36,8 @@ namespace ECS
 			_level = Object.FindFirstObjectByType<IntroLevel>();
 			if (_level == null)
 				return;
-			IntroLevel.Seen = true;
+			if (Crowds.Bench.BenchConfig.Pending == null)
+				IntroLevel.Seen = true;
 			var world = systems.GetWorld();
 			world.CreateSimpleEntity<IntroComponent>().Unarmed = true;
 
@@ -73,9 +74,14 @@ namespace ECS
 			bool dead = world.GetAsSingleton<FailSequenceComponent>().Phase != FailSequencePhase.Inactive;
 			if (dead && intro.Phase != IntroPhase.Ending)
 				Enter(ref intro, IntroPhase.Ending);
+			if (intro.JumpToFight)
+				JumpToFight(world, ref intro);
 			// The fly-in waits for the loading curtain.
 			if (intro.Phase != IntroPhase.FlyIn || LoadingScreen.Instance == null)
+			{
 				intro.Timer += dt;
+				LayTrail(world, player.transform.position);
+			}
 
 			switch (intro.Phase)
 			{
@@ -161,7 +167,35 @@ namespace ECS
 
 		private static void Lock(EcsWorld world, bool locked) => world.GetAsSingleton<InputLockComponent>().Locked = locked;
 
+		// For the benchmark (BenchRunner, stage key intro=): nobody is there to walk up to the soldiers.
+		private void JumpToFight(EcsWorld world, ref IntroComponent intro)
+		{
+			intro.JumpToFight = false;
+			if (intro.Phase == IntroPhase.Ending)
+				return;
+			if (intro.Phase != IntroPhase.Fight)
+			{
+				DismissArrows(world);
+				StartFight(world, ref intro);
+				Enter(ref intro, IntroPhase.Fight);
+			}
+			intro.Timer = intro.JumpTimer;
+		}
+
 		// ------------------------------------------------------------------ approach, cutscene
+
+		// The player has come from below the screen and stops as the camera arrives; from then on the prints melt as usual.
+		private void LayTrail(EcsWorld world, Vector3 player)
+		{
+			if (_trailLaid)
+				return;
+			_trailLaid = true;
+			var view = world.GetAsSingleton<CameraViewComponent>();
+			CameraView.Compute(view.BaseOffset, view.BaseRotation, out _, out var rotation);
+			Vector3 up = rotation * Vector3.forward;
+			up.y = 0f;
+			SnowPrintSystem.LayTrail(player, up.normalized, _level.TrailLength, _level.WalkSpeed, Time.time + _level.FlyInTime);
+		}
 
 		// No gun: the walking speed, and the body looks where it goes (LookAtCursorSystem stands aside).
 		private void Walk(EcsWorld world, Player player)
@@ -272,6 +306,8 @@ namespace ECS
 			{
 				_leaving = true; // the camera goes up
 				Gust();
+				if (_level.StormAudio != null)
+					_level.StormAudio.MuteScene();
 			}
 			float t = Mathf.Clamp01((intro.Timer - _level.FlyOutDelay) / _level.FlyOutTime);
 			_storm = Mathf.Max(_storm, t);
@@ -297,7 +333,8 @@ namespace ECS
 			if (intro.Phase == IntroPhase.FlyIn)
 			{
 				float t = Mathf.Clamp01(intro.Timer / _level.FlyInTime);
-				up = 1f - t * t * t * (t * (t * 6f - 15f) + 10f);
+				// Not below 0: rounding gives -1e-7 near the end, its square root is NaN and the camera stayed at the horizon.
+				up = Mathf.Max(0f, 1f - t * t * t * (t * (t * 6f - 15f) + 10f));
 				// From straight above the player to the game framing.
 				var down = Quaternion.LookRotation(Vector3.down, flat);
 				Vector3 above = player.position + Vector3.up * (offset.y + _level.FlyInHeight);

@@ -31,6 +31,8 @@ public sealed class IntroLevel : MonoBehaviour
 	[SerializeField] private float _flyOutDelay = 2.6f;
 
 	[BoxGroup("Cutscene"), MinValue(0.1f)] [SerializeField] private float _walkSpeed = 1.6f;
+	[BoxGroup("Cutscene"), MinValue(0f), Tooltip("The player's footprints before the start: he has come this far from below the screen, m.")]
+	[SerializeField] private float _trailLength = 30f;
 	[BoxGroup("Cutscene"), MinValue(0.5f), Tooltip("The cutscene starts this close to a soldier, m.")]
 	[SerializeField] private float _talkRadius = 3f;
 	[BoxGroup("Cutscene"), Tooltip("The talk with the soldiers.")]
@@ -65,6 +67,7 @@ public sealed class IntroLevel : MonoBehaviour
 	public float FlyOutHeight => _flyOutHeight;
 	public float FlyOutDelay => _flyOutDelay;
 	public float WalkSpeed => _walkSpeed;
+	public float TrailLength => _trailLength;
 	public float TalkRadius => _talkRadius;
 	public DialogueConfig Dialogue => _dialogue;
 	public float DialogueDelay => _dialogueDelay;

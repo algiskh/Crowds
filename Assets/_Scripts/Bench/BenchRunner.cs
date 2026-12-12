@@ -31,6 +31,7 @@ namespace Crowds.Bench
 		private Vector3? _home; // the player's start point; each stage begins there
 		private Vector3? _pinAt; // pin=1: where the current stage holds the player
 		private bool _overrides;
+		private bool _godOver; // intro=ending: the player has to die
 
 		private bool _measuring;
 		private readonly List<float> _frames = new(2048);
@@ -101,7 +102,7 @@ namespace Crowds.Bench
 		{
 			if (_world != null && _world.IsAlive())
 			{
-				if (_config.God)
+				if (_config.God && !_godOver)
 					KeepPlayerAlive();
 				if (_crowdTarget >= 0)
 					FillCrowd();
@@ -163,7 +164,7 @@ namespace Crowds.Bench
 				foreach (var stage in _config.Stages)
 				{
 					ApplyStage(stage);
-					yield return new WaitForSecondsRealtime(_config.Settle);
+					yield return new WaitForSecondsRealtime(stage.Settle >= 0f ? stage.Settle : _config.Settle);
 					// The crowd may still be spawning: wait (bounded) until it's complete.
 					float wait = 0f;
 					while (_crowdTarget >= 0 && MobCount() < _crowdTarget && wait < 10f)
@@ -177,7 +178,8 @@ namespace Crowds.Bench
 
 					BeginMeasure();
 					float start = Time.realtimeSinceStartup;
-					while (Time.realtimeSinceStartup - start < _config.Measure)
+					float measure = stage.Measure > 0f ? stage.Measure : _config.Measure;
+					while (Time.realtimeSinceStartup - start < measure)
 						yield return null;
 					_measuring = false;
 					Report(pass, stage);
@@ -223,6 +225,8 @@ namespace Crowds.Bench
 					Debug.LogWarning($"[Bench] stage '{stage.Name}': crowd {stage.Crowd} < alive mobs — mobs are never removed");
 				_crowdTarget = Mathf.Max(_crowdTarget, stage.Crowd);
 			}
+			if (!string.IsNullOrEmpty(stage.Intro))
+				SetIntro(stage);
 			_crowdMob = !string.IsNullOrEmpty(stage.Mob) ? stage.Mob : _config.Mob;
 		}
 
@@ -346,6 +350,33 @@ namespace Crowds.Bench
 				h.MaxHealth = 1_000_000f;
 				h.CurrentHealth = 1_000_000f;
 			}
+			foreach (var e in _world.Filter<AllyComponent>().Inc<HealthComponent>().End())
+			{
+				ref var h = ref health.Get(e);
+				h.CurrentHealth = h.MaxHealth;
+			}
+		}
+
+		private void SetIntro(BenchStage stage)
+		{
+			var level = FindFirstObjectByType<IntroLevel>();
+			if (level == null || !_world.TryGetAsSingleton<IntroComponent>(out _))
+			{
+				Debug.LogWarning($"[Bench] stage '{stage.Name}': intro={stage.Intro} on a level without the intro");
+				return;
+			}
+			if (stage.Intro == "ending")
+			{
+				_godOver = true;
+				ref var damage = ref _world.GetPool<RequestDamageComponent>().Add(_world.NewEntity());
+				damage.Damage = 1e9f;
+				foreach (var e in _world.Filter<PlayerComponent>().Inc<HealthComponent>().End())
+					damage.Target = _world.PackEntity(e);
+				return;
+			}
+			ref var intro = ref _world.GetAsSingleton<IntroComponent>();
+			intro.JumpToFight = true;
+			intro.JumpTimer = stage.Intro == "storm" ? level.StormTime : 0f;
 		}
 
 		private int MobCount() =>

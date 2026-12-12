@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Sound of a snowstorm on a winter level: a constant wind loop, louder with the storm (<see cref="SetStorm"/>), and
-/// one-shot gusts called by ECS.IntroSystem. Clips: ArtSource/make_winter_sounds.py. See Docs/WinterLevelFeature.md.
+/// one-shot gusts called by ECS.IntroSystem. <see cref="MuteScene"/> leaves only the storm to be heard. Clips: ArtSource/make_winter_sounds.py. See Docs/WinterLevelFeature.md.
 /// </summary>
 public sealed class StormAudio : MonoBehaviour
 {
@@ -18,8 +18,12 @@ public sealed class StormAudio : MonoBehaviour
 	[SerializeField, BoxGroup("Gusts"), Tooltip("In the fight and when the camera leaves.")] private AudioClip _gust;
 	[SerializeField, BoxGroup("Gusts"), Range(0f, 1f)] private float _gustVolume = 0.7f;
 
+	[SerializeField, BoxGroup("Ending"), MinValue(0.1f), Tooltip("Seconds until everything but the storm is silent (MuteScene).")]
+	private float _muteTime = 2f;
+
 	private AudioSource _wind, _gusts;
 	private float _storm, _fade;
+	private bool _sceneMuted;
 
 	private void Awake()
 	{
@@ -39,6 +43,7 @@ public sealed class StormAudio : MonoBehaviour
 		source.playOnAwake = false;
 		source.spatialBlend = 0f;
 		source.priority = 8;
+		source.ignoreListenerVolume = true; // MuteScene turns the listener down
 		return source;
 	}
 
@@ -46,7 +51,20 @@ public sealed class StormAudio : MonoBehaviour
 	{
 		_fade = Mathf.MoveTowards(_fade, 1f, Time.unscaledDeltaTime / _fadeIn);
 		_wind.volume = _fade * Mathf.Lerp(_calmVolume, _stormVolume, _storm);
+		if (_sceneMuted)
+			AudioListener.volume = Mathf.MoveTowards(AudioListener.volume, 0f, Time.unscaledDeltaTime / _muteTime);
 	}
+
+	// The listener's volume is global: the next scene must be heard.
+	private void OnDisable()
+	{
+		if (_sceneMuted)
+			AudioListener.volume = 1f;
+		_sceneMuted = false;
+	}
+
+	/// <summary>Fades out every sound of the game but the wind and the gusts, until the level is unloaded.</summary>
+	public void MuteScene() => _sceneMuted = true;
 
 	/// <summary>Storm strength 0..1.</summary>
 	public void SetStorm(float storm) => _storm = Mathf.Clamp01(storm);

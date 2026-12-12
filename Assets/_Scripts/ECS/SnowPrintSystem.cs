@@ -14,6 +14,7 @@ namespace ECS
 		private const float Stride = 0.75f;
 		private const float FootOffset = 0.15f;
 		private const float Teleport = 2f;
+		private const float TrailSway = 0.35f, TrailBend = 0.4f; // LayTrail: m, rad/m
 
 		private struct Track
 		{
@@ -73,13 +74,41 @@ namespace ECS
 			track.Travelled %= Stride;
 			if ((position - center).sqrMagnitude > Radius * Radius)
 				return;
+			track.Left = !track.Left;
+			Print(prints, position, moved / step, track.Left, Time.time);
+		}
+
+		private static void Print(SnowPrints prints, Vector3 position, Vector3 direction, bool left, float birth)
+		{
 			if (FootstepSystem.SurfaceAt(position, FootstepSurface.None, out float groundY) != FootstepSurface.Snow)
 				return;
+			var forward = Quaternion.Euler(0f, Random.Range(-10f, 10f), 0f) * direction;
+			var side = new Vector3(forward.z, 0f, -forward.x) * (left ? -FootOffset : FootOffset);
+			prints.Add(new Vector3(position.x, groundY, position.z) + side, forward, birth);
+		}
 
-			track.Left = !track.Left;
-			var forward = Quaternion.Euler(0f, Random.Range(-10f, 10f), 0f) * (moved / step);
-			var side = new Vector3(forward.z, 0f, -forward.x) * (track.Left ? -FootOffset : FootOffset);
-			prints.Add(new Vector3(position.x, groundY, position.z) + side, forward);
+		/// <summary>
+		/// Prints of somebody who has walked <paramref name="length"/> m along <paramref name="direction"/> (flat,
+		/// normalised) at <paramref name="speed"/> and stops at <paramref name="end"/> at the moment
+		/// <paramref name="arrival"/> (Time.time, may be in the future): the far ones are older and melt first.
+		/// </summary>
+		public static void LayTrail(Vector3 end, Vector3 direction, float length, float speed, float arrival)
+		{
+			var prints = SnowPrints.Active;
+			if (prints == null)
+				return;
+			var right = new Vector3(direction.z, 0f, -direction.x);
+			bool left = false;
+			for (int i = Mathf.FloorToInt(length / Stride); i > 0; i--)
+			{
+				float back = i * Stride;
+				// Nobody walks along a ruler; straight at the end.
+				float sway = TrailSway * (1f - Mathf.Cos(back * TrailBend)), turn = TrailSway * TrailBend * Mathf.Sin(back * TrailBend);
+				left = !left;
+				Print(prints, end - direction * back + right * sway, (direction - right * turn).normalized, left, arrival - back / speed);
+			}
+			Print(prints, end, direction, true, arrival); // where he stands
+			Print(prints, end, direction, false, arrival);
 		}
 	}
 }

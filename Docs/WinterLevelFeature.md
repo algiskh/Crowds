@@ -17,11 +17,12 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
 - **Always lost, in well under a minute** (about 30 s in an automated run): stages of 14 s + 14 s + endless with denser and denser spawns
   (`WinterLevelBuilder`), and from 22 s the player freezes (slower over 16 s, then 8 HP/s). No loot, no perk cards, no blood pools.
   All timings: `IntroLevel` (defaults in code, the builder doesn't override them).
-- **Blizzard** (`Blizzard` + `Snowfall.SetStorm` + ground drift quad `Crowds/Snow Drift`): over `_stormTime` (40 s) more and
+- **Blizzard** (`Blizzard` + `Snowfall.SetStorm` + ground drift quad `Crowds/Snow Drift`, full screen, so kept cheap: noise from a texture made by `Blizzard`): over `_stormTime` (40 s) more and
   faster flakes, wind streaks over the snow, thicker and lighter fog.
 - **Sound** (`StormAudio` next to `Blizzard`, clips from `ArtSource/make_winter_sounds.py` → `Assets/_Sounds/Winter`): the
   wind loop all the time, louder with the storm; `snowstorm_turn` when the soldier looks round (Lookout);
-  `snowstorm_gust` in the fight (`IntroLevel._gustTimes`: 8 and 20 s) and when the camera leaves.
+  `snowstorm_gust` in the fight (`IntroLevel._gustTimes`: 8 and 20 s) and when the camera leaves. At that moment `StormAudio.MuteScene` fades out every
+  other sound in 2 s (`AudioListener.volume`, which the storm's sources ignore; back to 1 when the level is unloaded).
 - **Mobs** (**Tools ▸ Crowds ▸ Content ▸ Build Intro Mobs**, `IntroMobsBuilder`): `ZombieSoldier` (SoldierUCP body, zombie
   texture, Fast stats, 120 HP) and `NbcZombie` (FastToxic's hazmat visual without gas or poison), 3 : 1, ×1.2
   and ×1.1 in size (`MobConfig` scale). Plus `SlowSoldier` for any other level (not in any spawn list yet): the same soldier
@@ -52,6 +53,9 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
 0.75 m walked by the player, the allies and the mobs within 26 m, where the baked `FootstepSurfaceMap` says Snow (its height
 too). Not `DecalSystem`: a projector per print is far too dear. All prints are **one mesh, one draw call**, a ring of 1400
 (half on phones): a new print uploads 4 vertices, the fading (28 s, or the ring's end) is in the shader. Look: the material.
+`SnowPrintSystem.LayTrail` lays the prints of somebody who has just arrived: in the intro the player has come 30 m
+(`IntroLevel._trailLength`) from below the screen; the trail stays during the fly-in and melts, far end first, once the
+camera is down.
 
 ## Snowfall (reusable on any level)
 
@@ -71,7 +75,8 @@ material: `_Wind` (x, fall speed, z), `_Size`, `_Color`, `_Box`, `_GroundY`. No 
 
 ## Not done yet
 
-The final dialogue text and portraits, a measurement on the phone.
+The final dialogue text and portraits, a measurement on the phone (preset `Tools/Android/bench/winter.txt`, stage key
+`intro=fight|storm|ending`: the benchmark skips the walk and the dialogue).
 
 ## Player skin
 

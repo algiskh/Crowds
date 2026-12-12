@@ -461,6 +461,8 @@ public struct IntroComponent
 	public IntroPhase Phase;
 	public float Timer;  // seconds in the phase
 	public bool Unarmed; // see world.IsUnarmed()
+	public bool JumpToFight; // benchmark: skip to the fight, JumpTimer seconds into it
+	public float JumpTimer;
 }
 #endregion
 

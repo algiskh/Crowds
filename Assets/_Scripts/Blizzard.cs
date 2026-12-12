@@ -25,6 +25,10 @@ public sealed class Blizzard : MonoBehaviour
 	private static readonly int TravelId = Shader.PropertyToID("_Travel");
 	private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
 
+	private static readonly int NoiseId = Shader.PropertyToID("_Noise");
+	private const int NoiseSize = 256; // CELLS in SnowDrift.shader
+
+	private Texture2D _noise;
 	private bool _captured;
 	private float _calmFogDensity;
 	private Color _calmFogColor;
@@ -55,9 +59,37 @@ public sealed class Blizzard : MonoBehaviour
 
 		if (_groundDrift == null)
 			return;
-		_block ??= new MaterialPropertyBlock();
+		if (_block == null)
+		{
+			_block = new MaterialPropertyBlock();
+			_block.SetTexture(NoiseId, _noise = BuildNoise());
+		}
 		_block.SetVector(TravelId, _travel);
 		_block.SetFloat(IntensityId, Mathf.Lerp(_calmDrift, _stormDrift, storm));
 		_groundDrift.SetPropertyBlock(_block);
+	}
+
+	private void OnDestroy()
+	{
+		if (_noise != null)
+			Destroy(_noise);
+	}
+
+	// Random values for the drift's noise, one per cell; tiles.
+	private static Texture2D BuildNoise()
+	{
+		var random = new System.Random(7351);
+		var values = new byte[NoiseSize * NoiseSize];
+		random.NextBytes(values);
+		var texture = new Texture2D(NoiseSize, NoiseSize, TextureFormat.R8, false, true)
+		{
+			name = "SnowDriftNoise",
+			hideFlags = HideFlags.HideAndDontSave,
+			wrapMode = TextureWrapMode.Repeat,
+			filterMode = FilterMode.Bilinear,
+		};
+		texture.SetPixelData(values, 0);
+		texture.Apply(false, true);
+		return texture;
 	}
 }

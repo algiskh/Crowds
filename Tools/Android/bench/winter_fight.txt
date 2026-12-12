@@ -1,0 +1,14 @@
+# The winter intro's fight (25 mobs at the storm's worst) at one graphics quality; run once per quality= (low, medium).
+# "uncapped" shows the headroom under the low quality's 30 fps cap. Stains live ~21 s on phones, hence the long settles.
+level=Level_Winter
+quality=low
+warmup=12
+settle=4
+measure=12
+repeat=2
+mob=ZombieSoldier+NbcZombie
+stage=start|intro=storm,crowd=25,settle=12
+stage=fight|crowd=25
+stage=uncapped|crowd=25,fps=60
+stage=uncapped-projectors|crowd=25,fps=60,flatblood=0,settle=24
+stage=uncapped-again|crowd=25,fps=60,settle=24

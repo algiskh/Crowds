@@ -85,7 +85,10 @@ public sealed class SnowPrints : MonoBehaviour
 	}
 
 	/// <summary>A new print at <paramref name="ground"/>, toes toward <paramref name="forward"/> (flat, normalised).</summary>
-	public void Add(Vector3 ground, Vector3 forward)
+	public void Add(Vector3 ground, Vector3 forward) => Add(ground, forward, Time.time);
+
+	/// <summary>The same with its time of birth (Time.time); until a birth in the future the print just stays.</summary>
+	public void Add(Vector3 ground, Vector3 forward, float birth)
 	{
 		ground.y += _lift;
 		var right = new Vector3(forward.z, 0f, -forward.x) * _size.x;
@@ -101,7 +104,7 @@ public sealed class SnowPrints : MonoBehaviour
 		void Set(int i, Vector3 position, float x, float y) => _vertices[i] = new Vertex
 		{
 			Position = position,
-			Data = new Vector4(x, y, Time.time, _serial),
+			Data = new Vector4(x, y, birth, _serial),
 			Forward = flat,
 		};
 	}

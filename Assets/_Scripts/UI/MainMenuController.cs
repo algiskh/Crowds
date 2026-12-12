@@ -140,6 +140,13 @@ public class MainMenuController : MonoBehaviour
 					return;
 				}
 		}
+		// The story intro is in no list.
+		var intro = _campaignLibrary != null ? _campaignLibrary.Intro : null;
+		if (intro != null && string.Equals(intro.Id, bench.Level, StringComparison.OrdinalIgnoreCase))
+		{
+			Play(intro);
+			return;
+		}
 		Crowds.Bench.BenchConfig.Fail($"level '{bench.Level}' is in neither library");
 	}
 

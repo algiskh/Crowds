@@ -30,6 +30,9 @@ namespace Crowds.Bench
 	/// stage=lite|post=0,shadows=0,decals=0
 	/// stage=crowd40|crowd=40    #   crowd=N keep N mobs (spawned on a ring, they walk to the player; never removed —
 	///                           #   put crowd stages last), at=x:z teleport the player, mob=Fast,
+	///                           #   settle=s / measure=s for this stage only,
+	///                           #   intro=fight|storm|ending (story intro only: the fight begins / at its blizzard's
+	///                           #   worst / the player dies and the camera leaves; god mode ends there),
 	///                           #   anything else = DevPerfOverrides keys (scale, upscale, hdr, shadows, shadowres, post,
 	///                           #   decals, fps, fx.NAME=0|1 volume component, e.g. fx.Bloom=0 — the header lists them)
 	/// </code>
@@ -157,6 +160,9 @@ namespace Crowds.Bench
 		public int Crowd = -1;          // -1 = leave the mobs as they are
 		public string Mob;              // overrides BenchConfig.Mob for this stage's spawns
 		public Vector2? At;             // player teleport (x, z)
+		public float Settle = -1f;      // < 0 = BenchConfig's
+		public float Measure = -1f;
+		public string Intro;            // fight | storm | ending
 		public readonly List<string> PerfLines = new();
 
 		public static BenchStage Parse(string value)
@@ -174,6 +180,9 @@ namespace Crowds.Bench
 				{
 					case "crowd": stage.Crowd = (int)BenchConfig.F(v); break;
 					case "mob": stage.Mob = v; break;
+					case "settle": stage.Settle = BenchConfig.F(v); break;
+					case "measure": stage.Measure = BenchConfig.F(v); break;
+					case "intro": stage.Intro = v.ToLowerInvariant(); break;
 					case "at":
 						var xz = v.Split(':');
 						stage.At = new Vector2(BenchConfig.F(xz[0]), BenchConfig.F(xz[1]));

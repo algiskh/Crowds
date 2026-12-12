@@ -1,0 +1,23 @@
+# Story intro (Level_11_Winter, Docs/tasks/T-006.md): calm snow, the fight at the blizzard's worst, what each part
+# costs, the camera leaving. The crowd is kept at 25 mobs (the soldiers shoot them, new ones come).
+level=Level_Winter
+warmup=12
+settle=3
+measure=10
+mob=ZombieSoldier+NbcZombie
+stage=calm
+stage=calm-nosnow|hide.Snowfall=1
+stage=storm|intro=storm
+stage=storm-noflakes-nodrift|hide.Snowfall=1
+stage=storm-nodrift|hide.GroundDrift=1
+stage=storm-noprints|hide.SnowPrints=1
+stage=storm-nolights|lights=0
+stage=storm-lightrange|lightrange=0.5
+stage=storm-again
+stage=fight25|crowd=25,settle=8
+stage=fight25-nolights|crowd=25,lights=0
+stage=fight25-nosnow|crowd=25,hide.Snowfall=1
+stage=fight25-nodecals|crowd=25,decals=0
+stage=fight25-noshadows|crowd=25,shadows=0
+stage=fight25-again|crowd=25
+stage=flyout|intro=ending,settle=2.6,measure=7

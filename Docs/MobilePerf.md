@@ -340,6 +340,42 @@ slightly thinner in the middle. 20-mob stages were noisy (mobs still converging 
 (`Builds/Bench/20261204-123908-smoke/lite.jpg`), while each key alone looks normal. Probably the void mask or
 see-through shader reacting to the missing shadows or DBuffer at runtime. Not investigated.
 
+## Winter intro (2026-12-12, dev build, `Builds/Bench/20261212-104118-winter`)
+
+Preset `winter`, one pass, Moto G31, battery 22.7 → 23.6 °C, thermal 0. Frame times snap to vsync steps (17 ms), so small
+differences are noise.
+
+| Stage | fps | avg ms | p95 | draws |
+|---|---|---|---|---|
+| calm / calm without snow | 20.0 / **31.9** | 50.1 / 31.3 | 51 / 34 | 99 / 97 |
+| storm | 19.7 | 50.7 | 51 | 110 |
+| storm, no flakes, no drift | 31.6 | 31.7 | 34 | 108 |
+| storm, no ground drift only | **31.1** | 32.2 | 34 | 109 |
+| storm, no prints | 19.8 | 50.6 | 51 | 109 |
+| storm, no lights (3) | 24.5 | 40.7 | 51 | 110 |
+| 25 mobs (twice) | 17.2 / 17.0 | 58.1 / 59.0 | 68 | 155 / 148 |
+| 25 mobs, no snow | **27.9** | 35.8 | 51 | 121 |
+| 25 mobs, no decals / no shadows | 19.4 / 16.9 | 51.5 / 59.3 | 68 | 124 / 129 |
+| fly-out | 19.0 | 52.7 | 68 | 96 |
+
+GPU-bound (the main thread waits 36–38 ms for the present). The ground drift quad (`Crowds/Snow Drift`) alone costs
+~18 ms, in calm weather too: it covers the whole screen and computes 4 procedural noises (16 hashes) per pixel. Flakes, prints and shadows
+cost nothing measurable; the lights ~10 ms, decals ~7 ms with 25 mobs.
+
+**Fix:** the drift's noise comes from a 256 x 256 texture of random values (`Blizzard.BuildNoise`), the axes from the vertex
+shader; the same look. Second run (`Builds/Bench/20261212-104904-winter`, battery 24.7 → 25.4 °C): the drift costs ~5 ms.
+
+| Stage | before, fps / ms | after, fps / ms |
+|---|---|---|
+| calm | 20.0 / 50.1 | 27.4 / 36.5 |
+| storm | 19.7 / 50.7 | 26.9 / 37.1 (again: 26.9) |
+| 25 mobs | 17.2 / 58.1 | 23.9 / 41.8 (again: 23.8) |
+| fly-out | 19.0 / 52.7 | 26.4 / 37.9 |
+| storm, no lights / light range x0.5 | 24.5 / 40.7 | 35.2 / 28.4, 33.0 / 30.3 |
+| 25 mobs, no lights / no decals | – / 19.4 | 31.2 / 32.0, 28.9 / 34.6 |
+
+Next candidate: the range of the point/spot lights on phones (x0.5 on top of the level's `_mobileLightRangeScale` 0.8, i.e. 0.4 = ~7 ms in the storm).
+
 ## Next step (older plan, partly done by the benchmark above)
 
 `HitchMonitor` now adds an `engine avg:` line to each `[Perf]` summary. It shows the per-frame time of Unity markers:
