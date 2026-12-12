@@ -151,7 +151,7 @@ namespace Crowds.EditorTools
 				QuotaOf(W3, 4f, 0.3f, cleared, "Узкий служебный проезд — не дайте себя зажать"),
 				Step(DifficultyLevel.level6, 0f, new[] { InZone(Z4) }, "Перекрёсток. Военные перекрыли улицы — но мертвецы лезут через заслоны"),
 				QuotaOf(W4, 6f, 0.25f, cleared, "Большая битва на перекрёстке — волна 1/2"),
-				QuotaOf(W5, 10f, 0.22f, cleared, "Последняя волна! Припасы в центре перекрёстка"),
+				QuotaOf(W5, 10f, 0.4f, cleared, "Последняя волна! Припасы в центре перекрёстка"),
 				Step(DifficultyLevel.boss, 0f, new[] { InZone(ZExit) }, "Перекрёсток зачищен! Военные открыли проезд на западе — уходите по Мейн-стрит"),
 				VenueKit.Finish(),
 			};
@@ -1393,6 +1393,18 @@ namespace Crowds.EditorTools
 			foreach (var (end, dir) in new[] { (a - u * 0.35f, -1f), (b + u * 0.35f, 1f) })
 				for (float s = 0.2f; s < ApronDepth + 0.2f; s += 2f)
 					Jersey(root, decor, end + outward * Mathf.Min(s + 1f, ApronDepth - 0.65f), lineYaw + 90f);
+			// An exit gate needs a fence to be a gate in: chain-link over the jersey line on both sides of it and along the
+			// sides of the apron.
+			if (gateHalf > 0f)
+			{
+				float gateEdge = GateW * 0.5f + 0.1f;
+				var farA = outerA - u * 0.35f;
+				var farB = outerA + u * (len + 0.35f);
+				ChainFence(decor, root, farA, outerA + u * (len * 0.5f - gateEdge), FenceH);
+				ChainFence(decor, root, outerA + u * (len * 0.5f + gateEdge), farB, FenceH);
+				ChainFence(decor, root, a - u * 0.35f, farA, FenceH);
+				ChainFence(decor, root, b + u * 0.35f, farB, FenceH);
+			}
 			// Spawns right in front of the outer line, behind each gap.
 			for (int g = 0; g < 2; g++)
 			{

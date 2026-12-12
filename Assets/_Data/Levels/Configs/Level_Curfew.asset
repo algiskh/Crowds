@@ -305,6 +305,7 @@ MonoBehaviour:
   _allowPerkCards: 1
   _allowCheckpoints: 1
   _bonusOverrides: []
+  _playerBody: {fileID: 0}
   references:
     version: 2
     RefIds: []

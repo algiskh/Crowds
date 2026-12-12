@@ -42,7 +42,7 @@ run first** (cars, Humvees, hazmat trucks).
   9. `boss` step: reach the exit zone; a floating `TutorialArrow` marker points at the gate; the exit zone is 8 m beyond it on the road
   10. Finish
 - **Waves:** they get harder level by level, from Slow/Fast at the start to Fatman / Gunner / Grenadier / ToxicHelmet by
-  W5. The weapon-drop whitelist is Pistol, SMG, Shotgun, AR and Revolver.
+  W5. W5 spawns at one mob per 0.4 s (was 0.22; 7 deaths in a row on the phone, 2026-12-12). The weapon-drop whitelist is Pistol, SMG, Shotgun, AR and Revolver.
 
 **Camera rule.** The camera looks toward −X −Z at 47°. A building whose −X or −Z side faces a play area would hide that
 area, so those buildings are one storey. Two- and three-storey buildings stand only where the play area lies on their
@@ -192,3 +192,6 @@ The level works without these; each one would replace a flat colour:
 5. **Asphalt with cracks and patches** (a large 1024 seamless tile) for the streets. Asphalt is fine aggregate now.
 6. **Military camo / olive drab paint** for the Humvees and sandbag canvas, if they should look less flat.
 7. **Wood planks (fence boards)** seamless, natural colour. The suburb fences use painted white wood tinted brown for now.
+
+**Exit fence:** the exit road block (`Barricade` with `gateHalf > 0`, also Curfew) has a 2.6 m chain-link fence over the
+jersey line on both sides of the gate and along the sides of the apron.

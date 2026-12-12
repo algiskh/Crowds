@@ -250,7 +250,7 @@ MonoBehaviour:
   - DifficultyLevel: 8
     DifficultyTimer: 10
     SpeedMultiplier: 1
-    InterSpawnCooldown: 0.22
+    InterSpawnCooldown: 0.4
     RestTime: 10
     EndConditions:
     - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
@@ -317,7 +317,9 @@ MonoBehaviour:
   _bannedMobBonusIds: []
   _allowBloodPools: 0
   _allowPerkCards: 1
+  _allowCheckpoints: 1
   _bonusOverrides: []
+  _playerBody: {fileID: 0}
   references:
     version: 2
     RefIds: []
