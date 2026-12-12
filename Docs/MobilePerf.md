@@ -485,3 +485,11 @@ draw, `Docs/GraphicsQuality.md` ▸ No decal pass on Low. The split works at eve
 
 Level with Main Street and Night. Survival stages open the perk window (pause) at 30 s: crowd stages must finish before it.
 
+## Black screen for 5 minutes at launch (2026-12-12)
+
+One launch of the dev APK without adb stood still for 291 s between creating the swap chain and loading the first scene, then went on
+by itself; no errors. The build had `ConnectWithProfiler`: the player looks for the Editor PC while starting (127.0.0.1, then every IP
+of the PC). Relaunches without adb: +10 s with that flag, 0 without it. The 5 minutes did not reproduce; suspect = that connection going
+through the VPN on the phone (released ~300 s after it was opened, like an idle timeout) — not proven. The flag is removed from
+`AndroidBuild`; attach from the Profiler window instead. Seen again without the flag → the cause is elsewhere, pull logcat
+(`logcat -d -v time`) before relaunching.

@@ -199,7 +199,9 @@ namespace Crowds.EditorTools
 				target = BuildTarget.Android,
 				targetGroup = BuildTargetGroup.Android,
 				// Development: profiler attachable, readable stack traces; the HitchMonitor log works on device.
-				options = release ? BuildOptions.None : BuildOptions.Development | BuildOptions.ConnectWithProfiler,
+				// No ConnectWithProfiler: the player then looks for this PC while starting, and without adb that can hold
+				// a black screen for minutes. Attach from the Profiler window instead (its target list).
+				options = release ? BuildOptions.None : BuildOptions.Development,
 			};
 
 			var report = BuildPipeline.BuildPlayer(options);
