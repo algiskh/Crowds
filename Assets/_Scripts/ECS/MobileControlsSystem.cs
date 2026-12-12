@@ -16,6 +16,9 @@ namespace ECS
 	{
 		private readonly EcsCustomInject<PlayerConfig> _playerConfig = default;
 
+		// The reload button pulses at this share of the magazine or less (the game never tops it up by itself).
+		private const float ReloadHintShare = 0.4f;
+
 		private MobileControls _controls;
 
 		public void Init(IEcsSystems systems)
@@ -59,6 +62,15 @@ namespace ECS
 				_controls.SetGrenadeIcon(world.ShrapnelGrenadeIcon(holder.Value.PerkConfigHolder, hud: true));
 			if (world.TryGetAsSingleton<PlayerInputComponent>(out var input))
 				_controls.SetMeleeReady(input.MeleeCooldown <= 0f);
+			_controls.SetReloadHint(ShouldReload(world));
 		}
+
+		private static bool ShouldReload(EcsWorld world) =>
+			!world.IsUnarmed() &&
+			world.TryGetAsSingleton<WeaponComponent>(out var weapon) && weapon.GunConfig != null &&
+			world.TryGetAsSingleton<ReloadingComponent>(out var reloading) &&
+			reloading.ReloadTime <= 0f && reloading.ShutteringTime <= 0f &&
+			weapon.CurrentMagazineCount <= world.MagazineCapacity(weapon.GunConfig) * ReloadHintShare &&
+			world.GetAsSingleton<AmmoInventoryComponent>().Get(weapon.GunConfig.Caliber) > 0;
 	}
 }

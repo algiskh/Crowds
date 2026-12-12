@@ -79,6 +79,9 @@ public sealed class MobileControls
 	/// <summary>Melee on cooldown → dimmed.</summary>
 	public void SetMeleeReady(bool ready) => _melee?.SetAvailable(ready);
 
+	/// <summary>The magazine is running low and there are spare rounds → the reload button pulses.</summary>
+	public void SetReloadHint(bool hint) => _reload?.SetHighlighted(hint);
+
 	private void Build(MobileControlsSettings settings)
 	{
 		_root = new GameObject("MobileControls");
@@ -106,6 +109,7 @@ public sealed class MobileControls
 		}
 		_reload = BuildButton("ReloadButton", settings, settings.ReloadButtonOffset, settings.ButtonSize,
 			NeonPalette.Cyan, NeonPalette.CyanLight, settings.ReloadIcon, "ПЕРЕЗАР.", withCount: false, out _);
+		_reload.SetupHighlight(_reload.transform.parent.Find("Visual/Disc").GetComponent<Graphic>(), NeonPalette.Cyan);
 
 		_pause = BuildButton("PauseButton", settings, Vector2.zero, PauseButtonSize,
 			NeonPalette.StrokeLight, NeonPalette.Text, null, "II", withCount: false, out _);
