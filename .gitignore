@@ -45,3 +45,5 @@ obj
 **/StreamingAssets.meta
 
 .utmp/
+
+__pycache__/

@@ -2,7 +2,7 @@
 
 Run from the repo root:  py -I ArtSource/make_perk_icons.py
   Flame.png — Passive Aggression (PerkConfigBuilder): a stylised flame with an inner tongue cut out.
-  FavoriteGun.png — Favourite Weapon (after Assets/REFs/lovely_weapon_logo.png): a 1911-style pistol with a flower
+  FavoriteGun.png — Favourite Weapon (after Assets/REFs/Icons/lovely_weapon_logo.png): a 1911-style pistol with a flower
       cut into the grip and a vine on the slide, a bullet dot and a striped heart flying out of the muzzle.
   Armor1.png / Armor2.png — Armour level 1 / 2+ (after plate_carrier.jpg / plate_carrier_full.png): a plate carrier
       with MOLLE slots, then the full set: collar, shoulder pads, groin flap.

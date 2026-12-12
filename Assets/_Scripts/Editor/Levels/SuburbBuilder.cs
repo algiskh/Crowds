@@ -1064,7 +1064,7 @@ namespace Crowds.EditorTools
 			Tex(_roofBrown, LevelTextures.RoofShingles, new Color(0.36f, 0.27f, 0.22f), 2f);
 			Tex(_roofSlate, LevelTextures.RoofShingles, new Color(0.3f, 0.33f, 0.38f), 2f);
 			// White trims (window/door casings, posts, fascia, garage doors, shed doors) and picket fences: old
-			// white-painted wood, 1 m tile (ref Assets/REFs/white-painted-old-wood-pbr-texture.jpg).
+			// white-painted wood, 1 m tile (ref Assets/REFs/Textures/white-painted-old-wood-pbr-texture.jpg).
 			Tex(_trim, LevelTextures.WoodPaintedWhite, new Color(0.97f, 0.97f, 0.95f), 1f);
 			Tex(_fence, LevelTextures.WoodPaintedWhite, new Color(0.96f, 0.96f, 0.94f), 1f);
 		}

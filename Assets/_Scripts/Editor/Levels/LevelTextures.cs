@@ -30,7 +30,7 @@ namespace Crowds.EditorTools
 		internal const string TileWhite = Folder + "/Tile_White.jpg";            // 8×8 square tiles, greyscale
 		internal const string TileBroken = Folder + "/Tile_Broken.jpg";          // 8×8 glazed tiles, some broken; colour
 		internal const string Snow = Folder + "/Snow.jpg";                       // fresh snow, greyscale (winter level)
-		// Lawn grass (ArtSource/make_level_textures.py `grass`, ref Assets/REFs/grass.jpg): 256, colour divided by its mean
+		// Lawn grass (ArtSource/make_level_textures.py `grass`, ref Assets/REFs/Textures/grass.jpg): 256, colour divided by its mean
 		// (≈ grey on average, a hint of hue variation), tinted per material — LevelSurfaces.ApplyGrass.
 		internal const string Grass = Folder + "/Grass.jpg";
 		// Hedge leaves (make_level_textures.py `hedge`, ArtSource/Textures/bush.jpg): 256, colour-neutralised like the
@@ -40,7 +40,7 @@ namespace Crowds.EditorTools
 		internal const string BrickRed = Folder + "/Brick_Red.jpg";               // old red brick, colour, 512
 		internal const string BrickPainted = Folder + "/Brick_Painted.jpg";       // painted brick, greyscale (tinted), 256
 		internal const string MetalCorrugated = Folder + "/Metal_Corrugated.jpg"; // corrugated sheet, ribs along V, greyscale, 256
-		internal const string Sandbags = Folder + "/Sandbags.jpg";                 // sandbag wall (REFs/sandbags_texture), greyscale, 256
+		internal const string Sandbags = Folder + "/Sandbags.jpg";                 // sandbag wall (REFs/Textures/sandbags_texture), greyscale, 256
 		internal const string GlassFrosted = Folder + "/Glass_Frosted.jpg";       // rippled glass, greyscale, 256
 		internal const string RoofClay = Folder + "/Roof_Clay.jpg";               // clay roof tiles, colour, 256
 		// Prop atlases (mesh UVs, not world UVs).

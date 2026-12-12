@@ -1,6 +1,6 @@
 # Key Level ("Запертая дверь") and Mission Objects — Reference
 
-This is the 2nd campaign level, after `Assets/REFs/LEVEL_KEY.png`. It has three platforms linked by gates, wave fights, a key, and an exit. The level sits on a small reusable "mission" layer on top of difficulty stages: gates, keys, zones, stage loot and objective text. Other scripted levels can reuse the same layer.
+This is the 2nd campaign level, after `Assets/REFs/Layouts/LEVEL_KEY.png`. It has three platforms linked by gates, wave fights, a key, and an exit. The level sits on a small reusable "mission" layer on top of difficulty stages: gates, keys, zones, stage loot and objective text. Other scripted levels can reuse the same layer.
 
 ## Building
 

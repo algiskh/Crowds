@@ -22,7 +22,7 @@ Both builders are safe to re-run: assets are rewritten in place and keep their g
 - **`GroundPainter`.** Flat dressing (convex polys, rects, lines, discs, pies, bands, rings) baked into **one mesh** with a submesh per material. It is visual only and receives decals. Overlapping layers are kept ≥ 1 cm apart, to avoid the z-fighting and decal flicker seen in "Тупик".
 - **`Combine`.** Bakes thousands of primitives (the mall racks) into one mesh asset.
 - **`Bleachers`.** Visual stepped stands with rows of moulded stadium seats.
-- **`SeatRow`.** One row of low-poly plastic stadium seats (refs `Assets/REFs/Stadium_Seat*.jpg`): per seat a pedestal, a pan tilted 6° and a back reclined 12°, flat-shaded boxes without the faces the camera never sees (≈ 60 verts), 0.56 m pitch. One mesh asset per seat count (`Meshes/StadiumSeatRow_<n>`), one material (colour) per row, no shadows, out of the navmesh bake. Local frame: X along the row, seats face −Z, y = 0 on the tread. Used by `Bleachers` (Baseball) and the Hockey stands.
+- **`SeatRow`.** One row of low-poly plastic stadium seats (refs `Assets/REFs/Props/Stadium_Seat*.jpg`): per seat a pedestal, a pan tilted 6° and a back reclined 12°, flat-shaded boxes without the faces the camera never sees (≈ 60 verts), 0.56 m pitch. One mesh asset per seat count (`Meshes/StadiumSeatRow_<n>`), one material (colour) per row, no shadows, out of the navmesh bake. Local frame: X along the row, seats face −Z, y = 0 on the tread. Used by `Bleachers` (Baseball) and the Hockey stands.
 
 ## Бейсбольное поле (Level_06_Baseball)
 

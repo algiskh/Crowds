@@ -43,7 +43,7 @@ namespace Crowds.EditorTools
 		private const string CheerZombieId = "CheerZombie";
 		// Speed bonus → skates on this level (loot icon override + SkatesModifier), see Docs/HockeyLevelFeature.md.
 		private const string SpeedBonusId = "speedup";
-		private const string SkatesRefPath = "Assets/REFs/ice_skates_logo.png";
+		private const string SkatesRefPath = "Assets/REFs/Icons/ice_skates_logo.png";
 		private const string SkatesSpritePath = "Assets/Sprites/Bonuses/IceSkates.png";
 		private const float SkatesCounterGrip = 4f; // grip × 4 when steering against the slide (3 → 12 m/s²)
 

@@ -11,12 +11,21 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 REFS = "Assets/REFs"
+
+
+def ref(name):
+    """Path of a reference picture by file name, whichever topic folder of Assets/REFs it lies in."""
+    for folder, _, files in os.walk(REFS):
+        if name in files:
+            return os.path.join(folder, name)
+    raise FileNotFoundError(f"{name} not found under {REFS}")
+
 OUT = "Assets/Textures"
 SIZE = 512
 
 
 def load(name):
-    return np.asarray(Image.open(os.path.join(REFS, name)).convert("RGB"), dtype=np.float32) / 255.0
+    return np.asarray(Image.open(ref(name)).convert("RGB"), dtype=np.float32) / 255.0
 
 
 def lum(a):
@@ -336,13 +345,13 @@ def dumpster_lid(n=128, seed=5):
 
 
 def dumpster():
-    """Dumpster atlas 512² (DumpsterBuilder UV rects): top half = front panel (Assets/REFs/dumpster.jpg, stickers and
+    """Dumpster atlas 512² (DumpsterBuilder UV rects): top half = front panel (Assets/REFs/Props/dumpster.jpg, stickers and
     graffiti), bottom-left = side panel (dumpster3.jpg plain green steel, colour-matched to the front), bottom-right
     top = lid (the photo's ribbed black lids, stretched), bottom-right bottom = dark steel (rims, wheels, pockets)."""
-    front_src = Image.open(os.path.join(REFS, "dumpster.jpg")).convert("RGB")
+    front_src = Image.open(ref("dumpster.jpg")).convert("RGB")
     front = np.asarray(front_src.crop((54, 182, 395, 336)).resize((512, 256), Image.LANCZOS), dtype=np.float32) / 255.0
     lid = np.concatenate([dumpster_lid()] * 2, axis=1)  # two lids side by side, 128 px each
-    side_src = Image.open(os.path.join(REFS, "dumpster3.jpg")).convert("RGB")
+    side_src = Image.open(ref("dumpster3.jpg")).convert("RGB")
     side = np.asarray(side_src.crop((200, 318, 440, 440)).resize((256, 256), Image.LANCZOS), dtype=np.float32) / 255.0
     # Match the side's average colour to the front's green body (the photos differ in hue/exposure).
     body = front[60:200].reshape(-1, 3)
@@ -374,17 +383,17 @@ TRASH_CELLS = {
     "plain": (176, 288, 496, 512),# handle and anything else
 }
 TRASH_RUBBER = (480, 0, 512, 256)
-TRASH_COLOURS = {"green": (0.34, 0.44, 0.28), "grey": (0.40, 0.41, 0.43)}  # green sampled off REFs/trash_car.png
+TRASH_COLOURS = {"green": (0.34, 0.44, 0.28), "grey": (0.40, 0.41, 0.43)}  # green sampled off REFs/Props/trash_car.png
 TRASH_NUMBERS = {"green": "214", "grey": "216"}
 
 
 def trash_cans():
     """Wheelie bin atlas 1024×512, colour (one material for the whole Prop_TrashCans pair, SuburbLevelsBuilder):
-    per variant front / back / side / lid / lid edge / plain cells after REFs/trash_car.png — ribbed band under the
+    per variant front / back / side / lid / lid edge / plain cells after REFs/Props/trash_car.png — ribbed band under the
     lid, rounded-corner shading, a moulded panel with a painted house number on the front, wheel pockets and an axle
     housing at the back, a lifting ridge on the sides, lid with a raised rim, front lugs and hinge knuckles; grime
-    toward the ground. Grain from REFs/green_plastic_texture.jpg (luminance, high-passed) and scratches from
-    REFs/black_plastic_texture.jpg (its bright lines), so both colours share the same worn plastic."""
+    toward the ground. Grain from REFs/Textures/green_plastic_texture.jpg (luminance, high-passed) and scratches from
+    REFs/Textures/black_plastic_texture.jpg (its bright lines), so both colours share the same worn plastic."""
     from PIL import ImageDraw, ImageFont
     W, H = 1024, 512
     rng = np.random.default_rng(21)
@@ -574,7 +583,7 @@ def utility():
         atlas[y0:y0 + h, x0:x0 + w] = np.clip(a, 0, 1)
 
     def photo(file, box, size):
-        im = Image.open(os.path.join(REFS, file)).convert("RGB").crop(box).resize(size, Image.LANCZOS)
+        im = Image.open(ref(file)).convert("RGB").crop(box).resize(size, Image.LANCZOS)
         return np.asarray(im, dtype=np.float32) / 255.0
 
     def noise(h, w, radius, seed):
@@ -843,7 +852,7 @@ def stencils():
 
 
 def sandbags():
-    """Sandbag wall (Assets/REFs/sandbags_texture.jpg): square crop, greyscale, light falloff flattened, wrapped;
+    """Sandbag wall (Assets/REFs/Textures/sandbags_texture.jpg): square crop, greyscale, light falloff flattened, wrapped;
     tinted per material (khaki), 256. About 9 rows of bags per tile (≈ 1.4 m)."""
     a = load("sandbags_texture.jpg")
     h = a.shape[0]
@@ -878,7 +887,7 @@ def facade_atlas(cells, name, w=1024, h=512):
     n = len(cells)
     atlas = Image.new("RGB", (w, h))
     for i, (f, l, t, r, b) in enumerate(cells):
-        im = Image.open(os.path.join(REFS, f)).convert("RGB")
+        im = Image.open(ref(f)).convert("RGB")
         iw, ih = im.size
         im = im.crop((int(iw * l), int(ih * t), int(iw * r), int(ih * b)))
         x0, x1 = round(i * w / n), round((i + 1) * w / n)
@@ -902,9 +911,9 @@ def town_windows():
 
 # Town sewer atlas (TownLevelBuilder SewerCells): 1024×256, 4 cells of 256 + 1 wide cell; no alpha — the builder maps
 # each cell onto a disc / rectangle of its own shape, so the photo backgrounds are cropped away, never clipped.
-#   u 0.00–0.25  round manhole cover (REFs/Sewer2, circle inscribed in the cell)
-#   u 0.25–0.50  square rusty alley drain (REFs/SewerSmall1)
-#   u 0.50–1.00  long kerb-side storm grate (REFs/Sewer1), v 0.5 ± 0.5 * 157/256 (aspect 3.26 : 1)
+#   u 0.00–0.25  round manhole cover (REFs/Props/Sewer2, circle inscribed in the cell)
+#   u 0.25–0.50  square rusty alley drain (REFs/Props/SewerSmall1)
+#   u 0.50–1.00  long kerb-side storm grate (REFs/Props/Sewer1), v 0.5 ± 0.5 * 157/256 (aspect 3.26 : 1)
 SEWER_STORM_H = 157
 
 
@@ -913,7 +922,7 @@ def sewer():
     atlas = np.full((256, 1024, 3), 0.12, dtype=np.float32)
 
     def crop(name, box, size):
-        im = Image.open(os.path.join(REFS, name)).convert("RGB").crop(box).resize(size, Image.LANCZOS)
+        im = Image.open(ref(name)).convert("RGB").crop(box).resize(size, Image.LANCZOS)
         a = np.asarray(im, dtype=np.float32) / 255.0
         g = lum(a)[..., None]
         return np.clip(g + (a - g) * 0.85, 0, 1)   # a touch less saturated, like the other town textures
@@ -937,7 +946,7 @@ def sewer():
 
 
 # Warning signs + barrier tape atlas (WarningKit.SignCell / TapeRow), 1024×512, no alpha:
-#   top half    4 cells of 256²: CAUTION (REFs/warning_sign), DANGER (warning_sign2), RESTRICTED AREA BIOHAZARD
+#   top half    4 cells of 256²: CAUTION (REFs/Props/warning_sign), DANGER (warning_sign2), RESTRICTED AREA BIOHAZARD
 #               (warningSign2), plain galvanised grey (the sign backs); each sign stretched to its square cell — the
 #               quads are sized by the photo's own aspect (WarningKit.SignAspects), so nothing looks squashed.
 #   bottom half 4 tape rows of 1024×64, each exactly 2 (or 8) pattern periods long → a tape repeats seamlessly along
@@ -959,12 +968,12 @@ WARNING_TAPES = [
 def warning():
     atlas = np.zeros((512, 1024, 3), dtype=np.float32)
     for i, (f, box) in enumerate(WARNING_SIGNS):
-        im = Image.open(os.path.join(REFS, f)).convert("RGB").crop(box).resize((256, 256), Image.LANCZOS)
+        im = Image.open(ref(f)).convert("RGB").crop(box).resize((256, 256), Image.LANCZOS)
         atlas[0:256, i * 256:(i + 1) * 256] = np.asarray(im, dtype=np.float32) / 255.0
     rng = np.random.default_rng(3)
     grey = 0.55 + 0.04 * blur_wrap(rng.standard_normal((256, 256)).astype(np.float32), 6)[..., None]
     atlas[0:256, 768:1024] = np.clip(grey * np.array([0.98, 1.0, 1.02]), 0, 1)
-    tape = Image.open(os.path.join(REFS, "warning_tape.png")).convert("RGB")
+    tape = Image.open(ref("warning_tape.png")).convert("RGB")
     for i, (y0, y1, x0, period, n) in enumerate(WARNING_TAPES):
         strip = tape.crop((x0, y0, x0 + int(round(period * n)), y1)).resize((1024, 64), Image.LANCZOS)
         atlas[256 + i * 64:256 + (i + 1) * 64] = np.asarray(strip, dtype=np.float32) / 255.0
@@ -974,7 +983,7 @@ def warning():
 
 
 def snow():
-    """Fresh snow (REFs/snow.jpg, 447², near white and almost flat): colour-neutral, 512. The soft relief is
+    """Fresh snow (REFs/Textures/snow.jpg, 447², near white and almost flat): colour-neutral, 512. The soft relief is
     amplified, otherwise it vanishes from the top-down camera; mean about 0.88, tinted per material (Snow_Ground)."""
     a = load("snow.jpg")
     a = np.repeat(lum(a)[..., None], 3, -1)

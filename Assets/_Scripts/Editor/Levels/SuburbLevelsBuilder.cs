@@ -1154,7 +1154,7 @@ namespace Crowds.EditorTools
 			return BakeProp(t, "Prop_Mailbox", castShadows: true);
 		}
 
-		// Street lamp after Assets/REFs/street_lamp*.jpg: round tapered galvanised pole on a dark base collar, a
+		// Street lamp after Assets/REFs/Props/street_lamp*.jpg: round tapered galvanised pole on a dark base collar, a
 		// swan-neck arm bending out over the street (local +Z — turn it toward the road) and a flat cobra head tilted
 		// slightly up with a glowing underside. Lens ≈ (0, 4.74, 1.3): NeonUiBuilder.PlaceLamps hangs its light below it.
 		internal const float LampHeadY = 4.74f, LampHeadZ = 1.3f;
@@ -1467,7 +1467,7 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>
-		/// Two wheelie bins (green, grey) after Assets/REFs/trash_car.png, ONE material on the generated atlas
+		/// Two wheelie bins (green, grey) after Assets/REFs/Props/trash_car.png, ONE material on the generated atlas
 		/// (LevelTextures.TrashCans, ArtSource/make_level_textures.py trash_cans): tapered body (narrower at the foot),
 		/// lid with a front overhang, handle bar over the hinge, octagonal wheels on an axle at the back (−Z); ribs,
 		/// panels, house numbers, wheel pockets and grime are in the texture.
@@ -1555,7 +1555,7 @@ namespace Crowds.EditorTools
 
 		// Pile of yellow biohazard waste bags + a hazard drum. Walk-through (decor) but stinks: a SewerHatch-type zone
 		// (light poison for the player, 1 HP / 0.5 s) with the Toxic zombie's green fog.
-		// Bags after Assets/REFs/toxic_plastic_bag.jpg (kept yellow): a full, squarish, slightly sagging body, folds
+		// Bags after Assets/REFs/Props/toxic_plastic_bag.jpg (kept yellow): a full, squarish, slightly sagging body, folds
 		// gathering into a twisted neck, a knot and a flared tuft of plastic on top, a CAUTION/BIOHAZARD label.
 		private static GameObject BuildHazmatBags()
 		{

@@ -494,7 +494,7 @@ namespace Crowds.EditorTools
 		private static readonly Dictionary<int, Mesh> SeatRowMeshes = new();
 
 		/// <summary>
-		/// One row of moulded plastic stadium seats (refs Assets/REFs/Stadium_Seat*.jpg): per seat a pedestal, a
+		/// One row of moulded plastic stadium seats (refs Assets/REFs/Props/Stadium_Seat*.jpg): per seat a pedestal, a
 		/// slightly tilted pan and a reclined backrest — one colour, no faces the camera never sees (≈ 60 verts/seat).
 		/// The whole row is one mesh asset (MeshFolder/StadiumSeatRow_&lt;count&gt;, shared by every row of that
 		/// count). Local frame: X along the row (centred), seats face −Z, y = 0 is the tread they stand on.

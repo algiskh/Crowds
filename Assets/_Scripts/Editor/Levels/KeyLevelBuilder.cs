@@ -9,7 +9,7 @@ using UnityEngine.AI;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Builds the campaign level "Запертая дверь" (ref: Assets/REFs/LEVEL_KEY.png) — Tools ▸ Crowds ▸ Levels ▸ Build Key Level.
+	/// Builds the campaign level "Запертая дверь" (ref: Assets/REFs/Layouts/LEVEL_KEY.png) — Tools ▸ Crowds ▸ Levels ▸ Build Key Level.
 	/// Safe to re-run: every asset is rewritten in place (same guids), materials are created once.
 	///
 	/// Layout (floor top y = -0.5, one FloorSector, SectorMode.Sliding):

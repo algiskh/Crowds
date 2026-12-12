@@ -16,7 +16,7 @@ namespace Crowds.EditorTools
 	///   PickupOld_Teal / PickupOld_Rust       — late-'60s pickup (ref Pickup1, F100): round headlights in a full-width
 	///                                           grille, side crease, rounder cab with a white/primer roof, wood bed,
 	///                                           whitewalls + dog-dish caps, patina patches;
-	///   Sedan_Red / Sedan_Silver / Sedan_Navy — mid-'80s three-box compact (ref toyota-corola): flat roof, upright
+	///   Sedan_Red / Sedan_Silver / Sedan_Navy — mid-'80s three-box compact (ref 3dREFS/SedanCompact): flat roof, upright
 	///                                           glass, rectangular headlights, black wrap-around bumpers;
 	///   Truck_Mail                            — postal delivery van (ref MailTruck, LLV): tall box, sloped windshield,
 	///                                           short nose module, red + blue side stripes (no eagle/lettering);
@@ -589,9 +589,9 @@ namespace Crowds.EditorTools
 			}, Rust.All, rim: "rust_steel"), footprint);
 		}
 
-		// ================================================================== '80s compact sedan (ref toyota-corola)
+		// ================================================================== '80s compact sedan (ref 3dREFS/SedanCompact)
 
-		// Measured off ArtSource/Models/toyota-corola (a mid-'80s three-box compact, E80-like; scaled to 4.1 m — its
+		// Measured off ArtSource/3dREFS/SedanCompact (a mid-'80s three-box compact, E80-like; scaled to 4.1 m — its
 		// wheelbase then comes out at 2.43 like the real car; see the vehicle-ref skill): wheels r 0.29 at z +1.27 /
 		// −1.16, round arches topping at 0.65, sills at 0.18, body half width 0.80, belt 0.97, flat roof 1.385 from
 		// the back edge z −1.08 to the windshield top z 0.32, windshield down to the cowl (0.92, 0.95), rear window
@@ -965,7 +965,7 @@ namespace Crowds.EditorTools
 			}, rim: "military_olive"), new Bounds(new Vector3(0, 0.89f, 0), new Vector3(2.18f, 1.78f, 4.66f)));
 		}
 
-		// ================================================================== MRAP (ref ArtSource/Models/mrap-vehicle-3d-model)
+		// ================================================================== MRAP (ref ArtSource/3dREFS/Mrap)
 
 		/// <summary>
 		/// MaxxPro-like MRAP, measured from the reference (L 6.57, wheelbase 3.90 like the real one, hull ±1.21, wheels

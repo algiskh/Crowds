@@ -35,7 +35,7 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
 
 ## What's in it
 
-- **Ground**: one 120 × 120 m `FloorSector` (`Snow_Ground`: `Assets/Textures/Snow.jpg`, made from `Assets/REFs/snow.jpg` by
+- **Ground**: one 120 × 120 m `FloorSector` (`Snow_Ground`: `Assets/Textures/Snow.jpg`, made from `Assets/REFs/Textures/snow.jpg` by
   `py ArtSource/make_level_textures.py snow`), continued 80 m further by `FarField` (visual only) into the fog; `SnowSwells` —
   low visual mounds. Footsteps: materials with "snow" in the name → `Snow` in `FootstepSurfaces.Classify`
   (own steps for the player, the nearest zombies and the crowd: `Docs/FootstepsFeature.md`).

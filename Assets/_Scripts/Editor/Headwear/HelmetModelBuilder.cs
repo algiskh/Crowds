@@ -13,7 +13,7 @@ namespace Crowds.EditorTools
 	///
 	///  • HardHat_Construction — orange construction hard hat: dome with a centre ridge and a brim with a front peak.
 	///    → new MobConfig "ToxicHelmet" (copy of Toxic, x2 HP), created if missing and added to MobConfigHolder.
-	///  • Helmet_PASGT — bare taupe PASGT ("Fritz", after Assets/REFs/pasgt.jpg): rounded dome cut high over the
+	///  • Helmet_PASGT — bare taupe PASGT ("Fritz", after Assets/REFs/Equipment/pasgt.jpg): rounded dome cut high over the
 	///    brow, dropping at the temples to cover the ears and nape, flared skirt with a small front visor lip,
 	///    side bolts, black V chin-strap harness. → MobConfig "GunnerMob".
 	///
@@ -42,7 +42,7 @@ namespace Crowds.EditorTools
 
 			var orange = GetOrCreateMaterial("Helmet_SafetyOrange", new Color(1f, 0.42f, 0.05f), 0f, 0.62f);
 			var orangeDark = GetOrCreateMaterial("Helmet_SafetyOrangeDark", new Color(0.82f, 0.30f, 0.03f), 0f, 0.5f);
-			// Black shell (reference shape: Assets/REFs/pasgt.jpg), dark metal bolts, black webbing for the harness.
+			// Black shell (reference shape: Assets/REFs/Equipment/pasgt.jpg), dark metal bolts, black webbing for the harness.
 			var pasgtShell = GetOrCreateMaterial("Helmet_PASGT_Black", new Color(0.07f, 0.07f, 0.075f), 0f, 0.3f);
 			var bolt = GetOrCreateMaterial("Helmet_Bolt", new Color(0.32f, 0.32f, 0.34f), 0.6f, 0.45f);
 			var webbing = GetOrCreateMaterial("Helmet_Webbing", new Color(0.06f, 0.06f, 0.07f), 0f, 0.08f);

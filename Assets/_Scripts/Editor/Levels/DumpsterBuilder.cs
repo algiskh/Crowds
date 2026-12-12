@@ -9,7 +9,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Reinforced dumpster — Tools ▸ Crowds ▸ Content ▸ Build Dumpster. A textured green steel dumpster (refs
-	/// Assets/REFs/dumpster*.jpg → atlas Assets/Textures/Dumpster.jpg by ArtSource/make_level_textures.py `dumpster`):
+	/// Assets/REFs/Props/dumpster*.jpg → atlas Assets/Textures/Dumpster.jpg by ArtSource/make_level_textures.py `dumpster`):
 	/// slanted body, two ribbed black lids, fork pockets, skid and casters, all in one mesh with one material.
 	/// It is a <see cref="Breakable"/> (config _Data/Breakables/Dumpster.asset, id "dumpster"): very tough (1500 HP,
 	/// bullets / explosions / melee, mobs can't bash it), stops bullets like any box breakable, sparks on hits; on

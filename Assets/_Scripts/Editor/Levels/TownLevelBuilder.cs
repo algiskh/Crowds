@@ -10,7 +10,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Campaign level "Мейн-стрит" (Level_09_MainStreet) — Tools ▸ Crowds ▸ Levels ▸ Build Main Street Level. A small American
-	/// downtown of two- and three-storey brick blocks (refs Assets/REFs/Building*.jpg, buildings2.png, building_windows*):
+	/// downtown of two- and three-storey brick blocks (refs Assets/REFs/Buildings/Building*.jpg, buildings2.png, building_windows*):
 	/// a maze of back alleys behind the shops, ending at a big crossroads where the National Guard closed every road with
 	/// NBC barricades. Runs toward −X (up the screen):
 	///   S1 Back alley       x[−30,0]     z[−4,4]    — start; fire escapes, dumpsters, a fenced yard; wave 1 from back doors.

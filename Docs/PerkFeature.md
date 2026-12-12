@@ -104,7 +104,7 @@ Number / Integer). `PerkConfig.ValueAt(stacks)` считает итог (ValuePe
 Веса: обычные 10, редкие 4. Иконки: белый атлас Modern GDR (`*_Bright`) и белые иконки Navidtbt (128 px),
 тонируются цветом редкости; чего нет в паках — рисует `ArtSource/make_perk_icons.py` в `Assets/Sprites/Perks`
 (`Flame.png` у пассивной агрессии; `FavoriteGun.png` — пистолет с цветочным узором и сердцем из дула, по
-`Assets/REFs/lovely_weapon_logo.png`; `Armor1.png` / `Armor2.png` — плитник / полный бронежилет с воротником, наплечниками
+`Assets/REFs/Icons/lovely_weapon_logo.png`; `Armor1.png` / `Armor2.png` — плитник / полный бронежилет с воротником, наплечниками
 и паховой защитой, по `plate_carrier*.png|jpg`; `Blast1.png` / `Blast2.png` — облако взрыва с шипами / взрыв мощнее
 с кольцом лучей и обломками, по `explosion_logo.png`).
 

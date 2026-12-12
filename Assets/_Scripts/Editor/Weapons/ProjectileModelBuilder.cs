@@ -7,7 +7,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Builds the primitive projectile visuals: bullets per caliber (cylinder + hemispherical nose along +Z),
-	/// shotgun pellets (spheres) and the M67 grenade (Assets/REFs/M67.png, without the pin).
+	/// shotgun pellets (spheres) and the M67 grenade (Assets/REFs/Weapons/M67.png, without the pin).
 	/// Tools ▸ Crowds ▸ Content ▸ Build Projectile Models. Safe to re-run.
 	///
 	/// Existing prefabs are edited in place (same guid → AmmoConfig / MainHolder references stay): the root keeps its

@@ -1,6 +1,6 @@
 # Campaign level "Мейн-стрит" + reinforced dumpster
 
-A small American downtown: two- and three-storey brick blocks (refs `Assets/REFs/Building*.jpg`, `buildings2.png`,
+A small American downtown: two- and three-storey brick blocks (refs `Assets/REFs/Buildings/Building*.jpg`, `buildings2.png`,
 `building_windows*.jpg`). The player fights through a maze of back alleys behind the shops to a big crossroads that the
 National Guard has closed with NBC barricades. The final battle happens there. Then the soldiers open a gate in the west road block, and the player leaves along the
 open Main Street road beyond it.
@@ -53,16 +53,16 @@ area, so those buildings are one storey. Two- and three-storey buildings stand o
 - **Fronts:** shop windows (`Glass_Frosted`), awnings, and signboards from the `Town_Signs` atlas (`SignQuad`).
 - **Stencil ads ("ghost signs"):** old painted adverts on blank brick end walls — `Bld.Stencil(side, index, at, y, width)` puts a quad (height = width / 4) from the `Town_Stencils` atlas 1.2 cm off the face (material `Town_Stencils`: alpha clip, chipped paint shows the brick, mips keep coverage). Rows: 0 MAPLE GARAGES / TIRES · BATTERIES · TOWING, 1 HOLT & SONS / FEED · SEED · HARDWARE, 2 ROOMS $2 / HOT BATHS · STEAM HEAT (yellow), 3 DRINK FIZZ / 5¢ · ICE COLD. Placed: `S1S_Corner` +X end wall facing the street left of the start (MAPLE GARAGES), `BG_S1_N` +X, `BG_N_E` +X, `BG_S2_South` +X. New ad: add a row to `STENCILS` in `ArtSource/make_level_textures.py` (4 rows fit; more → change `StencilRow`), `py ArtSource/make_level_textures.py stencils`, then `.Stencil(...)` on a camera-facing (+X / +Z) blank face.
 - **Upper floors:** windows, a cornice and a parapet with coping. Unlit windows are photo quads from the
-  `Town_Windows` atlas (`AtlasQuad`, refs `Assets/REFs/window1..5.png`: shutters, two wooden sashes, boarded up, dark
+  `Town_Windows` atlas (`AtlasQuad`, refs `Assets/REFs/Buildings/window1..5.png`: shutters, two wooden sashes, boarded up, dark
   casement), each at its photo's aspect, 1.95 m tall: one style per face (sash or casement), ~10 % boarded, ~10 %
   shuttered. Lit ones (~14 %) keep the emissive glass in a painted frame.
 - **Fire escapes** fit the window grid: the landings end on piers between windows (two windows wide centred on a pier, or one window wide when the windows are > 3.1 m apart), so the side rails never run into a window frame.
-- **Backs:** fire escapes, back doors, vents, a garage shutter. Wall utility boxes (`UtilityBox`, 1 in 5 back-face slots) are atlas boxes on `Town_Utility.jpg` (`make_level_textures.py utility`, cells mirrored in `UtilityAtlas`, which also builds the condensers for Dinery and the Cold Storage fridges): a meter bank (2 × 3 meters), a grey plastic enclosure (photo `REFs/utility box on brick wall RAW texture.png`) or a rusty panel with a high-voltage sign, each with a galvanized conduit up to under the string course. The meter bank and the rusty panel are painted procedurally after `REFs/multiple electric meters on brick wall.png` / `electricitybox1.png` — those refs are watermarked stock previews and are not copied. Drain pipes are galvanized cylinders (`Metal_Galvanized.jpg`, `make_level_textures.py galvanized`, from `REFs/galvanized conduit.jpg` with the tubes' shading removed), as are roof vents and the chain-link posts / gate tubes (`Town_PostMetal`). Curbs and wheel stops are textured concrete. Fake (non-opening) steel back doors are photo quads from
+- **Backs:** fire escapes, back doors, vents, a garage shutter. Wall utility boxes (`UtilityBox`, 1 in 5 back-face slots) are atlas boxes on `Town_Utility.jpg` (`make_level_textures.py utility`, cells mirrored in `UtilityAtlas`, which also builds the condensers for Dinery and the Cold Storage fridges): a meter bank (2 × 3 meters), a grey plastic enclosure (photo `REFs/Buildings/utility box on brick wall RAW texture.png`) or a rusty panel with a high-voltage sign, each with a galvanized conduit up to under the string course. The meter bank and the rusty panel are painted procedurally after `REFs/Buildings/multiple electric meters on brick wall.png` / `electricitybox1.png` — those refs are watermarked stock previews and are not copied. Drain pipes are galvanized cylinders (`Metal_Galvanized.jpg`, `make_level_textures.py galvanized`, from `REFs/Textures/galvanized conduit.jpg` with the tubes' shading removed), as are roof vents and the chain-link posts / gate tubes (`Town_PostMetal`). Curbs and wheel stops are textured concrete. Fake (non-opening) steel back doors are photo quads from
   the `Town_Doors` atlas (refs `door1..4.png`). Atlases: `ArtSource/make_level_textures.py town_doors town_windows`
   (n equal cells side by side, 1024×512; aspects mirrored in `TownLevelBuilder.DoorAspects/WindowAspects`).
   Fences / sheet walls are built before the buildings; facade decor keeps ±1 m clear around every fence end that meets
   a wall (`WithFenceEnds` adds them to the mob-door spans), so no fake door / window sits behind a fence post.
-- **Roofs:** gravel roof (light grey, so it doesn't read as floor), condensers (1.2 × 0.9 × 1.2 m atlas boxes, one fan picture per unit: half are top-discharge with the fan from `REFs/ac_texture2.png` on top and plain riveted panels round, half side-discharge with the grille outlet from `REFs/ac_texture.png` (colour-matched to its beige) on one face turned to one of 4 sides and a plain top), water tanks (old-boards texture tinted brown, staves upright, two iron hoops).
+- **Roofs:** gravel roof (light grey, so it doesn't read as floor), condensers (1.2 × 0.9 × 1.2 m atlas boxes, one fan picture per unit: half are top-discharge with the fan from `REFs/Buildings/ac_texture2.png` on top and plain riveted panels round, half side-discharge with the grille outlet from `REFs/Buildings/ac_texture.png` (colour-matched to its beige) on one face turned to one of 4 sides and a plain top), water tanks (old-boards texture tinted brown, staves upright, two iron hoops).
 - **Mesh and collision:** each building is baked into one mesh. It is solid through carving obstacles and `BulletBlocker`
   boxes, with channels cut out for the doors.
 - **Mob doors:** `VenueKit.MobDoor` vestibules work as spawn points (dark doorway, MobOnly area).
@@ -77,7 +77,7 @@ area, so those buildings are one storey. Two- and three-storey buildings stand o
 
 **Barricades** close the road ends N, S, W and E:
 - **Blockers:** vehicles (Humvee, hazmat truck) or jersey barriers, with monolithic sandbag walls (one textured block
-  + a narrower top course, `Sandbags.jpg` from `Assets/REFs/sandbags_texture.jpg`) and QUARANTINE / ROAD CLOSED signs on
+  + a narrower top course, `Sandbags.jpg` from `Assets/REFs/Textures/sandbags_texture.jpg`) and QUARANTINE / ROAD CLOSED signs on
   stands. Sawhorses, a hazmat tent and a Humvee stand behind them.
 - **Apron:** each line leaves 2.6 m gaps. Behind it is a 7 m apron of ordinary floor that the player can walk on, so
   loot from mobs killed there stays reachable. It is closed by a U of jersey barriers (an outer line and two short
@@ -107,8 +107,8 @@ flicker.
   shape of its own outline. Note: `SewerSmall1.jpg` is a watermarked stock preview (faint "vecteezy" on the grate).
 - **Warning signs + barrier tape** (`WarningKit`, also used by Curfew and Backyards): one atlas
   `Assets/Textures/Warning_Atlas.png` (`make_level_textures.py warning`: CAUTION / DANGER / RESTRICTED AREA
-  BIOHAZARD from `REFs/warning_sign*.jpg|png` + a grey back cell, and 4 seamless tape rows from
-  `REFs/warning_tape.png`), material `Warning_Signs`. `WarningKit.Batch` collects flat quads (sign plates with a grey
+  BIOHAZARD from `REFs/Props/warning_sign*.jpg|png` + a grey back cell, and 4 seamless tape rows from
+  `REFs/Props/warning_tape.png`), material `Warning_Signs`. `WarningKit.Batch` collects flat quads (sign plates with a grey
   back, posts, tape stuck flat in pieces of one atlas row so the print repeats, sagging tape lines, stake cordons) and
   emits one in-memory mesh under a temp root that the builder bakes. Main Street: signs on some chain-link fences
   (`FenceSign`, list in `BuildFences`), DANGER signs on both sides of the `ChainLinkGate` panel; storefronts
@@ -165,7 +165,7 @@ It needs no scene and no Play mode.
 Main Street and Dinery use it.
 
 - **Model:**
-  - A custom mesh after `Assets/REFs/dumpster*.jpg`: a slanted green body (1.9 × 1.2 m, 1.18 m high at the front and
+  - A custom mesh after `Assets/REFs/Props/dumpster*.jpg`: a slanted green body (1.9 × 1.2 m, 1.18 m high at the front and
     1.38 m at the back), two lids, fork pockets and casters.
   - UVs map into the `Dumpster.jpg` atlas (front, side, lid, steel), material `Prop_Dumpster`, one draw call. The lid
     strip is drawn (`dumpster_lid()` in `make_level_textures.py`: black plastic, rim, four front-to-back ribs, a

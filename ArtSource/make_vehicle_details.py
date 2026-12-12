@@ -5,14 +5,14 @@ street vehicles, drawn procedurally (no brands). Writes into Assets/Textures/Veh
   VehicleDetails_MS.png        metallic in R, smoothness in A (linear)
   VehicleDetails_Emission.png  glow mask of the lamps (the material's Emission map, off until enabled)
   VehicleDetails_Layout.txt    "<id> x y w h" per item, pixels, top-left origin (read by VehicleMeshKit)
-  VehicleDetails_Rims.png/.txt rim library (RIM_PX squares, left to right): wheel rims cropped from Assets/REFs/wheel*.jpg
+  VehicleDetails_Rims.png/.txt rim library (RIM_PX squares, left to right): wheel rims cropped from Assets/REFs/Vehicles/wheel*.jpg
                                (+ drawn military rims after hmmwv_wheel_scheme.png); the builder copies the variant's
                                choice into the "rim" item, which the flat textured wheel discs sample
   VehicleDetails_Rust.png      the rust_* items with alpha (rest transparent): VehicleMesh.PaletteMaterial lays them
                                over each variant's Paint colour (or leaves plain paint when the variant has no rust),
                                so a rust decal quad on a painted face reads as rust on that paint — still one material
 
-Rust comes from the Assets/REFs/rusty_* pictures, whose "transparency" is a baked grey/white checkerboard: it is keyed
+Rust comes from the Assets/REFs/Textures/rusty_* pictures, whose "transparency" is a baked grey/white checkerboard: it is keyed
 out (neutral light pixels → transparent, coloured or dark → kept).
 
 The bottom-left 128x128 block is left empty: VehicleBuilder paints each variant's palette swatches there when it
@@ -107,14 +107,23 @@ class Layers:
                 self.e.resize((w, h), Image.LANCZOS))
 
 
-# ------------------------------------------------------------------ rust (Assets/REFs/rusty_*)
+# ------------------------------------------------------------------ rust (Assets/REFs/Textures/rusty_*)
 
 REFS = os.path.join(os.path.dirname(__file__), "..", "Assets", "REFs")
 
 
+def ref(name):
+    """Path of a reference picture by file name, whichever topic folder of Assets/REFs it lies in."""
+    for folder, _, files in os.walk(REFS):
+        if name in files:
+            return os.path.join(folder, name)
+    raise FileNotFoundError(f"{name} not found under {REFS}")
+
+
+
 def keyed(name):
     """RGB (0..1) + alpha of a rusty_* ref: the baked checkerboard (neutral greys ≈200/230/255) is keyed out."""
-    a = np.asarray(Image.open(os.path.join(REFS, name)).convert("RGB"), dtype=np.float32)
+    a = np.asarray(Image.open(ref(name)).convert("RGB"), dtype=np.float32)
     mx, mn = a.max(-1), a.min(-1)
     al = np.maximum(np.clip((mx - mn - 10) / 25, 0, 1), np.clip((185 - mn) / 45, 0, 1))
     m = Image.fromarray((al * 255).astype(np.uint8))
@@ -219,7 +228,7 @@ def rust_edge(rise, rough, darken, seed):
 
 # ------------------------------------------------------------------ shared lamp pieces
 
-# ------------------------------------------------------------------ wheel rims (Assets/REFs/wheel*.jpg, hmmwv scheme)
+# ------------------------------------------------------------------ wheel rims (Assets/REFs/Vehicles/wheel*.jpg, hmmwv scheme)
 
 RIM_PX = 64              # atlas item "rim" and every picture of the rim library
 TIRE = np.array([0.07, 0.07, 0.068])
@@ -239,7 +248,7 @@ def rim_photo(name, cx, cy, r, tint=None, cap=None):
     """A rim cropped from a photo (centre/radius of the rim's outer flange in pixels). The white studio background
     seen through the openings becomes a dark drum. tint: grey the picture and colour it (painted steel); cap: a chrome
     dog-dish cap of that radius (0..1) over the centre."""
-    im = Image.open(os.path.join(REFS, name)).convert("RGB")
+    im = Image.open(ref(name)).convert("RGB")
     im = im.crop((round(cx - r), round(cy - r), round(cx + r), round(cy + r))).resize((RIM_PX * 4,) * 2, Image.LANCZOS)
     a = np.asarray(im).astype(np.float32) / 255
     bg = (a.min(2) > 0.94) & ((a.max(2) - a.min(2)) < 0.035)
@@ -310,7 +319,7 @@ def rim_military(paint, rust=False):
     circ(n * 0.05, light)
     a = np.asarray(img).astype(np.float32) / 255
     if rust:
-        r = Image.open(os.path.join(REFS, "rust_metal.jpg")).convert("RGB").crop((300, 100, 800, 600)).resize((n, n))
+        r = Image.open(ref("rust_metal.jpg")).convert("RGB").crop((300, 100, 800, 600)).resize((n, n))
         r = np.asarray(r).astype(np.float32) / 255
         noise = np.asarray(Image.effect_noise((n // 16, n // 16), 60).resize((n, n), Image.BICUBIC)).astype(np.float32) / 255
         k = np.clip((noise - 0.35) * 2.2, 0, 1)[..., None]
@@ -518,7 +527,7 @@ def plate(txt, band=PLATE_INK):
 
 
 def windshield(L):
-    """Dusty dark grey windscreen after Assets/REFs/wipers.png (without its snow): matt dust with two wiped sectors
+    """Dusty dark grey windscreen after Assets/REFs/Vehicles/wipers.png (without its snow): matt dust with two wiped sectors
     (tandem wipers, faint arc streaks) and the blades parked at the bottom."""
     rng = np.random.default_rng(11)
     w, h = L.w, L.h

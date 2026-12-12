@@ -21,10 +21,10 @@ Pillow + numpy).
 | `Brick_Red.jpg` (colour, 512) | `ArtSource/Textures/vintage-red-brick-wall_boracity_1k` | seamless crop + half-roll blend | `Town_BrickRed` (Main Street), `Suburb_Brick` — 2 m |
 | `Brick_Painted.jpg` (grey, 256) | `white-bricks-pbr-texture-seamless.jpg` | greyscale, tinted per material | `Town_BrickCream/Sage/Slate/Tan`, `Diner_KitchenBrick` — 2 m |
 | `Metal_Corrugated.jpg` (grey, 256) | `metalwall.jpg` | ribs along V | `Town_Corrugated` (lot fences), `Suburb_ShedRed` — 1.5 m |
-| `Sandbags.jpg` (grey, 256) | `Assets/REFs/sandbags_texture.jpg` | square crop, flattened, wrapped | `Town_Sandbag` (Main Street barricade walls, khaki tint) — 1.4 m |
+| `Sandbags.jpg` (grey, 256) | `Assets/REFs/Textures/sandbags_texture.jpg` | square crop, flattened, wrapped | `Town_Sandbag` (Main Street barricade walls, khaki tint) — 1.4 m |
 | `Glass_Frosted.jpg` (grey, 256) | `glass.jpg` | | `Town_GlassShop` (shop windows) — 1.5 m |
 | `Roof_Clay.jpg` (colour, 256) | `roof2.png` (top half) | | not used yet (spare for pitched roofs) |
-| `Dumpster.jpg` (colour atlas, 512) | `Assets/REFs/dumpster*.jpg` | front / side / lid / steel quadrants | `Prop_Dumpster` (`DumpsterBuilder`, mesh UVs, not world UVs) |
+| `Dumpster.jpg` (colour atlas, 512) | `Assets/REFs/Props/dumpster*.jpg` | front / side / lid / steel quadrants | `Prop_Dumpster` (`DumpsterBuilder`, mesh UVs, not world UVs) |
 | `Town_Stencils.png` (1024, RGBA, 4 rows 1024×256) | drawn (Impact + stencil bridges, chipped paint in alpha) | MAPLE GARAGES, HOLT & SONS, ROOMS $2, DRINK FIZZ | Main Street stencil ads on brick walls (`TownLevelBuilder` `Bld.Stencil`, own importer: alpha from input, coverage-preserving mips) |
 | `Town_Signs.png` (1024, 2×8 boards) | drawn (Unbounded/Manrope) | HARDWARE, PHARMACY, … QUARANTINE, ROAD CLOSED, CAFE | Main Street signboards (`TownLevelBuilder.SignQuad`) |
 
