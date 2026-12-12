@@ -355,6 +355,7 @@ namespace ECS
 				ref var damage = ref world.CreateSimpleEntity<RequestDamageComponent>();
 				damage.Target = world.PackEntity(playerEntity);
 				damage.Damage = view.Damage;
+				damage.Cause = "boss";
 				damage.HasSource = true;
 				damage.SourcePosition = origin + direction * Mathf.Max(0f, along);
 			}

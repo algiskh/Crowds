@@ -98,6 +98,9 @@ namespace ECS
 				hasLiveTargets |= altTargetPool.Get(e).Always;
 
 			var rangedPool = world.GetPool<RangedAttackerComponent>();
+			// The player is down: the crowd stands around on purpose, nobody is stranded.
+			bool matchOver = world.TryGetAsSingleton<FailSequenceComponent>(out var failing)
+			                 && failing.Phase != FailSequencePhase.Inactive;
 
 			// At most one relocation search per frame (it probes a path from every spawn point).
 			bool relocatedThisFrame = false;
@@ -183,7 +186,7 @@ namespace ECS
 				}
 
 				// Stranded: the target is on the navmesh but this mob can't get to it.
-				if ((complete && !noProgress) || !targetOnMesh)
+				if ((complete && !noProgress) || !targetOnMesh || matchOver)
 				{
 					recalc.StrandedTime = 0f;
 				}

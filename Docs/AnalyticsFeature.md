@@ -32,8 +32,9 @@ is the loading-curtain time.
 | `session_start` | `session_index` |
 | `session_end` | `session_index`, `duration_s`, `levels_played`, `recovered` |
 | `level_start` | `level_id`, `mode` (campaign/survival), `level_index` (position in its menu library, −1 = scene started directly), `attempt`, `load_s` |
-| `level_end` | `level_id`, `mode`, `level_index`, `result`, `duration_s`, `kills`, `stage`, `weapon`, `attempt`, `new_record`, `recovered` |
+| `level_end` | `level_id`, `mode`, `level_index`, `result`, `duration_s`, `kills`, `stage`, `weapon`, `attempt`, `new_record`, `recovered`, `killer` (death: the last hit), `damage_by` (top 5 sources of lost health: `Fast:80,explosion:45`; mob id (also for its grenades and melee strikes), `own_grenade`, `bullet`, `explosion` (barrels), `poison`, `melee`, `boss`; `DamageSystem` → `PlayerDamageStatsComponent`) |
 | `campaign_progress` | `level_id`, `level_index`, `levels_completed` |
+| `campaign_bonus` | `level`: the death that gave the campaign bonus of the day (`Docs/DailyBonusFeature.md`) |
 
 User properties: `launches`, `campaign_furthest`, `longest_session_s`. The install id is an anonymous GUID in
 PlayerPrefs (`analytics.install_id`). Names follow the strictest common limits (snake_case, ≤ 40 chars,

@@ -17,10 +17,11 @@ namespace ECS
 		/// <param name="team">Who threw it: the shrapnel bullets fly for this team (Enemy = they hurt the player).</param>
 		/// <param name="extraShrapnel">Shrapnel on top of the config's own (the player's Shrapnel perk).</param>
 		/// <param name="extraShrapnelGun">Gun of the extra shrapnel when the config has none.</param>
+		/// <param name="cause">Who to name when the blast kills the player (a mob id).</param>
 		/// <param name="power">Multiplier of the explosion radius and damage (the player's GrenadePower perk).</param>
 		public static void Launch(EcsWorld world, MainHolder mainHolder, GrenadeConfig grenadeConfig,
 			Vector3 start, Vector3 target, BulletTeam team, int extraShrapnel = 0, GunConfig extraShrapnelGun = null,
-			float power = 1f)
+			float power = 1f, string cause = null)
 		{
 			if (grenadeConfig == null)
 				return;
@@ -77,6 +78,7 @@ namespace ECS
 			proj.ShrapnelGun = grenadeConfig.ShrapnelGun != null ? grenadeConfig.ShrapnelGun : extraShrapnelGun;
 			proj.ShrapnelCount = proj.ShrapnelGun != null ? grenadeConfig.ShrapnelCount + Mathf.Max(0, extraShrapnel) : 0;
 			proj.ShrapnelTeam = team;
+			proj.Cause = cause;
 		}
 	}
 }

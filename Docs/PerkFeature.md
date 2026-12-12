@@ -16,7 +16,7 @@ DifficultySystem: стадия сменилась (не finish) ─► PerkSyste
       ▼  нет паузы / fail-sequence / InputLock / EndGame, игрок жив
 PerkSystem: ролл 3 карточек (вес по редкости, без повторов, только с непустыми стаками)
       ├─► RequestPause(UI) → мир заморожен (как пауза-меню)
-      └─► PerkChoiceWindow.Show (карточки + «ПЕРЕБРОСИТЬ ЗА РЕКЛАМУ»)
+      └─► PerkChoiceWindow.Show (карточки + «ПЕРЕБРОСИТЬ» с меткой ADS, `AdsBadge`)
             ├─ переброс ─► RewardedAds.Show("perk_reroll") ─► награда → новый ролл (старые карты исключены, если есть замена)
             └─ клик по карточке ─► Apply: PerkStateComponent.Values[stat] (×Value или +Value), разовые эффекты
                                    ─► RequestUnpause(UI), лог «Улучшение: …», аналитика perk_pick

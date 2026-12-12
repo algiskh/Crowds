@@ -56,6 +56,7 @@ namespace ECS
 				explosion.ShrapnelGun = proj.ShrapnelGun;
 				explosion.ShrapnelCount = proj.ShrapnelCount;
 				explosion.ShrapnelTeam = proj.ShrapnelTeam;
+				explosion.Cause = proj.Cause;
 
 				// First detach the trail effect from the grenade and return it to the pool,
 				// then remove the grenade itself (order matters: the effect is a child of the grenade).

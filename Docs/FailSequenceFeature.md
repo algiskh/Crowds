@@ -49,6 +49,10 @@ Timing uses plain `Time.deltaTime` — the project pauses with a **flag**, not `
 | `UI/FailWindow.cs` | `Show` bumps its canvas to sortingOrder 1001 (above the red tint). `Restart` resets `Time.timeScale` and reloads the active scene by build index. `Exit` (also on `WinWindow`) resets `Time.timeScale` and loads the main menu (`PauseMenuSystem.MainMenuScene`, no loading curtain). |
 | `ECS/InputSystem.cs`, `ECS/GrenadeThrowSystem.cs` | Honor `InputLock.Locked` alongside `IsPaused`. |
 
+The window's text (`UISystem.DeathDetails`): kills, then the survival result or «Осталось: N из M» on a quota wave
+(`WaveQuota.TryGetProgress`, ticks not counted), then «Вас убил: …» from the last damage cause
+(`PlayerDamageStatsComponent.LastCause`, names in `UI/DeathCauseText.cs`: **add a name there for every new mob id**).
+
 ## Tuning
 
 - Phase length: `FailSequenceSystem.PhaseDuration` (0.5 s).

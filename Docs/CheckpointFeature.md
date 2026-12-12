@@ -1,12 +1,12 @@
 # Checkpoints (respawn for a rewarded ad)
 
 On campaign levels every **stage start after the first one** (a new platform, a wave, a breather, a "go to the gate"
-stage) is a checkpoint. If the player dies after one, the fail window offers **ПРОДОЛЖИТЬ ЗА РЕКЛАМУ**; the pause menu
-offers the same respawn while alive as **Заново с платформы за рекламу**. After the rewarded video the level reloads at
+stage) is a checkpoint. If the player dies after one, the fail window offers **ПРОДОЛЖИТЬ С ПЛАТФОРМЫ**; the pause menu
+offers the same respawn while alive as **Заново с платформы**. After the rewarded video the level reloads at
 the start of that stage, with the progress from the moment the stage began.
 
-**The first respawn of the day is free**: no video, and both buttons drop the ad wording
-(**ПРОДОЛЖИТЬ С ПЛАТФОРМЫ** / **Заново с платформы**). The day turns over at 04:00 local
+**The first respawn of the day is free**: no video, and both buttons drop the **ADS** tag
+(`AdsBadge`: the same red plate on the lower right corner of every button that plays a rewarded video). The day turns over at 04:00 local
 (`CheckpointSession.FreeRespawnToday`, PlayerPrefs `checkpoint.freeRespawn.day.v1` = the date of the last free one);
 the free respawn is spent only when it actually reloads.
 **ЗАНОВО** (free) restarts from the very beginning, as before. Dying on the first stage shows no button.
@@ -23,6 +23,11 @@ the free respawn is spent only when it actually reloads.
 The respawn spot is where the player stood when the stage began (for a platform: just after entering it), snapped to
 the nearest navmesh within 4 m (a whole crate may stand there again). Respawns are unlimited, one ad each (after the
 day's free one).
+
+**Help when stuck:** `CheckpointSnapshot.Deaths` counts the deaths on one checkpoint (respawns from the fail window; the
+pause menu's respawn isn't a death). From the third one (`CheckpointSystem.HelpFromDeath`) every respawn drops a medkit
+(50 HP) and three magazines for the gun in hands 2 m to the sides of the player, with a log line. Health is full after a
+respawn, so the medkit lies there for later. A new stage = a new checkpoint = the count starts over.
 
 ## Where
 

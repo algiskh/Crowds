@@ -182,6 +182,15 @@ public struct RequestDamageComponent
 	public Vector3 SourcePosition;
 	// Enemy fire hurting a mob (shrapnel of the elite grenadier): no player perks (DamageDealt) apply.
 	public bool FriendlyFire;
+	// Who or what hurts the player: a mob id, "bullet", "explosion", "poison", … Only for PlayerDamageStatsComponent.
+	public string Cause;
+}
+
+/// <summary>Singleton (DamageSystem): what took the player's health this run, for the level_end analytics event.</summary>
+public struct PlayerDamageStatsComponent
+{
+	public Dictionary<string, float> ByCause;
+	public string LastCause; // the hit that killed
 }
 
 /// <summary>
@@ -981,6 +990,7 @@ public struct WaveQuotaComponent
 	public int RemainingTotal;
 	// Part of RemainingTotal that counts toward clearing the wave (without MobConfig.CountsTowardClear == false ids).
 	public int RemainingRequired;
+	public int TotalRequired; // RemainingRequired at the start of the wave
 	public HashSet<string> Extras;  // quota ids that don't count toward clearing (ticks)
 }
 
@@ -1011,6 +1021,14 @@ public struct DailyBonusComponent
 	public DailyBonusContext Context;
 	public float LastKillTime;
 	public float LastDamageTime;
+}
+#endregion
+
+#region Campaign bonus
+// Singleton: the campaign bonus of the day works in this run (CampaignBonusSystem.Init). Absent = no bonus.
+public struct CampaignBonusComponent
+{
+	public float DamageTaken;
 }
 #endregion
 
@@ -1125,7 +1143,8 @@ public struct GrenadeProjectileComponent
 	// Shrapnel scattered on explosion (GrenadeConfig + the player's Shrapnel perk), see RequestExplosionComponent.
 	public GunConfig ShrapnelGun;
 	public int ShrapnelCount;
-	public BulletTeam ShrapnelTeam;
+	public BulletTeam ShrapnelTeam; // the thrower's team
+	public string Cause;            // the thrower, see RequestExplosionComponent.Cause
 }
 
 /// <summary>
@@ -1155,6 +1174,7 @@ public struct RequestExplosionComponent
 	public GunConfig ShrapnelGun;
 	public int ShrapnelCount;
 	public BulletTeam ShrapnelTeam;
+	public string Cause; // whose blast it is, see RequestDamageComponent.Cause; empty = "explosion"
 }
 
 /// <summary>

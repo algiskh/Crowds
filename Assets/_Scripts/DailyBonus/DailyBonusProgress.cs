@@ -65,8 +65,10 @@ public sealed class LocalDailyBonusClock : IDailyBonusClock
 
 	public LocalDailyBonusClock(int rolloverHour) => _rolloverHour = rolloverHour;
 
-	public int Today => throw new NotImplementedException();            // TODO(T-004): (DateTime.Now - rollover).Date → days since epoch
-	public TimeSpan UntilNextDay => throw new NotImplementedException(); // TODO(T-004)
+	public int Today => (int)(Shifted.Date - DateTime.UnixEpoch.Date).TotalDays;
+	public TimeSpan UntilNextDay => Shifted.Date.AddDays(1) - Shifted;
+
+	private DateTime Shifted => DateTime.Now.AddHours(-_rolloverHour);
 }
 
 /// <summary>Picks the bonus of the day: weighted, seeded by (InstallSalt, day), honouring the no-repeat rules.</summary>

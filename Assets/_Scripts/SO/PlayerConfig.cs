@@ -64,6 +64,11 @@ public class PlayerConfig : ScriptableObject
 
 	public AutoAimSettings AutoAim => _autoAim;
 
+	[Header("Campaign bonus of the day (after the first death)")]
+	[SerializeField] private CampaignBonusSettings _campaignBonus = new();
+
+	public CampaignBonusSettings CampaignBonus => _campaignBonus;
+
 	[Header("Mobile controls (on-screen sticks)")]
 	[SerializeField] private MobileControlsSettings _mobileControls = new();
 

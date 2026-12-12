@@ -15,6 +15,8 @@ public sealed class CheckpointSnapshot
 {
 	public LevelConfig Level;
 	public DifficultyLevel Stage;
+	/// <summary>Deaths since this checkpoint: from CheckpointSystem.HelpFromDeath on, the respawn comes with supplies.</summary>
+	public int Deaths;
 
 	// Player
 	public Vector3 Position;
@@ -56,6 +58,8 @@ public sealed class CheckpointSnapshot
 public static class CheckpointSession
 {
 	public const string AdPlacement = "checkpoint_respawn";
+	/// <summary><see cref="Respawn"/> source: after a death (the pause menu's respawn doesn't count as one).</summary>
+	public const string DeathSource = "fail_window";
 	/// <summary>The first respawn of the day is free (no ad); the day turns over at this local hour.</summary>
 	public const int FreeDayRolloverHour = 4;
 	private const string FreeDayKey = "checkpoint.freeRespawn.day.v1";
@@ -113,6 +117,8 @@ public static class CheckpointSession
 
 	private static void Grant(string source, bool free)
 	{
+		if (source == DeathSource)
+			Current.Deaths++;
 		Analytics.Track("checkpoint_respawn", new()
 		{
 			["level"] = Current.Level != null ? Current.Level.name : string.Empty,
@@ -120,6 +126,7 @@ public static class CheckpointSession
 			["respawns"] = Respawns + 1,
 			["free"] = free,
 			["source"] = source,
+			["deaths"] = Current.Deaths,
 		});
 		RequestRestore();
 	}

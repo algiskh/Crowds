@@ -45,7 +45,20 @@ namespace ECS
 				else
 					quota.RemainingRequired += entry.Count;
 			}
+			quota.TotalRequired = quota.RemainingRequired;
 			return true;
+		}
+
+		/// <summary>"Left N of M" of the current wave (extras like ticks not counted); false outside a quota wave.</summary>
+		public static bool TryGetProgress(EcsWorld world, DifficultyStage stage, out int left, out int total)
+		{
+			left = total = 0;
+			if (!Sync(world, stage))
+				return false;
+			ref var quota = ref world.GetAsSingleton<WaveQuotaComponent>();
+			total = quota.TotalRequired;
+			left = UnityEngine.Mathf.Min(total, quota.RemainingRequired + AliveRequired(world, out int pending) + pending);
+			return total > 0;
 		}
 
 		/// <summary>

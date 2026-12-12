@@ -52,6 +52,13 @@ namespace ECS
 
 				var isPlayer = playerPool.Has(target);
 
+				// Already dead (the fail sequence runs over a live crowd): nothing more to lose.
+				if (isPlayer && healthPool.Get(target).CurrentHealth <= 0f)
+				{
+					requestDamagePool.Del(requestEntity);
+					continue;
+				}
+
 				// Post-hit invulnerability: a crowd hitting the player in the same moment deals one hit,
 				// not N. DoT ticks neither are blocked by it nor start it (poison must not grant immunity).
 				if (isPlayer && !requestDamageComponent.IsPeriodic && requestDamageComponent.Damage > 0f)
@@ -84,7 +91,11 @@ namespace ECS
 					damage *= modifierPool.Get(target).GetModifier<ShieldModifier>();
 				// Run perks (Docs/PerkFeature.md): armour on the player, damage on mobs (direct hits, not DoT ticks).
 				if (isPlayer && damage > 0f)
+				{
 					damage *= world.GetPerk(PerkStat.DamageTaken);
+					if (world.TryGetAsSingleton<CampaignBonusComponent>(out var campaignBonus))
+						damage *= campaignBonus.DamageTaken;
+				}
 				else if (!requestDamageComponent.IsPeriodic && !requestDamageComponent.FriendlyFire && mobPool.Has(target))
 					damage *= world.GetPerk(PerkStat.DamageDealt);
 				// A tick on its back (missed leap, knocked off a wall) is vulnerable (Docs/TickMobFeature.md).
@@ -105,6 +116,7 @@ namespace ECS
 					// Hit feedback (vignette / shake / direction marker) — DamageFeedbackSystem.
 					if (damage > 0f)
 					{
+						CountPlayerDamage(world, requestDamageComponent.Cause, damage);
 						ref var hitEvent = ref world.CreateSimpleEntity<PlayerDamagedEventComponent>();
 						hitEvent.Damage = damage;
 						hitEvent.CurrentHealth = healthComponent.CurrentHealth;
@@ -221,6 +233,17 @@ namespace ECS
 			#endregion
 		}
 
+		private static void CountPlayerDamage(EcsWorld world, string cause, float damage)
+		{
+			if (!world.TryGetAsSingleton<PlayerDamageStatsComponent>(out _))
+				world.CreateSimpleEntity<PlayerDamageStatsComponent>();
+			ref var stats = ref world.GetAsSingleton<PlayerDamageStatsComponent>();
+			stats.ByCause ??= new Dictionary<string, float>();
+			stats.LastCause = string.IsNullOrEmpty(cause) ? "other" : cause;
+			stats.ByCause.TryGetValue(stats.LastCause, out float sum);
+			stats.ByCause[stats.LastCause] = sum + damage;
+		}
+
 		// Death blast of a mob (GrenadierMobConfig.ExplodeOnDeath): the explosion of its grenade, shrapnel of the enemy team.
 		private static void RequestDeathBlast(EcsWorld world, GrenadierMobConfig config, Vector3 position)
 		{
@@ -239,6 +262,7 @@ namespace ECS
 			explosion.ShrapnelGun = grenade.ShrapnelGun;
 			explosion.ShrapnelCount = grenade.ShrapnelGun != null ? grenade.ShrapnelCount : 0;
 			explosion.ShrapnelTeam = BulletTeam.Enemy;
+			explosion.Cause = config.Id;
 		}
 	}
 }

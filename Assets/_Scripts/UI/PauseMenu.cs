@@ -125,8 +125,7 @@ public sealed class PauseMenu : MonoBehaviour
 
 	// ---------------------------------------------------------------- checkpoint button
 
-	private static string CheckpointText =>
-		CheckpointSession.FreeRespawnToday ? "Заново с платформы" : "Заново с платформы за рекламу";
+	private const string CheckpointText = "Заново с платформы";
 
 	/// <summary>The respawn is under way (ad on screen): the button waits.</summary>
 	public void SetCheckpointBusy()
@@ -138,7 +137,7 @@ public sealed class PauseMenu : MonoBehaviour
 	/// <summary>No reward: say so, the button stays for another try.</summary>
 	public void ShowCheckpointUnavailable()
 	{
-		_checkpointButton.Label.Text = "Реклама недоступна";
+		_checkpointButton.Label.Text = "Сейчас недоступно";
 		_checkpointButton.Button.interactable = true;
 	}
 
@@ -148,6 +147,7 @@ public sealed class PauseMenu : MonoBehaviour
 		bool show = CheckpointSession.CanRespawn;
 		_checkpointButton.gameObject.SetActive(show);
 		_checkpointButton.Label.Text = CheckpointText;
+		AdsBadge.Set(_checkpointButton, !CheckpointSession.FreeRespawnToday);
 		_checkpointButton.Button.interactable = true;
 
 		int secondary = show ? 4 : 3;

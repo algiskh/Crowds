@@ -20,8 +20,8 @@ public class FailWindow : MonoBehaviour
 	// when the run has a checkpoint (died on a platform / wave after the first one); the panel grows by it.
 	private const float CheckpointButtonHeight = 74f;
 	private const float CheckpointButtonGrow = CheckpointButtonHeight + 16f; // + the panel layout spacing
-	// The first respawn of the day is free (CheckpointSession.FreeRespawnToday): no ad in the wording then.
-	private static string CheckpointText => CheckpointSession.FreeRespawnToday ? "ПРОДОЛЖИТЬ С ПЛАТФОРМЫ" : "ПРОДОЛЖИТЬ ЗА РЕКЛАМУ";
+	// The first respawn of the day is free (CheckpointSession.FreeRespawnToday): no AdsBadge then.
+	private const string CheckpointText = "ПРОДОЛЖИТЬ С ПЛАТФОРМЫ";
 
 	public void Awake()
 	{
@@ -53,19 +53,52 @@ public class FailWindow : MonoBehaviour
 			return;
 		_checkpointBusy = true;
 		_checkpointButton.Button.interactable = false;
-		CheckpointSession.Respawn("fail_window", granted =>
+		CheckpointSession.Respawn(CheckpointSession.DeathSource, granted =>
 		{
 			if (this == null)
 				return;
 			_checkpointBusy = false;
 			if (!granted)
 			{
-				_checkpointButton.Label.Text = "РЕКЛАМА НЕДОСТУПНА";
+				_checkpointButton.Label.Text = "СЕЙЧАС НЕДОСТУПНО";
 				_checkpointButton.Button.interactable = true;
 				return;
 			}
 			CheckpointSession.ReloadLevel();
 		});
+	}
+
+	// The campaign bonus of the day (CampaignBonus): a card under the kills on the death that brought it.
+	private const float BonusCardHeight = 104f;
+	private MPImage _bonusCard;
+
+	private void SetupBonusCard(float damageTaken)
+	{
+		if (!CampaignBonus.JustGranted || _bonusCard != null || _glassPanel == null)
+			return;
+		CampaignBonus.JustGranted = false;
+		var panel = _glassPanel.rectTransform;
+		_bonusCard = NeonUi.Shape("CampaignBonusCard", panel, NeonPalette.WithAlpha(NeonPalette.CyanLight, 0.12f), 20f);
+		_bonusCard.raycastTarget = false;
+		var element = _bonusCard.gameObject.AddComponent<LayoutElement>();
+		element.minHeight = element.preferredHeight = BonusCardHeight;
+		_bonusCard.transform.SetSiblingIndex(_scoreText.transform.GetSiblingIndex() + 1);
+		var left = CampaignBonus.TimeLeft;
+		Line("Title", $"БОНУС ДНЯ: {CampaignBonus.Title.ToUpperInvariant()}", NeonFont.Display, 20f, NeonPalette.CyanLight, 0.64f, 0.96f);
+		Line("Effect", CampaignBonus.Describe(damageTaken), NeonFont.Text, 19f, NeonPalette.Text, 0.34f, 0.64f);
+		Line("Time", $"Со следующей попытки, ещё {(int)left.TotalHours} ч {left.Minutes} мин", NeonFont.Text, 16f, NeonPalette.Text, 0.06f, 0.34f);
+		Grow(panel, BonusCardHeight + 16f);
+		var glow = panel.parent != null ? panel.parent.Find(panel.name + "_Glow") as RectTransform : null;
+		if (glow != null)
+			Grow(glow, BonusCardHeight + 16f);
+
+		void Line(string name, string text, NeonFont font, float size, Color color, float bottom, float top)
+		{
+			var rect = NeonUi.Label(name, _bonusCard.transform, text, font, size, color).rectTransform;
+			rect.anchorMin = new Vector2(0f, bottom);
+			rect.anchorMax = new Vector2(1f, top);
+			rect.offsetMin = rect.offsetMax = Vector2.zero;
+		}
 	}
 
 	private void SetupCheckpointButton()
@@ -99,19 +132,22 @@ public class FailWindow : MonoBehaviour
 		}
 		_checkpointButton.gameObject.SetActive(true);
 		_checkpointButton.Label.Text = CheckpointText;
+		AdsBadge.Set(_checkpointButton, !CheckpointSession.FreeRespawnToday);
 		_checkpointButton.Button.interactable = true;
 		_checkpointBusy = false;
 	}
 
-	private static void Grow(RectTransform rect) => rect.sizeDelta += new Vector2(0f, CheckpointButtonGrow);
+	private static void Grow(RectTransform rect, float by = CheckpointButtonGrow) => rect.sizeDelta += new Vector2(0f, by);
 
-	/// <param name="details">Extra lines under the kill count (survival: time + best result). Empty = none.</param>
-	public void Show(int score = 0, string details = null)
+	/// <param name="details">Extra lines under the kill count (survival result, rest of the wave, the killer). Empty = none.</param>
+	/// <param name="bonusDamageTaken">Strength of the campaign bonus, for its card if this death brought it.</param>
+	public void Show(int score = 0, string details = null, float bonusDamageTaken = 0.9f)
 	{
 		// Activate first: the window is inactive in the scene until the first defeat, so Awake (panel lookup, frost
 		// glass, button listeners) only runs here — the checkpoint button needs the panel.
 		gameObject.SetActive(true);
 		SetupCheckpointButton();
+		SetupBonusCard(bonusDamageTaken);
 		_canvas.enabled = true;
 		// Draw the window above the fail sequence's red veil (its Canvas has sortingOrder 1000).
 		_canvas.overrideSorting = true;

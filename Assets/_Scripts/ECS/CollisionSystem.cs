@@ -207,6 +207,7 @@ namespace ECS
 				damage.Target = world.PackEntity(player.Value.Entity);
 				damage.Damage = bulletComponent.Damage;
 				damage.DamageModifiers = BuildShotDebuffs(bulletComponent.Modifiers);
+				damage.Cause = "bullet";
 				// Hit marker points back along the bullet's flight (toward the shooter).
 				damage.HasSource = true;
 				damage.SourcePosition = playerPos - movePool.Get(bulletEntity).Direction * 5f;
@@ -257,6 +258,7 @@ namespace ECS
 					ref var requestDamage = ref world.CreateSimpleEntity<RequestDamageComponent>();
 					requestDamage.Target = world.PackEntity(player.Value.Entity);
 					requestDamage.Damage = mob.Config.Damage;
+					requestDamage.Cause = mob.Config.Id;
 					requestDamage.HasSource = true;
 					requestDamage.SourcePosition = mob.Value.transform.position;
 

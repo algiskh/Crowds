@@ -206,6 +206,7 @@ namespace ECS
 							dmg.Target = world.PackEntity(player.Entity);
 							dmg.Damage = cfg.LatchDamage;
 							dmg.IsPeriodic = true;
+							dmg.Cause = cfg.Id;
 							dmg.HasSource = true;
 							dmg.SourcePosition = t.position;
 						}

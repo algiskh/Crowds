@@ -142,6 +142,7 @@ namespace ECS
 						ref var damageRequest = ref world.CreateSimpleEntity<RequestDamageComponent>();
 						damageRequest.Target = world.PackEntity(playerSingleton.Value.Entity);
 						damageRequest.Damage = damage;
+						damageRequest.Cause = string.IsNullOrEmpty(request.Cause) ? "explosion" : request.Cause;
 						damageRequest.HasSource = true;
 						damageRequest.SourcePosition = request.Position;
 					}

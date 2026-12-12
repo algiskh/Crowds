@@ -76,6 +76,10 @@ namespace ECS
 
 				TryApplyDebuffs(modifierPool, spawnRequest);
 
+				string cause = mobPool.Has(spawnRequest.SourceEntity) && mobPool.Get(spawnRequest.SourceEntity).Config != null
+					? mobPool.Get(spawnRequest.SourceEntity).Config.Id
+					: "melee";
+
 				var healthFilter = world.Filter<HealthComponent>().End();
 				foreach (var targetEntity in healthFilter)
 				{
@@ -97,6 +101,7 @@ namespace ECS
 						{
 							Target = world.PackEntity(targetEntity),
 							Damage = strikeDamage,
+							Cause = cause,
 							HasSource = true,
 							SourcePosition = spawnRequest.Position
 						};

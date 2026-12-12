@@ -787,6 +787,7 @@ namespace ECS
 				.Add(new CrowdRunAudioSystem()) // running-zombie loops (lone runner ↔ stampede) by nearby mob weight
 				.Add(new SnowPrintSystem()) // footprints in deep snow on levels with SnowPrints (the winter level)
 				.Add(new CheckEndSystem())
+				.Add(new CampaignBonusSystem()) // campaign bonus of the day after the first death (-10 % damage)
 				.Add(new FailSequenceSystem())
 				.Add(new ScoreboardSystem()) // level scoreboards: deaths:frags (after the fail sequence starts)
 				.Add(new CheerleaderSystem()) // NPC cheerleaders: dance / forgotten→zombies / victory pose / escape (before UILog, PauseSystem)

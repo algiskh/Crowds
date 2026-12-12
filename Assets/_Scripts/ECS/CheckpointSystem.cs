@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Leopotam.EcsLite;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace ECS
 {
@@ -18,6 +19,12 @@ namespace ECS
 	/// </summary>
 	public sealed class CheckpointSystem : IEcsRunSystem
 	{
+		/// <summary>From this many deaths on one checkpoint every respawn comes with a medkit and ammo.</summary>
+		public const int HelpFromDeath = 3;
+		private const int HelpHealth = 50;
+		private const int HelpMagazines = 3;
+		private const float HelpDistance = 2f;
+
 		private bool _started;
 		private bool _enabled;
 		private DifficultyStage _lastStage;
@@ -225,6 +232,38 @@ namespace ECS
 
 			ref var log = ref world.CreateSimpleEntity<RequestUILogComponent>();
 			log.Message = "Контрольная точка";
+
+			if (s.Deaths >= HelpFromDeath)
+				DropSupplies(world, s);
+		}
+
+		// Stuck on a stage: a medkit and ammo for the gun in hand wait next to the player. Health is full after a respawn,
+		// so the medkit stays on the floor for later.
+		private static void DropSupplies(EcsWorld world, CheckpointSnapshot s)
+		{
+			Drop(Vector3.left, new PossibleLoot { LootType = LootType.Health, Count = HelpHealth, Chance = 1f });
+			if (s.Gun != null)
+				Drop(Vector3.right, new PossibleLoot
+				{
+					LootType = LootType.Ammo, Count = s.Gun.MagazineCapacity * HelpMagazines, Chance = 1f, AmmoCaliber = s.Gun.Caliber,
+				});
+
+			ref var log = ref world.CreateSimpleEntity<RequestUILogComponent>();
+			log.Message = "Помощь: аптечка и патроны рядом";
+			log.Color = new Color(0.35f, 1f, 0.45f, 1f);
+
+			void Drop(Vector3 side, PossibleLoot loot)
+			{
+				var position = s.Position + side * HelpDistance;
+				// Not behind a wall: stop where the floor ends.
+				if (NavMesh.SamplePosition(s.Position, out var from, 2f, NavMesh.AllAreas))
+					position = NavMesh.Raycast(from.position, position, out var wall, NavMesh.AllAreas) ? wall.position : position;
+				ref var request = ref world.CreateSimpleEntity<RequestLootSpawn>();
+				request.SourceEntity = -1;
+				request.Source = RequestSpawnSource.MapLoot;
+				request.Position = position;
+				request.PossibleLoots = new[] { loot };
+			}
 		}
 
 		private static void RestoreMission(EcsWorld world, CheckpointSnapshot s)

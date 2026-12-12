@@ -100,6 +100,7 @@ namespace ECS
 					request.Target = world.PackEntity(targetEntity);
 					request.Damage = value;
 					request.IsPeriodic = true;
+					request.Cause = "poison";
 					request.HasSource = false; // DoT has no direction
 				}
 			}

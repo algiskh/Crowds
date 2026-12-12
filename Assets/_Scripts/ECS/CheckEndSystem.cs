@@ -1,4 +1,6 @@
 using Leopotam.EcsLite;
+using System.Linq;
+using UnityEngine;
 
 namespace ECS
 {
@@ -97,7 +99,15 @@ namespace ECS
 				? gun.GunConfig.Id
 				: null;
 			bool record = world.TryGetAsSingleton<RunStatsComponent>(out var run) && run.NewSurvivalRecord;
-			Analytics.LevelEnded(result, weapon, record);
+			string killer = null, damageBy = null;
+			if (world.TryGetAsSingleton<PlayerDamageStatsComponent>(out var damage) && damage.ByCause != null)
+			{
+				if (result == LevelEndResult.Death)
+					killer = damage.LastCause;
+				damageBy = string.Join(",", damage.ByCause.OrderByDescending(p => p.Value).Take(5)
+					.Select(p => $"{p.Key}:{Mathf.RoundToInt(p.Value)}"));
+			}
+			Analytics.LevelEnded(result, weapon, record, killer: killer, damageBy: damageBy);
 		}
 
 		// Campaign win → LevelProgress (menu: colour icon + kills / time / last weapon). Once per run.

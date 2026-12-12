@@ -105,7 +105,7 @@ namespace ECS
 			// Grenade power perk: radius and damage of the player's grenades.
 			float power = world.GetPerk(PerkStat.GrenadePower);
 			GrenadeLauncher.Launch(world, mainHolder, grenadeConfig, start, landing, BulletTeam.Player, shrapnel, shrapnelGun,
-				power);
+				power, DeathCauseText.OwnGrenade);
 		}
 
 		/// <summary>

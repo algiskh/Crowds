@@ -21,6 +21,21 @@ namespace ECS
 				: $"Продержались {time}";
 		}
 
+		// Lines under the kills in the fail window: survival result / what is left of the wave, and who killed the player.
+		private static string DeathDetails(EcsWorld world)
+		{
+			string details = SurvivalSummary(world);
+			if (GameSession.SelectedMode != GameMode.Survival && world.TryGetAsSingleton<DifficultyComponent>(out var difficulty) &&
+			    WaveQuota.TryGetProgress(world, difficulty.Stage, out int left, out int total))
+				details = $"Осталось: {left} из {total}";
+			string killer = world.TryGetAsSingleton<PlayerDamageStatsComponent>(out var damage)
+				? DeathCauseText.Describe(damage.LastCause)
+				: null;
+			if (killer == null)
+				return details;
+			return string.IsNullOrEmpty(details) ? killer : details + "\n" + killer;
+		}
+
 		// Whether the reload cycle was active last frame — to top the icon up to 1 when it finishes.
 		private bool _wasReloading;
 
@@ -47,7 +62,8 @@ namespace ECS
 				if (request.WindowType is WindowType.FailWindow)
 				{
 					ref var failWindow = ref world.GetAsSingleton<FailWindowComponent>();
-					failWindow.Value.Show(fragCount.Value, SurvivalSummary(world));
+					failWindow.Value.Show(fragCount.Value, DeathDetails(world),
+						world.GetAsSingleton<MainHolderComponent>().Value.PlayerConfig?.CampaignBonus.DamageTaken ?? 1f);
 				}else if (request.WindowType is WindowType.WinWindow)
 				{
 					ref var winWindow = ref world.GetAsSingleton<WinWindowComponent>();

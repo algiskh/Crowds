@@ -2,8 +2,8 @@
 
 Esc (or gamepad Start, or the touch **II** button) during gameplay pauses the game and opens a menu with
 **Продолжить** (continue), **Заново с платформы** (campaign checkpoint respawn, only when the run has one —
-`Docs/CheckpointFeature.md`; the first one of the day is free, then it's for a rewarded ad and reads
-"Заново с платформы за рекламу"), **Начать заново** (reload the level from the very beginning), **Настройки** and
+`Docs/CheckpointFeature.md`; the first one of the day is free, then it costs a rewarded video:
+same text with the red **ADS** tag, `AdsBadge`), **Начать заново** (reload the level from the very beginning), **Настройки** and
 **Главное меню** (main menu). The card grows/shrinks with the checkpoint button. Esc again or Continue closes it; on
 the settings page Esc goes back to the card.
 

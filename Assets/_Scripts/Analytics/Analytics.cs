@@ -279,7 +279,8 @@ public static class Analytics
 	/// <summary>
 	/// The run is over. Once per run (later calls are ignored). Time / kills / stage come from <see cref="UpdateRun"/>.
 	/// </summary>
-	public static void LevelEnded(LevelEndResult result, string weaponId = null, bool newRecord = false, bool recovered = false)
+	public static void LevelEnded(LevelEndResult result, string weaponId = null, bool newRecord = false, bool recovered = false,
+		string killer = null, string damageBy = null)
 	{
 		if (_run is not { Active: true })
 			return;
@@ -329,6 +330,8 @@ public static class Analytics
 			["attempt"] = run.Attempt,
 			["new_record"] = newRecord,
 			["recovered"] = recovered,
+			["killer"] = killer ?? string.Empty,      // what dealt the last hit (death only)
+			["damage_by"] = damageBy ?? string.Empty, // top sources of lost health, "Fast:80,bullet:30"
 		});
 		if (progressed)
 		{

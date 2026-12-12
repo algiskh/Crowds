@@ -20,6 +20,7 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 	private const int MaxCards = 3;
 	private static readonly Vector2 CardSize = new(360f, 470f);
 	private const float CardSpacing = 44f;
+	private static readonly Vector2 RerollSize = new(640f, 108f);
 	private const float CardRadius = 32f;
 	private const float IconBadge = 132f;
 	private static readonly Color DimColor = NeonPalette.WithAlpha(NeonPalette.Shade, 0.72f);
@@ -108,7 +109,7 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 		_reroll.gameObject.SetActive(rerollLeft);
 		_reroll.Button.interactable = canReroll;
 		_rerollHint.gameObject.SetActive(rerollLeft);
-		_rerollHint.Text = canReroll ? "одна попытка за выбор" : "реклама недоступна";
+		_rerollHint.Text = canReroll ? "одна попытка за выбор" : "сейчас недоступно";
 		LinkNavigation(offer.Count, rerollLeft);
 
 		_canvas.enabled = true;
@@ -121,7 +122,7 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 	{
 		_reroll.Button.interactable = !busy;
 		if (busy)
-			_rerollHint.Text = "загрузка рекламы...";
+			_rerollHint.Text = "загрузка...";
 	}
 
 	public void Hide()
@@ -297,11 +298,12 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 		for (int i = 0; i < MaxCards; i++)
 			_cards.Add(BuildCard(i));
 
-		_reroll = NeonUi.Button(_footer, "Reroll", "ПЕРЕБРОСИТЬ ЗА РЕКЛАМУ", NeonButton.Variant.Ghost,
-			new Vector2(460f, 64f), () => _rerollRequested = true, NeonFont.Text, 19f);
-		NeonUi.Place((RectTransform)_reroll.transform, center, center, new Vector2(0f, 26f), new Vector2(460f, 64f));
+		_reroll = NeonUi.Button(_footer, "Reroll", "ПЕРЕБРОСИТЬ", NeonButton.Variant.Secondary,
+			RerollSize, () => _rerollRequested = true, NeonFont.Display, 32f);
+		NeonUi.Place((RectTransform)_reroll.transform, center, center, new Vector2(0f, 4f), RerollSize);
+		AdsBadge.Set(_reroll, true);
 		_rerollHint = NeonUi.Label("RerollHint", _footer, "", NeonFont.TextRegular, 16f, NeonPalette.Muted);
-		NeonUi.Place(_rerollHint.rectTransform, center, center, new Vector2(0f, -26f), new Vector2(600f, 26f));
+		NeonUi.Place(_rerollHint.rectTransform, center, center, new Vector2(0f, -76f), new Vector2(600f, 26f));
 	}
 
 	private RectTransform Group(string name, Vector2 position)
