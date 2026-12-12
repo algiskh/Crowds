@@ -105,7 +105,7 @@ namespace ECS
 					decal.transform.position = request.Position;
 					decal.transform.rotation = Quaternion.LookRotation(request.Direction, Vector3.up).TiltDown90();
 					decal.ApplyVariation(config, request.AlignToDirection, request.Scale);
-					decal.Show();
+					decal.Show(GraphicsQuality.FlatBlood);
 					var newEntity = world.NewEntity();
 					ref var effectComponent = ref decalPool.Add(newEntity);
 					ref var lifetimeComponent = ref lifetimePool.Add(newEntity);

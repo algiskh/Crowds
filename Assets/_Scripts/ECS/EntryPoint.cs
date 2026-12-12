@@ -96,7 +96,8 @@ namespace ECS
 			_systems = new ProfiledEcsSystems(_world);
 
 			QualitySettings.vSyncCount = 0;
-			Application.targetFrameRate = 60;
+			Application.targetFrameRate = GraphicsQuality.FrameRate;
+			GraphicsQuality.SetInMatch(true);
 
 			// The loading curtain is usually already shown from the menu/restart window before the scene change.
 			// For a direct launch of the gameplay scene (from the editor) we show it here —
@@ -252,6 +253,7 @@ namespace ECS
 
 		private void OnDestroy()
 		{
+			GraphicsQuality.SetInMatch(false);
 			_systems?.Destroy();
 			_systems = null;
 

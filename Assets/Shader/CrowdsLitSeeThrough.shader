@@ -82,6 +82,9 @@ Shader "Crowds/Lit See-Through"
         [HideInInspector][NoScaleOffset]unity_Lightmaps("unity_Lightmaps", 2DArray) = "" {}
         [HideInInspector][NoScaleOffset]unity_LightmapsInd("unity_LightmapsInd", 2DArray) = "" {}
         [HideInInspector][NoScaleOffset]unity_ShadowMasks("unity_ShadowMasks", 2DArray) = "" {}
+    
+        // Crowds: stencil test of the forward pass. 8 = Always; SeeThroughCulling's copies use 6 (outside the hole's circle) and 3 (inside).
+        [HideInInspector] _CrowdsHoleComp("__holeComp", Float) = 8.0
     }
 
     SubShader
@@ -116,6 +119,12 @@ Shader "Crowds/Lit See-Through"
             ZWrite[_ZWrite]
             Cull[_Cull]
             AlphaToMask[_AlphaToMask]
+            Stencil
+            {
+                Ref 1
+                ReadMask 1
+                Comp [_CrowdsHoleComp]
+            }
 
             HLSLPROGRAM
             #pragma target 2.0
@@ -187,7 +196,11 @@ Shader "Crowds/Lit See-Through"
 
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitInput.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/LitForwardPass.hlsl"
-            #pragma multi_compile_local_fragment _ _CROWDS_NO_CUT
+            // Its own keyword: outside the circle only this pass goes without the cut, the depth passes still need it.
+            #pragma multi_compile_local_fragment _ _CROWDS_NO_CUT_FORWARD
+            #if defined(_CROWDS_NO_CUT_FORWARD)
+                #define _CROWDS_NO_CUT
+            #endif
             #include "CrowdsSeeThrough.hlsl"
             #include "CrowdsLevelSurface.hlsl"
             Varyings SeeThroughLitPassVertex(Attributes input)

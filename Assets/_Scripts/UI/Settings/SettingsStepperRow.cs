@@ -31,7 +31,7 @@ namespace Game.Settings
 		public Button Minus => _minus;
 		public Button Plus => _plus;
 
-		public static SettingsStepperRow Create(Transform parent, string name, string title)
+		public static SettingsStepperRow Create(Transform parent, string name, string title, float valueWidth = ValueWidth)
 		{
 			var go = new GameObject(name, typeof(RectTransform));
 			go.transform.SetParent(parent, false);
@@ -48,7 +48,7 @@ namespace Game.Settings
 			labelRect.anchorMin = new Vector2(0f, 0f);
 			labelRect.anchorMax = new Vector2(1f, 1f);
 			labelRect.offsetMin = new Vector2(32f, 0f);
-			labelRect.offsetMax = new Vector2(-(ButtonSize * 2f + ValueWidth + 40f), 0f);
+			labelRect.offsetMax = new Vector2(-(ButtonSize * 2f + valueWidth + 40f), 0f);
 
 			var row = go.AddComponent<SettingsStepperRow>();
 			float right = -16f;
@@ -56,8 +56,8 @@ namespace Game.Settings
 			right -= ButtonSize;
 			row._value = NeonUi.Label("Value", go.transform, "0", NeonFont.Numbers, 22f, NeonPalette.CyanLight);
 			NeonUi.Place(row._value.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(right, 0f),
-				new Vector2(ValueWidth, 40f));
-			right -= ValueWidth;
+				new Vector2(valueWidth, 40f));
+			right -= valueWidth;
 			row._minus = StepButton(go.transform, "Minus", "–", right);
 
 			row._minus.onClick.AddListener(() => row.Step(-1));

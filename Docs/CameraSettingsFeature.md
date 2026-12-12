@@ -68,10 +68,10 @@ Zooming out is capped at +15 %: mobs spawn just off screen, and a wider view wou
   `FirstSelectable`, `ResetButton` and `LinkOutside(above, below)` handle gamepad navigation.
 - **Main menu.** `SettingsMenu.BuildCameraTab()` runs in Awake, at runtime, so there is no scene rebuild. It finds
   the tab view named `_cameraViewName` (`GraphicsView`), removes the "Настроек графики пока нет" placeholder and adds:
-  - on the left: the panel plus a hint;
+  - on the left (fixed 484 wide): the **Качество** row (`Docs/GraphicsQuality.md`), the panel, a hint;
   - on the right: a rounded frame with **`CameraPreview`**.
 
-  The tab's `FirstSelectable` becomes the distance – button.
+  The tab's `FirstSelectable` becomes the quality – button.
 - **`CameraPreview`** (`UI/Settings`, on a RawImage). While enabled, i.e. only while the Графика tab is open, it
   builds a stage at y = −400, out of every other camera's view:
   - a 40 m Lit grid floor with 1 m cells (procedural texture);

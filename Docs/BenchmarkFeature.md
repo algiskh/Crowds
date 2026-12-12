@@ -36,11 +36,15 @@ upscale, hdr, shadows, shadowres, post, decals, fps) plus `aa=none|fxaa|smaa|taa
 `fx.<VolumeComponent>=0|1` (e.g. `fx.Bloom=0`, every Volume in the scene; the result header lists the volume components
 in use), `lights=0|1` (every point/spot light), `sun=0|1` (directional lights), `fog=0|1` (RenderSettings.fog), `lightrange=k` (point/spot ranges × k),
 `perobj=N` (additional lights per object; Forward path only), `cut=0|1` (see-through hole: 0 = never cut, 1 = always
-cut, i.e. without `SeeThroughCulling`), `texlimit=N` (global texture mip limit), `cloudthin=0` (mob fog clouds at full rate, no `MobCloudThinningSystem`), `particles=0|1` (every particle system renderer; crowd
-stages re-apply their keys once the crowd has spawned, so object keys reach the new mobs).
+cut, i.e. without `SeeThroughCulling`), `split=0` (occluders over the player cut on their whole surface), `texlimit=N` (global texture mip limit), `cloudthin=0` (mob fog clouds at full rate, no `MobCloudThinningSystem`), `particles=0|1` (every particle system renderer; crowd
+stages re-apply their keys once the crowd has spawned, so object keys reach the new mobs), `hide.<ObjectName>=1` (the
+renderers under the scene objects of that name), `flatblood=0|1` (new stains as projectors / one flat mesh). `quality=low|medium|high` (whole run, not saved) sets the
+graphics quality (`Docs/GraphicsQuality.md`); without it the phone's own setting is measured. Stage keys besides `crowd`, `at`, `mob`: own `settle=` / `measure=`, and
+`intro=fight|storm|ending` on the story intro (the run also finds it, though it is in no level list; god mode covers the
+allied soldiers too and ends with `intro=ending`).
 Presets: `Tools/Android/bench/*.txt` (`smoke`, `render_ab`, `post_breakdown`, `post_upscale`, `crowd`, `menu`,
 `night`, `night_breakdown`, `night_lights`, `night_range`, `toxic`, `mob_types`, `lowend_tutorial` / `lowend_night`,
-`seethrough_tutorial` / `seethrough_night`, `clouds`, `gunner`, `blobs` / `blobs_night` — a screenshot of mobs
+`seethrough_tutorial` / `seethrough_night`, `winter`, `winter_fight`, `clouds`, `gunner`, `blobs` / `blobs_night` — a screenshot of mobs
 spread on a ring, settle 0.3 s, for ground-level visuals under them). With `spawns=0` the run also kills mobs already on the level when it starts, and every
 stage begins with the player teleported back to the start point (mobs push the player and the camera follows);
 config `pin=1` holds the player there every frame, so a crowd can't move the camera during a stage. First findings: `Docs/MobilePerf.md` ▸ Benchmark results.

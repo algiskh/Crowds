@@ -14,7 +14,7 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public static class MobileRenderDefaults
 {
-	/// <summary>Post-processing on the game camera on mobile. Off by default; set before a level loads.</summary>
+	/// <summary>Post-processing on the game camera on mobile. Off except at high graphics quality (GraphicsQuality); set before a level loads.</summary>
 	public static bool GamePostProcessing;
 
 	private const string MenuScene = "MainMenu";

@@ -123,6 +123,8 @@ public class MainMenuController : MonoBehaviour
 	private void StartBenchmark(Crowds.Bench.BenchConfig bench)
 	{
 		bench.Launched = true;
+		if (bench.Quality.HasValue)
+			GraphicsQuality.Override(bench.Quality);
 		if (string.Equals(bench.Level, Crowds.Bench.BenchConfig.MenuLevel, StringComparison.OrdinalIgnoreCase))
 		{
 			Crowds.Bench.BenchRunner.StartIfPending(null, null);

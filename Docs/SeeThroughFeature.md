@@ -30,7 +30,7 @@ missing (min == max) the occluder counts as tall.
 | System | `Assets/_Scripts/ECS/SeeThroughSystem.cs` | Registered **last**, after the final `CameraShakeSystem`. Each frame it projects the player's chest (`WorldToViewportPoint`) and sets 4 global vectors. The noise offset is non-zero only when the camera's `UniversalAdditionalCameraData.antialiasing` is TAA. On destroy (scene change) it calls `Disable()`. |
 | Settings | `PlayerConfig.SeeThrough` (`SeeThroughSettings`) | Enabled, Radius (share of screen height), EdgeSoftness, FocusHeight, PlayerHeight, MinOccluderHeightShare, OccluderHeightFade, DepthMargin/DepthFade, HeightOffset/HeightFade, FadeSpeed, GhostRadius, GhostCut, GhostMinOccluderHeight. |
 
-**Which materials.** These use the see-through shader: every environment material in `_Materials/Level`, `_Materials/Suburb` and `_Materials/Vehicles`, plus `Crate`, `Floor` and `Ground01` (the ProBuilder walls of `LevelSwarms`). New materials made by `SuburbBuilder.SMat`, `VehicleBuilder.VMat` and `KeyLevelBuilder.Mat` get it too.
+**Which materials.** These use the see-through shader: every environment material in `_Materials/Level`, `_Materials/Suburb` and `_Materials/Vehicles`, plus `Crate`, `Floor` and `Ground01`. New materials made by `SuburbBuilder.SMat`, `VehicleBuilder.VMat` and `KeyLevelBuilder.Mat` get it too.
 
 Not converted:
 
@@ -51,6 +51,21 @@ the hole radius from the hole. Otherwise the original material (with the cut) go
 is identical. Renderers are found by a scan for the shader every 5 s (inactive too, for Sliding sectors and pooled
 breakables); materials are restored on `Destroy`. Big merged renderers (`StaticMerged`, 16 m cells) near the
 player keep the cut. Bench key `cut=1` = always cut (old behaviour), `cut=0` = never.
+
+**Split draw (2026-12-12).** Renderers the hole does reach used to draw with the discarding material on their whole
+surface. A building over the screen then made the GPU shade everything hidden under it: 25 of 48 ms on Main Street's
+second platform (Moto G31). Now `SeeThroughCulling` splits them (`Split`):
+
+1. a disc (`Resources/SeeThroughMask.shader`, queue Background) marks the hole's circle in stencil bit 1;
+2. the renderer gets an "(outside)" copy: stencil NotEqual, no discard in the forward pass (`_CROWDS_NO_CUT_FORWARD`; the
+   depth passes keep the cut);
+3. the "(hole)" copy, stencil Equal, with the cut, is drawn on top by `Graphics.RenderMesh` (forward pass only).
+
+The picture is the same. Renderers with a MaterialPropertyBlock or without a MeshFilter keep the old way. Bench key
+`split=0` = the old way. The stencil test is the shader property `_CrowdsHoleComp` (8 = Always on the assets).
+
+**CPU.** Renderers away from the hole are asked for their state and bounds once in 16 frames (`RefreshFrames`), the ones
+at the hole every frame. So an occluder that moves or switches on can be up to half a second late with its hole.
 
 **Limits.**
 

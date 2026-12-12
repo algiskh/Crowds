@@ -96,6 +96,8 @@ public sealed class BloodPool
 {
 	public GameObject Root;
 	public DecalProjector Projector;
+	/// <summary>Low graphics: a flat quad on the floor instead of the projector (which then stays disabled).</summary>
+	public MeshRenderer Flat;
 	public BloodPoolZone Zone;
 	public Material Material;
 	public Texture2D Texture;
@@ -120,6 +122,8 @@ public sealed class BloodPool
 
 	public void Dispose()
 	{
+		if (Flat != null)
+			Object.Destroy(Flat.sharedMaterial);
 		if (Root != null)
 			Object.Destroy(Root);
 		if (Material != null)

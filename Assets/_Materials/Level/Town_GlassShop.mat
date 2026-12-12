@@ -92,6 +92,7 @@ Material:
     - _BumpScale: 1
     - _ClearCoatMask: 0
     - _ClearCoatSmoothness: 0
+    - _CrowdsHoleComp: 8
     - _Cull: 2
     - _Cutoff: 0.5
     - _DetailAlbedoMapScale: 1
@@ -118,7 +119,7 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 0.21592443, g: 0.26990554, b: 0.32388663, a: 1}
-    - _Color: {r: 0.21592443, g: 0.26990554, b: 0.32388663, a: 1}
+    - _Color: {r: 0.21592438, g: 0.2699055, b: 0.3238866, a: 1}
     - _EmissionColor: {r: 0.08, g: 0.07, b: 0.05, a: 1}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []

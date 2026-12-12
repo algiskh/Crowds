@@ -39,7 +39,7 @@ DecalSystem
 |---|---|
 | `BloodPoolSettings` | Tuning, on `DecalsConfigHolder._bloodPool` (`Assets/_Data/DecalsConfigHolder.asset`): ids, threshold, radii, separation, max pools, growth, grips, colours, texture size, projection height, draw order |
 | `DecalsConfigHolder.FadeOutTime` | Decals fade out instead of popping (all decal ids, default 0.5 s) |
-| `DecalsConfigHolder` Budget | `MaxActive` 400 (PC) / `MobileMaxActive` 150, `MobileLifetimeScale` 0.35 (60 s → 21 s) on `Application.isMobilePlatform`. Each decal is a URP `DecalProjector`; without a cap a crowd on levels without pools piled 1 500 of them (Moto G31: 33 → 87 ms, `Docs/MobilePerf.md`). Bench keys `decalcap=N`, `decallife=k` |
+| `DecalsConfigHolder` Budget | `MaxActive` 400 (PC) / `MobileMaxActive` 150, `MobileLifetimeScale` 0.35 (60 s → 21 s) below High graphics quality (`Docs/GraphicsQuality.md`; on Low stains are flat quads in one mesh). Each decal is a URP `DecalProjector`; without a cap a crowd on levels without pools piled 1 500 of them (Moto G31: 33 → 87 ms, `Docs/MobilePerf.md`). Bench keys `decalcap=N`, `decallife=k` |
 | `LevelConfig.AllowBloodPools` | Per-level switch (Decals group). Off on `Level_Tutorial`, `Level_Key`, `Level_Hockey` and `Level_Mall`; their builders keep it off. On for Infinite Scroll, Cul-de-sac, Backyards, Baseball |
 | `BloodGrid` (`BloodPool.cs`) | XZ hash grid of blood decal entities (cell = `ClusterRadius`), add/remove/query |
 | `BloodPool` (`BloodPool.cs`) | Runtime pool: GameObject with a `DecalProjector` (own material clone of the blood atlas material, `Base_Map` = generated texture, `_DrawOrder` = −1, under the regular stains). It copies the stain prefab's projector box (depth, top at the stains' height, plus `ProjectionHeight` lift) and its **decal layer mask**, so it lands only on the floor, not on the player or mobs plus `BloodPoolZone`. The texture is a metaball field of the absorbed stains' offsets over a central body, edge/core colours, soft rim, built once at creation |
@@ -64,7 +64,7 @@ the pool keeps `BlobKeep` of its stains and shrinks at `BlobShrinkSpeed`; at mos
 
 - **Per frame:** a few cheap checks per pool (8 max), plus one point-in-circle test per blood request, plus registering last frame's new blood decals (an O(1) grid insert and a 3×3-cell query each).
 - **Pool creation:** one texture build, 128² × (stains + 1) `exp` calls, a few ms once per pool, plus one material clone.
-- **Rendering:** the pool is one projector. Inside 0.7 R no new stains are spawned, and the absorbed ones are gone within `GrowTime`.
+- **Rendering:** the pool is one projector (a flat quad, `BloodPool.Flat`, on low graphics: `Docs/GraphicsQuality.md`). Inside 0.7 R no new stains are spawned, and the absorbed ones are gone within `GrowTime`.
 
 ## Tuning notes
 

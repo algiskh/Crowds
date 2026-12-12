@@ -25,6 +25,7 @@ namespace Game.Settings
 	public static class GameSettings
 	{
 		private const string AutoAimKey = "settings.gameplay.autoAim.v1";
+		private const string GraphicsKey = "settings.graphics.quality.v1";
 		private const string CameraDistanceKey = "settings.camera.distanceStep.v1";
 		private const string CameraTiltKey = "settings.camera.tiltStep.v1";
 
@@ -37,6 +38,7 @@ namespace Game.Settings
 
 		private static IGameSettingsStore s_store = new PlayerPrefsGameSettingsStore();
 		private static bool? s_autoAim;
+		private static int? s_graphics;
 		private static int? s_cameraDistance;
 		private static int? s_cameraTilt;
 
@@ -50,6 +52,7 @@ namespace Game.Settings
 		{
 			s_store = store ?? new PlayerPrefsGameSettingsStore();
 			s_autoAim = null;
+			s_graphics = null;
 			s_cameraDistance = null;
 			s_cameraTilt = null;
 			RaiseChanged();
@@ -84,6 +87,18 @@ namespace Game.Settings
 				s_store.Flush();
 				RaiseChanged();
 			}
+		}
+
+		/// <summary>
+		/// Graphics quality; what it changes: <see cref="GraphicsQuality"/>. Until the player picks one it's chosen by
+		/// the GPU. Read at the start of a match. Docs/GraphicsQuality.md.
+		/// </summary>
+		public static GraphicsLevel Graphics
+		{
+			get => (GraphicsLevel)(s_graphics ??= s_store.HasKey(GraphicsKey)
+				? Mathf.Clamp(s_store.GetInt(GraphicsKey, 0), (int)GraphicsLevel.Low, (int)GraphicsLevel.High)
+				: (int)GraphicsQuality.Detect());
+			set => SetInt(GraphicsKey, ref s_graphics, (int)value);
 		}
 
 		public static bool AutoAimDefault => Application.isMobilePlatform;

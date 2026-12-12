@@ -33,7 +33,7 @@ public sealed class NightLighting : MonoBehaviour
 	[SerializeField, BoxGroup("Player light")] private float _playerLightHeight = 4f;
 
 	[SerializeField, BoxGroup("Mobile"), Range(0.1f, 1f), Tooltip(
-		"Phones only: point/spot light ranges under this root (street lamps) and the player light × this. Forward+ " +
+		"Phones at medium graphics quality (low: 0.4 at most, high: full; GraphicsQuality): point/spot light ranges under this root (street lamps) and the player light × this. Forward+ " +
 		"shades every light per pixel over its whole range: ×0.5 saves ~23 ms of an 84 ms frame on a Mali-G52 and " +
 		"looks the same from the game camera (Docs/MobilePerf.md ▸ Night).")]
 	private float _mobileLightRangeScale = 0.5f;
@@ -133,14 +133,15 @@ public sealed class NightLighting : MonoBehaviour
 			_playerLight = go.transform;
 		}
 
-		if (Application.isMobilePlatform && _mobileLightRangeScale < 1f)
+		float rangeScale = GraphicsQuality.LightRange(_mobileLightRangeScale);
+		if (rangeScale < 1f)
 		{
 			foreach (var light in GetComponentsInChildren<Light>(true))
 			{
 				if (light.type != LightType.Point && light.type != LightType.Spot)
 					continue;
 				_scaledLights.Add((light, light.range));
-				light.range *= _mobileLightRangeScale;
+				light.range *= rangeScale;
 			}
 		}
 	}

@@ -22,6 +22,7 @@ namespace Crowds.Bench
 	/// god=1                     # the player can't die
 	/// pin=1                     # hold the player at the stage's start spot every frame (crowds can't push the camera)
 	/// spawns=0                  # 0 = the level's own spawn points are switched off (repeatable scene)
+	/// quality=low               # graphics quality for this run: low | medium | high (default: the phone's setting)
 	/// mob=Slow                  # crowd mob id(s), '+'-separated; default = the first id of the level's spawn points
 	/// radius=9                  # crowd spawn ring radius around the player, m
 	/// base=post=0,hdr=0         # perf keys applied under every stage
@@ -51,6 +52,7 @@ namespace Crowds.Bench
 		public bool Pin;
 		public bool NaturalSpawns;
 		public bool Quit = true;
+		public GraphicsLevel? Quality;
 		public string Mob;
 		public float Radius = 9f;
 		public readonly List<string> BaseLines = new();
@@ -131,6 +133,7 @@ namespace Crowds.Bench
 					case "pin": config.Pin = B(value); break;
 					case "spawns": config.NaturalSpawns = B(value); break;
 					case "quit": config.Quit = B(value); break;
+					case "quality": config.Quality = Enum.Parse<GraphicsLevel>(value, true); break;
 					case "mob": config.Mob = value; break;
 					case "radius": config.Radius = F(value); break;
 					case "base": config.BaseLines.AddRange(SplitKeys(value)); break;

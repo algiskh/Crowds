@@ -1,0 +1,22 @@
+# What the frame of Main Street's second platform costs, factor by factor, without the low quality's 30 fps cap.
+# "old" = the see-through hole cut on whole surfaces (split=0) and the URP decal pass on, as before 2026-12-12.
+level=Level_MainStreet
+quality=low
+warmup=8
+settle=3
+measure=8
+pin=1
+mob=Fast
+base=fps=60
+stage=start
+stage=start-old|split=0,decals=1
+stage=p2|at=-46:-6
+stage=p2-split0|at=-46:-6,split=0
+stage=p2-decalpass|at=-46:-6,decals=1
+stage=p2-old|at=-46:-6,split=0,decals=1
+stage=p2-nocut|at=-46:-6,cut=0
+stage=p2-noshadows|at=-46:-6,shadows=0
+stage=crossroads|at=-110:0
+stage=crossroads-old|at=-110:0,split=0,decals=1
+stage=p2-crowd|at=-46:-6,crowd=30
+stage=p2-crowd-old|at=-46:-6,crowd=30,split=0,decals=1

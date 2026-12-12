@@ -376,6 +376,39 @@ shader; the same look. Second run (`Builds/Bench/20261212-104904-winter`, batter
 
 Next candidate: the range of the point/spot lights on phones (x0.5 on top of the level's `_mobileLightRangeScale` 0.8, i.e. 0.4 = ~7 ms in the storm).
 
+### Winter fight: stains, light range, texture size (2026-12-12, `Builds/Bench/20261212-112036-winter_ideas`)
+
+25 mobs, worst of the blizzard, two passes, battery 28 °C. ">50 ms" = share of slow frames (Google Play's slow-session limit is 25 %).
+The stains were taken away with `decallife=0.01`: `decals=0` turns the snow black, so the earlier "no decals" numbers are invalid.
+
+| Stage | avg ms, pass 1 / 2 | >50 ms, pass 1 / 2 |
+|---|---|---|
+| base | 40.1 / 43.7 | 34 / 46 % |
+| no stains | 39.7 / 37.7 | 27 / 21 % |
+| stain cap 60 (now 150) | 40.2 / 44.0 | 36 / 57 % |
+| light range x0.5 | 37.7 / 39.5 | 18 / 30 % |
+| **light range x0.5 + no stains** | **32.9 / 33.2** | **3 / 3 %** |
+| textures one / two mips down | 53.7, 60.2 / 52.2, 52.1 | no gain |
+
+### Quality levels (2026-12-12, `winter_fight`, `Docs/GraphicsQuality.md`)
+
+25 mobs at the storm's worst, two passes (`Builds/Bench/20261212-115706-winter_fight`, `…-120918-winter_fight_medium`),
+battery 28-29 °C. The G31 gets Low by default.
+
+| Level | avg ms, pass 1 / 2 | >50 ms, pass 1 / 2 |
+|---|---|---|
+| Medium (as before the levels) | 39.4 / 44.7 (22-25 fps) | 31 / 61 % |
+| **Low** (30 fps cap) | **34.0 / 34.0 (29.4 fps)** | **0 / 0 %** |
+| Low, cap lifted | 28.6 / 28.4, again 28.1 / 29.3 | 1-2 % |
+| Low, cap lifted, projector stains | 28.9 / 32.3 | 1-3 % |
+
+So the flat stains alone give 0-4 ms at Low; most of the gain is the light range and the render scale together.
+Night Street (one pass, the view drifted between runs): Low 34.0 ms with no slow frames, empty and with 40 mobs;
+Medium 29.9 ms empty, 33.3 ms with 40 mobs, 4 % slow frames.
+
+`…-120210-winter_fight_medium` and both `…-winter_base` runs are invalid: the camera looked at the horizon. That was a
+game bug (NaN at the end of the intro's fly-in, 16-40 % of starts), fixed the same day.
+
 ## Next step (older plan, partly done by the benchmark above)
 
 `HitchMonitor` now adds an `engine avg:` line to each `[Perf]` summary. It shows the per-frame time of Unity markers:
@@ -421,3 +454,23 @@ to install). The phone needs USB debugging on and the PC authorised.
 - **Forward+** on this GPU.
 - **Vulkan driver age.**
 - **The dev build itself:** EcsLite sanitize checks run after every system, plus the per-system Stopwatch.
+
+## See-through split + no decal pass on Low (2026-12-12)
+
+Preset `status_mainstreet` (`Builds/Bench/20261212-132324-status_mainstreet`), Low, uncapped, Moto G31. "Old" =
+`split=0,decals=1`. p2 = standing under a building on Main Street's second platform (the see-through hole is open).
+
+| Main Street | old | no decal pass | split hole | both (shipped) |
+|---|---|---|---|---|
+| p2, empty | 50.0 ms, 20 fps | 42.6 | 30.2 | **25.7 ms, 39 fps** |
+| p2, 30 mobs | 58.5 ms, 17 fps | | | **27.4 ms, 36 fps** |
+| start | 33.0 | | | 25.5 |
+| crossroads | 29.3 | | | 25.6 |
+
+Night Street: 25.7 → 25.6 empty, 27.9 → 26.3 with 42 mobs (no tall occluders there, the hole is rarely open).
+Draws −27 % everywhere. Shadows are free again (25.6 without them). What was wrong: `Docs/SeeThroughFeature.md` ▸ Split
+draw, `Docs/GraphicsQuality.md` ▸ No decal pass on Low. The split works at every quality level and on PC. The dev APK grew by
+29 MB (shader variants without decals).
+
+2026-12-12, later: `SeeThroughSystem` asks renderers away from the hole once in 16 frames (`Docs/SeeThroughFeature.md` ▸ CPU).
+

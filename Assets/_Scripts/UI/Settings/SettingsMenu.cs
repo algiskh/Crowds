@@ -36,6 +36,7 @@ namespace Game.Settings
 		private string _cameraViewName = "GraphicsView";
 
 		private int _current = -1;
+		private SettingsStepperRow _qualityRow;
 
 		/// <summary>What the main menu focuses when the page opens (the active tab's button).</summary>
 		public Selectable DefaultSelectable =>
@@ -82,7 +83,7 @@ namespace Game.Settings
 			row.spacing = 28f;
 			row.childControlWidth = true;
 			row.childControlHeight = true;
-			row.childForceExpandWidth = true;
+			row.childForceExpandWidth = false;
 			row.childForceExpandHeight = true;
 			var splitLayout = split.AddComponent<LayoutElement>();
 			splitLayout.flexibleHeight = 1f;
@@ -98,19 +99,30 @@ namespace Game.Settings
 			leftLayout.childControlHeight = true;
 			leftLayout.childForceExpandWidth = true;
 			leftLayout.childForceExpandHeight = false;
-			left.AddComponent<LayoutElement>().flexibleWidth = 1f;
+			// Fixed, or the one-line width of the hint takes everything and squeezes the preview into a strip.
+			var leftWidth = left.AddComponent<LayoutElement>();
+			leftWidth.minWidth = leftWidth.preferredWidth = 484f;
+			leftWidth.flexibleWidth = 0f;
+			_qualityRow = SettingsStepperRow.Create(left.transform, "QualityRow", "Качество", 170f);
+			_qualityRow.Bind(() => (int)GameSettings.Graphics, v => GameSettings.Graphics = (GraphicsLevel)v,
+				(int)GraphicsLevel.Low, (int)GraphicsLevel.High, v => (GraphicsLevel)v switch
+				{
+					GraphicsLevel.Low => "Низкое",
+					GraphicsLevel.Medium => "Среднее",
+					_ => "Высокое",
+				});
 			var panel = CameraSettingsPanel.Build(left.transform);
 			var hint = NeonUi.Label("CameraHint", left.transform,
-				"Ракурс один для всех уровней. Во время игры его можно поменять в меню паузы.",
+				"Низкое качество — для слабых телефонов, до 30 кадров/с; новое качество действует со следующего уровня. Ракурс один для всех уровней, во время игры его можно поменять в меню паузы.",
 				NeonFont.TextRegular, 16f, NeonPalette.Muted, HorizontalAlignment.Left);
 			hint.VerticalAlignment = VerticalAlignment.Top;
 			var hintLayout = hint.gameObject.AddComponent<LayoutElement>();
-			hintLayout.minHeight = hintLayout.preferredHeight = 52f;
+			hintLayout.minHeight = hintLayout.preferredHeight = 100f;
 
 			// Right: rounded preview frame.
 			var frame = NeonUi.Shape("PreviewFrame", split.transform, Color.white, 20f);
 			frame.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-			frame.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.15f;
+			frame.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 			var previewGo = new GameObject("CameraPreview", typeof(RectTransform));
 			previewGo.transform.SetParent(frame.transform, false);
 			previewGo.AddComponent<RawImage>();
@@ -122,8 +134,9 @@ namespace Game.Settings
 			NeonUi.Stretch(stroke.rectTransform, 0f);
 
 			var tabButton = tab.Button != null ? tab.Button.Button : null;
-			panel.LinkOutside(tabButton, null);
-			tab.FirstSelectable = panel.FirstSelectable;
+			_qualityRow.SetVertical(tabButton, panel.FirstSelectable);
+			panel.LinkOutside(_qualityRow.Minus, null);
+			tab.FirstSelectable = _qualityRow.Minus;
 		}
 
 		private void OnEnable()
@@ -173,6 +186,8 @@ namespace Game.Settings
 		{
 			if (_autoAimRow != null)
 				_autoAimRow.Refresh();
+			if (_qualityRow != null)
+				_qualityRow.Refresh();
 		}
 	}
 }

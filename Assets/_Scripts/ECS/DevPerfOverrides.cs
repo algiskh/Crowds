@@ -21,7 +21,7 @@ namespace ECS
 	/// <item><c>hdr=0|1</c>.</item>
 	/// <item><c>shadows=30</c> — main light shadow distance, 0 = no shadows; <c>shadowres=512</c>.</item>
 	/// <item><c>post=0|1</c> — post-processing on the game camera.</item>
-	/// <item><c>decals=0|1</c> — the DecalRendererFeature.</item>
+	/// <item><c>decals=0|1</c> — the game camera with / without the URP decal pass (GraphicsQuality.SetDecalPass).</item>
 	/// <item><c>fps=30</c> — Application.targetFrameRate.</item>
 	/// <item><c>aa=none|fxaa|smaa|taa</c> — game camera anti-aliasing (a post pass).</item>
 	/// <item><c>fx.Bloom=0</c> — that volume component type on/off in every Volume of the scene
@@ -30,12 +30,15 @@ namespace ECS
 	/// <c>sun=0</c> — directional lights off; <c>fog=0</c> — RenderSettings.fog off.</item>
 	/// <item><c>lightrange=0.6</c> — point/spot light ranges × this; <c>perobj=2</c> — additional lights per object
 	/// (Forward path only; Forward+ ignores it).</item>
+	/// <item><c>hide.Snowfall=1</c> — every renderer under the scene objects of that name isn't drawn.</item>
 	/// <item><c>particles=0</c> — every particle system renderer in the scene off (applies to what exists now).</item>
 	/// <item><c>cut=0</c> — every see-through renderer cut-free (no hole, no discard); <c>cut=1</c> — always the cutting
 	/// material (the behaviour before SeeThroughCulling, for A/B); without the key SeeThroughCulling decides;
+	/// <c>split=0</c> — occluders over the player cut with the discarding material on their whole surface;
 	/// <c>cloudthin=0</c> — mob clouds at full rate (no MobCloudThinningSystem);
 	/// <c>decalcap=N</c> — active decal cap (0 = none) instead of DecalsConfigHolder's; <c>decallife=k</c> — decal
 	/// lifetime multiplier instead of the platform one (applies to new decals);
+	/// <c>flatblood=0|1</c> — blood stains as projectors / as one flat mesh instead of by the graphics quality (new stains);
 	/// <c>msaa=1|2|4</c> — pipeline MSAA sample count;
 	/// <c>texlimit=1</c> — QualitySettings.globalTextureMipmapLimit (skip the top N mip levels).</item>
 	/// </list>
@@ -49,7 +52,6 @@ namespace ECS
 		private const float PollSeconds = 1f;
 
 		private UniversalRenderPipelineAsset _urp;
-		private DecalRendererFeature _decals;
 		private string _path;
 		private DateTime _lastWrite = DateTime.MinValue;
 		private bool _hadFile;
@@ -61,7 +63,6 @@ namespace ECS
 		private bool _hdr;
 		private float _shadowDistance;
 		private int _shadowRes;
-		private bool _decalsActive;
 		private int _fps;
 
 		// Post override: null = leave the camera alone; the camera's own value is kept to put back.
@@ -83,6 +84,9 @@ namespace ECS
 		private int _msaa;
 		// particles= override: renderer → its original enabled flag.
 		private readonly Dictionary<ParticleSystemRenderer, bool> _particleOriginal = new();
+
+		// hide.<Name>=1: renderers switched off through forceRenderingOff (scripts may own their enabled flag).
+		private readonly List<Renderer> _hidden = new();
 
 		private static DevPerfOverrides _instance;
 
@@ -135,7 +139,8 @@ namespace ECS
 			var cam = Camera.main;
 			bool post = cam != null && cam.GetUniversalAdditionalCameraData().renderPostProcessing;
 			var sb = new StringBuilder(96);
-			sb.Append("scale ").Append(urp.renderScale.ToString("0.00", CultureInfo.InvariantCulture))
+			sb.Append("quality ").Append(GraphicsQuality.Level).Append(GraphicsQuality.FlatBlood ? " flat blood" : " projectors")
+				.Append(", scale ").Append(urp.renderScale.ToString("0.00", CultureInfo.InvariantCulture))
 				.Append(' ').Append(urp.upscalingFilter)
 				.Append(", hdr ").Append(urp.supportsHDR ? 1 : 0)
 				.Append(", shadows ").Append(urp.shadowDistance.ToString("0", CultureInfo.InvariantCulture))
@@ -143,7 +148,7 @@ namespace ECS
 				.Append(", post ").Append(post ? 1 : 0)
 				.Append(", aa ").Append(cam != null ? cam.GetUniversalAdditionalCameraData().antialiasing.ToString() : "?")
 				.Append(", msaa ").Append(urp.msaaSampleCount)
-				.Append(", decals ").Append(m._decals != null && m._decals.isActive ? 1 : 0)
+				.Append(", decals ").Append(GraphicsQuality.DecalPass ? 1 : 0)
 				.Append(", fps cap ").Append(Application.targetFrameRate);
 			foreach (var kv in m._fxOriginal)
 				if (kv.Key != null && kv.Key.active != kv.Value)
@@ -162,6 +167,8 @@ namespace ECS
 					particlesOff++;
 			if (particlesOff > 0)
 				sb.Append(", particles off ").Append(particlesOff);
+			if (m._hidden.Count > 0)
+				sb.Append(", hidden ").Append(m._hidden.Count);
 			if (m._rangeOriginal.Count > 0)
 				foreach (var kv in m._rangeOriginal)
 					if (kv.Key != null && kv.Value > 0f)
@@ -213,21 +220,11 @@ namespace ECS
 				return;
 			}
 
-			foreach (var data in _urp.rendererDataList)
-			{
-				if (data == null)
-					continue;
-				foreach (var feature in data.rendererFeatures)
-					if (feature is DecalRendererFeature decal)
-						_decals = decal;
-			}
-
 			_scale = _urp.renderScale;
 			_upscale = _urp.upscalingFilter;
 			_hdr = _urp.supportsHDR;
 			_shadowDistance = _urp.shadowDistance;
 			_shadowRes = _urp.mainLightShadowmapResolution;
-			_decalsActive = _decals != null && _decals.isActive;
 			_fps = Application.targetFrameRate;
 			_perObject = _urp.maxAdditionalLightsCount;
 			_texLimit = QualitySettings.globalTextureMipmapLimit;
@@ -288,8 +285,6 @@ namespace ECS
 			_urp.supportsHDR = _hdr;
 			_urp.shadowDistance = _shadowDistance;
 			_urp.mainLightShadowmapResolution = _shadowRes;
-			if (_decals != null)
-				_decals.SetActive(_decalsActive);
 			Application.targetFrameRate = _fps;
 			foreach (var kv in _fxOriginal)
 				if (kv.Key != null)
@@ -311,10 +306,16 @@ namespace ECS
 				if (kv.Key != null)
 					kv.Key.enabled = kv.Value;
 			_particleOriginal.Clear();
+			foreach (var r in _hidden)
+				if (r != null)
+					r.forceRenderingOff = false;
+			_hidden.Clear();
 			SeeThroughCulling.Force = null;
+			SeeThroughCulling.Split = true;
 			MobCloudThinningSystem.Disabled = false;
 			DecalSystem.CapOverride = -1;
 			DecalSystem.LifetimeScaleOverride = -1f;
+			GraphicsQuality.FlatBloodOverride = null; // also puts the decal pass back
 			QualitySettings.globalTextureMipmapLimit = _texLimit;
 			_post = null;
 			_aa = null;
@@ -344,9 +345,11 @@ namespace ECS
 					{
 						case "scale": _urp.renderScale = ParseFloat(value); break;
 						case "cut": SeeThroughCulling.Force = !ParseBool(value); break;
+						case "split": SeeThroughCulling.Split = ParseBool(value); break;
 						case "cloudthin": MobCloudThinningSystem.Disabled = !ParseBool(value); break;
 						case "decalcap": DecalSystem.CapOverride = int.Parse(value, CultureInfo.InvariantCulture); break;
 						case "decallife": DecalSystem.LifetimeScaleOverride = ParseFloat(value); break;
+						case "flatblood": GraphicsQuality.FlatBloodOverride = ParseBool(value); break;
 						case "msaa": _urp.msaaSampleCount = int.Parse(value, CultureInfo.InvariantCulture); break;
 						case "texlimit": QualitySettings.globalTextureMipmapLimit = int.Parse(value, CultureInfo.InvariantCulture); break;
 						case "upscale": _urp.upscalingFilter = ParseFilter(value); break;
@@ -356,8 +359,7 @@ namespace ECS
 						case "post": _post = ParseBool(value); break;
 						case "aa": _aa = ParseAa(value); break;
 						case "decals":
-							if (_decals != null)
-								_decals.SetActive(ParseBool(value));
+							GraphicsQuality.SetDecalPass(ParseBool(value));
 							break;
 						case "fps": Application.targetFrameRate = int.Parse(value, CultureInfo.InvariantCulture); break;
 						case "lights": SetLights(directional: false, ParseBool(value)); break;
@@ -390,6 +392,11 @@ namespace ECS
 						default:
 							if (key.StartsWith("fx.", StringComparison.Ordinal))
 								SetVolumeComponent(key.Substring(3), ParseBool(value));
+							else if (key.StartsWith("hide.", StringComparison.Ordinal))
+							{
+								if (ParseBool(value))
+									Hide(key.Substring(5));
+							}
 							else
 								Debug.LogWarning($"[PerfTweak] unknown key '{key}'");
 							break;
@@ -402,6 +409,25 @@ namespace ECS
 			}
 			ApplyPost();
 			Debug.Log($"[PerfTweak] applied: {Describe()}");
+		}
+
+		private void Hide(string objectName)
+		{
+			int count = 0;
+			foreach (var r in FindObjectsByType<Renderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+				for (var t = r.transform; t != null; t = t.parent)
+					if (t.name.Equals(objectName, StringComparison.OrdinalIgnoreCase))
+					{
+						if (!r.forceRenderingOff)
+						{
+							r.forceRenderingOff = true;
+							_hidden.Add(r);
+						}
+						count++;
+						break;
+					}
+			if (count == 0)
+				Debug.LogWarning($"[PerfTweak] hide.{objectName}: no such object with a renderer");
 		}
 
 		// fx.<Name>=0|1: switches that volume component type (e.g. bloom, tonemapping, vignette) in every Volume of the

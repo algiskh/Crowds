@@ -7,7 +7,15 @@ public class Decal : MonoBehaviour
 	private string _id;
 	private DecalProjector _projector;
 	private Vector3 _baseSize;
+	private Material _material;
+	private FlatDecals _flat;
 	public string Id => _id;
+
+	// Drawn flat (FlatDecals): place in the batch and the floor found under the stain.
+	internal int FlatIndex = -1;
+	internal bool FlatDirty, FlatGroundKnown, FlatOnGround;
+	internal Vector3 FlatGroundAt;
+	internal float FlatGroundY;
 
 	public void Initialize(DecalConfig config)
 	{
@@ -17,7 +25,7 @@ public class Decal : MonoBehaviour
 		{
 			throw new NullReferenceException("Failed to find decal projector in prefab");
 		}
-		_projector.material = config.GetMaterial();
+		_projector.material = _material = config.GetMaterial();
 		_baseSize = _projector.size;
 	}
 
@@ -45,11 +53,38 @@ public class Decal : MonoBehaviour
 			transform.Rotate(0f, 0f, UnityEngine.Random.Range(0f, 360f), Space.Self);
 	}
 
-	public void Show()
+	/// <param name="flat">As a flat quad of the shared mesh (<see cref="FlatDecals"/>, low graphics) instead of a projector.</param>
+	public void Show(bool flat = false)
 	{
 		SetFade(1f);
+		LeaveBatch();
+		if (flat && (_flat = FlatDecals.For(_material)) != null)
+		{
+			FlatGroundKnown = false;
+			_flat.Add(this);
+		}
+		_projector.enabled = _flat == null; // a disabled projector still keeps the size, atlas cell and fade
 		gameObject.SetActive(true);
 	}
+
+	internal void GetFlat(out Vector2 size, out Vector2 uvScale, out Vector2 uvBias, out float fade)
+	{
+		size = _projector.size;
+		if (_projector.scaleMode == DecalScaleMode.InheritFromHierarchy)
+			size *= transform.lossyScale.x;
+		uvScale = _projector.uvScale;
+		uvBias = _projector.uvBias;
+		fade = _projector.fadeFactor;
+	}
+
+	private void LeaveBatch()
+	{
+		if (_flat != null)
+			_flat.Remove(this);
+		_flat = null;
+	}
+
+	private void OnDestroy() => LeaveBatch();
 
 	/// <summary>Opacity 0..1 (DecalProjector.fadeFactor): DecalSystem fades decals out at the end of their life.</summary>
 	public void SetFade(float fade)
@@ -57,6 +92,7 @@ public class Decal : MonoBehaviour
 		if (_projector == null)
 			_projector = GetComponent<DecalProjector>();
 		_projector.fadeFactor = fade;
+		FlatDirty = true;
 	}
 
 	/// <summary>Footprint multiplier (projector width/height; the depth stays): blood stains shrink into a pool.</summary>
@@ -67,10 +103,12 @@ public class Decal : MonoBehaviour
 		if (_baseSize == Vector3.zero)
 			_baseSize = _projector.size;
 		_projector.size = new Vector3(_baseSize.x * k, _baseSize.y * k, _baseSize.z);
+		FlatDirty = true;
 	}
 
 	public void Hide()
 	{
+		LeaveBatch();
 		gameObject.SetActive(false);
 	}
 }

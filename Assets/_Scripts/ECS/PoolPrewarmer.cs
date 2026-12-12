@@ -105,7 +105,7 @@ namespace ECS
 						decal.transform.SetPositionAndRotation(NextPosition(), Quaternion.LookRotation(Vector3.down));
 						if (i == 0)
 						{
-							decal.Show();
+							decal.Show(GraphicsQuality.FlatBlood);
 							shownObjects.Add(decal.gameObject);
 						}
 						else

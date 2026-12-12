@@ -133,6 +133,11 @@ namespace ECS
 				float diameter = 2f * pool.Radius * Mathf.Lerp(0.15f, 1f, shown);
 				pool.Projector.size = new Vector3(diameter, diameter, pool.Depth);
 				pool.Projector.fadeFactor = Mathf.Clamp01(pool.Grow * 1.6f); // appears gradually
+				if (pool.Flat != null)
+				{
+					pool.Flat.transform.localScale = new Vector3(diameter, 1f, diameter);
+					pool.Flat.sharedMaterial.SetFloat(FlatDecals.OpacityId, pool.Projector.fadeFactor);
+				}
 				pool.Zone.Radius = pool.Radius * shown;
 				if (!pool.Zone.enabled && pool.Grow >= s.SlipFrom)
 					pool.Zone.enabled = true;
@@ -378,6 +383,14 @@ namespace ECS
 				pool.Projector.drawDistance = template.drawDistance;
 				pool.Projector.startAngleFade = template.startAngleFade;
 				pool.Projector.endAngleFade = template.endAngleFade;
+			}
+
+			if (GraphicsQuality.FlatBlood)
+			{
+				pool.Flat = FlatDecals.CreateQuad(pool.Root.transform, pool.Texture);
+				if (pool.Flat != null)
+					pool.Flat.transform.localScale = Vector3.zero;
+				pool.Projector.enabled = false;
 			}
 
 			pool.Zone = pool.Root.AddComponent<BloodPoolZone>();
