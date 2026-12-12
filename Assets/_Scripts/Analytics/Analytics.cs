@@ -261,6 +261,7 @@ public static class Analytics
 			["mode"] = ModeName(mode),
 			["level_index"] = levelIndex,
 			["attempt"] = la.Starts,
+			["difficulty"] = Game.Settings.GameSettings.Difficulty.ToString().ToLowerInvariant(),
 			["load_s"] = (float)Math.Round(loadSeconds, 1),
 		});
 	}
@@ -328,6 +329,7 @@ public static class Analytics
 			["stage"] = stage ?? string.Empty,
 			["weapon"] = weaponId ?? string.Empty,
 			["attempt"] = run.Attempt,
+			["difficulty"] = Game.Settings.GameSettings.Difficulty.ToString().ToLowerInvariant(),
 			["new_record"] = newRecord,
 			["recovered"] = recovered,
 			["killer"] = killer ?? string.Empty,      // what dealt the last hit (death only)

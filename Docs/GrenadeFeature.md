@@ -58,6 +58,10 @@ Registered in `EntryPoint.RegisterSystems()`:
 | `ExplosionEffectId` | `"explosion"` | explosion effect id in `EffectsHolder` |
 | `TrailEffectId` | `""` | escort effect id; spawned as child of the grenade, returned to pool on explosion. Empty = none |
 
+**Landing circle of the player's grenade:** `GrenadeAimVisualizer.Show` draws a cyan `BlastMarker` mesh (half the blast radius: it marks the spot, not the reach) while the button is
+held, `GrenadeWarningSystem` keeps it until the blast. The scene's projector marker stays off: Low quality has no decal pass,
+so it was invisible on phones. On easy with auto-aim the throw goes to the locked enemy (`TryGetAutoTarget`).
+
 ## Player-level config — `PlayerConfig` (via `MainHolder.PlayerConfig`)
 
 Only the throw *mechanic* (not per-grenade stats):
@@ -164,6 +168,15 @@ modifiers — because its config inherits from `MobConfig`.
   RequestExplosionComponent`; `ExplosionSystem` multiplies the distance-based damage by the matching
   scale and skips a target whose scale is `0`. Player damage is applied by distance to the player
   (same as melee), mob damage via `OverlapSphere` on `MobLayerMask`.
+
+- **Damage:** the ordinary `Grenadier` throws `MobGrenadeConfig 1` = **75** in the middle → 30 at the edge (was 120: one
+  grenade killed a full-health player). The elite's `MobShrapnelGrenadeConfig` stays at 120.
+- **Danger circle** (easy difficulty only, `Docs/DifficultyFeature.md`): `GrenadeWarningSystem` (after `TargetMarkerSystem`) draws a `BlastMarker` where every enemy grenade
+  lands: an orange ring at the blast radius and a fill growing from the middle that reaches the ring at the blast; the
+  elite's death blast shows a full circle during its fuse. Plain meshes on the `TargetMarker` shader (no projector, so it
+  works on Low), 3 draw calls per grenade.
+- **Who threw it:** `GrenadeLauncher.Launch(…, cause)` → `GrenadeProjectileComponent.Cause` →
+  `RequestExplosionComponent.Cause` → `RequestDamageComponent.Cause`: the mob id, or `own_grenade` for the player's.
 
 ### Unity setup for a grenadier
 1. Create a **`GrenadierMobConfig`** asset (right-click → Create → Scriptable Objects → GrenadierMobConfig);

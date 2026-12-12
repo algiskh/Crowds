@@ -5,6 +5,7 @@ namespace ECS
 {
 	/// <summary>
 	/// Reads the hold of the "Throw" action: the longer it's held — the farther the throw.
+	/// On easy with auto-aim the throw goes to the locked enemy instead (DifficultyRules.GrenadeAutoAim).
 	/// Range interpolates between Min/MaxThrowDistance from PlayerConfig (player mechanic),
 	/// while speed/damage/radius/effects come from the current GrenadeConfig (grenade type).
 	/// Direction is taken from the player to the aim point (under the cursor/stick) — using the same
@@ -85,6 +86,19 @@ namespace ECS
 			SpawnProjectile(world, mainHolder.Value, grenadeConfig, landing);
 		}
 
+		private static bool TryGetAutoTarget(EcsWorld world, out Vector3 position)
+		{
+			position = default;
+			if (!DifficultyRules.GrenadeAutoAim || !world.TryGetAsSingleton<AutoAimComponent>(out var aim) || !aim.HasTarget ||
+			    !aim.Target.Unpack(world, out int entity))
+				return false;
+			var mobs = world.GetPool<MobComponent>();
+			if (!mobs.Has(entity) || mobs.Get(entity).Value == null)
+				return false; // a crate: thrown by hand
+			position = mobs.Get(entity).Value.transform.position;
+			return true;
+		}
+
 		private static float ChargeRatio(PlayerConfig config, float chargeTime)
 			=> config.MaxThrowChargeTime > 0f
 				? Mathf.Clamp01(chargeTime / config.MaxThrowChargeTime)
@@ -135,6 +149,18 @@ namespace ECS
 			}
 
 			float distance = Mathf.Lerp(config.MinThrowDistance, config.MaxThrowDistance, chargeRatio);
+
+			// Easy: auto-aim throws at the locked enemy, however long the button was held (never closer than a short
+			// throw, so the blast isn't at the player's feet).
+			if (TryGetAutoTarget(world, out Vector3 target))
+			{
+				Vector3 toTarget = target - origin;
+				toTarget.y = 0f;
+				float range = toTarget.magnitude;
+				if (range > 0.01f)
+					aimDir = toTarget / range;
+				distance = Mathf.Clamp(range, config.MinThrowDistance, config.MaxThrowDistance);
+			}
 
 			Vector3 landing = origin + aimDir * distance;
 			landing.y = origin.y;

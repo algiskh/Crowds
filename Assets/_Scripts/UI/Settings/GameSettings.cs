@@ -26,6 +26,7 @@ namespace Game.Settings
 	{
 		private const string AutoAimKey = "settings.gameplay.autoAim.v1";
 		private const string AutoFireKey = "settings.gameplay.autoFire.v1";
+		private const string DifficultyKey = "settings.gameplay.difficulty.v1";
 		private const string GraphicsKey = "settings.graphics.quality.v1";
 		private const string CameraDistanceKey = "settings.camera.distanceStep.v1";
 		private const string CameraTiltKey = "settings.camera.tiltStep.v1";
@@ -40,6 +41,7 @@ namespace Game.Settings
 		private static IGameSettingsStore s_store = new PlayerPrefsGameSettingsStore();
 		private static bool? s_autoAim;
 		private static int? s_autoFire;
+		private static int? s_difficulty;
 		private static int? s_graphics;
 		private static int? s_cameraDistance;
 		private static int? s_cameraTilt;
@@ -55,6 +57,7 @@ namespace Game.Settings
 			s_store = store ?? new PlayerPrefsGameSettingsStore();
 			s_autoAim = null;
 			s_autoFire = null;
+			s_difficulty = null;
 			s_graphics = null;
 			s_cameraDistance = null;
 			s_cameraTilt = null;
@@ -100,6 +103,18 @@ namespace Game.Settings
 		{
 			get => (s_autoFire ??= s_store.GetInt(AutoFireKey, 1)) != 0;
 			set => SetInt(AutoFireKey, ref s_autoFire, value ? 1 : 0);
+		}
+
+		/// <summary>
+		/// Difficulty; what it changes: <see cref="DifficultyRules"/>. Until the player picks one: easy on touch devices,
+		/// normal on desktop. Docs/DifficultyFeature.md.
+		/// </summary>
+		public static GameDifficulty Difficulty
+		{
+			get => (GameDifficulty)(s_difficulty ??= s_store.HasKey(DifficultyKey)
+				? Mathf.Clamp(s_store.GetInt(DifficultyKey, 0), (int)GameDifficulty.Easy, (int)GameDifficulty.Hard)
+				: (int)(MobileInput.Wanted ? GameDifficulty.Easy : GameDifficulty.Normal));
+			set => SetInt(DifficultyKey, ref s_difficulty, (int)value);
 		}
 
 		/// <summary>

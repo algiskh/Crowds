@@ -897,7 +897,7 @@ namespace ECS
 		/// <summary>Shows the tick's ring at <paramref name="at"/>; <paramref name="grow"/> 0..1 over the windup.</summary>
 		private void UseRing(ref TickComponent tick, TickMobConfig cfg, Vector3 at, float grow)
 		{
-			if (cfg.TargetRing == null)
+			if (cfg.TargetRing == null || !DifficultyRules.EnemyLandingMarkers)
 				return;
 			if (tick.Ring == null || !tick.Ring.activeSelf)
 				tick.Ring = TakeRing(cfg.TargetRing);

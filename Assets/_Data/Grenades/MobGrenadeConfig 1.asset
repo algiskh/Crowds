@@ -18,7 +18,7 @@ MonoBehaviour:
   _arcHeight: 2.5
   _fuseDelay: 0
   _radius: 3.5
-  _maxDamage: 120
+  _maxDamage: 75
   _minDamage: 30
   _explosionEffectId: explosion
   _mobDamageScale: 0.2

@@ -31,6 +31,7 @@ namespace Game.Settings
 		[Title("Gameplay")]
 		[SerializeField] private SettingsToggleRow _autoAimRow;
 		private SettingsToggleRow _autoFireRow;
+		private SettingsStepperRow _difficultyRow;
 
 		[Title("Graphics")]
 		[SerializeField, Tooltip("Name of the tab view that gets the camera options + preview (built at runtime).")]
@@ -60,6 +61,7 @@ namespace Game.Settings
 				_autoAimRow.Bind(() => GameSettings.AutoAim, value => GameSettings.AutoAim = value);
 
 			BuildAutoFireRow();
+			BuildDifficultyRow();
 			BuildCameraTab();
 		}
 
@@ -80,6 +82,36 @@ namespace Game.Settings
 			if (hint != null && hint.TryGetComponent<UniText>(out var text))
 				text.Text = "Оружие само наводится на ближайшего врага, а правая кнопка только стреляет. С автоогнём оно и стреляет " +
 				            "само; по ящикам — только кнопкой. Без автоприцела целиться нужно правым стиком.";
+		}
+
+		// Difficulty (Docs/DifficultyFeature.md): the first row of the gameplay tab, at runtime.
+		private void BuildDifficultyRow()
+		{
+			if (_autoAimRow == null)
+				return;
+			var parent = _autoAimRow.transform.parent;
+			const int at = 0; // over the "aiming" section
+			float width = ((RectTransform)_autoAimRow.transform).rect.width;
+			_difficultyRow = SettingsStepperRow.Create(parent, "DifficultyRow", "Сложность", 190f);
+			((RectTransform)_difficultyRow.transform).sizeDelta = new Vector2(width, SettingsStepperRow.Height);
+			_difficultyRow.Bind(() => (int)GameSettings.Difficulty, v => GameSettings.Difficulty = (GameDifficulty)v,
+				(int)GameDifficulty.Easy, (int)GameDifficulty.Hard, v => DifficultyRules.Title((GameDifficulty)v));
+			_difficultyRow.transform.SetSiblingIndex(at);
+			var hint = NeonUi.Label("DifficultyHint", parent,
+				"Лёгкая: на земле видно, куда упадут гранаты врагов и прыгнут клещи, а с автоприцелом ваша граната сама летит в цель. " +
+				"На средней и высокой подсказок нет, дальность броска — по времени удержания.",
+				NeonFont.TextRegular, 16f, NeonPalette.Muted, HorizontalAlignment.Left);
+			hint.VerticalAlignment = VerticalAlignment.Top;
+			hint.rectTransform.sizeDelta = new Vector2(width, 72f);
+			var layout = hint.gameObject.AddComponent<LayoutElement>();
+			layout.minHeight = layout.preferredHeight = 72f;
+			hint.transform.SetSiblingIndex(at + 1);
+
+			var tab = Array.Find(_tabs, t => t.View != null && _autoAimRow.transform.IsChildOf(t.View.transform));
+			var aim = _autoAimRow.GetComponentInChildren<Selectable>(true);
+			_difficultyRow.SetVertical(tab?.Button != null ? tab.Button.Button : null, aim);
+			if (tab != null)
+				tab.FirstSelectable = _difficultyRow.Minus;
 		}
 
 		// Camera options (Docs/CameraSettingsFeature.md) go into the Graphics tab at runtime, replacing its
@@ -209,6 +241,8 @@ namespace Game.Settings
 				_autoAimRow.Refresh();
 			if (_autoFireRow != null)
 				_autoFireRow.Refresh();
+			if (_difficultyRow != null)
+				_difficultyRow.Refresh();
 			if (_qualityRow != null)
 				_qualityRow.Refresh();
 		}

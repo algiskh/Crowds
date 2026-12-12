@@ -794,6 +794,7 @@ namespace ECS
 				.Add(new SmartConditionSystem())
 				.Add(new AutoAimSystem()) // auto-aim (Settings ▸ Gameplay): writes the virtual cursor before AimVisualizerSystem
 				.Add(new TargetMarkerSystem()) // ring + arrow on the auto-aim target
+				.Add(new GrenadeWarningSystem()) // danger circles where enemy grenades land
 				.Add(new AimVisualizerSystem())
 				.Add(new UISystem())
 				.Add(new UILogSystem())
