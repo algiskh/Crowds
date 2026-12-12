@@ -59,8 +59,11 @@ namespace ECS
 				requestSpawnBullet.PlayerGun = true; // the Precision perk narrows its spread
 				AimAtLowTarget(world, ref requestSpawnBullet);
 
+				// In a burst the part of a frame the shot came late by is kept: otherwise the fire rate is rounded up to whole
+				// frames (the SMG lost 25 % of it at 20-30 fps).
+				float late = weapon.IsFiring ? Mathf.Min(0f, weapon.CoolDown) : 0f;
 				weapon.IsFiring = true;
-				weapon.CoolDown = weapon.GunConfig.FireCoolDown / Mathf.Max(0.01f, world.GetPerk(PerkStat.FireRate));
+				weapon.CoolDown = late + weapon.GunConfig.FireCoolDown / Mathf.Max(0.01f, world.GetPerk(PerkStat.FireRate));
 				weapon.CurrentMagazineCount--;
 				weapon.ShotCounter++;
 				SpawnMuzzleFlash(world, weapon.Weapon.Muzzle, heldModel);
@@ -205,14 +208,8 @@ namespace ECS
 
 		private void IterateCooldown(ref WeaponComponent muzzle)
 		{
-			if (muzzle.CoolDown > 0)
-			{
-				muzzle.CoolDown -= Time.deltaTime;
-				if (muzzle.CoolDown < 0)
-				{
-					muzzle.CoolDown = 0;
-				}
-			}
+			// Below zero by a frame at most: how late the next shot is.
+			muzzle.CoolDown = Mathf.Max(muzzle.CoolDown - Time.deltaTime, -Time.deltaTime);
 		}
 	}
 }

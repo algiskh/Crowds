@@ -30,6 +30,8 @@ public sealed class MobileControls
 	private const float PauseButtonSize = 84f;
 	private static readonly Vector2 PauseButtonOffset = new(-72f, -72f);
 	private UniText _grenadeCount;
+	private Image _grenadeIcon;
+	private Sprite _defaultGrenadeIcon;
 	private int _shownGrenades = -1;
 
 	public static MobileControls Create(MobileControlsSettings settings)
@@ -50,6 +52,16 @@ public sealed class MobileControls
 			MobileInput.Reset();
 	}
 
+	/// <summary>Another icon on the grenade button (shrapnel perk); null = the normal one.</summary>
+	public void SetGrenadeIcon(Sprite sprite)
+	{
+		if (_grenadeIcon == null)
+			return;
+		var target = sprite != null ? sprite : _defaultGrenadeIcon;
+		if (_grenadeIcon.sprite != target)
+			_grenadeIcon.sprite = target;
+	}
+
 	/// <summary>Grenade count under the grenade button; zero dims it.</summary>
 	public void SetGrenades(int count)
 	{
@@ -60,6 +72,9 @@ public sealed class MobileControls
 			_grenadeCount.Text = $"×{count}";
 		_grenade?.SetAvailable(count > 0);
 	}
+
+	/// <summary>Locked auto-aim: the right stick is a plain fire button.</summary>
+	public void SetAimLocked(bool locked) => _aim.ButtonOnly = locked;
 
 	/// <summary>Melee on cooldown → dimmed.</summary>
 	public void SetMeleeReady(bool ready) => _melee?.SetAvailable(ready);
@@ -83,6 +98,12 @@ public sealed class MobileControls
 			NeonPalette.Pink, NeonPalette.PinkLight, settings.MeleeIcon, "УДАР", withCount: false, out _);
 		_grenade = BuildButton("GrenadeButton", settings, settings.GrenadeButtonOffset, settings.ButtonSize,
 			NeonPalette.Ammo, NeonPalette.Ammo, settings.GrenadeIcon, "ГРАНАТА", withCount: true, out _grenadeCount);
+		var grenadeIcon = _grenade.transform.parent.Find("Visual/Icon"); // absent without an icon in the settings
+		if (grenadeIcon != null)
+		{
+			_grenadeIcon = grenadeIcon.GetComponent<Image>();
+			_defaultGrenadeIcon = _grenadeIcon.sprite;
+		}
 		_reload = BuildButton("ReloadButton", settings, settings.ReloadButtonOffset, settings.ButtonSize,
 			NeonPalette.Cyan, NeonPalette.CyanLight, settings.ReloadIcon, "ПЕРЕЗАР.", withCount: false, out _);
 

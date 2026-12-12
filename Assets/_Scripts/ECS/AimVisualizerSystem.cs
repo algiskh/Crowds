@@ -81,7 +81,11 @@ namespace ECS
 				// Remember where the mouse is, so it doesn't yank the cursor back the moment auto-aim lets go.
 				if (Mouse.current != null)
 					cursor.PrevPosition = Mouse.current.position.ReadValue();
-				aimVisualizer.Value.SetAim(cursor.ScreenPosition);
+				// Touch: the target has its own marker (TargetMarkerSystem), a crosshair next to it only confuses.
+				if (MobileInput.Enabled && autoAim.HasTarget)
+					aimVisualizer.Value.SetCrosshairVisible(false);
+				else
+					aimVisualizer.Value.SetAim(cursor.ScreenPosition);
 				return;
 			}
 

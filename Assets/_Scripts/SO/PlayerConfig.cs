@@ -169,6 +169,18 @@ public class AutoAimSettings
 	[Tooltip("Seconds between target re-evaluations (the locked target is validated every frame).")]
 	[Min(0f)] public float RetargetInterval = 0.1f;
 
+	[Tooltip("Crates and other breakables are picked only this close to the player (m, to the nearest side).")]
+	[Min(0f)] public float BreakableRange = 4f;
+
+	[Tooltip("No breakable is picked while a visible enemy is closer than this (m).")]
+	[Min(0f)] public float ThreatRange = 9f;
+
+	[Tooltip("The same for a boss that is a breakable (the tick nest), which is picked from the full Range.")]
+	[Min(0f)] public float BossThreatRange = 5f;
+
+	[Tooltip("Score multiplier of an enemy behind a crate or a dumpster (it would take the bullets): others go first.")]
+	[Min(1f)] public float CoveredFactor = 2.5f;
+
 	[Tooltip("How fast the aim turns toward the target (degrees per second).")]
 	[Min(30f)] public float TurnSpeed = 900f;
 
@@ -180,6 +192,15 @@ public class AutoAimSettings
 
 	[Tooltip("Closest the aim point gets to the player (a mob at the feet would put the crosshair on the player).")]
 	[Min(0.2f)] public float MinAimDistance = 1.5f;
+
+	[Tooltip("On-screen controls: auto-aim can't be overridden, the right stick only fires.")]
+	public bool LockOnTouch = true;
+
+	[Tooltip("Auto-fire (on-screen controls): fires by itself when the locked enemy is within this angle of the barrel.")]
+	[Range(1f, 45f)] public float AutoFireAngle = 10f;
+
+	[Tooltip("Auto-fire with a shotgun (several pellets): only within this share of its reach, so shells aren't wasted.")]
+	[Range(0.2f, 1f)] public float AutoFirePelletReach = 0.6f;
 
 	[Tooltip("Manual aim (mouse moved / gamepad or on-screen aim stick pushed) takes over for this long (sec).")]
 	[Min(0f)] public float ManualOverrideTime = 1f;

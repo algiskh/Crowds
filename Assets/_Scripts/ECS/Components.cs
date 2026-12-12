@@ -871,10 +871,12 @@ public struct AutoAimComponent
 {
 	// Auto-aim wrote the virtual cursor this frame.
 	public bool Engaged;
-	// A target is locked (a hook for a future mobile auto-fire / fire button highlight).
+	// A target is locked.
 	public bool HasTarget;
-	// Packed: the mob entity dies and its id is recycled.
+	// A mob, or a breakable (BreakableComponent). Packed: the entity dies and its id is recycled.
 	public Leopotam.EcsLite.EcsPackedEntity Target;
+	// The locked enemy can be hit right now: on the barrel line and within the gun's reach (auto-fire, InputSystem).
+	public bool CanFire;
 	// Current flat aim direction (turned toward the target at AutoAimSettings.TurnSpeed).
 	public Vector3 Direction;
 	public float RetargetTimer;

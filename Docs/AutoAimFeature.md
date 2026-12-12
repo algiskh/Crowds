@@ -34,6 +34,20 @@ GameObject active):
 The locked target is checked again every frame (it may have died, left range or the screen, or gone
 behind a wall). The reference is an `EcsPackedEntity`, because mob ids are recycled.
 
+An enemy behind a breakable (crate, dumpster) has its score multiplied by `CoveredFactor`: the cover would take the
+bullets, so anyone in the open goes first.
+
+**Breakables.** A crate, dumpster, fence section and so on becomes the target when its nearest side is within
+`BreakableRange` (4 m) and no valid enemy is within `ThreatRange` (9 m). Only those that bullets can damage count
+(`BreakableDamageSources.Bullet`). A boss that is a breakable (the tick nest) is picked from the full `Range` and gives
+way only to enemies within `BossThreatRange` (5 m). The gun points between the nearest side and the middle.
+
+## Target marker
+
+`TargetMarkerSystem` (right after `AutoAimSystem`) + `TargetMarker` + `Resources/TargetMarker.shader`: a ring on the floor
+and an arrow over the target that shows through a crowd, red for enemies, amber for breakables, with a short pop on a
+new target. Two unlit meshes = two draw calls. On touch the crosshair is hidden while a target is locked.
+
 ## Aim
 
 `AutoAimComponent.Direction` (flat) turns toward the target at `TurnSpeed`°/s. With no target it follows
@@ -41,7 +55,24 @@ the movement direction (`FollowMoveWithoutTarget`) or holds. The cursor is place
 projection of `player + Direction × max(MinAimDistance, targetDistance)` (or `IdleAimDistance` with no
 target).
 
-## Manual override
+## Hard lock on touch
+
+With the on-screen controls (`MobileInput.Enabled`) and `AutoAimSettings.LockOnTouch` there is no manual override: the right
+stick is a fire button (`MobileStick.ButtonOnly`, the knob doesn't move). Before that a thumb sliding a little on the fire
+button counted as manual aim and switched auto-aim off for a second. Players who want to aim by hand turn auto-aim off.
+
+## Auto-fire on touch
+
+`GameSettings.AutoFire` (on by default, row **Автоогонь** in the gameplay settings and the pause menu, touch only):
+`InputSystem` fires by itself while `AutoAimComponent.CanFire` is set. `AutoAimSystem` sets it when the locked enemy is
+within `AutoFireAngle` (10°) of the barrel and within the gun's reach (bullet speed × lifetime; shotguns only
+`AutoFirePelletReach` = 60 % of it). Crates are never shot by themselves (ammo), bosses are. No auto-fire while a
+grenade is being aimed. The fire button works as before.
+
+**Reloading is the player's call.** Nothing reloads early by itself; a low magazine (≤ 40 %) with spare ammo makes the touch
+reload button pulse (`Docs/MobileSticksFeature.md`). Only an empty magazine is still reloaded by the trigger / auto-fire.
+
+## Manual override (mouse, gamepad)
 
 Manual aim gives the player control for `ManualOverrideTime` seconds. Manual aim means either of these:
 
@@ -65,4 +96,4 @@ During the override `Direction` follows the player's real facing, so auto-aim re
 - `AutoAimComponent.HasTarget` / `Target`: an auto-fire option or a highlighted on-screen fire button can
   read the lock.
 - The on-screen sticks (`Docs/MobileSticksFeature.md`) are wired in. A deflected aim stick is manual
-  override; holding it still fires at the auto target.
+  override only with `LockOnTouch` off; holding it fires at the auto target.

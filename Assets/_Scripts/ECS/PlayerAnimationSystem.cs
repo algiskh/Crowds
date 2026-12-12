@@ -9,6 +9,7 @@ namespace ECS
 	/// grenade throw (GrenadeThrowSystem) and damage (DamageSystem) are all already applied.
 	///
 	///   movement  PlayerInputComponent.Move (world) → player-local → MoveX/MoveY + MoveSpeed
+	///             pushed by a crowd against or without input → walks where it is really being moved (Pushed)
 	///   weapon    WeaponComponent.GunConfig.AnimationSet → WeaponSet (Rifle/Pistol)
 	///   firing    WeaponComponent.IsFiring → IsFiring;  ShotCounter changed → Fire trigger
 	///   reload    ReloadingComponent.ReloadTime > 0 → IsReloading (+ ReloadSpeed from GunConfig.ReloadTime);
@@ -27,6 +28,13 @@ namespace ECS
 		private int _lastThrowCounter;
 		private int _lastHitCounter;
 		private float _hitCooldown;
+
+		// Walking under a crowd's push: speed (m/s) at which it starts and stops, smoothing and teleport guard.
+		private const float PushStart = 0.45f, PushStop = 0.2f;
+		private const float PushSmoothing = 0.12f;
+		private const float MaxPushSpeed = 12f;
+		private Vector3 _lastPosition, _push;
+		private bool _pushed;
 
 		// Min interval between hit flinches (a crowd lands many hits in a row).
 		private const float HitReactionInterval = 0.5f;
@@ -54,6 +62,7 @@ namespace ECS
 				_lastShotCounter = weapon.ShotCounter;
 				_lastThrowCounter = grenade.ThrowCounter;
 				_lastHitCounter = hitCounter;
+				_lastPosition = player.Value.transform.position;
 			}
 
 			// --- Death: plays even while the game is paused by the fail sequence ---
@@ -70,7 +79,10 @@ namespace ECS
 			bool paused = world.GetAsSingleton<PauseStateComponent>().IsPaused;
 			view.SetPaused(paused);
 			if (paused)
+			{
+				_lastPosition = player.Value.transform.position;
 				return;
+			}
 
 			// --- Locomotion: world move → player-local (the player faces the cursor, so it strafes) ---
 			var input = world.GetAsSingleton<PlayerInputComponent>();
@@ -85,7 +97,15 @@ namespace ECS
 				var modifierPool = world.GetPool<ModifierOwnerComponent>();
 				float baseSpeed = movePool.Has(playerEntity) ? movePool.Get(playerEntity).Speed : 0f;
 				float speedMod = modifierPool.Has(playerEntity) ? modifierPool.Get(playerEntity).GetModifier<SpeedModifier>() : 1f;
-				speed = baseSpeed * speedMod;
+				speed = baseSpeed * speedMod * world.GetPerk(PerkStat.MoveSpeed);
+			}
+			if (Pushed(world, player.Value, move.normalized * speed, out var walk))
+			{
+				// Short steps at a low speed: the blend's stride shrinks with its length, the playback makes up the rest.
+				float length = Mathf.Clamp(walk.magnitude / 3f, 0.4f, 1f);
+				Vector3 side = player.Value.transform.InverseTransformDirection(walk.normalized);
+				localMove = new Vector2(side.x, side.z).normalized * length;
+				speed = walk.magnitude / length;
 			}
 			view.SetLocomotion(localMove, speed);
 
@@ -148,6 +168,32 @@ namespace ECS
 				_hitCooldown = HitReactionInterval;
 			}
 			_lastHitCounter = hitCounter;
+		}
+
+		/// <summary>
+		/// The crowd (NavMeshAgent avoidance) moves the player more than the input does: standing, or losing ground while
+		/// walking into it. Then the legs follow the real movement instead of the stick. Not on ice: there one slides.
+		/// </summary>
+		private bool Pushed(EcsWorld world, Player player, Vector3 own, out Vector3 velocity)
+		{
+			var position = player.transform.position;
+			var step = position - _lastPosition;
+			_lastPosition = position;
+			step.y = 0f;
+			float dt = Time.deltaTime;
+			velocity = default;
+			if (dt <= 0f || step.magnitude > MaxPushSpeed * dt || world.GetPool<InertiaComponent>().Has(player.Entity))
+			{
+				_push = Vector3.zero;
+				_pushed = false;
+				return false;
+			}
+			own.y = 0f;
+			_push = Vector3.Lerp(_push, step / dt - own, 1f - Mathf.Exp(-dt / PushSmoothing));
+			velocity = own + _push;
+			bool against = own.sqrMagnitude < 0.01f || Vector3.Dot(velocity, own) < 0f;
+			_pushed = against && velocity.magnitude > (_pushed ? PushStop : PushStart);
+			return _pushed;
 		}
 	}
 }

@@ -5,8 +5,8 @@ live-glass panel:
 
 | Tab | Content |
 | --- | --- |
-| **Геймплей** | The **Автоприцел** toggle row with a hint (`Docs/AutoAimFeature.md`) |
-| **Графика** | Camera options (Дистанция / Наклон − / +, Сбросить) + a live zombie preview, built at runtime by `SettingsMenu.BuildCameraTab` — `Docs/CameraSettingsFeature.md` |
+| **Геймплей** | The **Автоприцел** toggle row with a hint and, on touch only, **Автоогонь** (a runtime row; `Docs/AutoAimFeature.md`) |
+| **Графика** | **Качество** − / + (`Docs/GraphicsQuality.md`), camera options (Дистанция / Наклон − / +, Сбросить) + a live zombie preview, built at runtime by `SettingsMenu.BuildCameraTab` — `Docs/CameraSettingsFeature.md` |
 | **Управление** | The existing rebinding list, `ControlsView` with `ControlsSettingsMenu` (`Docs/ControlsSettingsFeature.md`) |
 
 ## Scripts (`Assets/_Scripts/UI/Settings/`)
@@ -24,7 +24,7 @@ live-glass panel:
   all toggle it), with the name on the left and `ВКЛ`/`ВЫКЛ` on the right in `_onColor`/`_offColor`. It is
   bound with a getter/setter pair: `Bind(get, set)`.
 - **`GameSettings`** (+ `IGameSettingsStore`, `PlayerPrefsGameSettingsStore`) holds the non-binding
-  options, currently only `AutoAim`. `SetStore` swaps the backend (cloud and so on), the same way
+  options: `AutoAim`, `AutoFire`, `Graphics`, the camera steps. `SetStore` swaps the backend (cloud and so on), the same way
   `ControlSettings` does for bindings.
 
 ## Layout

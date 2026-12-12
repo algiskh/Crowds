@@ -61,8 +61,8 @@ of the touch zones, so a touch on a button never grabs the stick.
 | Button | Look | Action |
 | --- | --- | --- |
 | **УДАР** | Pink, bigger | `MobileInput.PressMelee` → `InputSystem` treats it like the Melee action (cooldown included). The button dims while melee is on cooldown. |
-| **ГРАНАТА** | Amber | Shows the grenade count (`×N`) and dims at zero. Holding it sets `MobileInput.ThrowHeld`, which `GrenadeThrowSystem` treats like holding Throw: charge with the landing preview, throw on release. The throw goes toward the current aim point (the auto-aim target or the stick direction). |
-| **ПЕРЕЗАР.** | Cyan | `MobileInput.PressReload` → `RequestReloadComponent`. |
+| **ГРАНАТА** | Amber | Shows the grenade count (`×N`) and dims at zero; the HUD grenade slot is hidden on touch (`UISystem`), the shrapnel perk changes this icon instead. Holding it sets `MobileInput.ThrowHeld`, which `GrenadeThrowSystem` treats like holding Throw: charge with the landing preview, throw on release. The throw goes toward the current aim point (the auto-aim target or the stick direction). |
+| **ПЕРЕЗАР.** | Cyan | `MobileInput.PressReload` → `RequestReloadComponent`. Pulses (disc flashes cyan, full opacity, swells; `MobileButton.SetHighlighted`) while the magazine is at 40 % or less, there is spare ammo and no reload is running (`MobileControlsSystem.ShouldReload`). |
 
 Each button shows a white icon tinted with its colour:
 
@@ -80,7 +80,8 @@ counters consumed once per frame by `InputSystem` (`ConsumeReload`/`ConsumeMelee
 
 - **`InputSystem`.** Move = the stronger of the Move action and `MobileInput.Move`, so a real pad still
   works.
-  - Fire = `MobileInput.Fire`, which means the aim stick is held (`FireOnAimHold`).
+  - Fire = `MobileInput.Fire`, which means the aim stick is held (`FireOnAimHold`), or auto-fire at the locked enemy
+    (`Docs/AutoAimFeature.md` ▸ Auto-fire on touch).
   - While the sticks are on, the asset's `<Touchscreen>/primaryTouch/tap` Attack binding is ignored;
     otherwise every touch of a stick would shoot. The `<Mouse>/leftButton` binding is ignored for the same
     reason: when testing with the mouse, a click on a stick would shoot.
@@ -88,8 +89,8 @@ counters consumed once per frame by `InputSystem` (`ConsumeReload`/`ConsumeMelee
   stick sets a camera-relative flat direction. The cursor is the screen projection of
   `player + direction × AimDistance`, re-projected every frame, so after release the crosshair stays in
   front of the player.
-- **`AutoAimSystem`.** With the sticks on, only a deflected aim stick counts as manual aim; the mouse is
-  ignored.
+- **`AutoAimSystem`.** With auto-aim on the right stick is only a fire button (`AutoAimSettings.LockOnTouch`,
+  `Docs/AutoAimFeature.md`). With `LockOnTouch` off, a deflected aim stick counts as manual aim; the mouse is ignored.
   - **Touch-and-hold without dragging** fires at the auto-aim target.
   - **Dragging** aims manually for `ManualOverrideTime`.
 

@@ -30,6 +30,7 @@ namespace Game.Settings
 
 		[Title("Gameplay")]
 		[SerializeField] private SettingsToggleRow _autoAimRow;
+		private SettingsToggleRow _autoFireRow;
 
 		[Title("Graphics")]
 		[SerializeField, Tooltip("Name of the tab view that gets the camera options + preview (built at runtime).")]
@@ -58,7 +59,27 @@ namespace Game.Settings
 			if (_autoAimRow != null)
 				_autoAimRow.Bind(() => GameSettings.AutoAim, value => GameSettings.AutoAim = value);
 
+			BuildAutoFireRow();
 			BuildCameraTab();
+		}
+
+		// Touch devices only: the auto-fire switch under the auto-aim one, at runtime (the scene needs no rebuild).
+		private void BuildAutoFireRow()
+		{
+			if (_autoAimRow == null || !MobileInput.Wanted)
+				return;
+			var parent = _autoAimRow.transform.parent;
+			_autoFireRow = SettingsToggleRow.Create(parent, "AutoFireRow", "Автоогонь", ((RectTransform)_autoAimRow.transform).rect.width);
+			float height = _autoAimRow.TryGetComponent<LayoutElement>(out var aimLayout) ? aimLayout.preferredHeight : 76f;
+			if (!_autoFireRow.TryGetComponent<LayoutElement>(out var layout))
+				layout = _autoFireRow.gameObject.AddComponent<LayoutElement>();
+			layout.minHeight = layout.preferredHeight = height;
+			_autoFireRow.transform.SetSiblingIndex(_autoAimRow.transform.GetSiblingIndex() + 1);
+			_autoFireRow.Bind(() => GameSettings.AutoFire, value => GameSettings.AutoFire = value);
+			var hint = parent.Find("AutoAimHint");
+			if (hint != null && hint.TryGetComponent<UniText>(out var text))
+				text.Text = "Оружие само наводится на ближайшего врага, а правая кнопка только стреляет. С автоогнём оно и стреляет " +
+				            "само; по ящикам — только кнопкой. Без автоприцела целиться нужно правым стиком.";
 		}
 
 		// Camera options (Docs/CameraSettingsFeature.md) go into the Graphics tab at runtime, replacing its
@@ -186,6 +207,8 @@ namespace Game.Settings
 		{
 			if (_autoAimRow != null)
 				_autoAimRow.Refresh();
+			if (_autoFireRow != null)
+				_autoFireRow.Refresh();
 			if (_qualityRow != null)
 				_qualityRow.Refresh();
 		}

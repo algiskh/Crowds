@@ -30,6 +30,23 @@ public sealed class MobileStick : MonoBehaviour, IPointerDownHandler, IInitializ
 	private float[] _baseAlphas;
 
 	public Vector2 Value { get; private set; }
+	/// <summary>Only a button: the knob stays in the middle and the value is zero (the aim stick under locked auto-aim).</summary>
+	public bool ButtonOnly
+	{
+		get => _buttonOnly;
+		set
+		{
+			if (_buttonOnly == value)
+				return;
+			_buttonOnly = value;
+			if (_knob != null)
+				_knob.anchoredPosition = Vector2.zero;
+			if (Value != Vector2.zero)
+				Publish(Vector2.zero);
+		}
+	}
+	private bool _buttonOnly;
+
 	public bool Held => _pointerId != int.MinValue;
 
 	/// <summary>(value, held) after every change.</summary>
@@ -87,7 +104,7 @@ public sealed class MobileStick : MonoBehaviour, IPointerDownHandler, IInitializ
 
 	public void OnDrag(PointerEventData eventData)
 	{
-		if (eventData.pointerId != _pointerId || !ToZone(eventData, out var local))
+		if (_buttonOnly || eventData.pointerId != _pointerId || !ToZone(eventData, out var local))
 			return;
 		Vector2 offset = local - _base.anchoredPosition;
 		float distance = offset.magnitude;

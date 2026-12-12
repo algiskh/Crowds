@@ -1,3 +1,4 @@
+using Game.Settings;
 using Leopotam.EcsLite;
 using Leopotam.EcsLite.Di;
 
@@ -49,8 +50,13 @@ namespace ECS
 			if (!visible)
 				return;
 
+			var autoAim = _playerConfig.Value.AutoAim;
+			_controls.SetAimLocked(GameSettings.AutoAim && autoAim != null && autoAim.Enabled && autoAim.LockOnTouch);
 			if (world.TryGetAsSingleton<GrenadeStateComponent>(out var grenades))
 				_controls.SetGrenades(grenades.CurrentConfig != null ? grenades.Count : 0);
+			// Shrapnel perk: the button shows the shrapnel grenade, as the HUD slot does on PC.
+			if (world.TryGetAsSingleton<MainHolderComponent>(out var holder) && holder.Value != null)
+				_controls.SetGrenadeIcon(world.ShrapnelGrenadeIcon(holder.Value.PerkConfigHolder, hud: true));
 			if (world.TryGetAsSingleton<PlayerInputComponent>(out var input))
 				_controls.SetMeleeReady(input.MeleeCooldown <= 0f);
 		}

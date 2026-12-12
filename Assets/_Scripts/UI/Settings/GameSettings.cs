@@ -25,6 +25,7 @@ namespace Game.Settings
 	public static class GameSettings
 	{
 		private const string AutoAimKey = "settings.gameplay.autoAim.v1";
+		private const string AutoFireKey = "settings.gameplay.autoFire.v1";
 		private const string GraphicsKey = "settings.graphics.quality.v1";
 		private const string CameraDistanceKey = "settings.camera.distanceStep.v1";
 		private const string CameraTiltKey = "settings.camera.tiltStep.v1";
@@ -38,6 +39,7 @@ namespace Game.Settings
 
 		private static IGameSettingsStore s_store = new PlayerPrefsGameSettingsStore();
 		private static bool? s_autoAim;
+		private static int? s_autoFire;
 		private static int? s_graphics;
 		private static int? s_cameraDistance;
 		private static int? s_cameraTilt;
@@ -52,6 +54,7 @@ namespace Game.Settings
 		{
 			s_store = store ?? new PlayerPrefsGameSettingsStore();
 			s_autoAim = null;
+			s_autoFire = null;
 			s_graphics = null;
 			s_cameraDistance = null;
 			s_cameraTilt = null;
@@ -87,6 +90,16 @@ namespace Game.Settings
 				s_store.Flush();
 				RaiseChanged();
 			}
+		}
+
+		/// <summary>
+		/// Auto-fire with the on-screen controls: shoots by itself while auto-aim has an enemy on the barrel line
+		/// (InputSystem, AutoAimComponent.CanFire). On by default; needs <see cref="AutoAim"/>.
+		/// </summary>
+		public static bool AutoFire
+		{
+			get => (s_autoFire ??= s_store.GetInt(AutoFireKey, 1)) != 0;
+			set => SetInt(AutoFireKey, ref s_autoFire, value ? 1 : 0);
 		}
 
 		/// <summary>

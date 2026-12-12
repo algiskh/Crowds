@@ -47,6 +47,8 @@ public sealed class PauseMenu : MonoBehaviour
 	private GameObject _settingsPage;
 	private CameraSettingsPanel _cameraPanel;
 	private SettingsToggleRow _autoAimRow;
+	private SettingsToggleRow _autoFireRow; // touch only
+	private const float AutoFireRowGrow = 76f + 12f;
 	private Button _settingsButton;
 	private Button _continueButton;
 	private NeonButton _checkpointButton;
@@ -240,6 +242,8 @@ public sealed class PauseMenu : MonoBehaviour
 	{
 		ShowSettingsPage(true);
 		_autoAimRow.Refresh();
+		if (_autoFireRow != null)
+			_autoFireRow.Refresh();
 		if (EventSystem.current != null)
 			EventSystem.current.SetSelectedGameObject(_autoAimRow.Button.gameObject);
 	}
@@ -259,7 +263,7 @@ public sealed class PauseMenu : MonoBehaviour
 		var page = NeonUi.Shape("SettingsPage", transform, Color.white, CornerRadius);
 		NeonUi.StylePanel(page, CornerRadius, 0.9f);
 		NeonUi.Place(page.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(64f, 0f),
-			SettingsPageSize);
+			SettingsPageSize + (MobileInput.Wanted ? new Vector2(0f, AutoFireRowGrow) : Vector2.zero));
 		_settingsPage = page.gameObject;
 
 		var layout = _settingsPage.AddComponent<VerticalLayoutGroup>();
@@ -277,6 +281,11 @@ public sealed class PauseMenu : MonoBehaviour
 		Fixed(title.gameObject, 46f);
 		_autoAimRow = SettingsToggleRow.Create(page.transform, "AutoAimRow", "Автоприцел", width);
 		_autoAimRow.Bind(() => GameSettings.AutoAim, value => GameSettings.AutoAim = value);
+		if (MobileInput.Wanted)
+		{
+			_autoFireRow = SettingsToggleRow.Create(page.transform, "AutoFireRow", "Автоогонь", width);
+			_autoFireRow.Bind(() => GameSettings.AutoFire, value => GameSettings.AutoFire = value);
+		}
 		_cameraPanel = CameraSettingsPanel.Build(page.transform);
 		var hint = NeonUi.Label("Hint", page.transform,
 			"Камера меняется сразу — так игрок будет виден на уровне. Клавиши настраиваются в главном меню.",
@@ -287,8 +296,11 @@ public sealed class PauseMenu : MonoBehaviour
 			new Vector2(width, 67f), CloseSettingsPage, NeonFont.Display, 20f).Button;
 
 		// Gamepad: Автоприцел → camera rows → Сбросить → Готово, wrapping around.
-		_cameraPanel.LinkOutside(_autoAimRow.Button, done);
-		Link(_autoAimRow.Button, done, _cameraPanel.FirstSelectable);
+		var lastRow = _autoFireRow != null ? _autoFireRow : _autoAimRow;
+		_cameraPanel.LinkOutside(lastRow.Button, done);
+		Link(_autoAimRow.Button, done, _autoFireRow != null ? _autoFireRow.Button : _cameraPanel.FirstSelectable);
+		if (_autoFireRow != null)
+			Link(_autoFireRow.Button, _autoAimRow.Button, _cameraPanel.FirstSelectable);
 		Link(done, _cameraPanel.ResetButton, _autoAimRow.Button);
 		_settingsPage.SetActive(false);
 	}

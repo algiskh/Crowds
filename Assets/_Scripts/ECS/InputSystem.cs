@@ -1,4 +1,5 @@
-﻿using Leopotam.EcsLite;
+﻿using Game.Settings;
+using Leopotam.EcsLite;
 using UnityEngine;
 
 namespace ECS
@@ -62,6 +63,10 @@ namespace ECS
 				isFiring = !touchTap && inputActions.FireAction.ReadValue<float>() > 0.5f;
 			}
 			if (MobileInput.Fire)
+				isFiring = true;
+			// Auto-fire at the auto-aim target (AutoAimSystem, last frame's); not while a grenade is being aimed.
+			else if (MobileInput.Enabled && GameSettings.AutoFire && GameSettings.AutoAim && !MobileInput.ThrowHeld &&
+			         world.TryGetAsSingleton<AutoAimComponent>(out var autoAim) && autoAim.CanFire)
 				isFiring = true;
 
 			// Touch buttons (MobileControls) count as presses too; consumed every frame so a stale press never lingers.
