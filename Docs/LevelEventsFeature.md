@@ -37,6 +37,20 @@ same reference-match cleanup `DifficultySystem.FinishStage` uses, kept separate 
 | `LevelEventObserverComponent` | `ECS/Components.cs` — runtime state per entry: `Entry`, `Origin`, `Level`, `Conditions` (armed copies), `Armed`, `Fired` |
 | `LevelEventSystem` | `ECS/LevelEventSystem.cs` — arms/fires entries; registered after `AdditionalLootSpawnSystem` |
 
+## Mob bursts (`LevelEventEntry.Bursts`)
+
+One-off packs of mobs blown out of the ground at a stage start (the cemetery graves of Slow Swarms). `MobBurstAction`: candidate
+`Points` (`GroundBurstPoint`), `MobIds` (one mob per element), `Delay`, `WarnTime`, effect ids. `LevelEventSystem.FireBursts` creates a
+`MobBurstComponent`; `GroundBurstSystem` (after `GroupSpawnSystem`) then
+
+1. picks a free point: on the screen, ≥ 5.5 m from the player, closest to 9 m (off-screen only if nothing else is left; each opens once
+   per run; none left → no burst);
+2. `WarnTime` (1.3 s) of dust puffs (`grave_rumble`);
+3. blast (`grave_burst`, camera shake, no damage), `GroundBurstPoint.Open()` swaps the intact look for the torn-open one, all the mobs
+   are created around it with a `WadeComponent` depth of 2.4 m, so `WadeSystem` raises their visuals out of the ground in ~1 s.
+
+The pack ignores `ActiveMobLimit`. Checkpoint respawns restore past breakables only, not past bursts.
+
 ## Registration
 
 `EntryPoint.SetupSpawnData` scans `FindObjectsByType<LevelEventTrigger>()` (same pattern as

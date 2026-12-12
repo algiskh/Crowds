@@ -10,6 +10,8 @@ namespace ECS
 	/// Only the visual moves: the root transform, navmesh agent, colliders and muzzle stay on the floor.
 	///  • skinned visuals (player Body, mob model with the SimpleAnimator) — their local Y is lowered;
 	///  • VAT crowds — CrowdRenderSystem lowers the draw matrix by WadeComponent.Depth.
+	/// Mobs climbing out of the ground (GroundBurstSystem) use the same path: they start with a WadeComponent depth
+	/// and rise out of it.
 	/// The opaque water surface hides the sunk part. Base local Y per visual transform is cached on first sight, so
 	/// pooled mobs reused after dying in a pool are restored. Idle when the level has no pools. Registered right
 	/// before CrowdRenderSystem. See Docs/SuburbLevelsFeature.md.
@@ -20,6 +22,7 @@ namespace ECS
 
 		private readonly List<ShallowWater> _pools = new();
 		private readonly Dictionary<Transform, float> _baseY = new();
+		// Set by the first one who sinks and never reset: a pooled mob that died sunk still needs its visual put back.
 		private bool _anyWading;
 
 		public void Run(IEcsSystems systems)
@@ -30,12 +33,11 @@ namespace ECS
 			foreach (var zone in ModifierZone.Active)
 				if (zone is ShallowWater water && water.SinkDepth > 0f)
 					_pools.Add(water);
-			if (_pools.Count == 0 && !_anyWading)
+			if (_pools.Count == 0 && !_anyWading && world.Filter<WadeComponent>().End().GetEntitiesCount() == 0)
 				return;
 
 			float step = EaseSpeed * Time.deltaTime;
 			var wadePool = world.GetPool<WadeComponent>();
-			_anyWading = false;
 
 			foreach (var entity in world.Filter<PlayerComponent>().End())
 			{

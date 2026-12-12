@@ -8,7 +8,7 @@ The Infinite Scroll street at night. It plays like Infinite Scroll, but instead 
 | Prefab | `Assets/_Prefabs/Levels/Level_S_NightScroll.prefab`, a copy of `Level_01.prefab` |
 | Config | `Assets/_Data/Levels/Configs/Level_NightScroll.asset`, a copy of `Level1.asset` |
 | Definition | `Assets/_Data/Levels/Definitions/Survival/NightScroll.asset`, appended to `SurvivalLibrary` |
-| Icon | `Assets/Sprites/LevelIcons/NightScroll.png`, generated from the Infinite Scroll logo (violet tint plus a crescent moon) |
+| Icon | `Assets/Sprites/LevelIcons/NightScroll.png`, a crop of an in-game shot (`ArtSource/make_survival_icons.py`) |
 | Lighting | `NightLighting` on the LevelRoot (`Assets/_Scripts/NightLighting.cs`) |
 
 The builder is safe to re-run, and you should **re-run it after any change to Level_01 or Level1**:

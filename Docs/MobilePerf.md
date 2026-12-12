@@ -474,3 +474,14 @@ draw, `Docs/GraphicsQuality.md` ▸ No decal pass on Low. The split works at eve
 
 2026-12-12, later: `SeeThroughSystem` asks renderers away from the hole once in 16 frames (`Docs/SeeThroughFeature.md` ▸ CPU).
 
+## Slow Swarms cemetery (2026-12-12, Moto G31, preset `swarms`, Low, 60 fps cap)
+
+| Stage | fps | draws | p95, ms |
+|---|---|---|---|
+| empty field, centre | 39.0 | 375 | 34.2 |
+| main gate | 39.1 | 247 | 34.1 |
+| crowd 30 (2 runs) | 39.0 / 38.8 | 390 | 34.1 |
+| crowd 60 (2 runs) | 38.1 / 36.9 | 415 | 34.1 |
+
+Level with Main Street and Night. Survival stages open the perk window (pause) at 30 s: crowd stages must finish before it.
+

@@ -8,7 +8,7 @@ The second survival level. It's a huge roadside parking lot with a small chrome 
 | Prefab | `Assets/_Prefabs/Levels/Level_S_Dinery.prefab` |
 | Config | `Assets/_Data/Levels/Configs/Level_Dinery.asset` |
 | Definition | `Assets/_Data/Levels/Definitions/Survival/Dinery.asset`, appended to `SurvivalLibrary` |
-| Icon | `Assets/Sprites/LevelIcons/Dinery.png` (256², imported as a sprite by the builder) |
+| Icon | `Assets/Sprites/LevelIcons/Dinery.png` (a crop of an in-game shot, `ArtSource/make_survival_icons.py`) |
 
 The builder is safe to re-run: assets are rewritten in place and keep their guids. **Run Build Street Vehicles first**, otherwise the lot has no cars. The MobOnly navmesh area must also exist (see `Docs/ArenaLevelsFeature.md`).
 

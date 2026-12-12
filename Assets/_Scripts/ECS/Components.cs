@@ -953,6 +953,14 @@ public struct MissionComponent
 	public HashSet<string> OpenedGates;
 }
 
+/// <summary>A pack of mobs about to burst out of the ground (GroundBurstSystem); deleted when they are out.</summary>
+public struct MobBurstComponent
+{
+	public MobBurstAction Action;
+	public GroundBurstPoint Point; // null until the delay is over
+	public float Delay, Timer, RumbleTimer;
+}
+
 // Runtime state of one entry (LevelEventEntry): armed at the start of the required difficulty stage,
 // then spawns breakables once the optional smart-conditions are met.
 public struct LevelEventObserverComponent

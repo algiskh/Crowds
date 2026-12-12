@@ -723,6 +723,7 @@ namespace ECS
 				// Mob systems
 				.Add(new MobSpawnSystem())
 				.Add(new GroupSpawnSystem())
+				.Add(new GroundBurstSystem()) // after LevelEventSystem (its requests)
 				.Add(new BreakableSpawnSystem())
 				// Move and navigation systems
 				.Add(new MobPathfindingSystem())

@@ -46,6 +46,7 @@ namespace Crowds.EditorTools
 			"Assets/_Prefabs/Levels/Level_08_ColdStorage.prefab",
 			"Assets/_Prefabs/Levels/Level_09_MainStreet.prefab",
 			"Assets/_Prefabs/Levels/Level_S_Dinery.prefab",
+			"Assets/_Prefabs/Levels/LevelSwarms.prefab",
 		};
 
 		[MenuItem("Tools/Crowds/Level Tools/Optimize Level Rendering")]

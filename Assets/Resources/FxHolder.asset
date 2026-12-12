@@ -118,3 +118,13 @@ MonoBehaviour:
     HasDuration: 0
     Duration: 0
     IsChild: 1
+  - Id: grave_burst
+    Prefab: {fileID: 4742329879204546728, guid: 52719bb85c61b814d908d40e90dbc2b3, type: 3}
+    HasDuration: 1
+    Duration: 2.2
+    IsChild: 0
+  - Id: grave_rumble
+    Prefab: {fileID: 1475504820452975731, guid: 554d1e6604c505d4bb9824208864dab5, type: 3}
+    HasDuration: 1
+    Duration: 1.6
+    IsChild: 0

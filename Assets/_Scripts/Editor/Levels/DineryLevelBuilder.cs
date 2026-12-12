@@ -540,7 +540,7 @@ namespace Crowds.EditorTools
 			var so = new SerializedObject(definition);
 			so.FindProperty("_levelPrefab").objectReferenceValue = prefab;
 			so.FindProperty("_displayName").stringValue = DisplayName;
-			var icon = LoadIcon();
+			var icon = CampaignSetup.LoadShotIcon(IconPath);
 			if (icon != null)
 				so.FindProperty("_icon").objectReferenceValue = icon;
 			so.ApplyModifiedPropertiesWithoutUndo();
@@ -561,27 +561,6 @@ namespace Crowds.EditorTools
 			levels.GetArrayElementAtIndex(levels.arraySize - 1).objectReferenceValue = definition;
 			lso.ApplyModifiedPropertiesWithoutUndo();
 			EditorUtility.SetDirty(library);
-		}
-
-		// Sprites/LevelIcons/Dinery.png (drawn logo) as a 256² UI sprite.
-		private static Sprite LoadIcon()
-		{
-			if (AssetImporter.GetAtPath(IconPath) is TextureImporter importer &&
-			    (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled ||
-			     importer.spriteImportMode != SpriteImportMode.Single))
-			{
-				importer.textureType = TextureImporterType.Sprite;
-				importer.spriteImportMode = SpriteImportMode.Single;
-				importer.mipmapEnabled = false;
-				importer.alphaIsTransparency = true;
-				importer.maxTextureSize = 256;
-				importer.textureCompression = TextureImporterCompression.Uncompressed;
-				importer.SaveAndReimport();
-			}
-			var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
-			if (sprite == null)
-				Debug.LogWarning($"{Log} {IconPath} missing or not a sprite — the menu shows no icon.");
-			return sprite;
 		}
 
 		// ================================================================== materials

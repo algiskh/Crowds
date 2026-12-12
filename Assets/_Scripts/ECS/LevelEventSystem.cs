@@ -111,6 +111,7 @@ namespace ECS
 					continue;
 
 				Fire(world, ref observer);
+				FireBursts(world, observer.Entry.Bursts);
 
 				DisarmObserver(world, ref observer);
 				observer.Armed = false;
@@ -196,6 +197,21 @@ namespace ECS
 					return false;
 
 			return true;
+		}
+
+		// Separate from Fire: a checkpoint respawn restores the breakables of passed stages, not their mobs.
+		private static void FireBursts(EcsWorld world, MobBurstAction[] bursts)
+		{
+			if (bursts == null)
+				return;
+			foreach (var action in bursts)
+			{
+				if (action?.Points == null || action.MobIds == null || action.MobIds.Length == 0)
+					continue;
+				ref var burst = ref world.CreateSimpleEntity<MobBurstComponent>();
+				burst.Action = action;
+				burst.Delay = action.Delay;
+			}
 		}
 
 		internal static void Fire(EcsWorld world, ref LevelEventObserverComponent observer)

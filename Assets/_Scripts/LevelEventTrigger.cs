@@ -20,7 +20,7 @@ public class LevelEventTrigger : SerializedMonoBehaviour
 
 /// <summary>
 /// One scripted entry: when a difficulty stage starts (optionally gated by smart conditions),
-/// spawn the configured breakables.
+/// spawn the configured breakables and mob bursts.
 /// </summary>
 [Serializable]
 public class LevelEventEntry
@@ -37,6 +37,31 @@ public class LevelEventEntry
 
 	[Tooltip("Breakables spawned when this entry fires.")]
 	public SpawnBreakableAction[] Spawns;
+
+	[Tooltip("Packs of mobs bursting out of the ground when this entry fires (not repeated after a checkpoint respawn).")]
+	public MobBurstAction[] Bursts;
+}
+
+/// <summary>
+/// A one-off pack of mobs blown out of the ground at one of the points (a free one near the player). See GroundBurstSystem.
+/// </summary>
+[Serializable]
+public class MobBurstAction
+{
+	[Tooltip("Candidate places; each opens once per run.")]
+	public GroundBurstPoint[] Points;
+
+	[Tooltip("MobConfig ids: one mob per element.")]
+	public string[] MobIds;
+
+	[Tooltip("Seconds after the entry fires.")]
+	public float Delay;
+
+	[Tooltip("How long the ground trembles before the blast, s.")]
+	public float WarnTime = 1.3f;
+
+	public string RumbleEffectId = "grave_rumble";
+	public string BurstEffectId = "grave_burst";
 }
 
 /// <summary>

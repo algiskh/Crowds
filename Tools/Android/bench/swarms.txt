@@ -1,0 +1,12 @@
+# Slow Swarms (the cemetery) under crowds. All within the first 30 s: then the perk window pauses the level and the
+# numbers after it mean nothing.
+level=Swarms
+quality=low
+warmup=3
+settle=2
+measure=7
+pin=1
+mob=Slow+SlowSoldier+NbcZombie
+base=fps=60
+stage=crowd30|at=0:0,crowd=30
+stage=crowd60|at=0:0,crowd=60

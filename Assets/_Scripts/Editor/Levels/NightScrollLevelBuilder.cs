@@ -227,7 +227,7 @@ namespace Crowds.EditorTools
 			var so = new SerializedObject(definition);
 			so.FindProperty("_levelPrefab").objectReferenceValue = prefab;
 			so.FindProperty("_displayName").stringValue = DisplayName;
-			var icon = BuildIcon();
+			var icon = CampaignSetup.LoadShotIcon(IconPath);
 			if (icon != null)
 				so.FindProperty("_icon").objectReferenceValue = icon;
 			so.ApplyModifiedPropertiesWithoutUndo();
@@ -248,66 +248,6 @@ namespace Crowds.EditorTools
 			levels.GetArrayElementAtIndex(levels.arraySize - 1).objectReferenceValue = definition;
 			lso.ApplyModifiedPropertiesWithoutUndo();
 			EditorUtility.SetDirty(library);
-		}
-
-		// The Infinite Scroll logo at night: tinted violet, with a pale crescent moon in the top-right corner.
-		private static Sprite BuildIcon()
-		{
-			var source = AssetDatabase.LoadAssetAtPath<LevelDefinition>(SourceDefinitionPath)?.Icon;
-			if (source == null)
-				return AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
-
-			var texture = source.texture;
-			const int size = 256;
-			var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-			var previous = RenderTexture.active;
-			Graphics.Blit(texture, rt);
-			RenderTexture.active = rt;
-			var image = new Texture2D(size, size, TextureFormat.RGBA32, false);
-			image.ReadPixels(new Rect(0, 0, size, size), 0, 0);
-			image.Apply();
-			RenderTexture.active = previous;
-			RenderTexture.ReleaseTemporary(rt);
-
-			var pixels = image.GetPixels();
-			var moon = new Color(1f, 0.96f, 0.78f);
-			Vector2 moonCenter = new(198f, 200f), biteCenter = new(212f, 210f);
-			const float moonRadius = 26f;
-			for (int y = 0; y < size; y++)
-			for (int x = 0; x < size; x++)
-			{
-				int i = y * size + x;
-				var c = pixels[i];
-				var tinted = new Color(c.r * 0.42f + 0.04f, c.g * 0.4f + 0.02f, c.b * 0.75f + 0.1f, c.a);
-				var p = new Vector2(x + 0.5f, y + 0.5f);
-				float inMoon = Mathf.Clamp01(moonRadius - Vector2.Distance(p, moonCenter) + 0.5f);
-				float inBite = Mathf.Clamp01(moonRadius - Vector2.Distance(p, biteCenter) + 0.5f);
-				float crescent = inMoon * (1f - inBite);
-				if (crescent > 0f)
-				{
-					float alpha = Mathf.Max(c.a, crescent);
-					tinted = Color.Lerp(tinted, moon, crescent);
-					tinted.a = alpha;
-				}
-				pixels[i] = tinted;
-			}
-			image.SetPixels(pixels);
-			image.Apply();
-			File.WriteAllBytes(IconPath, image.EncodeToPNG());
-			Object.DestroyImmediate(image);
-			AssetDatabase.ImportAsset(IconPath, ImportAssetOptions.ForceUpdate);
-
-			if (AssetImporter.GetAtPath(IconPath) is TextureImporter importer)
-			{
-				importer.textureType = TextureImporterType.Sprite;
-				importer.spriteImportMode = SpriteImportMode.Single;
-				importer.mipmapEnabled = false;
-				importer.alphaIsTransparency = true;
-				importer.maxTextureSize = 256;
-				importer.textureCompression = TextureImporterCompression.Uncompressed;
-				importer.SaveAndReimport();
-			}
-			return AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
 		}
 	}
 }

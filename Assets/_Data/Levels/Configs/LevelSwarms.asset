@@ -39,49 +39,101 @@ MonoBehaviour:
     DifficultyTimer: 30
     SpeedMultiplier: 1.2
     InterSpawnCooldown: 1.5
+    RestTime: 0
     EndConditions: []
     ShowTimer: 1
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 2
     DifficultyTimer: 40
     SpeedMultiplier: 2
     InterSpawnCooldown: 0.7
+    RestTime: 0
     EndConditions: []
     ShowTimer: 1
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 3
     DifficultyTimer: 50
     SpeedMultiplier: 1
     InterSpawnCooldown: 0.25
+    RestTime: 0
     EndConditions: []
     ShowTimer: 1
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 4
     DifficultyTimer: 60
     SpeedMultiplier: 1
     InterSpawnCooldown: 0.3
+    RestTime: 0
     EndConditions: []
     ShowTimer: 1
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 5
     DifficultyTimer: 60
     SpeedMultiplier: 1
     InterSpawnCooldown: 0.24
+    RestTime: 0
     EndConditions: []
     ShowTimer: 1
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 6
     DifficultyTimer: 60
     SpeedMultiplier: 1
     InterSpawnCooldown: 0.24
+    RestTime: 0
     EndConditions: []
     ShowTimer: 1
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 7
     DifficultyTimer: 45
     SpeedMultiplier: 1
     InterSpawnCooldown: 0.5
+    RestTime: 0
     EndConditions: []
     ShowTimer: 1
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
   - DifficultyLevel: 13
     DifficultyTimer: 0
     SpeedMultiplier: 1
     InterSpawnCooldown: 0.5
+    RestTime: 0
     EndConditions: []
     ShowTimer: 1
+    SpawnOnlyWhileTimer: 0
+    Objective: 
+    MobQuota: []
+    NoLootDrops: 0
   _sectorMode: 1
   _activeSectorRadius: 1
+  _spawnDistance: {x: 12, y: 62}
+  _allowedMobWeaponDrops: []
+  _bannedMobAmmoCalibers: 
+  _bannedMobBonusIds: []
+  _allowBloodPools: 1
+  _allowPerkCards: 1
+  _allowCheckpoints: 1
+  _bonusOverrides: []
+  _playerBody: {fileID: 0}
+  references:
+    version: 2
+    RefIds: []

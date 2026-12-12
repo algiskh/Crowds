@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
   _levelPrefab: {fileID: 7921151057633856927, guid: 37af354ae6502db46969dc8ddc8ad1a6, type: 3}
   _displayName: Slow Swarms
-  _icon: {fileID: 749710219, guid: 05e0567213a58c840a3ea79a4409bdfd, type: 3}
+  _icon: {fileID: 21300000, guid: 0e6314c2238e799479d2939a7822db95, type: 3}

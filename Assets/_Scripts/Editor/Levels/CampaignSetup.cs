@@ -10,7 +10,8 @@ namespace Crowds.EditorTools
 	///  • Order: known levels by difficulty (KnownOrder: tutorial, tutorial 2, Key, Baseball, Mall, Hockey, Cul-de-sac, Backyards,
 	///    Main Street, Curfew, Cold Storage, Infinite Scroll as the finale) if built, then any other library entries in their current order.
 	///  • Icons: <c>Assets/Sprites/LevelIcons/&lt;Definition&gt;.png</c> (256², drawn level logos) — imported as
-	///    sprites and assigned to the matching LevelDefinition.
+	///    sprites and assigned to the matching LevelDefinition. Survival levels: crops of in-game shots
+	///    (ArtSource/make_survival_icons.py), 512².
 	/// See Docs/TutorialLevelFeature.md.
 	/// </summary>
 	public static class CampaignSetup
@@ -33,6 +34,7 @@ namespace Crowds.EditorTools
 		public static void Apply()
 		{
 			AssignIcons();
+			AssignSurvivalIcons();
 			Order();
 			AssetDatabase.SaveAssets();
 		}
@@ -101,6 +103,42 @@ namespace Crowds.EditorTools
 				so.ApplyModifiedPropertiesWithoutUndo();
 				EditorUtility.SetDirty(definition);
 			}
+		}
+
+		private static void AssignSurvivalIcons()
+		{
+			foreach (var guid in AssetDatabase.FindAssets("t:LevelDefinition", new[] { DefinitionFolder + "/Survival" }))
+			{
+				var definition = AssetDatabase.LoadAssetAtPath<LevelDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+				var sprite = LoadShotIcon($"{IconFolder}/{definition.name}.png");
+				if (sprite == null)
+					continue;
+				var so = new SerializedObject(definition);
+				so.FindProperty("_icon").objectReferenceValue = sprite;
+				so.ApplyModifiedPropertiesWithoutUndo();
+				EditorUtility.SetDirty(definition);
+			}
+		}
+
+		/// <summary>A survival icon: a detailed picture shown small, so 512² with mipmaps, compressed.</summary>
+		internal static Sprite LoadShotIcon(string path)
+		{
+			if (AssetImporter.GetAtPath(path) is TextureImporter importer &&
+			    (importer.textureType != TextureImporterType.Sprite || !importer.mipmapEnabled ||
+			     importer.maxTextureSize != 512 || importer.spriteImportMode != SpriteImportMode.Single))
+			{
+				importer.textureType = TextureImporterType.Sprite;
+				importer.spriteImportMode = SpriteImportMode.Single;
+				importer.mipmapEnabled = true;
+				importer.alphaIsTransparency = true;
+				importer.maxTextureSize = 512;
+				importer.textureCompression = TextureImporterCompression.CompressedHQ;
+				importer.SaveAndReimport();
+			}
+			var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+			if (sprite == null)
+				Debug.LogWarning($"{Log} {path} missing or not a sprite — the menu shows no icon.");
+			return sprite;
 		}
 
 		private static bool Contains(LevelLibrary library, LevelDefinition level)

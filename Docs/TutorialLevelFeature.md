@@ -132,6 +132,8 @@ prefab had been built before the surfaces pass and had no void; it was re-applie
   - `Level_Baseball`: an infield diamond with a bat and ball;
   - `Level_Mall`: rack aisles seen from above with a big shopping cart.
 
+  Survival levels instead use crops of in-game shots: `ArtSource/LevelShots/<Definition>.jpg` → `ArtSource/make_survival_icons.py` → 512² PNG with mipmaps (`CampaignSetup.LoadShotIcon`).
+
   The logos were drawn by a script outside the project. To replace one, overwrite the PNG and re-run the menu item.
 
 ## Not verified yet
