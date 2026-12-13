@@ -734,6 +734,8 @@ namespace ECS
 				.Add(new RangedAttackerSystem())
 				.Add(new TickSystem()) // tick jumper: leap / latch / wall ambush (after the attackers, before MoveSystem)
 				.Add(new BossSystem()) // bosses: top boss bar + tentacle strikes (tick nest)
+				.Add(new BossChargeSystem()) // mob bosses: telegraphed charge (trailer park fatman)
+				.Add(new VehicleWreckSystem()) // cars smashed by a charge: tumble off and burst
 				.Add(new CorpseEatingSystem()) // zombies eat the fallen player / allies (after the attackers, before MoveSystem)
 				.Add(new MoveSystem())
 				.Add(new MobSkidSystem()) // after MoveSystem (overrides its facing), before AnimationSystem/CrowdRenderSystem

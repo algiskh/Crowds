@@ -19,6 +19,10 @@ Run **Tools ▸ Crowds ▸ Content ▸ Build Helmet Models** (`Editor/Headwear/H
 
 > Run it **before Play**. `ToxicPoint.prefab` already references the `ToxicHelmet` id. Until the config exists, `MobConfigHolder.GetConfigById` logs a warning and stage 4+ toxics with a hard hat won't spawn.
 
+`Cap_Trucker` (baseball cap, dome + curved visor, colours of the tracksuit) is built by the same menu and by the trailer
+park builder for the boss "Большой Боб" (`FatmanBoss`). Preview of a mob with its headwear on: the line
+`mob|Assets/_Data/Mobs/<Name>.asset` in `Temp/AgentBridge/preview.txt`, then **Debug ▸ Render Prefab Previews**.
+
 ## Runtime fitting
 
 `Headwear.AttachTo(mob, prefab)` is called once per new mob instance from `MobSpawnSystem.SetupNewInstance`. That covers both `SpawnMob` and the pool prewarm in `EntryPoint`. Steps:

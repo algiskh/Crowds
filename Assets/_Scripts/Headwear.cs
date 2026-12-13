@@ -36,7 +36,15 @@ public sealed class Headwear : MonoBehaviour
 	{
 		if (mob == null || prefab == null)
 			return null;
+		var instance = Instantiate(prefab);
+		instance.name = prefab.name;
+		instance.Fit(mob);
+		return instance;
+	}
 
+	/// <summary>Puts this instance on the mob's head bone, fitted to the head size.</summary>
+	public void Fit(Transform mob)
+	{
 		Transform head = FindBone(mob, HeadBone);
 		Transform top = head != null ? FindBone(head, HeadTopBone) : null;
 
@@ -57,7 +65,7 @@ public sealed class Headwear : MonoBehaviour
 			float s = mob.lossyScale.y;
 			basePos = head != null ? head.position : mob.position + mob.up * (1.6f * s);
 			up = mob.up;
-			height = prefab._referenceHeadHeight * s;
+			height = _referenceHeadHeight * s;
 		}
 
 		Vector3 forward = Vector3.ProjectOnPlane(mob.forward, up);
@@ -65,14 +73,11 @@ public sealed class Headwear : MonoBehaviour
 			forward = Vector3.ProjectOnPlane(mob.up, up);
 		var rotation = Quaternion.LookRotation(forward.normalized, up);
 
-		float scale = height / prefab._referenceHeadHeight * prefab._extraScale;
-		var instance = Instantiate(prefab);
-		instance.name = prefab.name;
-		var t = instance.transform;
+		float scale = height / _referenceHeadHeight * _extraScale;
+		var t = transform;
 		t.localScale = Vector3.one * scale;
-		t.SetPositionAndRotation(basePos + rotation * (prefab._offset * scale), rotation);
+		t.SetPositionAndRotation(basePos + rotation * (_offset * scale), rotation);
 		t.SetParent(head != null ? head : mob, worldPositionStays: true);
-		return instance;
 	}
 
 	// Exact name or Mixamo-prefixed ("mixamorig:Head", "mixamorig1:Head"). Depth-first.

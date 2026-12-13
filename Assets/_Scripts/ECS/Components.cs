@@ -496,6 +496,36 @@ public enum CorpseEaterState : byte
 	Waiting // can't get to the body through the crowd
 }
 
+/// <summary>A vehicle knocked away by a charging boss, still flying (ECS.VehicleWreckSystem).</summary>
+public struct WreckedVehicleComponent
+{
+	public WreckableVehicle Value;   // hidden, switched off a moment later (its cargo breaks first)
+	public Transform Root;           // parent of the pieces
+	public VehicleDebrisPiece[] Pieces;
+	public float FloorY;
+	public float Time;
+}
+
+/// <summary>One flying piece of a smashed vehicle.</summary>
+public struct VehicleDebrisPiece
+{
+	public Transform Transform;
+	public Vector3 Velocity, Axis;
+	public float Spin;   // deg/s
+	public float Radius; // rests this high above the floor
+	public float Life;   // s, then it shrinks away
+}
+
+/// <summary>Arm swing of a contact mob (ECS.MobSwingSystem). Visual only.</summary>
+public struct MobSwingComponent
+{
+	public bool Active;          // a swing is playing (Attack / RunAttack requested by the system)
+	public bool Standing;        // hardly moving: the standing clip
+	public float Pause;          // until the next swing on the run
+	public float Speed;          // smoothed actual speed, m/s
+	public Vector3 LastPosition;
+}
+
 /// <summary>A zombie at a fallen player / allied soldier (CorpseEatingSystem).</summary>
 public struct CorpseEaterComponent
 {
@@ -1373,6 +1403,7 @@ public struct DyingMobComponent
 {
 	public Mob Value;
 	public float Timer;
+	public bool Keep; // MobConfig.KeepBody: stays where it fell; holds the wave until Timer runs out (WaveQuota.AliveRequired)
 }
 #endregion
 
@@ -1593,5 +1624,26 @@ public struct BossTentacleComponent
 	public float Timer;      // time left in the phase
 	public float Cooldown;   // Idle: until the next strike is allowed
 	public Vector3 Direction; // strike direction (flat)
+}
+
+public enum BossChargePhase : byte
+{
+	Idle,    // chases and swings like a regular melee mob
+	Windup,  // stands, the ground strip tracks the player, then locks
+	Dash,    // runs along the strip
+	Recover, // ran the whole strip
+	Stun     // ran into a car / a wall
+}
+
+/// <summary>Per-entity: the charge of a mob boss (BossCharge view). State machine in BossChargeSystem.</summary>
+public struct BossChargeComponent
+{
+	public BossCharge View;
+	public BossChargePhase Phase;
+	public float Timer;       // time left in the phase
+	public float Cooldown;    // Idle: until the next charge is allowed
+	public Vector3 Direction; // run direction (flat)
+	public float Length;      // this run: shorter or a little longer than BossCharge.Length when an obstacle ends it
+	public bool HitPlayer;    // Dash: the player was already hit by this run
 }
 #endregion

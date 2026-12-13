@@ -69,6 +69,8 @@ public class MobConfig: ScriptableObject
 	// couple of slow fatmen were silent. 0 = no own steps (everyone else).
 	[SerializeField, MinValue(0f), Tooltip("Metres per heavy step (stomp) heard from this mob. 0 = no own steps — only the crowd loops.")]
 	private float _heavyStride;
+	[SerializeField, Tooltip("Own step recordings for the heavy steps (a boss), played as they are. Empty = the shared low-pitched concrete ones.")]
+	private AudioClip[] _heavySteps;
 
 	[Title("Death")]
 	// Seconds the corpse stays to play the Animator "die" state before it returns to the pool. The entity is
@@ -76,6 +78,8 @@ public class MobConfig: ScriptableObject
 	// 0 = vanish instantly (classic). Ignored for VAT crowd mobs (no live Animator).
 	[SerializeField, MinValue(0f), Tooltip("Seconds to play the 'die' animation before the mob returns to the pool. 0 = vanish instantly. Skinned (non-VAT) mobs only.")]
 	private float _deathAnimationTime;
+	[SerializeField, Tooltip("The body stays after the 'die' animation until the level ends (a boss), and the wave isn't cleared before the animation is over.")]
+	private bool _keepBody;
 
 	public string Id => _id;
 	public float Health => _health;
@@ -94,7 +98,9 @@ public class MobConfig: ScriptableObject
 	public float Scale => _scale;
 	public Headwear Headwear => _headwear;
 	public float DeathAnimationTime => _deathAnimationTime;
+	public bool KeepBody => _keepBody;
 	public float HeavyStride => _heavyStride;
+	public AudioClip[] HeavySteps => _heavySteps;
 
 	/// <summary>
 	/// False = an "extra" mob: it is not needed to clear a wave — MobsClearedCondition, the wave quota total and the

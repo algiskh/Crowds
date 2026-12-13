@@ -190,7 +190,7 @@ time > 0, a live `SimpleAnimator` and no `CrowdInstanceComponent` it keeps the G
 hides the health bar, plays `die`, and creates a `DyingMobComponent { Mob, Timer }` entity. `DyingMobSystem` (right
 after `DamageSystem`, respects pause) counts down and then pools + deactivates the view via
 `DyingMobSystem.ReturnToPool` (also used for instant deaths). `MobSpawnSystem` re-enables the collider on reuse.
-VAT mobs ignore the field (no live Animator).
+VAT mobs ignore the field (no live Animator). With `MobConfig.KeepBody` (a boss) the body stays, see `Docs/BossFeature.md` ▸ Death.
 
 ## Current content: `GunnerMob`
 

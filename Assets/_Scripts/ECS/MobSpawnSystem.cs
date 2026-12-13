@@ -146,6 +146,14 @@ namespace ECS
 				blob.EjectTime = 0f;
 			}
 
+			// A boss among the mobs: top boss bar (BossSystem) + its charge (BossChargeSystem).
+			if (mob.TryGetComponent<Boss>(out var boss))
+			{
+				BossSystem.Register(world, mobEntity, boss);
+				if (mob.TryGetComponent<BossCharge>(out var charge) && mobConfig is MeleeMobConfig)
+					BossChargeSystem.Register(world, mobEntity, charge);
+			}
+
 			// Not needed to clear a wave (MobsClearedCondition / the "Осталось" counter skip it).
 			if (!mobConfig.CountsTowardClear)
 				world.GetPool<ExtraMobComponent>().Add(mobEntity);
@@ -185,6 +193,8 @@ namespace ECS
 			InitializeMobGameObject(mob, mobConfig, playerPosition);
 			// Spawned during the death cinematic: no health bar (GameOverActions.HideMobHealthBars).
 			if (world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive)
+				mob.ValueBar.SetVisible(false);
+			if (boss != null) // its health is in the HUD (BossBar), not over its head
 				mob.ValueBar.SetVisible(false);
 			return mobEntity;
 		}

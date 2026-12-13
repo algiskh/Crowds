@@ -1,0 +1,18 @@
+# Level_TrailerPark: is it playable on the phone? Low quality, no 30 fps cap.
+level=Level_TrailerPark
+quality=low
+warmup=8
+settle=3
+measure=8
+pin=1
+mob=Fast
+base=fps=60
+stage=start
+stage=park|at=-33:0
+stage=park-noshadows|at=-33:0,shadows=0
+stage=park-nocut|at=-33:0,cut=0
+stage=barrier|at=-58:0
+stage=lot|at=-78:0
+stage=lot-noshadows|at=-78:0,shadows=0
+stage=park-crowd|at=-33:0,crowd=30
+stage=lot-crowd|at=-78:0,crowd=30

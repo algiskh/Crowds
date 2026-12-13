@@ -16,6 +16,7 @@ namespace Crowds.EditorTools
 	///  • Helmet_PASGT — bare taupe PASGT ("Fritz", after Assets/REFs/Equipment/pasgt.jpg): rounded dome cut high over the
 	///    brow, dropping at the temples to cover the ears and nape, flared skirt with a small front visor lip,
 	///    side bolts, black V chin-strap harness. → MobConfig "GunnerMob".
+	///  • Cap_Trucker — baseball cap (curved visor, light front badge) of the boss "Большой Боб" (TrailerParkLevelBuilder).
 	///
 	/// Convention (Headwear): root = Head bone pivot, +Y toward the head top, +Z = face forward, metres for a 0.2 m
 	/// Head→HeadTop distance (Mixamo adult). See Docs/HelmetFeature.md.
@@ -101,6 +102,8 @@ namespace Crowds.EditorTools
 				}
 			});
 
+			BuildTruckerCap();
+
 			// --- Configs ---
 			if (pasgt != null)
 				AssignHeadwear("GunnerMob", pasgt);
@@ -114,6 +117,57 @@ namespace Crowds.EditorTools
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
 			Debug.Log("[HelmetModelBuilder] Helmet models built.");
+		}
+
+		/// <summary>Baseball cap of the trailer park boss; about 700 triangles.</summary>
+		internal static Headwear BuildTruckerCap()
+		{
+			EnsureFolder(PrefabFolder);
+			EnsureFolder(MeshFolder);
+			EnsureFolder(MaterialFolder);
+			var cloth = GetOrCreateMaterial("Cap_Cloth", new Color(0.3f, 0.13f, 0.16f), 0f, 0.15f);
+			var front = GetOrCreateMaterial("Cap_Front", new Color(0.78f, 0.55f, 0.52f), 0f, 0.15f);
+			var dome = SaveMesh("Cap_Dome", BuildShell(frontMaxDeg: 92f, backMaxDeg: 98f, flare: 0f, thickness: 0.05f, rings: 7, segments: 20));
+			var visor = SaveMesh("Cap_Visor", BuildVisor());
+			return BuildPrefab("Cap_Trucker", root =>
+			{
+				MeshPart("Dome", root, dome, cloth, V(0f, 0.137f, -0.004f), Quaternion.identity, V(0.1f, 0.08f, 0.116f));
+				MeshPart("Visor", root, visor, cloth, V(0f, 0.139f, -0.004f), Quaternion.identity, V(0.96f, 1f, 1.08f));
+				Primitive("Badge", root, PrimitiveType.Cube, front, V(0f, 0.176f, 0.094f), Quaternion.Euler(-36f, 0f, 0f), V(0.07f, 0.042f, 0.012f));
+				Primitive("Button", root, PrimitiveType.Cylinder, front, V(0f, 0.219f, -0.004f), Quaternion.identity, V(0.02f, 0.008f, 0.02f));
+			});
+		}
+
+		// Cap visor round the front of the dome (rim 0.104 × 0.118 m), bent down at the sides and toward the tip.
+		private static Mesh BuildVisor()
+		{
+			const int n = 14;
+			const float thickness = 0.007f;
+			var verts = new List<Vector3>();
+			var tris = new List<int>();
+			Vector3 Rim(float a) => V(Mathf.Sin(a) * 0.1f, -0.014f * Mathf.Pow(Mathf.Sin(a), 2f), Mathf.Cos(a) * 0.112f);
+			Vector3 Tip(float a) => V(Mathf.Sin(a) * 0.112f, -0.016f - 0.02f * Mathf.Pow(Mathf.Sin(a), 2f), Mathf.Cos(a) * 0.112f + 0.095f * Mathf.Pow(Mathf.Cos(a), 0.6f));
+			void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+			{
+				int i = verts.Count;
+				verts.AddRange(new[] { a, b, c, d });
+				tris.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+			}
+			var down = Vector3.down * thickness;
+			for (int i = 0; i < n; i++)
+			{
+				float a0 = Mathf.Lerp(-82f, 82f, i / (float)n) * Mathf.Deg2Rad, a1 = Mathf.Lerp(-82f, 82f, (i + 1) / (float)n) * Mathf.Deg2Rad;
+				Vector3 r0 = Rim(a0), r1 = Rim(a1), t0 = Tip(a0), t1 = Tip(a1);
+				Quad(r0, t0, t1, r1);                                 // top
+				Quad(r0 + down, r1 + down, t1 + down, t0 + down);     // underside
+				Quad(t0, t0 + down, t1 + down, t1);                   // edge
+			}
+			var mesh = new Mesh { name = "Cap_Visor" };
+			mesh.SetVertices(verts);
+			mesh.SetTriangles(tris, 0);
+			mesh.RecalculateNormals();
+			mesh.RecalculateBounds();
+			return mesh;
 		}
 
 		// ------------------------------------------------------------------ configs

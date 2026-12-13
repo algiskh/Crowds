@@ -40,6 +40,7 @@ namespace Crowds.EditorTools
 			"Assets/_Prefabs/Levels/Level_00_Tunnel.prefab",
 			"Assets/_Prefabs/Levels/Level_00_Tutorial.prefab",
 			"Assets/_Prefabs/Levels/Level_00b_Tutorial2.prefab",
+			"Assets/_Prefabs/Levels/Level_01b_TrailerPark.prefab",
 			"Assets/_Prefabs/Levels/Level_02_Key.prefab",
 			"Assets/_Prefabs/Levels/Level_03_Hockey.prefab",
 			"Assets/_Prefabs/Levels/Level_06_Baseball.prefab",

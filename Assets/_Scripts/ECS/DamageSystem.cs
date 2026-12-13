@@ -205,6 +205,11 @@ namespace ECS
 						ref var dying = ref world.GetPool<DyingMobComponent>().Add(world.NewEntity());
 						dying.Value = deadMob;
 						dying.Timer = deathAnimTime;
+						dying.Keep = mobComponent.Config.KeepBody;
+						if (dying.Keep && deadMob.TryGetComponent<UnityEngine.AI.NavMeshAgent>(out var agent))
+							agent.enabled = false; // nobody walks around the body
+						if (deadMob.TryGetComponent<BossCharge>(out var charge))
+							charge.HideTelegraph(); // died before the run
 					}
 					else
 					{

@@ -9,7 +9,8 @@ namespace ECS
 	/// gameplay entity at the moment of death (loot, frag count, death effect happen there as usual) and, for mobs
 	/// with <see cref="MobConfig.DeathAnimationTime"/> &gt; 0, hands the GameObject to a <see cref="DyingMobComponent"/>
 	/// entity instead of deactivating it. When the timer runs out the view is pushed to the mob pool and disabled —
-	/// exactly what DamageSystem does for an instant death. Runs right after DamageSystem.
+	/// exactly what DamageSystem does for an instant death. With <see cref="MobConfig.KeepBody"/> (a boss) the body stays
+	/// where it fell instead, with the Animator off. Runs right after DamageSystem.
 	/// </summary>
 	public sealed class DyingMobSystem : IEcsRunSystem
 	{
@@ -31,7 +32,17 @@ namespace ECS
 					continue;
 
 				if (dying.Value != null)
-					ReturnToPool(world, dying.Value);
+				{
+					if (dying.Keep)
+					{
+						foreach (var animator in dying.Value.GetComponentsInChildren<Animator>())
+							animator.enabled = false; // holds the last pose
+					}
+					else
+					{
+						ReturnToPool(world, dying.Value);
+					}
+				}
 				world.DelEntity(entity);
 			}
 		}

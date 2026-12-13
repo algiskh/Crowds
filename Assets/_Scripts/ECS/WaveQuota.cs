@@ -73,10 +73,15 @@ namespace ECS
 
 		/// <summary>
 		/// Live mobs needed to clear a wave and pending spawn requests for such mobs (extras like ticks left out).
+		/// A boss whose body stays (MobConfig.KeepBody) counts until its fall is over: the level doesn't end in the middle.
 		/// </summary>
 		public static int AliveRequired(EcsWorld world, out int pending)
 		{
 			int alive = world.Filter<MobComponent>().Inc<HealthComponent>().Exc<ExtraMobComponent>().End().GetEntitiesCount();
+			var dyingPool = world.GetPool<DyingMobComponent>();
+			foreach (int e in world.Filter<DyingMobComponent>().End())
+				if (dyingPool.Get(e).Keep)
+					alive++;
 			pending = 0;
 			var requestPool = world.GetPool<MobSpawnRequestComponent>();
 			foreach (int e in world.Filter<MobSpawnRequestComponent>().End())

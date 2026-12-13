@@ -19,7 +19,8 @@ slams toward the player after a telegraph.
 `BreakableSpawnSystem.RegisterBreakable` (scene-placed and pooled breakables) calls `BossSystem.Register` when the
 view has a `Boss`: `BossComponent` goes on the breakable's entity (its `HealthComponent` is the boss's health) and
 one entity with `BossTentacleComponent` (packed reference to the boss) per tentacle. A mob boss would call the same
-`Register` from `MobSpawnSystem` — nothing in `BossSystem` is breakable-specific.
+`Register` from `MobSpawnSystem` — nothing in `BossSystem` is breakable-specific. Since 2026-12-13 it does: a mob prefab
+with `Boss` is registered in `MobSpawnSystem.CreateMob` (first one: `FatmanBoss`, `Docs/TrailerParkLevelFeature.md`).
 
 ## Engagement and the bar
 
@@ -30,6 +31,8 @@ one entity with `BossTentacleComponent` (packed reference to the boss) per tenta
   up after 0.45 s), white flash per hit. Fades in/out (0.35 s, unscaled). Top offset 132 px under the objective
   banner on mission levels, 24 px otherwise. When the shown boss's entity disappears (destroyed) the bar drops to 0,
   holds 1.2 s and fades. Hidden at once during the fail sequence.
+
+A mob boss has no health bar over its head: `MobSpawnSystem.CreateMob` hides it, the HUD bar is the only one.
 
 ## Tentacle attack
 
@@ -42,6 +45,44 @@ one entity with `BossTentacleComponent` (packed reference to the boss) per tenta
 | Strike | 0.16 s | whip slam (root first, tip last, arcing over). At the end: player inside the strip (± half width + 0.4 m) takes 30 damage (`RequestDamageComponent` with source → hit marker / vignette); `FatmanMelee` at the tip, `blood` along the line, plus a row of **blood-slime puddles** (`BloodTrail`, the blood blob's trail: slows the player, 4.5 s; `RequestMoldTrailComponent` → `MoldBlobSystem`'s pool) |
 | Down | 0.7 s | lies on the ground, writhing |
 | Retract | 1.6 s | slithers back like a snake: the root pulls first, the tip drags along the floor, side waves run down the body (`Slither*` constants) |
+
+## Charge (mob bosses)
+
+`BossCharge` (view + tuning) next to `Boss` on a `MeleeMobConfig` mob's prefab, `BossChargeComponent`, `BossChargeSystem`
+(after `BossSystem`, before `MoveSystem`). `Idle → Windup → Dash → Recover | Stun → Idle`:
+
+- **Idle**: the normal chase and swings. A charge starts when the cooldown (5–7.5 s, the first after 2.5 s) is over, the player
+  is 5–19 m away and nothing on the navmesh is between them.
+- **Windup** 1.3 s: stands, the ground strip (21 × 2.2 m, the tentacle's mesh and material) tracks the player and ends at the first
+  obstacle in its way; locked and
+  red for the last 0.55 s.
+- **Dash** 15 m/s along the strip: 35 damage, once per run. The boss's `NavMeshAgent` is off meanwhile (`BossCharge.SetRunning`), so it
+  runs over the player; with it on, a player pressed against a car held the boss on the spot and the car survived. Plays `AnimationType.Sprint` if the view has it, otherwise Run. All
+  fatmen share `FatmanZombie.controller`, so it already has the state; it is not baked into their VAT (`VatSkipStates`):
+  a VAT fatman that charges needs "sprint" taken off that list and its preset run.
+- **Stun** 2.6 s if it ran into the edge of the navmesh (a car, a fence, a wall); **Recover** 0.8 s if it hit nothing. An
+  obstacle up to 3 m past the end of the run is still run into (`BossChargeSystem.RunLength`): before that he often stopped right at
+  the fence with his length used up and was not stunned. Checked in Play mode (bench): fence → stun 2.6 s.
+
+**Smashed cars.** A vehicle with `WreckableVehicle` that stops the charge is gone for good: `VehicleWreckSystem.Wreck` frees its navmesh
+hole and bullet blocker at once, a big explosion goes off (effect `vehicle_explosion` = Epic Toon FX "NukeConeExplosionFire" +
+"MetalExplosionBig", built by `CombatSoundSetup`; visual only, no damage) and the body bursts into pieces: `VehicleDebris`, made per
+model by `VehicleDebrisBuilder` (4 wheels + the body cut by a 3 × 2 × 2 grid, `_Prefabs/Vehicles/Debris/`). The pieces fly along the
+charge, bounce, lie and shrink away within 2–2.7 s; plain transforms, no rigidbodies, no shadows. Cargo in its bed
+breaks and drops its loot. So every car stuns the boss once. The component is added by the level builder to the placed cars (trailer
+park lot); vehicles without it stay indestructible. A checkpoint respawn brings the cars back. The minimap keeps showing
+them. Seen in Play mode (bench); a pickup with cargo being rammed is not checked yet.
+
+**Sounds** (clips by `ArtSource/make_combat_sounds.py`, wired by `TrailerParkLevelBuilder`): a random `BossCharge._attackSounds`
+roar at the start of the windup, `_vehicleHitSounds` (metal) when he hits a car, own step recordings `MobConfig._heavySteps`
+instead of the shared low-pitched ones (`Docs/FootstepsFeature.md`).
+
+**Death.** `MobConfig.KeepBody` + `DeathAnimationTime`: he falls (state `die` of `FatmanBoss.controller` = the fatman's controller +
+the fall), the body stays until the level ends, and the wave counts him as alive until the fall is over (`WaveQuota.AliveRequired`), so
+the win window opens only after it. The fatman had no fall: `MobClipRetargeter` moves Toxic's "Zombie Dying" to his rig (world-space
+turns from the T-pose, lifted by the lowest vertex so the belly lies on the floor). For another mob without a clip: the same call.
+
+While it lasts `MeleeAttackerComponent` is held in `Cooldown`: no walking, no swings. Checked on the phone, except the stun.
 
 ## Second phase (`Boss ▸ Rage`)
 
