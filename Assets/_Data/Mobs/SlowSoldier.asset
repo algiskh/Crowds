@@ -68,14 +68,16 @@ MonoBehaviour:
   _targetType: 1
   _attackModifiers: []
   _damageDecals: []
-  _deathEffectId: zombie_dead
+  _deathEffectId: zombie_dead_slow
   _crowdLibrary: {fileID: 11400000, guid: 82a45a7b9de32854d97d3e2f374c3601, type: 2}
   _skidAnimationSpeed: 2
   _tint: {r: 1.4, g: 1.5, b: 1.35, a: 1}
   _scale: 1.2
   _headwear: {fileID: 0}
   _heavyStride: 0
+  _heavySteps: []
   _deathAnimationTime: 0
+  _keepBody: 0
   references:
     version: 2
     RefIds: []

@@ -128,3 +128,13 @@ MonoBehaviour:
     HasDuration: 1
     Duration: 1.6
     IsChild: 0
+  - Id: vehicle_explosion
+    Prefab: {fileID: 762694283054008996, guid: 026f5633b99bf0c48acb2e9d84908a25, type: 3}
+    HasDuration: 1
+    Duration: 2.2
+    IsChild: 0
+  - Id: zombie_dead_slow
+    Prefab: {fileID: 6396741739564399157, guid: 99257ff271fafa24ab24b391adaddc7f, type: 3}
+    HasDuration: 1
+    Duration: 1
+    IsChild: 0

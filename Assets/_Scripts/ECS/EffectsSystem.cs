@@ -133,7 +133,9 @@ namespace ECS
 					if (sfx != null && effect.TryGetSound(out var clip, out var template))
 					{
 						effect.Show(playSound: false);
-						sfx.Play(request.EffectId, clip, request.Parent != null ? request.Parent.position : request.Position, template, effect);
+						sfx.Play(request.EffectId, clip, request.Parent != null ? request.Parent.position : request.Position, template,
+							// a sound longer than the effect would be cut when the effect is pooled: a pooled voice plays it
+							clip.length <= wrapper.Duration + 0.2f ? effect : null);
 					}
 					else
 					{

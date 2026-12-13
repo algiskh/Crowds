@@ -32,6 +32,17 @@ melee strikes used `AudioSource.PlayClipAtPoint` (a new GameObject per sound).
 
 `spatialBlend` is deliberately not changed with the count: the 2D part is not attenuated and would jump in loudness.
 
+## Sources
+
+- Death sounds are random variants in `SceneEffect._sounds`: `ZombieDeadEffect` 2 (`zombie_dead`, `zombie_dead_4`: the bright, short
+  ones; Fast and all the others), `ZombieDeadEffectSlow` 2 (`zombie_dead_2/3`, lower and longer; effect `zombie_dead_slow`, every `Slow*` mob), so
+  slow and fast zombies never share a scream, `ZombieDeadEffectFatman` 2. A sound
+  longer than the effect's `Duration` (the new ones are 1.5–1.9 s, the effect 1 s) is played by a pooled voice, not by the effect's
+  own source: pooling the effect would cut it.
+- New recordings go through `ArtSource/make_combat_sounds.py` (trim, fades, one loudness) → `_Sounds/Boss`, `_Sounds/Deaths`, then
+  **Tools ▸ Crowds ▸ Content ▸ Setup Combat Sounds** (`CombatSoundSetup`: import settings, variants, the car explosion).
+- During a bench run every queued sound is logged as `[Sfx] key: clip` (a device run can't be heard).
+
 ## Pause
 
 `SfxSystem` calls `SfxPlayer.SetPaused(world.IsWorldFrozen())` every frame: the pooled voices (e.g. the 3.7 s blob
