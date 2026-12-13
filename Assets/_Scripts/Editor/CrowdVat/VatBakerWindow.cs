@@ -301,9 +301,10 @@ namespace Crowds.EditorTools
 				case AnimationType.Skid:
 				case AnimationType.Victory:
 				case AnimationType.Eat:
+				case AnimationType.Sprint:
 					return true;
 				default:
-					return false; // attack/die/throw/throw_cooldown/shoot/charge play once
+					return false; // attack/run_attack/die/throw/throw_cooldown/shoot/charge play once
 			}
 		}
 

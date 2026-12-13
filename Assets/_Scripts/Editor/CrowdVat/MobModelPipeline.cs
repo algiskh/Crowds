@@ -34,6 +34,19 @@ namespace Crowds.EditorTools
 			if (!Run(preset)) EditorApplication.Exit(1);
 		}
 
+		/// <summary>With the Editor open: runs the presets listed in Temp/AgentBridge/mobpresets.txt (one asset path per line).</summary>
+		[MenuItem("Tools/Crowds/Content/Run Mob Presets (Job File)")]
+		public static void RunJobFile()
+		{
+			const string file = "Temp/AgentBridge/mobpresets.txt";
+			if (!File.Exists(file)) { Debug.LogError($"{Log} {file} not found."); return; }
+			foreach (var line in File.ReadAllLines(file).Select(l => l.Trim()).Where(l => l.Length > 0))
+			{
+				var preset = AssetDatabase.LoadAssetAtPath<MobModelSetupPreset>(line);
+				if (preset == null || !Run(preset)) { Debug.LogError($"{Log} FAILED: {line}"); return; }
+			}
+		}
+
 		public static bool Run(MobModelSetupPreset p)
 		{
 			NormalizeReferences(p);
@@ -81,6 +94,13 @@ namespace Crowds.EditorTools
 					else
 					{
 						Debug.Log($"{Log} State '{src.State}' reuses clip '{clip.name}'.");
+					}
+					if (!string.IsNullOrEmpty(src.LegsFromState))
+					{
+						var legs = states.Find(s => s.state == src.LegsFromState).clip;
+						if (legs == null) { Debug.LogError($"{Log} '{src.State}': LegsFromState '{src.LegsFromState}' must be an earlier state of the list.", p); return false; }
+						clip = ComposeUpperBody(modelAsset, legs, clip, $"{folder}/{visual}_{src.State}_Composed.anim");
+						if (clip == null) return false;
 					}
 					states.Add((src.State, clip));
 				}
@@ -737,6 +757,86 @@ namespace Crowds.EditorTools
 				AnimationUtility.SetEditorCurve(clip, b, curve);
 			}
 			return $"loop seam blended over {n} in-between frames + closing frame (max local position jump was {maxJump:0.###})";
+		}
+
+		/// <summary>
+		/// A clip with the legs and hips of <paramref name="legs"/> (looping) and everything above mixamorig:Spine from
+		/// <paramref name="upper"/>, e.g. a swing on the run. It lasts the number of leg cycles closest to the upper clip, which is
+		/// stretched to fit, so it can start and end on a cycle's border without a snap. The torso keeps its orientation
+		/// in the character's space (not relative to the swaying hips) and eases in and out of the legs clip.
+		/// </summary>
+		private static AnimationClip ComposeUpperBody(GameObject model, AnimationClip legs, AnimationClip upper, string outPath)
+		{
+			const float fps = 30f, ease = 0.16f;
+			var instance = Object.Instantiate(model);
+			instance.hideFlags = HideFlags.HideAndDontSave;
+			try
+			{
+				instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+				var bones = instance.GetComponentsInChildren<Transform>(true).Where(t => t != instance.transform).ToArray();
+				var hips = bones.FirstOrDefault(t => t.name == HipsBone);
+				var spine = bones.FirstOrDefault(t => t.name == "mixamorig:Spine");
+				if (hips == null || spine == null) { Debug.LogError($"{Log} {model.name}: no {HipsBone} / mixamorig:Spine bones."); return null; }
+
+				int cycles = Mathf.Max(1, Mathf.RoundToInt(upper.length / legs.length));
+				float length = cycles * legs.length;
+				int frames = Mathf.Max(2, Mathf.RoundToInt(length * fps));
+				var rotations = bones.Select(_ => new Quaternion[frames + 1]).ToArray();
+				var hipsPos = new Vector3[frames + 1];
+				for (int f = 0; f <= frames; f++)
+				{
+					float t = length * f / frames;
+					float edge = Mathf.Min(t, length - t);
+					float weight = Mathf.SmoothStep(0f, 1f, edge / ease);
+
+					upper.SampleAnimation(instance, upper.length * f / frames);
+					var upperLocal = bones.Select(b => b.localRotation).ToArray();
+					Quaternion upperSpine = spine.rotation;
+					legs.SampleAnimation(instance, f == frames ? 0f : Mathf.Repeat(t, legs.length));
+					hipsPos[f] = hips.localPosition;
+					Quaternion spineLocal = Quaternion.Inverse(spine.parent.rotation) * Quaternion.Slerp(spine.rotation, upperSpine, weight);
+					for (int i = 0; i < bones.Length; i++)
+					{
+						var q = bones[i] == spine ? spineLocal
+							: bones[i].IsChildOf(spine) ? Quaternion.Slerp(bones[i].localRotation, upperLocal[i], weight)
+							: bones[i].localRotation;
+						if (f > 0 && Quaternion.Dot(rotations[i][f - 1], q) < 0f) // no sign flips inside the curves
+							q = new Quaternion(-q.x, -q.y, -q.z, -q.w);
+						rotations[i][f] = q;
+					}
+				}
+
+				var clip = new AnimationClip { frameRate = fps, name = Path.GetFileNameWithoutExtension(outPath) };
+				var animated = new HashSet<string>(AnimationUtility.GetCurveBindings(legs).Concat(AnimationUtility.GetCurveBindings(upper))
+					.Where(b => b.type == typeof(Transform)).Select(b => b.path));
+				float rate = frames / length;
+				for (int i = 0; i < bones.Length; i++)
+				{
+					string path = AnimationUtility.CalculateTransformPath(bones[i], instance.transform);
+					if (!animated.Contains(path)) continue;
+					for (int c = 0; c < 4; c++)
+					{
+						int axis = c, bone = i;
+						AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalRotation." + "xyzw"[c]),
+							BakedCurve(Enumerable.Range(0, frames + 1).Select(f => rotations[bone][f][axis]).ToArray(), rate));
+					}
+					if (bones[i] != hips) continue;
+					for (int c = 0; c < 3; c++)
+					{
+						int axis = c;
+						AnimationUtility.SetEditorCurve(clip, EditorCurveBinding.FloatCurve(path, typeof(Transform), "m_LocalPosition." + "xyz"[c]),
+							BakedCurve(hipsPos.Select(v => v[axis]).ToArray(), rate));
+					}
+				}
+				clip = SaveClipAsset(clip, outPath);
+				Debug.Log($"{Log} {outPath}: upper body of '{upper.name}' ({upper.length:0.##}s) over {cycles} cycle(s) of '{legs.name}' " +
+				          $"({legs.length:0.##}s), length {clip.length:0.##}s.", clip);
+				return clip;
+			}
+			finally
+			{
+				Object.DestroyImmediate(instance);
+			}
 		}
 
 		private static AnimationClip SaveClipAsset(AnimationClip copy, string outPath)

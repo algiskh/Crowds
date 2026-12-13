@@ -38,3 +38,4 @@ MonoBehaviour:
     StartFrame: 213
     FrameCount: 55
     Loop: 1
+  _bakedHeadwear: {fileID: 0}

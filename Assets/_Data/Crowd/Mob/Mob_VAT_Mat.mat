@@ -39,7 +39,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _UseNormalMap: 1
-    - _VatHeight: 118
+    - _VatHeight: 159
     - _VatVertexCount: 3139
     - _VatWidth: 8192
     m_Colors:

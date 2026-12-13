@@ -49,12 +49,12 @@ namespace ECS
 			float dt = Time.deltaTime;
 			_bloodTimer -= dt;
 
-			// Attackers own their animation and movement (EatClip keeps out the mobs without the clip).
+			// Attackers own their animation and movement (the Eat clip check keeps out the mobs without the clip).
 			foreach (var entity in world.Filter<MobComponent>().Inc<MoveComponent>().Exc<MeleeAttackerComponent>()
 				         .Exc<RangedAttackerComponent>().Exc<TickComponent>().End())
 			{
 				var mob = mobPool.Get(entity).Value;
-				if (mob == null || !mob.gameObject.activeSelf || !HasEatClip(mob, crowdPool, entity))
+				if (mob == null || !mob.gameObject.activeSelf || !MobClips.Has(mob, crowdPool, entity, AnimationType.Eat))
 					continue;
 				bool known = eatPool.Has(entity);
 				Vector3 pos = mob.transform.position;
@@ -181,15 +181,6 @@ namespace ECS
 			added.Timer = 0f;
 			added.Anchor = new Vector3(float.MaxValue, 0f, 0f);
 			return ref added;
-		}
-
-		private static bool HasEatClip(Mob mob, EcsPool<CrowdInstanceComponent> crowdPool, int entity)
-		{
-			if (!crowdPool.Has(entity))
-				return mob.Animator != null && mob.Animator.HasState(AnimationType.Eat);
-			var library = crowdPool.Get(entity).Library;
-			// TryGetClip falls back to the first clip.
-			return library != null && library.TryGetClip(AnimationType.Eat, out var clip) && clip.Type == AnimationType.Eat;
 		}
 
 		private static void Request(EcsPool<AnimationStateComponent> pool, int entity, AnimationType type)

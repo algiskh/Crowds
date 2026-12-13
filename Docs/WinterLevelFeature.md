@@ -28,7 +28,7 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
   and ×1.1 in size (`MobConfig` scale). Plus `SlowSoldier` for any other level (not in any spawn list yet): the same soldier
   with the Slow gait, SlowStrong's stats and loot, 230 HP.
 - **Eating the fallen** (`ECS/CorpseEatingSystem`, any level): a mob within 1 m of the dead player or a dead allied soldier
-  stops and plays `AnimationType.Eat` (Toxic's "Zombie Biting" take). Only mobs whose view has the clip: these two and
+  stops and plays `AnimationType.Eat` (Toxic's "Zombie Biting" take). Only mobs whose view has the clip: Slow / SlowStrong, these two and
   FastToxic. The dead player's NavMeshAgent is switched off, so the body isn't pushed; mobs that can't reach the body through
   the crowd stand idle. Dead players no longer take contact hits.
 - **First launch**: `LevelLibrary.Intro` (campaign library, set by the level builder) is started by `MainMenuController`

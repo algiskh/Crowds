@@ -19,7 +19,9 @@ namespace Scene.Animation
 		Jump,    // tick leap (TickSystem): crouch → push → tucked flight → landing
 		Fallen,  // tick on its back, legs kicking (missed leap / knocked off a wall / shaken off)
 		Parasite, // tick latched on the player, sucking
-		Eat      // zombie eating a fallen human (CorpseEatingSystem); optional
+		Eat,     // zombie eating a fallen human (CorpseEatingSystem); optional
+		RunAttack, // Attack's arms over the running legs (MobSwingSystem); composed by MobModelPipeline (LegsFromState)
+		Sprint   // flat-out run of a charging mob (BossChargeSystem); optional, falls back to Run
 	}
 
 	/// <summary>
@@ -46,7 +48,9 @@ namespace Scene.Animation
 			"jump",            // Jump
 			"fallen",          // Fallen
 			"parasite",        // Parasite
-			"eat"              // Eat
+			"eat",             // Eat
+			"run_attack",      // RunAttack
+			"sprint"           // Sprint
 		};
 
 		private static readonly int[] _hashes = BuildHashes();

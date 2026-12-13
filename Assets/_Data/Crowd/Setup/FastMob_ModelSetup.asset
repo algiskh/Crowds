@@ -21,18 +21,47 @@ MonoBehaviour:
     Fbx: {fileID: -927199367670048503, guid: ed90eacf22d547efbd96be2ce2eaae90, type: 3}
     Loop: 1
     RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+    LegsFromState: 
   - State: run
     Fbx: {fileID: -927199367670048503, guid: b753bbdce5334de89ddf743028c66daa, type: 3}
     Loop: 1
     RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+    LegsFromState: 
   - State: skid
     Fbx: {fileID: 919132149155446097, guid: b331e88ab099d0343bbc0437940f8835, type: 3}
     Loop: 1
     RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+    LegsFromState: 
+  - State: attack
+    Fbx: {fileID: 919132149155446097, guid: f3425a8e052f28145a1250dbbc3545a7, type: 3}
+    Loop: 0
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+    LegsFromState: 
+  - State: run_attack
+    Fbx: {fileID: 919132149155446097, guid: f3425a8e052f28145a1250dbbc3545a7, type: 3}
+    Loop: 0
+    RemoveRootDrift: 1
+    GroundFeet: 0
+    FlattenFeet: 0
+    LoopBlendFrames: 0
+    LegsFromState: run
   Prefab: {fileID: 4635986969134950211, guid: bc278afd50f0a934d887fa70147ae12e, type: 3}
   VisualName: ZombieFemale
   TargetHeight: 0
   HeightReference: {fileID: 919132149155446097, guid: 292f6ae3ab8eb754ead3f862fe3188d4, type: 3}
+  MaterialOverride: {fileID: 0}
   RemoveObjects: []
   HideRenderers: []
   WeaponPrefab: {fileID: 0}
@@ -43,5 +72,13 @@ MonoBehaviour:
   WeaponScale: 1
   BakeVat: 1
   BakeFps: 30
+  VatSkipStates: []
   Configs:
   - {fileID: 11400000, guid: a1be18442c54c4748a91b3078901cadc, type: 2}
+  ReferenceImage: {fileID: 0}
+  ReferenceView: 0
+  ReferenceMode: 0
+  ReferenceOpacity: 0.5
+  ReferenceScale: 1
+  ReferenceOffset: {x: 0, y: 0}
+  ReferenceFlipX: 0

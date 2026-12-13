@@ -122,6 +122,23 @@ stood on its feet. Inspector changes update it live. Logs with `[MobRef]`.
 All steps log with `[MobModel]` (verts/tris, scale, clip bindings, drift). Example: `FastMob_ModelSetup`
 (ZombieFemale 5k). A project skill `mob-model` (`.claude/skills/`) describes the agent-side workflow.
 
+**`LegsFromState`** composes a clip: the upper body (above `mixamorig:Spine`) from the entry's FBX, the legs and hips from an
+earlier state of the list, length = whole cycles of that state (`<Visual>_<state>_Composed.anim`). Used for `run_attack` = the
+attack over the run.
+
+With the Editor open, presets run without the inspector: **Tools ▸ Crowds ▸ Content ▸ Run Mob Presets (Job File)** reads
+`Temp/AgentBridge/mobpresets.txt` (one preset path per line). Poses of a state: job line `anim|<mob prefab>|<state>` of
+**Render Prefab Previews** (twelve frames from the side).
+
+## Arm swings of contact mobs (`MobSwingSystem`)
+
+Slow / SlowStrong and Fast swing their arms. A mob takes part when its VAT library has both `Attack` and `RunAttack`, and it has no
+melee / ranged / tick component. On the run: `RunAttack` starts about 0.6 s before the target is in reach, on a border of the run
+cycle, then pauses 0.4–1.4 s. Standing in contact: `Attack`, over and over. Changing speed mid-swing switches the clip at the same
+share of the swing. Mobs stuck behind the front row keep running in place. Targets: the player, `ZombieTargetComponent`.
+**Visual only**: the damage is still `CollisionSystem`'s (by distance, every 0.5 s), so it is not tied to the blow's frame.
+Helper for optional clips: `MobClips.Has`. Not covered (other rigs, no clips): SlowRotten, SlowSoldier, toxic mobs.
+
 ## How to convert a mob to VAT
 
 1. **Bake.** Open **Tools ▸ Crowds ▸ Content ▸ VAT Baker**. Assign the mob **prefab** (the one that gets spawned,

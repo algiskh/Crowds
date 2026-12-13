@@ -34,6 +34,9 @@ namespace Crowds.EditorTools
 			[Tooltip("Looping clips: append this many in-between frames easing the last pose into the first one " +
 			         "(plus a closing frame equal to the first), so the loop seam doesn't snap. 0 = off.")]
 			[Min(0)] public int LoopBlendFrames;
+			[Tooltip("Compose: the upper body (above mixamorig:Spine) from this clip, the legs and hips from this earlier " +
+			         "state of the list (e.g. run_attack = attack over run). The length becomes whole cycles of that state. Empty = off.")]
+			public string LegsFromState = "";
 		}
 
 		[Title("Source art")]

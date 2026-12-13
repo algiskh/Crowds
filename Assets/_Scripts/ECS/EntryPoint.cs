@@ -736,6 +736,7 @@ namespace ECS
 				.Add(new CorpseEatingSystem()) // zombies eat the fallen player / allies (after the attackers, before MoveSystem)
 				.Add(new MoveSystem())
 				.Add(new MobSkidSystem()) // after MoveSystem (overrides its facing), before AnimationSystem/CrowdRenderSystem
+				.Add(new MobSwingSystem()) // Slow / Fast arm swings, on the run or standing (after the skid, before CrowdRenderSystem)
 				.Add(new CameraShakeSystem(apply: false)) // remove last frame's shake before following
 				.Add(new CameraViewSystem()) // camera distance/tilt options → follower offset (+ snap, also while paused)
 				.Add(new FollowSystem())
