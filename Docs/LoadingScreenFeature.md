@@ -48,7 +48,7 @@ The curtain animates on `Time.unscaledDeltaTime`, so it keeps spinning even at `
 
 | File | Role |
 |------|------|
-| `UI/LoadingScreen.cs` | The curtain. Runtime-built (no prefab), `DontDestroyOnLoad`, canvas `sortingOrder 30000` (above everything), `CanvasGroup.blocksRaycasts` on. Static API `Show()` / `SetProgress(0..1)` / `HideAndDestroy()`. Visuals: rotating **spinner** (builtin *Knob* sprite, `Filled`/`Radial360`), **UniText** "LOADING" with running dots, and a **progress bar**. |
+| `UI/LoadingScreen.cs` | The curtain. Runtime-built (no prefab), `DontDestroyOnLoad`, canvas `sortingOrder 30000` (above everything), `CanvasGroup.blocksRaycasts` on. Static API `Show()` / `SetProgress(0..1)` / `HideAndDestroy()`. Visuals: **spinner** (a turning gear under a still skull), **UniText** "LOADING" with running dots, and a **progress bar**. |
 | `ECS/EntryPoint.cs` | `Awake` → `LoadingScreen.Show()` + `InitializeAsync().Forget()`. `Update` gated on `_initialized`. `InitializeAsync` walks the steps, reports progress, and hides the curtain after `WaitForEndOfFrame`. |
 | `NavMeshManager.cs` | `Configure(sectors, bake = true)` — pass `bake:false` to skip the sync bake. `RebuildNavMeshAsync()` returns the bake `AsyncOperation`. |
 | `UI/MainMenuController.cs` | `Play` → `LoadingScreen.Show()` + `LoadSceneAsync`. |
@@ -79,19 +79,17 @@ swallowed. See the comment in `LoadingScreen.Build()`.
   throw.
 - `UniTextSettings.asset` must keep a **default font stack + appearance** assigned (see above).
 
-## Custom spinner sprite
+## Spinner sprites
 
-The spinner uses your own sprite if one is found in a `Resources` folder at the path in
-`SpinnerResourcePath` (default `"UI/LoadingSpinner"`), e.g. put the image at
-`Assets/_Art/Resources/UI/LoadingSpinner.png` and set its **Texture Type = Sprite (2D and UI)**.
-A custom sprite is rotated **as a whole** (`Image.Type.Simple`, `preserveAspect`), so use art with a
-visible head/gradient/gap. If no sprite is found, it falls back to the builtin *Knob* circle with a
-rotating radial-fill gap — nothing breaks either way.
+Two layers of one size and centre in `Assets/Resources/UI/`, made from the badge `LoadingSpinner.png` by
+`ArtSource/make_loading_spinner.py`: `LoadingSpinner_Gear` turns, `LoadingSpinner_Skull` stands still on it (a sibling object, not a
+child). Without the gear sprite the curtain falls back to the builtin *Knob* circle with a rotating gap. The whole badge is still the
+source of the app icons (`ArtSource/make_app_icon.py`).
 
 ## Tuning (`UI/LoadingScreen.cs`)
 
-- `SpinnerResourcePath` (`"UI/LoadingSpinner"`) — Resources path of the custom spinner sprite.
-- `SpinnerDegreesPerSecond` (220) — spin speed. Spinner size: the `_spinnerRect.sizeDelta` line (96×96).
+- `GearResourcePath` / `SkullResourcePath` — Resources paths of the two layers.
+- `SpinnerDegreesPerSecond` (90) — gear speed, `SpinnerSize` (120).
 - `SortingOrder` (30000) — keep above any in-game canvas.
 - `FadeOutDuration` (0.25 s) — reveal fade.
 - Progress milestones (0.2 / 0.5 / 0.8 / 1.0) are set in `EntryPoint.InitializeAsync`.

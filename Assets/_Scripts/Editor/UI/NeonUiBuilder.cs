@@ -21,7 +21,7 @@ namespace Crowds.EditorTools
 	/// <summary>
 	/// "Diner neon" UI (Docs/NeonUiFeature.md, mockups in Docs/Mockups/MainMenu, style B). Menu: Tools ▸ Crowds ▸ Neon UI.
 	/// <list type="number">
-	/// <item>Import Fonts — UniText fonts + stacks from Assets/Fonts/Neon (Unbounded, Manrope; OFL) and Resources/NeonTheme.</item>
+	/// <item>Import Fonts — UniText fonts + stacks from Assets/Fonts/Neon (Unbounded, Golos Text; OFL) and Resources/NeonTheme.</item>
 	/// <item>Restyle Prefabs — win/fail windows, level-select button, settings row.</item>
 	/// <item>Build Main Menu — MainMenu scene: neon layout (logo, glass nav, best-run ticket), live frosted glass
 	/// (FrostGlassFeed), the endless 3D backdrop (MenuBackdrop) with night lighting.</item>
@@ -85,10 +85,12 @@ namespace Crowds.EditorTools
 		public static void ImportFonts()
 		{
 			var manropeBold = Stack("Manrope-Bold", UniTextSettings.DefaultFontStack);
-			var manropeExtra = Stack("Manrope-ExtraBold", manropeBold);
-			var manropeMedium = Stack("Manrope-Medium", manropeBold);
-			var unboundedExtra = Stack("Unbounded-ExtraBold", manropeExtra);
-			var unboundedMedium = Stack("Unbounded-Medium", manropeBold);
+			var golosBold = Stack("GolosText-Bold", manropeBold); // Manrope only for the signs Golos Text doesn't have
+			var golosExtra = Stack("GolosText-ExtraBold", golosBold);
+			var golosMedium = Stack("GolosText-Medium", golosBold);
+			var unboundedExtra = Stack("Unbounded-ExtraBold", golosExtra);
+			var unboundedMedium = Stack("Unbounded-Medium", golosBold);
+			var appearance = Appearance();
 
 			Directory.CreateDirectory(Path.GetDirectoryName(ThemePath)!);
 			var theme = AssetDatabase.LoadAssetAtPath<NeonTheme>(ThemePath);
@@ -97,11 +99,108 @@ namespace Crowds.EditorTools
 				theme = ScriptableObject.CreateInstance<NeonTheme>();
 				AssetDatabase.CreateAsset(theme, ThemePath);
 			}
-			theme.EditorAssign(unboundedExtra, unboundedMedium, manropeBold, manropeExtra, manropeMedium,
-				UniTextSettings.DefaultAppearance);
+			theme.EditorAssign(unboundedExtra, unboundedMedium, golosBold, golosExtra, golosMedium,
+				appearance);
 			EditorUtility.SetDirty(theme);
 			AssetDatabase.SaveAssets();
+			ReplaceDefaultAppearance(appearance);
 			Debug.Log($"{Log} Fonts imported, theme at {ThemePath}.");
+		}
+
+		// The package default draws every letter together with its black shadow, so the shadow of a letter covers the edge
+		// of the previous one and the letters look merged. Two passes instead: the shadow of the whole text, then the faces.
+		private static UniTextAppearance Appearance()
+		{
+			var shadow = TextMaterial("NeonText_Shadow", "UniTextMaterial_OutlineOnly");
+			shadow.DisableKeyword("OUTLINE_ON");
+			shadow.EnableKeyword("UNDERLAY_ON");
+			shadow.SetFloat("_FaceDilate", 0f);
+			shadow.SetFloat("_UnderlayDilate", 0.7f);
+			shadow.SetFloat("_UnderlayOffsetX", 0f);
+			shadow.SetFloat("_UnderlayOffsetY", -0.18f);
+			EditorUtility.SetDirty(shadow);
+			var face = TextMaterial("NeonText_Face", "UniTextMaterial_FaceOnly");
+
+			const string path = FontDir + "/NeonTextAppearance.asset";
+			var appearance = AssetDatabase.LoadAssetAtPath<UniTextAppearance>(path);
+			if (appearance == null)
+			{
+				appearance = ScriptableObject.CreateInstance<UniTextAppearance>();
+				AssetDatabase.CreateAsset(appearance, path);
+			}
+			var so = new SerializedObject(appearance);
+			var items = so.FindProperty("defaultMaterials.items");
+			items.arraySize = 2;
+			items.GetArrayElementAtIndex(0).objectReferenceValue = shadow;
+			items.GetArrayElementAtIndex(1).objectReferenceValue = face;
+			so.ApplyModifiedPropertiesWithoutUndo();
+			EditorUtility.SetDirty(appearance);
+			return appearance;
+		}
+
+		private static Material TextMaterial(string name, string source)
+		{
+			string path = $"{FontDir}/{name}.mat";
+			var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+			if (material != null)
+				return material;
+			material = new Material(AssetDatabase.LoadAssetAtPath<Material>($"Packages/media.lightside.unitext/Defaults/{source}.mat"));
+			AssetDatabase.CreateAsset(material, path);
+			return material;
+		}
+
+		// Labels saved in the UI prefabs and the two scenes keep their own appearance reference.
+		private static void ReplaceDefaultAppearance(UniTextAppearance appearance)
+		{
+			var settings = new SerializedObject(Resources.Load<UniTextSettings>("UniTextSettings"));
+			settings.FindProperty("defaultAppearance").objectReferenceValue = appearance;
+			settings.ApplyModifiedPropertiesWithoutUndo();
+			AssetDatabase.SaveAssets();
+
+			foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Prefabs/UI" }))
+			{
+				string path = AssetDatabase.GUIDToAssetPath(guid);
+				if (AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponentsInChildren<UniText>(true).Length > 0)
+					EditPrefab(path, root => Replace(root, appearance));
+			}
+			foreach (var path in new[] { MainMenuScenePath, "Assets/Scenes/SampleScene.unity" })
+			{
+				var scene = UnityEngine.SceneManagement.SceneManager.GetSceneByPath(path);
+				bool wasLoaded = scene.isLoaded;
+				if (wasLoaded && scene.isDirty)
+				{
+					Debug.LogWarning($"{Log} {path} has unsaved changes: save it and run Import Fonts again.");
+					continue;
+				}
+				if (!wasLoaded)
+					scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+				int count = 0;
+				foreach (var root in scene.GetRootGameObjects())
+					count += Replace(root, appearance);
+				if (count > 0)
+				{
+					EditorSceneManager.MarkSceneDirty(scene);
+					EditorSceneManager.SaveScene(scene);
+				}
+				if (!wasLoaded)
+					EditorSceneManager.CloseScene(scene, true);
+			}
+		}
+
+		private static int Replace(GameObject root, UniTextAppearance appearance)
+		{
+			int count = 0;
+			foreach (var label in root.GetComponentsInChildren<UniText>(true))
+			{
+				var so = new SerializedObject(label);
+				var property = so.FindProperty("appearance");
+				if (property.objectReferenceValue == appearance)
+					continue;
+				property.objectReferenceValue = appearance;
+				so.ApplyModifiedPropertiesWithoutUndo();
+				count++;
+			}
+			return count;
 		}
 
 		private static UniTextFontStack Stack(string fontName, UniTextFontStack fallback)

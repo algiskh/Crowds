@@ -40,15 +40,17 @@ The colours live in `NeonPalette` (`UI/Neon/NeonPalette.cs`). They match the REA
 ### Fonts
 
 The fonts are static TTFs downloaded from Google Fonts (OFL; the licences are in the same folder). Each weight has its
-own stack. Fallback chains: Unbounded → Manrope → the project default (Jost).
+own stack. Fallback chains: Unbounded → Golos Text → the project default (Jost). Golos Text replaced Manrope on 2026-12-13 (its
+pairs of letters don't touch). The shadow is a separate pass under all the letters (`NeonTextAppearance`: `NeonText_Shadow`, then
+`NeonText_Face`): with UniText's default material each letter's black underlay covered the letter before it.
 
 | Role (`NeonFont`) | Font | Used for |
 |---|---|---|
 | `Display` | Unbounded ExtraBold | Logo, titles, primary buttons |
 | `Numbers` | Unbounded Medium | Timer, ammo, records |
-| `Text` | Manrope Bold | Buttons, rows |
-| `TextStrong` | Manrope ExtraBold | Captions, key names |
-| `TextRegular` | Manrope Medium | Body text |
+| `Text` | Golos Text Bold | Buttons, rows |
+| `TextStrong` | Golos Text ExtraBold | Captions, key names |
+| `TextRegular` | Golos Text Medium | Body text |
 
 `NeonTheme.Apply(label, role)` sets a role's font. Runtime-built UI (pause, loading screen, objective banner) gets its
 fonts this way. The theme sits in `Resources`, so this also works in a player build. The old "borrow a font from the
@@ -285,7 +287,7 @@ The win/fail kill line is now "Убийств: N".
 
 ## Notes and limits
 
-- UniText has no letter-spacing. The tagline gets its spacing from spaces between the letters (`NeonUiBuilder.Spaced`).
+- UniText letter-spacing is the `<cspace=0.1em>` tag (`LetterSpacingModifier`), which the project doesn't use. The tagline gets its spacing from spaces between the letters (`NeonUiBuilder.Spaced`).
 - The menu camera renders into a texture. Anything that reads `Camera.main.targetTexture == null` in the menu would
   notice this; nothing does today.
 - The level prefabs are still hard references from the menu (README memory note). Nothing here changes that.

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba1d671b8df1409294a2e77970855f56, type: 3}
+  m_Name: NeonTextAppearance
+  m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextAppearance
+  defaultMaterials:
+    items:
+    - {fileID: 2100000, guid: b8afad068d75f7647920a95004804994, type: 2}
+    - {fileID: 2100000, guid: 7960516a78ed5bd4aa7cf570672a7ba1, type: 2}
+  fontMaterials:
+    items: []

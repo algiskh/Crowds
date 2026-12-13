@@ -8,11 +8,11 @@ public enum NeonFont
 	Display,
 	/// <summary>Unbounded Medium — big numbers (timer, ammo, records).</summary>
 	Numbers,
-	/// <summary>Manrope Bold — buttons, list rows.</summary>
+	/// <summary>Golos Text Bold — buttons, list rows.</summary>
 	Text,
-	/// <summary>Manrope ExtraBold — small caps captions, chips.</summary>
+	/// <summary>Golos Text ExtraBold — small caps captions, chips.</summary>
 	TextStrong,
-	/// <summary>Manrope Medium — body text, hints.</summary>
+	/// <summary>Golos Text Medium — body text, hints.</summary>
 	TextRegular,
 }
 

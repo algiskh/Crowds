@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   gradients: {fileID: 11400000, guid: 25571032a92321f4997329d90f499d06, type: 2}
   defaultFontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
-  defaultAppearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  defaultAppearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}

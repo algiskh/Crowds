@@ -69,7 +69,7 @@ MonoBehaviour:
       m_Calls: []
   text: Picked 9mm ammo (10)
   fontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 24
   baseDirection: 2
   wordWrap: 1

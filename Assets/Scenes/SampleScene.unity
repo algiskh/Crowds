@@ -632,7 +632,7 @@ MonoBehaviour:
       m_Calls: []
   text: 1
   fontStack: {fileID: 11400000, guid: 228944b2a7be50c40a509c8631317a4a, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 0
@@ -1156,7 +1156,7 @@ MonoBehaviour:
       m_Calls: []
   text: 1000
   fontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1
@@ -1506,7 +1506,7 @@ MonoBehaviour:
       m_Calls: []
   text: 
   fontStack: {fileID: 11400000, guid: 228944b2a7be50c40a509c8631317a4a, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 15
   baseDirection: 2
   wordWrap: 0
@@ -2788,7 +2788,7 @@ MonoBehaviour:
       m_Calls: []
   text: 
   fontStack: {fileID: 11400000, guid: 228944b2a7be50c40a509c8631317a4a, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 15
   baseDirection: 2
   wordWrap: 0
@@ -3816,7 +3816,7 @@ MonoBehaviour:
       m_Calls: []
   text: Ivan(RU)
   fontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1
@@ -4397,7 +4397,7 @@ MonoBehaviour:
       m_Calls: []
   text: Title
   fontStack: {fileID: 11400000, guid: 02c2a3c7763a3f2478a0d5829b61d599, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 13
   baseDirection: 2
   wordWrap: 0
@@ -4828,7 +4828,7 @@ MonoBehaviour:
       m_Calls: []
   text: 1
   fontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1
@@ -5202,7 +5202,7 @@ MonoBehaviour:
       m_Calls: []
   text: 'Kills: 0'
   fontStack: {fileID: 11400000, guid: 34a9e6c339ff6cc4281f6c9be2f7d054, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1
@@ -5677,7 +5677,7 @@ MonoBehaviour:
       m_Calls: []
   text: 
   fontStack: {fileID: 11400000, guid: 228944b2a7be50c40a509c8631317a4a, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 15
   baseDirection: 2
   wordWrap: 0
@@ -6258,7 +6258,7 @@ MonoBehaviour:
       m_Calls: []
   text: P1
   fontStack: {fileID: 11400000, guid: 02c2a3c7763a3f2478a0d5829b61d599, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1
@@ -6515,7 +6515,7 @@ MonoBehaviour:
       m_Calls: []
   text: 10/100
   fontStack: {fileID: 11400000, guid: 228944b2a7be50c40a509c8631317a4a, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 0
@@ -6609,7 +6609,7 @@ MonoBehaviour:
       m_Calls: []
   text: 00:00:00
   fontStack: {fileID: 11400000, guid: 228944b2a7be50c40a509c8631317a4a, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 22
   baseDirection: 2
   wordWrap: 0
@@ -7237,7 +7237,7 @@ MonoBehaviour:
       m_Calls: []
   text: 99:99:99
   fontStack: {fileID: 11400000, guid: 72f6e3edfbc82804791ebe8e4814fa46, type: 2}
-  appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}
   fontSize: 36
   baseDirection: 2
   wordWrap: 1

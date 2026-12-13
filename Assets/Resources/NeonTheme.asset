@@ -17,4 +17,4 @@ MonoBehaviour:
   _text: {fileID: 11400000, guid: 34a9e6c339ff6cc4281f6c9be2f7d054, type: 2}
   _textStrong: {fileID: 11400000, guid: 02c2a3c7763a3f2478a0d5829b61d599, type: 2}
   _textRegular: {fileID: 11400000, guid: b3e8e9a2abf72384ba24007205701595, type: 2}
-  _appearance: {fileID: 11400000, guid: 36ee3940d360ced43a59dd530844bf3d, type: 2}
+  _appearance: {fileID: 11400000, guid: ab38e16a0e01e7f4b8f0969e649b594c, type: 2}

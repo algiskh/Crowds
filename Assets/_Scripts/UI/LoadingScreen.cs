@@ -18,11 +18,12 @@ public sealed class LoadingScreen : MonoBehaviour
     // Above any gameplay/menu canvas (the defeat window rises only to ~1001).
     private const int SortingOrder = 30000;
     private const float FadeOutDuration = 0.25f;
-    private const float SpinnerDegreesPerSecond = 220f;
-    // Path to your own spinner sprite inside any Resources folder (no extension).
-    // E.g. file Assets/_Art/Resources/UI/LoadingSpinner.png → path "UI/LoadingSpinner".
-    // If the sprite isn't found — draw the built-in circle with a rotating "gap".
-    private const string SpinnerResourcePath = "UI/LoadingSpinner";
+    private const float SpinnerDegreesPerSecond = 90f;
+    // The badge in two layers of one size (ArtSource/make_loading_spinner.py): the gear turns, the skull on it stands still.
+    // If the gear isn't found — draw the built-in circle with a rotating "gap".
+    private const string GearResourcePath = "UI/LoadingSpinner_Gear";
+    private const string SkullResourcePath = "UI/LoadingSpinner_Skull";
+    private const float SpinnerSize = 120f;
 
     private const string LabelText = "ЗАГРУЗКА";
 
@@ -81,12 +82,11 @@ public sealed class LoadingScreen : MonoBehaviour
         Stretch(bg.rectTransform);
         bg.raycastTarget = true;
 
-        // Spinner: own sprite from Resources, otherwise the built-in circle with a rotating "gap".
+        // Spinner: the gear from Resources, otherwise the built-in circle with a rotating "gap".
         var spinner = CreateImage("Spinner", transform, Color.white);
-        var customSpinner = Resources.Load<Sprite>(SpinnerResourcePath);
+        var customSpinner = Resources.Load<Sprite>(GearResourcePath);
         if (customSpinner != null)
         {
-            // Spin our own image whole (a typical spinner has a "head"/gradient/gap).
             spinner.sprite = customSpinner;
             spinner.type = Image.Type.Simple;
             spinner.preserveAspect = true;
@@ -101,9 +101,15 @@ public sealed class LoadingScreen : MonoBehaviour
             spinner.fillAmount = 0.8f;
         }
         _spinnerRect = spinner.rectTransform;
-        _spinnerRect.anchorMin = _spinnerRect.anchorMax = new Vector2(0.5f, 0.5f);
-        _spinnerRect.sizeDelta = new Vector2(96f, 96f);
-        _spinnerRect.anchoredPosition = new Vector2(0f, 70f);
+        PlaceSpinner(_spinnerRect);
+        var skullSprite = customSpinner != null ? Resources.Load<Sprite>(SkullResourcePath) : null;
+        if (skullSprite != null)
+        {
+            var skull = CreateImage("Skull", transform, Color.white); // a sibling: it must not turn with the gear
+            skull.sprite = skullSprite;
+            skull.preserveAspect = true;
+            PlaceSpinner(skull.rectTransform);
+        }
 
         // Label via UniText (font/style borrowed from the project's settings).
         var labelGo = new GameObject("Label");
@@ -180,6 +186,13 @@ public sealed class LoadingScreen : MonoBehaviour
             catch (System.NullReferenceException) { /* provider not created yet — that's ok */ }
         }
 #endif
+    }
+
+    private static void PlaceSpinner(RectTransform rt)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(SpinnerSize, SpinnerSize);
+        rt.anchoredPosition = new Vector2(0f, 80f);
     }
 
     private static Image CreateImage(string name, Transform parent, Color color)

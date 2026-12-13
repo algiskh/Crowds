@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: e8fa3c6a16cf67d4896781521a4679c0
+guid: fafd0226087acc44a8d59078de632530
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Manrope
+  - Golos Text
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

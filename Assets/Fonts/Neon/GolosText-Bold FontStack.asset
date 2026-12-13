@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 45ecf69df938478886267ac0693c4369, type: 3}
-  m_Name: Manrope-Medium FontStack
+  m_Name: GolosText-Bold FontStack
   m_EditorClassIdentifier: LightSide.UniText::LightSide.UniTextFontStack
   fonts:
     items:
-    - {fileID: 11400000, guid: ca199ff35da24b6448583b1325be2532, type: 2}
-  fallbackStack: {fileID: 11400000, guid: 34a9e6c339ff6cc4281f6c9be2f7d054, type: 2}
+    - {fileID: 11400000, guid: a23a2ddaec589334ba4a284dc9b168b7, type: 2}
+  fallbackStack: {fileID: 11400000, guid: 7dd2ffb68146b89468a64c97e19a58b3, type: 2}
