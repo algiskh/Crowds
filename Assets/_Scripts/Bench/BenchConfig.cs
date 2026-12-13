@@ -48,6 +48,7 @@ namespace Crowds.Bench
 		public float Measure = 10f;
 		public int Repeat = 1;
 		public bool Shots = true;
+		public float Film;              // pictures per second during the measures (slows the frames: not for numbers)
 		public bool God = true;
 		public bool Pin;
 		public bool NaturalSpawns;
@@ -129,6 +130,7 @@ namespace Crowds.Bench
 					case "measure": config.Measure = F(value); break;
 					case "repeat": config.Repeat = Mathf.Max(1, (int)F(value)); break;
 					case "shots": config.Shots = B(value); break;
+					case "film": config.Film = F(value); break;
 					case "god": config.God = B(value); break;
 					case "pin": config.Pin = B(value); break;
 					case "spawns": config.NaturalSpawns = B(value); break;
@@ -166,6 +168,8 @@ namespace Crowds.Bench
 		public float Settle = -1f;      // < 0 = BenchConfig's
 		public float Measure = -1f;
 		public string Intro;            // fight | storm | ending
+		public string Wave;             // jump to this DifficultyLevel of the level's stages (with spawns=1)
+		public float Kill = -1f;        // from this second of the measure on every mob dies (the end of a wave / a boss)
 		public readonly List<string> PerfLines = new();
 
 		public static BenchStage Parse(string value)
@@ -186,6 +190,8 @@ namespace Crowds.Bench
 					case "settle": stage.Settle = BenchConfig.F(v); break;
 					case "measure": stage.Measure = BenchConfig.F(v); break;
 					case "intro": stage.Intro = v.ToLowerInvariant(); break;
+					case "wave": stage.Wave = v; break;
+					case "kill": stage.Kill = BenchConfig.F(v); break;
 					case "at":
 						var xz = v.Split(':');
 						stage.At = new Vector2(BenchConfig.F(xz[0]), BenchConfig.F(xz[1]));

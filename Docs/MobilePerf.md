@@ -493,3 +493,17 @@ of the PC). Relaunches without adb: +10 s with that flag, 0 without it. The 5 mi
 through the VPN on the phone (released ~300 s after it was opened, like an idle timeout) — not proven. The flag is removed from
 `AndroidBuild`; attach from the Profiler window instead. Seen again without the flag → the cause is elsewhere, pull logcat
 (`logcat -d -v time`) before relaunching.
+
+## Tunnel and trailer park (2026-12-13, Moto G31, presets `status_tunnel` / `status_trailerpark`, Low, 60 fps cap)
+
+Dev build, one pass, level spawns off, battery 23.5 °C, thermal 0.
+
+| Level | Stage | fps | draws | p95 / p99, ms |
+|---|---|---|---|---|
+| Tunnel | start / parcels / ice / oil / run | 39.0 / 39.1 / 38.7 / 39.0 / 39.1 | 181 / 188 / 191 / 187 / 152 | 34 / 34–51 |
+| Tunnel | run + 30 mobs | 38.1 | 182 | 34 / 51 |
+| Trailer park | start / park / barrier / lot | 39.1 / 39.2 / 38.9 / 39.1 | 163 / 191 / 173 / 129 | 34 / 34 |
+| Trailer park | park + 32 mobs | 37.7 | 218 | 34 / 51 |
+
+Shadows, lights and the see-through hole off change nothing measurable. `lot-crowd` is not valid: the crowd stayed in the park, off screen.
+Not covered: the boss with his wave, level6's blackout, Medium/High.

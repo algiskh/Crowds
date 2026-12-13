@@ -70,6 +70,8 @@ namespace ECS
 		{
 			if (clip == null)
 				return;
+			if (Crowds.Bench.BenchRunner.Active) // the only way to "hear" a device run from the log
+				Debug.Log($"[Sfx] {key}: {clip.name} {clip.length:0.0} s");
 			_requests.Add(new Request { Key = key ?? clip.name, Clip = clip, Position = position, Template = template, Owner = owner });
 		}
 

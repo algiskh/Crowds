@@ -41,13 +41,18 @@ stages re-apply their keys once the crowd has spawned, so object keys reach the 
 renderers under the scene objects of that name), `flatblood=0|1` (new stains as projectors / one flat mesh). `quality=low|medium|high` (whole run, not saved) sets the
 graphics quality (`Docs/GraphicsQuality.md`); without it the phone's own setting is measured. Stage keys besides `crowd`, `at`, `mob`: own `settle=` / `measure=`, and
 `intro=fight|storm|ending` on the story intro (the run also finds it, though it is in no level list; god mode covers the
-allied soldiers too and ends with `intro=ending`).
+allied soldiers too and ends with `intro=ending`); with `spawns=1`: `wave=level7` jumps to that stage of the level, `kill=30` = from
+that second of the measure on every mob dies (ends the wave / the boss; the win of a bench run is not recorded).
 Presets: `Tools/Android/bench/*.txt` (`smoke`, `render_ab`, `post_breakdown`, `post_upscale`, `crowd`, `menu`,
 `night`, `night_breakdown`, `night_lights`, `night_range`, `toxic`, `mob_types`, `lowend_tutorial` / `lowend_night`,
 `seethrough_tutorial` / `seethrough_night`, `winter`, `winter_fight`, `clouds`, `gunner`, `blobs` / `blobs_night` — a screenshot of mobs
 spread on a ring, settle 0.3 s, for ground-level visuals under them). With `spawns=0` the run also kills mobs already on the level when it starts, and every
 stage begins with the player teleported back to the start point (mobs push the player and the camera follows);
 config `pin=1` holds the player there every frame, so a crowd can't move the camera during a stage. First findings: `Docs/MobilePerf.md` ▸ Benchmark results.
+
+**Without a phone** (gameplay checks, not numbers): write the preset to `Temp/AgentBridge/bench.txt`, then
+`editor_build.sh "menu:Tools/Crowds/Debug/Play Bench Request"` (`BenchPlayMode`): Play mode from the menu scene, muted, in the background,
+leaves by itself; output in `persistentDataPath/bench`. `film=4` (any run) saves that many pictures per second of the measures.
 
 Host shell note: in this repo's Git Bash, `\\n` inside a heredoc-fed Python script reached Python as a real newline
 (that broke a C# string once). Edit C# with the Edit tool, not with inline Python replacements.

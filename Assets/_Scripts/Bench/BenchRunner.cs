@@ -179,8 +179,23 @@ namespace Crowds.Bench
 					BeginMeasure();
 					float start = Time.realtimeSinceStartup;
 					float measure = stage.Measure > 0f ? stage.Measure : _config.Measure;
+					float nextKill = stage.Kill >= 0f ? stage.Kill : float.MaxValue;
+					float nextPicture = _config.Film > 0f ? 0f : float.MaxValue;
 					while (Time.realtimeSinceStartup - start < measure)
+					{
+						float at = Time.realtimeSinceStartup - start;
+						if (at >= nextPicture)
+						{
+							nextPicture += 1f / _config.Film;
+							yield return Screenshot($"film_{stage.Name}_{at:000.00}");
+						}
+						if (Time.realtimeSinceStartup - start >= nextKill)
+						{
+							nextKill += 0.5f;
+							KillLevelMobs();
+						}
 						yield return null;
+					}
 					_measuring = false;
 					Report(pass, stage);
 
@@ -199,6 +214,9 @@ namespace Crowds.Bench
 			{
 				yield return new WaitForSecondsRealtime(0.5f);
 				Application.Quit();
+#if UNITY_EDITOR
+				UnityEditor.EditorApplication.ExitPlaymode();
+#endif
 			}
 		}
 
@@ -227,6 +245,8 @@ namespace Crowds.Bench
 			}
 			if (!string.IsNullOrEmpty(stage.Intro))
 				SetIntro(stage);
+			if (!string.IsNullOrEmpty(stage.Wave))
+				JumpToWave(stage.Wave);
 			_crowdMob = !string.IsNullOrEmpty(stage.Mob) ? stage.Mob : _config.Mob;
 		}
 
@@ -326,7 +346,8 @@ namespace Crowds.Bench
 				request.Damage = 1e7f;
 				request.Target = _world.PackEntity(e);
 			}
-			Debug.Log($"[Bench] killed {mobs.Count} mob(s) already on the level");
+			if (mobs.Count > 0)
+				Debug.Log($"[Bench] killed {mobs.Count} mob(s)");
 		}
 
 		private void DisableLevelSpawns()
@@ -377,6 +398,32 @@ namespace Crowds.Bench
 			ref var intro = ref _world.GetAsSingleton<IntroComponent>();
 			intro.JumpToFight = true;
 			intro.JumpTimer = stage.Intro == "storm" ? level.StormTime : 0f;
+		}
+
+		// The stage before the wanted one, finished: DifficultySystem moves on to the wanted one by itself next frame.
+		private void JumpToWave(string wave)
+		{
+			var config = _world.GetAsSingleton<CurrentLevelConfigComponent>().Value;
+			for (var stage = config.GetFirstStage(true); stage != null && stage.DifficultyLevel != DifficultyLevel.finish;)
+			{
+				var next = config.GetNextStage(stage.DifficultyLevel);
+				if (next != null && next.DifficultyLevel.ToString() == wave)
+				{
+					ref var difficulty = ref _world.GetAsSingleton<DifficultyComponent>();
+					var conditions = _world.GetPool<SmartConditionComponent>();
+					foreach (var e in _world.Filter<SmartConditionComponent>().End())
+						if (System.Array.IndexOf(difficulty.Conditions, conditions.Get(e).Value) >= 0)
+							conditions.Del(e);
+					foreach (var condition in difficulty.Conditions)
+						condition?.Dispose();
+					difficulty.Stage = stage;
+					difficulty.Conditions = System.Array.Empty<ISmartCondition>();
+					difficulty.DifficultyTimer = -1f;
+					return;
+				}
+				stage = next;
+			}
+			Debug.LogWarning($"[Bench] wave={wave}: no such stage after the first one");
 		}
 
 		private int MobCount() =>

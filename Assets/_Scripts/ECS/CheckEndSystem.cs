@@ -114,7 +114,7 @@ namespace ECS
 		private static void RecordCampaignWin(EcsWorld world)
 		{
 			var level = GameSession.SelectedLevel;
-			if (level == null || GameSession.SelectedMode != GameMode.Campaign)
+			if (level == null || GameSession.SelectedMode != GameMode.Campaign || Crowds.Bench.BenchRunner.Active) // a bench run is not a win
 				return;
 			if (!world.TryGetAsSingleton<RunStatsComponent>(out var run) || run.Recorded)
 				return;
@@ -132,7 +132,7 @@ namespace ECS
 		internal static void RecordSurvival(EcsWorld world)
 		{
 			var level = GameSession.SelectedLevel;
-			if (level == null || GameSession.SelectedMode != GameMode.Survival)
+			if (level == null || GameSession.SelectedMode != GameMode.Survival || Crowds.Bench.BenchRunner.Active)
 				return;
 			if (!world.TryGetAsSingleton<RunStatsComponent>(out var run) || run.SurvivalRecorded)
 				return;
