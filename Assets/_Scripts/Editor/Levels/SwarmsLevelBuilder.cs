@@ -119,26 +119,27 @@ namespace Crowds.EditorTools
 
 		// ================================================================== spawns / loot
 
-		// Cooldowns (s) per breach and stage.
+		// Cooldowns (s) per breach and stage. With the groups below the inflow grows evenly: about 1.7 mobs/s in wave 3,
+		// 2.0 / 2.1 / 2.3 / 2.3 in waves 4–7 (a phone player kills 0.6–1.2 at a time; 2.3 in wave 3 was a wall).
 		private static MobEntry[] Mobs() => new[]
 		{
-			Mob("Slow", 3f, (DifficultyLevel.level1, 7f), (DifficultyLevel.level2, 7f), (DifficultyLevel.level3, 6f),
-				(DifficultyLevel.level4, 5f), (DifficultyLevel.level5, 5f), (DifficultyLevel.level6, 6f), (DifficultyLevel.level7, 8f)),
-			Mob("SlowStrong", 1.2f, (DifficultyLevel.level4, 10f), (DifficultyLevel.level5, 9f), (DifficultyLevel.level6, 6f),
-				(DifficultyLevel.level7, 4f)),
+			Mob("Slow", 3f, (DifficultyLevel.level1, 7f), (DifficultyLevel.level2, 7f), (DifficultyLevel.level3, 7.5f),
+				(DifficultyLevel.level4, 6f), (DifficultyLevel.level5, 6f), (DifficultyLevel.level6, 7f), (DifficultyLevel.level7, 9.5f)),
+			Mob("SlowStrong", 1.2f, (DifficultyLevel.level4, 12f), (DifficultyLevel.level5, 11f), (DifficultyLevel.level6, 7f),
+				(DifficultyLevel.level7, 5f)),
 			// The dead garrison: slow armoured soldiers, then running ones, and the (non-toxic) NBC troops.
-			Mob("SlowSoldier", 1f, (DifficultyLevel.level3, 9f), (DifficultyLevel.level4, 8f), (DifficultyLevel.level5, 8f),
-				(DifficultyLevel.level6, 6f), (DifficultyLevel.level7, 5f)),
-			Mob("NbcZombie", 0.8f, (DifficultyLevel.level2, 9f), (DifficultyLevel.level3, 8f), (DifficultyLevel.level4, 8f),
-				(DifficultyLevel.level5, 7f), (DifficultyLevel.level6, 6f), (DifficultyLevel.level7, 6f)),
-			Mob("ZombieSoldier", 0.7f, (DifficultyLevel.level4, 9f), (DifficultyLevel.level5, 8f), (DifficultyLevel.level6, 7f),
-				(DifficultyLevel.level7, 6f)),
+			Mob("SlowSoldier", 1f, (DifficultyLevel.level3, 11f), (DifficultyLevel.level4, 9.5f), (DifficultyLevel.level5, 9.5f),
+				(DifficultyLevel.level6, 7f), (DifficultyLevel.level7, 6f)),
+			Mob("NbcZombie", 0.8f, (DifficultyLevel.level2, 9f), (DifficultyLevel.level3, 10f), (DifficultyLevel.level4, 9.5f),
+				(DifficultyLevel.level5, 8.5f), (DifficultyLevel.level6, 7f), (DifficultyLevel.level7, 7f)),
+			Mob("ZombieSoldier", 0.7f, (DifficultyLevel.level4, 11f), (DifficultyLevel.level5, 9.5f), (DifficultyLevel.level6, 8.5f),
+				(DifficultyLevel.level7, 7f)),
 		};
 
 		private static void SpawnPoints(VenueKit.Level l)
 		{
 			var mobs = Mobs();
-			var slow = AssetDatabase.LoadAssetAtPath<GroupSpawnConfig>(SlowGroupPath);
+			var slow = SlowGroup();
 			var soldiers = SoldierSquad();
 			foreach (var (side, at, slowGroup, soldierGroup) in Breaches)
 			{
@@ -154,6 +155,35 @@ namespace Crowds.EditorTools
 			}
 		}
 
+		// The pack of five Slow: only its pauses are set here (the old ones, 16 s and less from wave 3 on, date from when half
+		// of the spawn points were under the floor).
+		private static GroupSpawnConfig SlowGroup()
+		{
+			var group = AssetDatabase.LoadAssetAtPath<GroupSpawnConfig>(SlowGroupPath);
+			if (group == null)
+			{
+				Debug.LogError($"{Log} {SlowGroupPath} not found.");
+				return null;
+			}
+			var so = new SerializedObject(group);
+			SetCooldowns(so, (DifficultyLevel.level2, 17f), (DifficultyLevel.level3, 26f), (DifficultyLevel.level4, 25f),
+				(DifficultyLevel.level5, 24f), (DifficultyLevel.level6, 23f), (DifficultyLevel.level7, 22f));
+			so.ApplyModifiedPropertiesWithoutUndo();
+			EditorUtility.SetDirty(group);
+			return group;
+		}
+
+		private static void SetCooldowns(SerializedObject group, params (DifficultyLevel level, float seconds)[] cooldowns)
+		{
+			var presets = group.FindProperty("_spawnPresets");
+			presets.arraySize = cooldowns.Length;
+			for (int i = 0; i < cooldowns.Length; i++)
+			{
+				presets.GetArrayElementAtIndex(i).FindPropertyRelative("DifficultyLevel").intValue = (int)cooldowns[i].level;
+				presets.GetArrayElementAtIndex(i).FindPropertyRelative("Cooldown").floatValue = cooldowns[i].seconds;
+			}
+		}
+
 		private static GroupSpawnConfig SoldierSquad()
 		{
 			var squad = LoadOrCreate<GroupSpawnConfig>(SoldierGroupPath);
@@ -166,17 +196,8 @@ namespace Crowds.EditorTools
 			followers.GetArrayElementAtIndex(0).FindPropertyRelative("_count").intValue = 2;
 			so.FindProperty("_spacingX").floatValue = 1.7f;
 			so.FindProperty("_spacingZ").floatValue = 1.7f;
-			var presets = so.FindProperty("_spawnPresets");
-			var cooldowns = new[]
-			{
-				(DifficultyLevel.level4, 26f), (DifficultyLevel.level5, 23f), (DifficultyLevel.level6, 20f), (DifficultyLevel.level7, 18f),
-			};
-			presets.arraySize = cooldowns.Length;
-			for (int i = 0; i < cooldowns.Length; i++)
-			{
-				presets.GetArrayElementAtIndex(i).FindPropertyRelative("DifficultyLevel").intValue = (int)cooldowns[i].Item1;
-				presets.GetArrayElementAtIndex(i).FindPropertyRelative("Cooldown").floatValue = cooldowns[i].Item2;
-			}
+			SetCooldowns(so, (DifficultyLevel.level4, 26f), (DifficultyLevel.level5, 23f), (DifficultyLevel.level6, 20f),
+				(DifficultyLevel.level7, 18f));
 			so.FindProperty("_initialDelay").floatValue = 4f;
 			so.ApplyModifiedPropertiesWithoutUndo();
 			EditorUtility.SetDirty(squad);

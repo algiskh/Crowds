@@ -23,13 +23,13 @@ MonoBehaviour:
   - DifficultyLevel: 2
     Cooldown: 17
   - DifficultyLevel: 3
-    Cooldown: 16
+    Cooldown: 26
   - DifficultyLevel: 4
-    Cooldown: 15
+    Cooldown: 25
   - DifficultyLevel: 5
-    Cooldown: 14
+    Cooldown: 24
   - DifficultyLevel: 6
-    Cooldown: 13
+    Cooldown: 23
   - DifficultyLevel: 7
-    Cooldown: 12
+    Cooldown: 22
   _initialDelay: 0.3

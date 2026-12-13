@@ -29,7 +29,8 @@ One spawn point + a MobOnly apron outside each breach (the player can't leave th
 | `SlowSoldier` | 3 |
 | `SlowStrong`, `ZombieSoldier` (runs) | 4 |
 
-Groups: `EarlySpawnSlowGroup` at 4 breaches (as before), `SoldierSquad` (3 × `SlowSoldier`, from stage 4) at 2.
+Groups: `EarlySpawnSlowGroup` at 4 breaches (every 17 s in stage 2, then 26 → 22 s; set by the builder since 2026-12-13: expected inflow
+1.7 mobs/s in wave 3 up to 2.3 in waves 6–7), `SoldierSquad` (3 × `SlowSoldier`, from stage 4) at 2.
 
 **Graves that burst open** (`SwarmsLevelBuilder.Bursts.cs`): every fourth grave away from the edge is a `GroundBurstPoint` (bare mound with
 a fallen wooden cross → pit, clods, coffin boards). At the start of waves 2–7 one of them blows up and 4–5 zombies climb out at once

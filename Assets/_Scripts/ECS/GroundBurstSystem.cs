@@ -50,6 +50,8 @@ namespace ECS
 						world.TryGetAsSingleton<CameraComponent>(out var camera) ? camera.Value : null);
 					if (burst.Point == null)
 					{
+						if (HitchMonitor.Enabled)
+							Debug.Log($"[Burst] t={Time.timeSinceLevelLoad:0}s: no free point, the pack of {action.MobIds.Length} is dropped");
 						world.DelEntity(entity); // every grave is already open
 						continue;
 					}
@@ -76,16 +78,24 @@ namespace ECS
 				float near = 1f - Vector3.Distance(position, playerPos) / ShakeDistance;
 				if (near > 0f)
 					CameraShakeSystem.Shake(world, 0.35f, 0.28f * near);
-				SpawnPack(world, action.MobIds, position);
+				int spawned = SpawnPack(world, action.MobIds, position);
+				if (HitchMonitor.Enabled)
+				{
+					string wave = world.TryGetAsSingleton<DifficultyComponent>(out var difficulty) ? difficulty.Stage.DifficultyLevel.ToString() : "?";
+					Debug.Log($"[Burst] t={Time.timeSinceLevelLoad:0}s {wave}: {burst.Point.name}, {spawned}/{action.MobIds.Length} mobs, " +
+					          $"{Vector3.Distance(position, playerPos):0.0} m from the player");
+					HitchMonitor.Note($"grave burst ({spawned} mobs)");
+				}
 				world.DelEntity(entity);
 			}
 		}
 
-		private static void SpawnPack(EcsWorld world, string[] mobIds, Vector3 position)
+		private static int SpawnPack(EcsWorld world, string[] mobIds, Vector3 position)
 		{
 			var holder = world.GetAsSingleton<MainHolderComponent>().Value.MobConfigHolder;
 			var wadePool = world.GetPool<WadeComponent>();
 			float turn = Random.Range(0f, 360f);
+			int spawned = 0;
 			for (int i = 0; i < mobIds.Length; i++)
 			{
 				var config = holder.GetConfigById(mobIds[i]);
@@ -97,7 +107,9 @@ namespace ECS
 				int mob = MobSpawnSystem.CreateMob(world, config, slot);
 				ref var wade = ref wadePool.Has(mob) ? ref wadePool.Get(mob) : ref wadePool.Add(mob);
 				wade.Depth = BuriedDepth * config.Scale;
+				spawned++;
 			}
+			return spawned;
 		}
 
 		// The free point on the screen whose distance is closest to PreferredDistance (a little noise: not always the

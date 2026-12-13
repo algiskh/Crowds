@@ -404,6 +404,22 @@ namespace ECS
 						sb.Append(' ').Append(Markers[i].label).Append(' ').Append((_sum[i] / _frames).ToString("0.0")).Append(';');
 			}
 
+			/// <summary>The last frame's markers that took at least <paramref name="minMs"/> ([Hitch] lines).</summary>
+			public void AppendLast(StringBuilder sb, double minMs)
+			{
+				bool any = false;
+				for (int i = 0; i < Markers.Length; i++)
+				{
+					if (!_started[i] || !_recorders[i].Valid)
+						continue;
+					double ms = _recorders[i].LastValue * 1e-6;
+					if (ms < minMs)
+						continue;
+					sb.Append(any ? " " : "\n  engine: ").Append(Markers[i].label).Append(' ').Append(ms.ToString("0.0")).Append(';');
+					any = true;
+				}
+			}
+
 			private void Lookup()
 			{
 				_lookedUp = true;
@@ -454,6 +470,10 @@ namespace ECS
 				sb.Append(" | main ").Append((_mainThread.LastValue * 1e-6).ToString("0.0"));
 			if (_renderThread.Valid)
 				sb.Append(" render ").Append((_renderThread.LastValue * 1e-6).ToString("0.0"));
+			// GPU time and the wait for it: reported a few frames late, so read them as "around this frame".
+			if (FrameTimingManager.GetLatestTimings(1, _timings) > 0 && _timings[0].gpuFrameTime > 0)
+				sb.Append(" gpu~").Append(_timings[0].gpuFrameTime.ToString("0.0"))
+					.Append(" wait~").Append(_timings[0].cpuMainThreadPresentWaitTime.ToString("0.0"));
 			sb.Append(" | ECS ").Append(_ecsRanLastFrame ? _lastEcsMs.ToString("0.0") : "—");
 			sb.Append(" | gc alloc ");
 			if (_gcAlloc.Valid)
@@ -477,6 +497,8 @@ namespace ECS
 				for (int i = 0; i < Mathf.Min(TopSystems, _sort.Count); i++)
 					sb.Append(' ').Append(_sort[i].name).Append(' ').Append(_sort[i].ms.ToString("0.00")).Append(';');
 			}
+
+			_engine.AppendLast(sb, 3.0);
 
 			if (_lastNotes.Count > 0)
 			{

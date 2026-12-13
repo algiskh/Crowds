@@ -17,6 +17,10 @@ Report line:
   notes: sector shift; navmesh sync rebuild 54.8 ms;
 ```
 
+Where the platform reports it, `gpu~` (GPU time) and `wait~` (main thread waiting to present) follow `render`; they arrive a few
+frames late, so read them as "around this frame". An `engine:` line lists the engine markers that took 3 ms or more. Grave
+bursts write their own `[Burst]` line (stage, grave, mobs) and leave a note.
+
 Steady-state summary, every 5 s (also only in the editor and Development builds), for devices where every frame is slow and
 nothing counts as a hitch:
 
