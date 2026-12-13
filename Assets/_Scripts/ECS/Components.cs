@@ -265,6 +265,8 @@ public struct PlayerInputComponent
 	public Vector3 Move;
 	public Vector3 PreviousMove;
 	public bool IsFiring;
+	// The fire comes from auto-fire, not from the player's finger (InputSystem).
+	public bool IsAutoFire;
 	public bool IsMeleeing;
 	public float MeleeCooldown;
 	// Interact action (hold) completed this frame; read by CollisionSystem next frame (weapon pickup).
@@ -325,6 +327,8 @@ public struct ReloadingComponent
 
 public struct RequestFireComponent
 {
+	// Auto-fire: doesn't interrupt loading shell by shell (WeaponFireSystem.HoldAutoFire).
+	public bool Auto;
 }
 
 /// <summary>

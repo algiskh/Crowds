@@ -69,6 +69,10 @@ within `AutoFireAngle` (10°) of the barrel and within the gun's reach (bullet s
 `AutoFirePelletReach` = 60 % of it). Crates are never shot by themselves (ammo), bosses are. No auto-fire while a
 grenade is being aimed. The fire button works as before.
 
+A gun loaded shell by shell (the shotgun): while it reloads, auto-fire waits for half the magazine (`AutoFireShellShare`) instead of
+firing every single shell, unless the locked mob is closer than `AutoFireShellBreakRange` (2 m). The player's own fire press
+interrupts at once (`RequestFireComponent.Auto`, `WeaponFireSystem.HoldAutoFire`).
+
 **Reloading is the player's call.** Nothing reloads early by itself; a low magazine (≤ 40 %) with spare ammo makes the touch
 reload button pulse (`Docs/MobileSticksFeature.md`). Only an empty magazine is still reloaded by the trigger / auto-fire.
 

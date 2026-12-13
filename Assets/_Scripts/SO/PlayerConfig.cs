@@ -207,6 +207,12 @@ public class AutoAimSettings
 	[Tooltip("Auto-fire with a shotgun (several pellets): only within this share of its reach, so shells aren't wasted.")]
 	[Range(0.2f, 1f)] public float AutoFirePelletReach = 0.6f;
 
+	[Tooltip("Auto-fire with a gun loaded shell by shell: waits until this share of the magazine is loaded.")]
+	[Range(0f, 1f)] public float AutoFireShellShare = 0.5f;
+
+	[Tooltip("...but fires what is loaded when the locked enemy is closer than this (m).")]
+	[Min(0f)] public float AutoFireShellBreakRange = 2f;
+
 	[Tooltip("Manual aim (mouse moved / gamepad or on-screen aim stick pushed) takes over for this long (sec).")]
 	[Min(0f)] public float ManualOverrideTime = 1f;
 

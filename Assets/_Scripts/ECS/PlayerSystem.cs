@@ -27,6 +27,7 @@ namespace ECS
 				{
 					var fireEntity = world.NewEntity();
 					ref var requestFireComponent = ref fireRequestPool.Add(fireEntity);
+					requestFireComponent.Auto = playerInput.IsAutoFire;
 				}
 
 				if (playerInput.IsMeleeing)

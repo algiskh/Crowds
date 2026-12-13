@@ -25,6 +25,12 @@ namespace ECS
 			// Handle fire requests
 			var fireFilter = world.Filter<RequestFireComponent>().End();
 			var hasRequest = fireFilter.GetEntitiesCount() > 0;
+			if (hasRequest && HoldAutoFire(world, fireFilter, weapon, reloading, reserveAmmo))
+			{
+				world.DeleteAllWith<RequestFireComponent>();
+				hasRequest = false;
+				weapon.IsFiring = false; // a burst in progress makes WeaponReloadSystem drop the reload request
+			}
 
 			// Spin-up (e.g. machine gun): the trigger must be held SpinUpTime before shots go out.
 			weapon.SpinUp = hasRequest ? Mathf.Min(weapon.SpinUp + Time.deltaTime, 60f) : 0f;
@@ -80,6 +86,44 @@ namespace ECS
 
 			IterateCooldown(ref weapon);
 			world.DeleteAllWith<RequestFireComponent>();
+		}
+
+		/// <summary>
+		/// A gun loaded shell by shell with auto-fire on: without this every loaded shell is fired at once (the trigger is
+		/// "held" as long as there is a target). While such a reload runs, auto-fire waits for a part of the magazine, unless
+		/// the locked enemy is already at the player. A fire press of the player's own always goes through.
+		/// </summary>
+		private static bool HoldAutoFire(EcsWorld world, EcsFilter requests, in WeaponComponent weapon, in ReloadingComponent reloading,
+			int reserveAmmo)
+		{
+			if (!weapon.GunConfig.SingleLoad || weapon.CurrentMagazineCount <= 0 || reserveAmmo <= 0)
+				return false;
+			// Between two shells there is one frame with only the request for the next one.
+			if (reloading.ReloadTime <= 0f && world.Filter<RequestReloadComponent>().End().GetEntitiesCount() == 0)
+				return false;
+			var requestPool = world.GetPool<RequestFireComponent>();
+			foreach (var entity in requests)
+				if (!requestPool.Get(entity).Auto)
+					return false;
+
+			var player = world.GetAsSingleton<PlayerComponent>().Value;
+			var settings = world.GetAsSingleton<MainHolderComponent>().Value.PlayerConfig.AutoAim;
+			if (weapon.CurrentMagazineCount >= Mathf.CeilToInt(world.MagazineCapacity(weapon.GunConfig) * settings.AutoFireShellShare))
+				return false;
+
+			if (world.TryGetAsSingleton<AutoAimComponent>(out var aim) && aim.HasTarget && aim.Target.Unpack(world, out int target) &&
+			    world.GetPool<MobComponent>().Has(target))
+			{
+				var mob = world.GetPool<MobComponent>().Get(target).Value;
+				if (mob != null && player != null)
+				{
+					var delta = mob.transform.position - player.transform.position;
+					delta.y = 0f;
+					if (delta.sqrMagnitude < settings.AutoFireShellBreakRange * settings.AutoFireShellBreakRange)
+						return false;
+				}
+			}
+			return true;
 		}
 
 		// Low-target aim: how far (degrees, flat) the target may be off the barrel line and the cursor pick radius (m).

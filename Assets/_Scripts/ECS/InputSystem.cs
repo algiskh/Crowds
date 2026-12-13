@@ -62,12 +62,16 @@ namespace ECS
 				bool touchTap = MobileInput.Enabled && inputActions.FireAction.activeControl?.device is UnityEngine.InputSystem.Pointer; // touch tap / mouse click (editor test)
 				isFiring = !touchTap && inputActions.FireAction.ReadValue<float>() > 0.5f;
 			}
+			bool isAutoFire = false;
 			if (MobileInput.Fire)
 				isFiring = true;
 			// Auto-fire at the auto-aim target (AutoAimSystem, last frame's); not while a grenade is being aimed.
 			else if (MobileInput.Enabled && GameSettings.AutoFire && GameSettings.AutoAim && !MobileInput.ThrowHeld &&
 			         world.TryGetAsSingleton<AutoAimComponent>(out var autoAim) && autoAim.CanFire)
+			{
+				isAutoFire = !isFiring;
 				isFiring = true;
+			}
 
 			// Touch buttons (MobileControls) count as presses too; consumed every frame so a stale press never lingers.
 			bool mobileReload = MobileInput.ConsumeReload();
@@ -123,6 +127,7 @@ namespace ECS
 			bool unarmed = world.IsUnarmed();
 			input.Move = moveDir;
 			input.IsFiring = isFiring && !unarmed;
+			input.IsAutoFire = isAutoFire;
 			input.IsMeleeing = isMeleeing && !unarmed;
 			input.InteractPressed = inputActions.InteractAction != null && inputActions.InteractAction.triggered;
 		}
