@@ -13,6 +13,8 @@ using UnityEngine.AI;
 /// The prefab root should carry a NavMeshModifier "Ignore From Build" (the closed panel must not block the bake).
 /// Optionally it shuts again for good once the player is deep enough in the next area
 /// (<see cref="CloseWhenPlayerInZone"/>), so the way back is closed.
+/// Instead of sinking the panel may swing (<see cref="_swingAngles"/>, boom barrier) or fold into the walls
+/// (<see cref="_foldLeaves"/>, chain-link fence).
 /// Optional open / close sounds play from the gate (own AudioSource, paused with the world via <see cref="SetPaused"/>).
 /// See Docs/KeyLevelFeature.md.
 /// </summary>
@@ -44,6 +46,12 @@ public sealed class LevelGate : MonoBehaviour
 	[SerializeField, BoxGroup("View")] private NavMeshObstacle _obstacle;
 	[SerializeField, BoxGroup("View"), MinValue(0.05f)] private float _openTime = 1f;
 	[SerializeField, BoxGroup("View"), Tooltip("How far the panel sinks when open.")] private float _sinkDepth = 3f;
+	[SerializeField, BoxGroup("View"), Tooltip("A boom barrier: the panel turns by these angles instead of sinking and " +
+	         "stays visible. Zero = sinks.")]
+	private Vector3 _swingAngles = Vector3.zero;
+	[SerializeField, BoxGroup("View"), Tooltip("A folding fence: these leaves (under the panel) close up along their local X " +
+	         "toward their pivots, which stand at the walls, instead of the panel sinking.")]
+	private Transform[] _foldLeaves = System.Array.Empty<Transform>();
 	[SerializeField, BoxGroup("View"), Tooltip("Optional light/marker shown while the gate waits for its key.")]
 	private GameObject _lockedIndicator;
 
@@ -60,6 +68,7 @@ public sealed class LevelGate : MonoBehaviour
 	private bool _audioPaused;
 
 	private Vector3 _panelClosedPos;
+	private Quaternion _panelClosedRot;
 	private float _openProgress = -1f; // <0 = closed, 0..1 = opening, 1 = open
 	private bool _closing;             // re-closing: _openProgress runs back 1 → 0, then the gate is shut for good
 	private bool _sealed;
@@ -81,7 +90,10 @@ public sealed class LevelGate : MonoBehaviour
 	private void Awake()
 	{
 		if (_panel != null)
+		{
 			_panelClosedPos = _panel.localPosition;
+			_panelClosedRot = _panel.localRotation;
+		}
 		if (_obstacle != null)
 		{
 			_obstacle.carving = true;
@@ -148,8 +160,7 @@ public sealed class LevelGate : MonoBehaviour
 			_lockedIndicator.SetActive(false);
 		if (_panel != null)
 		{
-			_panel.localPosition = _panelClosedPos + Vector3.down * _sinkDepth;
-			_panel.gameObject.SetActive(false);
+			PosePanel(1f);
 		}
 	}
 
@@ -189,9 +200,28 @@ public sealed class LevelGate : MonoBehaviour
 				return;
 			_openProgress = Mathf.Min(1f, _openProgress + dt / _openTime);
 		}
-		float t = Mathf.SmoothStep(0f, 1f, _openProgress);
+		PosePanel(_openProgress);
+	}
+
+	// Panel at the progress 0 (closed) … 1 (open).
+	private void PosePanel(float progress)
+	{
+		float t = Mathf.SmoothStep(0f, 1f, progress);
+		if (_swingAngles != Vector3.zero)
+		{
+			_panel.localRotation = _panelClosedRot * Quaternion.Euler(_swingAngles * t);
+			return;
+		}
+		if (_foldLeaves.Length > 0)
+		{
+			foreach (var leaf in _foldLeaves)
+				leaf.localScale = new Vector3(Mathf.Lerp(1f, 0.02f, t), 1f, 1f);
+			if (progress >= 1f && !_closing)
+				_panel.gameObject.SetActive(false);
+			return;
+		}
 		_panel.localPosition = _panelClosedPos + Vector3.down * (_sinkDepth * t);
-		if (_openProgress >= 1f && !_closing)
+		if (progress >= 1f && !_closing)
 			_panel.gameObject.SetActive(false);
 	}
 

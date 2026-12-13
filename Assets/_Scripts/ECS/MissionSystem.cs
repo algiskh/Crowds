@@ -150,9 +150,14 @@ namespace ECS
 					if (arrow != null)
 						arrow.ApplyStage(level);
 
+			if (mission.Lights != null)
+				mission.Lights.ApplyStage(level);
+
 			// {Attack} / {Melee} / {Move}… → current key names (rebinds respected).
 			var map = world.TryGetAsSingleton<InputActionsComponent>(out var input) ? input.ActionMap : null;
-			_objective = InputHintFormatter.Format(stage.Objective, map);
+			_objective = MobileInput.Wanted && !string.IsNullOrEmpty(stage.ObjectiveTouch)
+				? stage.ObjectiveTouch
+				: InputHintFormatter.Format(stage.Objective, map);
 			if (!_bannerHidden)
 				_banner.SetText(_objective);
 		}
@@ -225,7 +230,7 @@ namespace ECS
 				return;
 			// Quota waves: alive + still to spawn, from the first second. Timer waves: alive, once spawning stopped.
 			bool quotaWave = stage.HasMobQuota;
-			if (!quotaWave && (!stage.SpawnOnlyWhileTimer || difficulty.DifficultyTimer > 0f))
+			if (!quotaWave && (!stage.SpawnOnlyWhileTimer || difficulty.DifficultyTimer > 0f || !EndsWhenCleared(stage)))
 				return;
 
 			// Extras (ticks, MobConfig.CountsTowardClear) aren't needed to clear the wave — not counted.
@@ -237,6 +242,16 @@ namespace ECS
 			_shownRemaining = remaining;
 			string counter = "Осталось: " + remaining;
 			_banner.SetText(string.IsNullOrEmpty(_objective) ? counter : _objective + "\n" + counter);
+		}
+
+		// A stage that ends another way (reach a zone, break the parcels) has nothing to count.
+		private static bool EndsWhenCleared(DifficultyStage stage)
+		{
+			if (stage.EndConditions != null)
+				foreach (var condition in stage.EndConditions)
+					if (condition is MobsClearedConditionWrapper)
+						return true;
+			return false;
 		}
 
 		/// <summary>True when <paramref name="position"/> is inside any LevelZone with <paramref name="zoneId"/>.</summary>

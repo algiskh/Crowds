@@ -219,7 +219,7 @@ namespace Crowds.EditorTools
 				Zone(mission, "t2_r2", new Vector3((G2 + G3) / 2f, FloorY, 0), new Vector3(G2 - G3 - 1f, 2, 9));
 				Zone(mission, "t2_r3", new Vector3((G3 + G4) / 2f, FloorY, 0), new Vector3(G3 - G4 - 1f, 2, 9));
 				Zone(mission, "t2_r4", new Vector3((G4 + G5) / 2f, FloorY, 0), new Vector3(G4 - G5 - 1f, 2, 9));
-				Zone(mission, "t2_exit", new Vector3((G5 + XEnd) / 2f, FloorY, 0), new Vector3(10f, 2, 8));
+				Zone(mission, "t2_exit", new Vector3((G5 + XEnd) / 2f, FloorY, 0), new Vector3(10f, 2, HalfW * 2f)); // wall to wall
 				var exitMark = Primitive(PrimitiveType.Cylinder, "ExitMarker", mission, _exitMark,
 					new Vector3((G5 + XEnd) / 2f, FloorY + 0.02f, 0), Quaternion.identity, new Vector3(4f, 0.01f, 4f));
 				exitMark.AddComponent<NavMeshModifier>().ignoreFromBuild = true;

@@ -47,8 +47,9 @@ namespace ECS
 				}
 			}
 
-			if (difficulty.DifficultyTimer < 0 && (!difficulty.Stage.HasEndConditions || // check if timer is over
-				allConditionsMet)) // check if all conditions are fulfilled
+			var stage = difficulty.Stage;
+			bool timerOver = difficulty.DifficultyTimer < 0 || (stage.EndOnConditions && stage.HasEndConditions);
+			if (timerOver && (!stage.HasEndConditions || allConditionsMet))
 			{
 				FinishStage(world, ref difficulty, levelConfig);
 			}

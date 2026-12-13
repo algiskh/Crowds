@@ -953,6 +953,7 @@ public struct MissionComponent
 	public List<StageLoot> StageLoots;
 	// Scene hint arrows (tutorial): shown only during their stages (MissionSystem.OnStageStart).
 	public List<TutorialArrow> Arrows;
+	public TunnelLights Lights; // the tutorial tunnel's lamps (blackout on the last stage); null on other levels
 	public HashSet<string> CollectedKeys;
 	public HashSet<string> OpenedGates;
 }

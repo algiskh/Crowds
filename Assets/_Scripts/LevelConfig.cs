@@ -34,9 +34,17 @@ public class DifficultyStage
 	         "(e.g. MobsClearedCondition = 'kill the rest'). Off = spawning continues until the stage ends (classic).")]
 	public bool SpawnOnlyWhileTimer;
 
+	[Tooltip("The stage ends as soon as its EndConditions are met, even if the timer still runs (a chase: the timer only " +
+	         "limits the spawning). Off = the timer must run out too.")]
+	public bool EndOnConditions;
+
 	[Tooltip("Objective line shown at the top of the screen for this stage (MissionSystem → ObjectiveBanner). Empty = hidden.")]
 	[TextArea(1, 3)]
 	public string Objective;
+
+	[Tooltip("The same line for touch devices (sticks and buttons instead of keys). Empty = Objective is used.")]
+	[TextArea(1, 3)]
+	public string ObjectiveTouch;
 
 	[Tooltip("Wave quota: exact number of mobs per mob id for this stage. Non-empty → spawn points spawn only ids " +
 	         "with quota left and stop when it is spent (the timer then only counts the rest/minimum time). " +

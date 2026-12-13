@@ -67,6 +67,7 @@ Config rules:
 - **Mob drops.** Weapons are blocked (`AllowedMobWeaponDrops = ["__none__"]`). Bonuses are blocked (`shield`, `speedup`, `rage`). Ammo and health drops are still allowed.
 - **Ammo fallback.** The same as the other levels (`LowAmmoNoneAround`, 10 rounds). There are 6 `AdditionalSpawn` points, in zones `t_s1`, `t_s2`, `t_s4` and `t_s5`.
 - **Spawn window.** `_spawnDistance` = (2.5, 40).
+- **End of the chase.** level9 has `DifficultyStage.EndOnConditions`: it ends on entering `t_exit`, not after the 12 s of spawning. The exit zones of both tutorials reach from wall to wall.
 
 ## New runtime pieces (reusable)
 
@@ -116,6 +117,28 @@ player has had a grenade, so nothing drops before the lesson. It is an `Addition
 **Void.** Both tutorials are in `LevelSurfaces.Levels` and `LevelRenderOptimizer.LevelPaths`. The first tutorial's
 prefab had been built before the surfaces pass and had no void; it was re-applied with
 `LevelSurfaces.ApplyFromCommandLine -surfaceLevel <prefab>` (batch mode, one level only).
+
+## Tunnel "Тоннель под шоссе" (Level_00_Tunnel)
+
+One story level meant to replace both tutorials (they stay in the campaign until it is checked in game). Built by **Tools ▸ Crowds ▸
+Levels ▸ Build Tunnel Level** (`TunnelLevelBuilder`): a jammed road tunnel, 156 × 14 m toward −X, the way winds between cars.
+
+| Stage | Lesson |
+|---|---|
+| tutorial | walk between the cars (zone `tn_move`) |
+| level1 | 3 Slow out of a service door |
+| level2 | pick up ammo, reload |
+| level3 | parcels block the gap: `TunnelParcels`, melee only |
+| level4 | overturned ice cream truck: ice, 4 Fast |
+| level5 | overturned pickup: oil + grenades, 10 Slow |
+| level6 | blackout, a horde from behind, shotgun + speed boost; ends on reaching `tn_exit` (`EndOnConditions`) |
+
+- **Separate touch text**: `DifficultyStage.ObjectiveTouch`, picked by `MissionSystem` while the on-screen controls are used; empty = `Objective`.
+- **Fences** between the parts (`Props/TunnelFence.prefab`, built here): chain-link across the whole road, two leaves that
+  fold into the side walls (`LevelGate._foldLeaves`). Mobs and the player are stopped, bullets pass.
+- **`TunnelLights`**: lamps blink, go out with a flicker at level6 and dim the level through `NightLighting.SetBrightness`.
+- Pile-ups: cars must touch or leave at least 1.15 m, otherwise `VehicleGapFixer` removes one.
+- Not verified in Play or on a device yet. Frame rate preset: `Tools/Android/bench/status_tunnel.txt`.
 
 ## Campaign order and level logos
 

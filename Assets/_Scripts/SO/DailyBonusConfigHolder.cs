@@ -23,7 +23,7 @@ public class DailyBonusConfigHolder : ScriptableObject
 	private bool _avoidSameCategoryTwice = true;
 
 	[SerializeField, Tooltip("Off = the bonus is never applied in Tutorial levels (LevelDefinition ids below).")]
-	private string[] _disabledLevelIds = { "Level_Tutorial", "Level_Tutorial2" };
+	private string[] _disabledLevelIds = { "Level_Tunnel", "Level_Tutorial", "Level_Tutorial2" };
 
 	[Title("Conditions")]
 	[SerializeField, MinValue(0), Tooltip("Radius (m) for DailyBonusCrowdCondition.")]

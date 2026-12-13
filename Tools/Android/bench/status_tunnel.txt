@@ -1,0 +1,17 @@
+# Level_Tunnel: is it playable on the phone? Low quality, no 30 fps cap.
+level=Level_Tunnel
+quality=low
+warmup=8
+settle=3
+measure=8
+pin=1
+mob=Fast
+base=fps=60
+stage=start
+stage=parcels|at=-46:0
+stage=ice|at=-58:2
+stage=oil|at=-90:0
+stage=run|at=-118:-3
+stage=run-noshadows|at=-118:-3,shadows=0
+stage=run-nolights|at=-118:-3,lights=0
+stage=run-crowd|at=-118:-3,crowd=30

@@ -142,6 +142,7 @@ namespace Crowds.EditorTools
 					EndConditions = new[] { atExit },
 					ShowTimer = false,
 					SpawnOnlyWhileTimer = true,
+					EndOnConditions = true, // with the speed boost the exit is reached well before the 12 s are over
 					Objective = "Беги к выходу! За тобой погоня — черлидерши не отстанут",
 				},
 				Step(DifficultyLevel.finish, 0f, null, null),
@@ -260,7 +261,7 @@ namespace Crowds.EditorTools
 				Zone(mission, "t_s4", new Vector3((G4 + G5) / 2f, FloorY, 0), new Vector3(G4 - G5 - 1f, 2, 9));
 				Zone(mission, "t_s5", new Vector3((G5 + G6) / 2f, FloorY, 0), new Vector3(G5 - G6 - 1f, 2, 9));
 				Zone(mission, "t_toxic_exit", new Vector3(-82f, FloorY, 0), new Vector3(10f, 2, 9));
-				Zone(mission, "t_exit", new Vector3((G6 + XEnd) / 2f, FloorY, 0), new Vector3(8f, 2, 8));
+				Zone(mission, "t_exit", new Vector3((G6 + XEnd) / 2f, FloorY, 0), new Vector3(8f, 2, HalfW * 2f)); // wall to wall
 				var exitMark = Primitive(PrimitiveType.Cylinder, "ExitMarker", mission, _exitMark,
 					new Vector3((G6 + XEnd) / 2f, FloorY + 0.02f, 0), Quaternion.identity, new Vector3(4f, 0.01f, 4f));
 				exitMark.AddComponent<NavMeshModifier>().ignoreFromBuild = true;

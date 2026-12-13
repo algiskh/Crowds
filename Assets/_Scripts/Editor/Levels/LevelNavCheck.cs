@@ -77,7 +77,9 @@ namespace Crowds.EditorTools
 				int obstacles = 0;
 				foreach (var o in root.GetComponentsInChildren<NavMeshObstacle>(gatesClosed))
 				{
-					if (!o.carving || MinimapBaker.UnderAny(o.transform, excluded))
+					// Open run = the end state: breakables that can close a passage are broken by then.
+					if (!o.carving || MinimapBaker.UnderAny(o.transform, excluded) ||
+					    !gatesClosed && o.GetComponentInParent<Breakable>(true) != null)
 						continue;
 					var t = o.transform;
 					sources.Add(new NavMeshBuildSource

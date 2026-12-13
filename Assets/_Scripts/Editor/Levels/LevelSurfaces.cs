@@ -57,6 +57,8 @@ namespace Crowds.EditorTools
 
 		private static readonly Spec[] Levels =
 		{
+			// Road tunnel: its own asphalt and tiled walls stay.
+			new() { Path = TunnelLevelBuilder.PrefabPath, Floor = FloorKind.Keep, Void = true },
 			// Tutorial: the toxic lane between the two collapsed blocks (hazard bands at its ends).
 			new() { Path = TutorialPath, Floor = FloorKind.Tile, ToxicRooms = new[] { R(-76.6f, -65.4f, -5f, 5f) }, Void = true },
 			// Key: P2, the long hall with the six hatches.

@@ -146,6 +146,18 @@ public sealed class NightLighting : MonoBehaviour
 		}
 	}
 
+	/// <summary>Scales the sun and the ambient of this level light (1 = as set up): power cuts (TunnelLights).</summary>
+	public void SetBrightness(float share)
+	{
+		if (!_saved.Valid)
+			return;
+		if (_saved.Sun != null)
+			_saved.Sun.intensity = _sunIntensity * share;
+		RenderSettings.ambientSkyColor = _ambientSky * share;
+		RenderSettings.ambientEquatorColor = _ambientEquator * share;
+		RenderSettings.ambientGroundColor = _ambientGround * share;
+	}
+
 	private void LateUpdate()
 	{
 		if (_playerLight == null)

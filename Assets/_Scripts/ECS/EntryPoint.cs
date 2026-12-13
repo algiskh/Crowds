@@ -674,6 +674,7 @@ namespace ECS
 			mission.Zones = new List<LevelZone>(zones);
 			mission.StageLoots = new List<StageLoot>(stageLoots);
 			mission.Arrows = new List<TutorialArrow>(arrows);
+			mission.Lights = FindFirstObjectByType<TunnelLights>();
 			mission.CollectedKeys = new HashSet<string>();
 			mission.OpenedGates = new HashSet<string>();
 		}
