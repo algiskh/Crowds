@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1808270010281356674}
   - component: {fileID: 5209954908089157859}
   - component: {fileID: 8298350296968587706}
+  - component: {fileID: 6597220493939755178}
   m_Layer: 0
   m_Name: Prop_Grill
   m_TagString: Untagged
@@ -67,8 +68,9 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a0e880c9e550f78459c8bb6302d878b4, type: 2}
+  - {fileID: 2100000, guid: f8ef650cee8246540b8ae7c7c5dbf191, type: 2}
   - {fileID: 2100000, guid: 942116a5c43c49441a9d042a8ae2b16a, type: 2}
+  - {fileID: 2100000, guid: bc44d09923f6fd14bb2309ec6278d3f3, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -112,3 +114,19 @@ MonoBehaviour:
   m_IgnoreFromBuild: 1
   m_ApplyToChildren: 1
   m_AffectedAgents: ffffffff
+--- !u!208 &6597220493939755178
+NavMeshObstacle:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4493768684989634504}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Shape: 1
+  m_Extents: {x: 0.88, y: 0.7, z: 0.425}
+  m_MoveThreshold: 0.1
+  m_Carve: 1
+  m_CarveOnlyStationary: 1
+  m_Center: {x: 0.02, y: 0.7, z: 0.05}
+  m_TimeToStationary: 0.5

@@ -48,6 +48,20 @@ slide under a fixed texture. To prevent that, `MenuBackdrop` adds every scroll s
 `_CrowdsWorldUvOffset`, and the projection is shifted by it. The offset wraps at 1200 m, a multiple of every tile
 size, so the wrap is seamless. It is reset to zero in `OnDisable`, so gameplay never sees an offset.
 
+Tree bark: `Bark.jpg` (256, greyscale, from `REFs/Textures/bark-texture-seamless.jpg`), on `Suburb_Bark` (all suburb
+trees) and `Grave_Bark` (bare trees of Slow Swarms and the trailer park), 1.4 m per tile.
+
+## Tire tracks
+
+**Tools ▸ Crowds ▸ Level Tools ▸ Apply Tire Tracks** (`TireTracks`): flat strips along curves, one mesh and one draw call
+per level (per `FloorSector` on Infinite Scroll and Night Street, which share the meshes). The curves are a table in the
+code; kinds: `Car`, `Truck` (wider), `Dirt` (brown, for gravel and mud). Texture `Tire_Tracks.png` = 4 treads from
+`REFs/Textures/tire_prints_ref.png` (`make_level_textures.py tire_tracks`). Shader `Crowds/Tire Tracks`: unlit, transparent,
+fog through the material's `_FogDensity` (one material per density). Height 0.062 m over the floor, above the ground
+paint; visual only, ignored by the navmesh. Levels: Infinite Scroll, Night Street, Tunnel, Trailer park, Cul-de-sac,
+Backyards, Main Street, Curfew, Dinery. The builders of these levels call `TireTracks.Apply(prefabPath)` as the last
+step, because a rebuild drops the child. After moving cars or roads, check that the curves still fit.
+
 ## Per level
 
 | Level | Floor | Broken-tile room (`ToxicRooms`) | Void |

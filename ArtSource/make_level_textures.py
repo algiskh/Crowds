@@ -992,6 +992,48 @@ def snow():
     save(make_seamless(a), "Snow.jpg", grey=True)
 
 
+def bark():
+    """Tree bark (REFs/Textures/bark-texture-seamless.jpg, 280², seamless): greyscale (tinted per material), 256, grain
+    along V. The seamless source is only levelled and resampled, not re-blended."""
+    a = load("bark-texture-seamless.jpg")
+    a = np.repeat(lum(a)[..., None], 3, -1)
+    a = flatten(a, 30, keep=0.3)
+    a = np.clip(0.62 + (a - a.mean()) * 1.15, 0, 1)
+    save(a, "Bark.jpg", grey=True, size=256)
+
+
+# Rows of tire_prints_ref.png (y0, y1): four different treads.
+TIRE_ROWS = [(317, 387), (415, 487), (219, 290), (121, 192)]
+
+
+def tire_tracks():
+    """Tire prints (REFs/Textures/tire_prints_ref.png): 512×256 RGBA, 4 treads of 64 px stacked, running along U and
+    wrapping on it; alpha = rubber (white RGB, the colour comes from the mesh). Each row keeps 4 px clear at its top and
+    bottom so the mips don't bleed into the neighbour. Used by TireTracks.cs (one tread = 0.25 m × 2 m)."""
+    src = np.asarray(Image.open(ref("tire_prints_ref.png")).convert("L"), dtype=np.float32) / 255.0
+    ink = 1 - src
+    atlas = np.zeros((256, 512), np.float32)
+    for i, (y0, y1) in enumerate(TIRE_ROWS):
+        row = ink[y0:y1, 48:562]  # without the torn ends
+        row = make_seamless_x(row)
+        img = Image.fromarray((np.clip(row, 0, 1) * 255).astype(np.uint8)).resize((512, 56), Image.LANCZOS)
+        atlas[i * 64 + 4:i * 64 + 60] = np.asarray(img, dtype=np.float32) / 255.0
+    rgba = np.ones((256, 512, 4), np.float32)
+    rgba[..., 3] = atlas
+    path = os.path.join(OUT, "Tire_Tracks.png")
+    Image.fromarray((rgba * 255).astype(np.uint8)).save(path, optimize=True)
+    print(path)
+
+
+def make_seamless_x(a):
+    """make_seamless along X only, for a single-channel strip."""
+    n = a.shape[1]
+    d = np.abs(np.linspace(-1, 1, n))
+    m = np.clip((d - 0.7) / 0.28, 0, 1)
+    m = (m * m * (3 - 2 * m))[None, :]
+    return a * (1 - m) + np.roll(a, n // 2, axis=1) * m
+
+
 ALL = {
     "concrete": concrete,
     "asphalt": asphalt,
@@ -1016,6 +1058,8 @@ ALL = {
     "trash_cans": trash_cans,       # wheelie bin atlas (green + grey + rubber), 1024×512 (Prop_TrashCans)
     "utility": utility,             # wall meter / enclosure / rusty panel + rooftop condenser atlas, 1024×512 (Main Street)
     "snow": snow,                   # fresh snow, greyscale (tinted), 512 (winter level)
+    "bark": bark,                   # tree bark, greyscale (tinted), 256 (bare trees, suburb trees)
+    "tire_tracks": tire_tracks,     # 4 tire treads, alpha, 512×256 (TireTracks.cs)
     "galvanized": galvanized,       # galvanized steel, greyscale (tinted), 256 (pipes, vents, fence posts)
 }
 

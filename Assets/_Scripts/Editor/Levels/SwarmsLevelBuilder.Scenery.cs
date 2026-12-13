@@ -69,19 +69,7 @@ namespace Crowds.EditorTools
 		// Uneven gravel path along a smooth curve: both edges wander, flat stones are set into it.
 		private static void PaintPath(GroundPainter paint, Vector2[] points, float width)
 		{
-			var curve = new List<Vector2>();
-			for (int i = 0; i + 1 < points.Length; i++)
-			{
-				// Catmull-Rom segment p1 → p2.
-				Vector2 p0 = points[Mathf.Max(0, i - 1)], p1 = points[i], p2 = points[i + 1], p3 = points[Mathf.Min(points.Length - 1, i + 2)];
-				int steps = Mathf.CeilToInt((p2 - p1).magnitude / 0.9f);
-				for (int s = 0; s < steps; s++)
-				{
-					float t = s / (float)steps, t2 = t * t, t3 = t2 * t;
-					curve.Add(0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (3f * p1 - p0 - 3f * p2 + p3) * t3));
-				}
-			}
-			curve.Add(points[^1]);
+			var curve = Smooth(points, 0.9f);
 			PathPoints.AddRange(curve);
 
 			Vector2 lastL = default, lastR = default;
@@ -143,15 +131,7 @@ namespace Crowds.EditorTools
 				if (Mathf.Abs(p.x) > Half - 0.5f || Mathf.Abs(p.y) > Half - 0.5f || PathDistance(p) < 1.5f || p.magnitude < 5.6f)
 					return;
 				var list = v[(p.x > 0f ? 1 : 0) + (p.y > 0f ? 2 : 0)];
-				int blades = _rng.Next(5, 9);
-				for (int b = 0; b < blades; b++)
-				{
-					var foot = p + Dir(R(0f, 360f)) * R(0f, 0.22f);
-					var side = Dir(R(0f, 360f)) * R(0.045f, 0.075f);
-					var tip = foot + Dir(R(0f, 360f)) * R(0.04f, 0.16f);
-					Vector3 a = To3(foot - side), c = To3(foot + side), t = To3(tip) + Vector3.up * R(0.16f, 0.36f);
-					list.AddRange(new[] { a, t, c, a, c, t }); // both faces
-				}
+				GrassTufts.Add(list, p, _rng);
 			}
 			foreach (var (c, r) in blobs)
 				for (int i = 0; i < r * r * 1.5f; i++)
@@ -161,31 +141,7 @@ namespace Crowds.EditorTools
 					Tuft(OnWall(side, R(-Half, Half)) + Inward(side) * R(0.55f, BeltDepth + 0.2f));
 
 			for (int q = 0; q < 4; q++)
-			{
-				var tris = new int[v[q].Count];
-				var normals = new Vector3[v[q].Count];
-				for (int i = 0; i < tris.Length; i++)
-				{
-					tris[i] = i;
-					normals[i] = Vector3.up; // lit like the ground on both faces
-				}
-				string name = $"{Name}_Tufts_{q}";
-				var mesh = new Mesh { name = name, indexFormat = IndexFormat.UInt32 };
-				mesh.SetVertices(v[q]);
-				mesh.normals = normals;
-				mesh.SetUVs(0, new Vector2[tris.Length]);
-				mesh.SetTriangles(tris, 0);
-				mesh.RecalculateBounds();
-
-				var go = new GameObject(name);
-				go.transform.SetParent(deco, false);
-				go.AddComponent<MeshFilter>().sharedMesh = SuburbBuilder.SaveMesh(mesh, $"{MeshFolder}/{name}.asset");
-				var r = go.AddComponent<MeshRenderer>();
-				r.sharedMaterial = _tuft;
-				r.shadowCastingMode = ShadowCastingMode.Off;
-				r.lightProbeUsage = LightProbeUsage.Off;
-				r.reflectionProbeUsage = ReflectionProbeUsage.Off;
-			}
+				GrassTufts.Build(deco, $"{Name}_Tufts_{q}", v[q], _tuft);
 		}
 
 		private static float PathDistance(Vector2 p)
@@ -548,6 +504,14 @@ namespace Crowds.EditorTools
 		}
 
 		// Bare old tree of square branches.
+		/// <summary>The cemetery's bare tree for other levels (trailer park). Combine the result afterwards.</summary>
+		internal static void BareTree(Transform deco, Vector3 foot, float height, System.Random random)
+		{
+			_rng = random;
+			_bark = Textured("Grave_Bark", new Color(0.21f, 0.175f, 0.15f), LevelTextures.Bark, 1.4f);
+			Tree(deco, foot, height);
+		}
+
 		private static void Tree(Transform deco, Vector3 foot, float height)
 		{
 			void Grow(Vector3 p, Vector3 dir, float length, float thickness, int depth)
@@ -608,7 +572,7 @@ namespace Crowds.EditorTools
 			_cap = Textured("Grave_Cap", new Color(0.5f, 0.48f, 0.43f), LevelTextures.Concrete, 1.5f);
 			_tuft = Flat("Grave_Tuft", new Color(0.31f, 0.4f, 0.17f), 0.05f);
 			_iron = Flat("Grave_Iron", new Color(0.07f, 0.075f, 0.08f), 0.35f);
-			_bark = Flat("Grave_Bark", new Color(0.13f, 0.11f, 0.1f), 0.05f);
+			_bark = Textured("Grave_Bark", new Color(0.21f, 0.175f, 0.15f), LevelTextures.Bark, 1.4f);
 			_dark = Flat("Grave_Dark", new Color(0.02f, 0.02f, 0.025f), 0f);
 			_flame = Mat("Grave_Flame", new Color(1f, 0.75f, 0.35f), 0f, 0.2f, new Color(3.2f, 1.9f, 0.7f));
 			_graveLamp = Mat("Grave_LampRed", new Color(0.8f, 0.1f, 0.06f), 0f, 0.4f, new Color(2.4f, 0.3f, 0.12f));

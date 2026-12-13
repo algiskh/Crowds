@@ -310,6 +310,24 @@ namespace Crowds.EditorTools
 
 		internal static Vector3 To3(Vector2 p) => new(p.x, FloorY, p.y);
 
+		/// <summary>Catmull-Rom curve through the points, a point every <paramref name="step"/> m or less.</summary>
+		internal static List<Vector2> Smooth(IList<Vector2> points, float step)
+		{
+			var curve = new List<Vector2>();
+			for (int i = 0; i + 1 < points.Count; i++)
+			{
+				Vector2 p0 = points[Mathf.Max(0, i - 1)], p1 = points[i], p2 = points[i + 1], p3 = points[Mathf.Min(points.Count - 1, i + 2)];
+				int steps = Mathf.CeilToInt((p2 - p1).magnitude / step);
+				for (int s = 0; s < steps; s++)
+				{
+					float t = s / (float)steps, t2 = t * t, t3 = t2 * t;
+					curve.Add(0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (3f * p1 - p0 - 3f * p2 + p3) * t3));
+				}
+			}
+			curve.Add(points[^1]);
+			return curve;
+		}
+
 		// ================================================================== ground painter
 
 		/// <summary>
@@ -320,6 +338,29 @@ namespace Crowds.EditorTools
 		/// </summary>
 		internal sealed class GroundPainter
 		{
+			/// <summary>Uneven path along a smooth curve: both edges wander by ±<paramref name="rough"/> m. Returns the curve.</summary>
+			public List<Vector2> Trail(Material m, float h, IList<Vector2> points, float width, float rough, System.Random random)
+			{
+				float R() => ((float)random.NextDouble() * 2f - 1f) * rough;
+				var curve = Smooth(points, 1.1f);
+				Vector2 lastL = default, lastR = default;
+				for (int i = 0; i < curve.Count; i++)
+				{
+					var d = (curve[Mathf.Min(curve.Count - 1, i + 1)] - curve[Mathf.Max(0, i - 1)]).normalized;
+					var n = new Vector2(-d.y, d.x);
+					var left = curve[i] + n * (width * 0.5f + R());
+					var right = curve[i] - n * (width * 0.5f + R());
+					if (i > 0)
+					{
+						Poly(m, h, new[] { lastL, left, right });
+						Poly(m, h, new[] { lastL, right, lastR });
+					}
+					lastL = left;
+					lastR = right;
+				}
+				return curve;
+			}
+
 			private readonly List<Material> _order = new();
 			private readonly Dictionary<Material, (List<Vector3> v, List<int> t, List<Vector2> uv)> _parts = new();
 

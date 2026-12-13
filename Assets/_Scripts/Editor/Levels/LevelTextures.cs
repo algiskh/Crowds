@@ -59,6 +59,9 @@ namespace Crowds.EditorTools
 		internal const string TownUtility = Folder + "/Town_Utility.jpg";
 		internal const string MetalGalvanized = Folder + "/Metal_Galvanized.jpg"; // galvanized steel, streaks along V, greyscale, 256
 
+		internal const string Bark = Folder + "/Bark.jpg";                         // tree bark, grain along V, greyscale, 256
+		internal const string TireTracks = Folder + "/Tire_Tracks.png";            // 4 tire treads stacked, along U, alpha, 512×256 (TireTracks.cs)
+
 		/// <summary>Mean brightness (sRGB, 0..1) of each greyscale texture: tint = wanted average colour / mean.</summary>
 		internal static float Mean(string path) => path switch
 		{
@@ -79,6 +82,7 @@ namespace Crowds.EditorTools
 			GlassFrosted => 0.741f,
 			MetalGalvanized => 0.718f,
 			Snow => 0.88f,
+			Bark => 0.62f,
 			_ => 1f,
 		};
 
@@ -118,16 +122,17 @@ namespace Crowds.EditorTools
 				return null;
 			}
 			int maxSize = path is TownSigns or TownDoors or TownWindows or TownSewer or WarningAtlas or TrashCans or TownUtility ? 1024 :
-				path is Ice or Snow or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken or BrickRed or Dumpster ? 512 : 256;
+				path is Ice or Snow or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken or BrickRed or Dumpster or TireTracks ? 512 : 256;
+			var alpha = path == TireTracks ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
 			bool dirty = importer.textureType != TextureImporterType.Default || importer.maxTextureSize != maxSize ||
 			             !importer.mipmapEnabled || importer.wrapMode != TextureWrapMode.Repeat ||
 			             importer.textureCompression != TextureImporterCompression.Compressed || importer.anisoLevel != 1 ||
-			             importer.isReadable || importer.npotScale != TextureImporterNPOTScale.ToNearest;
+			             importer.isReadable || importer.alphaSource != alpha || importer.npotScale != TextureImporterNPOTScale.ToNearest;
 			if (dirty)
 			{
 				importer.textureType = TextureImporterType.Default;
 				importer.sRGBTexture = true;
-				importer.alphaSource = TextureImporterAlphaSource.None;
+				importer.alphaSource = alpha;
 				importer.maxTextureSize = maxSize;
 				importer.mipmapEnabled = true;
 				importer.wrapMode = TextureWrapMode.Repeat;

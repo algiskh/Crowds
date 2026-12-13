@@ -1420,17 +1420,73 @@ namespace Crowds.EditorTools
 			return BakeProp(t, "Prop_SwingSet", castShadows: true);
 		}
 
+		/// <summary>Only the grill prefab (its instances in the levels follow it).</summary>
+		[MenuItem("Tools/Crowds/Content/Build Grill Prop")]
+		public static void BuildGrillOnly()
+		{
+			_metalGalv = AssetDatabase.LoadAssetAtPath<Material>($"{MatFolder}/Suburb_MetalGalv.mat");
+			BuildGrill();
+			AssetDatabase.SaveAssets();
+			Debug.Log($"{Log} Prop_Grill built.");
+		}
+
+		// Barrel smoker after Assets/REFs/Props/bbq1–3.jpg: black drum with a lid and a chimney, offset firebox, orange wood
+		// handles and shelf, cart with two wheels. Front = +Z, length along X (1.75 m with the shelf and the firebox).
 		private static GameObject BuildGrill()
 		{
+			var black = PMat("Suburb_GrillBlack", new Color(0.045f, 0.045f, 0.05f), 0.35f, 0.5f);
+			var wood = PMat("Suburb_GrillWood", new Color(0.72f, 0.38f, 0.14f), 0f, 0.35f);
 			var t = SB.Temp("Prop_Grill");
-			for (int i = 0; i < 3; i++)
+			var lying = Quaternion.Euler(0f, 0f, 90f); // cylinder axis along X
+			void Drum(Material m, float x, float height, float radius, float length) =>
+				Prim(t, PrimitiveType.Cylinder, m, new Vector3(x, height, 0f), new Vector3(radius * 2f, length * 0.5f, radius * 2f), lying);
+
+			// Drum: body, raised end bands, the lid seam, hinges.
+			const float y = 1.04f, r = 0.31f;
+			Drum(black, 0f, y, r, 0.98f);
+			foreach (float s in new[] { -1f, 1f })
 			{
-				var d = Dir(i * 120f);
-				SB.Box(t, _metalDark, d * 0.22f + Vector3.up * 0.4f, new Vector3(0.04f, 0.8f, 0.04f));
+				Drum(black, s * 0.46f, y, r + 0.014f, 0.05f);
+				SB.Box(t, _metalGalv, new Vector3(s * 0.3f, y + r * 0.72f, -r * 0.72f), new Vector3(0.08f, 0.05f, 0.05f), Quaternion.Euler(-45f, 0f, 0f));
 			}
-			Prim(t, PrimitiveType.Sphere, _metalDark, new Vector3(0, 0.88f, 0), new Vector3(0.6f, 0.45f, 0.6f));
-			SB.Box(t, _metalGalv, new Vector3(0, 1.13f, 0), new Vector3(0.15f, 0.04f, 0.04f));
-			return BakeProp(t, "Prop_Grill", castShadows: true);
+			SB.Box(t, _metalGalv, new Vector3(0f, y + 0.02f, r + 0.002f), new Vector3(0.94f, 0.018f, 0.012f));
+			// Lid handle on two brackets, thermometer.
+			var lid = Quaternion.Euler(-38f, 0f, 0f);
+			Vector3 OnLid(float x, float up) => new(x, y + Mathf.Sin(38f * Mathf.Deg2Rad) * (r + up), Mathf.Cos(38f * Mathf.Deg2Rad) * (r + up));
+			SB.Box(t, wood, OnLid(0f, 0.065f), new Vector3(0.44f, 0.045f, 0.04f), lid);
+			foreach (float s in new[] { -0.17f, 0.17f })
+				SB.Box(t, _metalGalv, OnLid(s, 0.025f), new Vector3(0.03f, 0.03f, 0.07f), lid);
+			Prim(t, PrimitiveType.Cylinder, _metalGalv, new Vector3(0f, y + r * 0.87f, r * 0.5f), new Vector3(0.1f, 0.012f, 0.1f), Quaternion.Euler(30f, 0f, 0f));
+			// Chimney with a rain cap.
+			Prim(t, PrimitiveType.Cylinder, black, new Vector3(-0.34f, y + r + 0.14f, -0.06f), new Vector3(0.11f, 0.17f, 0.11f));
+			Prim(t, PrimitiveType.Cylinder, black, new Vector3(-0.34f, y + r + 0.33f, -0.06f), new Vector3(0.19f, 0.016f, 0.19f));
+			// Firebox on the right, a little lower.
+			Drum(black, 0.69f, y - 0.14f, 0.215f, 0.42f);
+			Drum(black, 0.88f, y - 0.14f, 0.228f, 0.04f);
+			SB.Box(t, wood, new Vector3(0.69f, y - 0.06f, 0.235f), new Vector3(0.24f, 0.04f, 0.035f));
+			SB.Box(t, _metalGalv, new Vector3(0.91f, y - 0.14f, 0f), new Vector3(0.02f, 0.1f, 0.16f));
+			// Slatted shelf in front, steel side shelf on the left.
+			for (int i = 0; i < 3; i++)
+				SB.Box(t, wood, new Vector3(-0.02f, 0.86f, 0.37f + i * 0.085f), new Vector3(1f, 0.028f, 0.072f));
+			foreach (float x in new[] { -0.4f, 0.36f })
+				SB.Box(t, black, new Vector3(x, 0.83f, 0.38f), new Vector3(0.03f, 0.03f, 0.34f));
+			SB.Box(t, black, new Vector3(-0.68f, 0.98f, 0f), new Vector3(0.36f, 0.03f, 0.44f));
+			// Cart: splayed legs, aprons, bottom grid, wheels at the left legs.
+			foreach (float x in new[] { -0.4f, 0.4f })
+			{
+				foreach (float z in new[] { -1f, 1f })
+					SB.Box(t, black, new Vector3(x, 0.43f, z * 0.265f), new Vector3(0.05f, 0.88f, 0.05f), Quaternion.Euler(z * -5f, 0f, 0f));
+				SB.Box(t, black, new Vector3(x, 0.72f, 0f), new Vector3(0.03f, 0.12f, 0.46f));
+				SB.Box(t, black, new Vector3(x, 0.27f, 0f), new Vector3(0.03f, 0.03f, 0.56f));
+			}
+			for (int i = 0; i < 5; i++)
+				SB.Box(t, black, new Vector3(0f, 0.285f, -0.24f + i * 0.12f), new Vector3(0.82f, 0.018f, 0.03f));
+			foreach (float z in new[] { -0.35f, 0.35f })
+			{
+				Prim(t, PrimitiveType.Cylinder, black, new Vector3(-0.4f, 0.12f, z), new Vector3(0.24f, 0.03f, 0.24f), Quaternion.Euler(90f, 0f, 0f));
+				Prim(t, PrimitiveType.Cylinder, _metalGalv, new Vector3(-0.4f, 0.12f, z), new Vector3(0.1f, 0.034f, 0.1f), Quaternion.Euler(90f, 0f, 0f));
+			}
+			return BakeProp(t, "Prop_Grill", castShadows: true, go => Carve(go, new Vector3(0.02f, 0.7f, 0.05f), new Vector3(1.76f, 1.4f, 0.85f)));
 		}
 
 		private static GameObject BuildPicnicTable()
@@ -1473,12 +1529,12 @@ namespace Crowds.EditorTools
 		/// panels, house numbers, wheel pockets and grime are in the texture.
 		/// </summary>
 		// Atlas cells in pixels (x0, y0, x1, y1; y down) of one 512-wide variant — make_level_textures.py TRASH_CELLS.
-		private static readonly RectInt TcFront = new(0, 0, 152, 256), TcBack = new(152, 0, 152, 256),
+		internal static readonly RectInt TcFront = new(0, 0, 152, 256), TcBack = new(152, 0, 152, 256),
 			TcSide = new(304, 0, 176, 256), TcLid = new(0, 256, 168, 200), TcEdge = new(176, 256, 320, 24),
 			TcPlain = new(176, 288, 320, 224), TcRubber = new(480, 0, 32, 256);
 
 		// UV rect of a cell in the 1024×512 atlas, 3 px inside (mip bleeding).
-		private static Rect TcUV(RectInt c, int variant)
+		internal static Rect TcUV(RectInt c, int variant)
 		{
 			const float w = 1024f, h = 512f, inset = 3f;
 			float x0 = c.x + (c.Equals(TcRubber) ? 0 : variant * 512);
