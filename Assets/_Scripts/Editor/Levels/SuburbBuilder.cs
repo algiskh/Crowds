@@ -179,6 +179,8 @@ namespace Crowds.EditorTools
 			};
 
 			ApplyToLevel(street, rows, eastRows, hedge);
+			TireTracks.Apply(Level01Path);
+			TruckCargo.Apply(Level01Path);
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
 			Debug.Log($"{Log} Suburb built and applied to {Level01Path}.");

@@ -18,7 +18,7 @@ namespace Crowds.EditorTools
 	///                                                pockets (a dumpster with loot in each); wave 2.
 	///   S3 Service alley    x[−118,−62]  z[−26,−18] — a long narrow run to the crossroads; wave 3.
 	///   S4 Crossroads       Main St x[−150,−96] z[−10,10] × Elm St x[−138,−118] z[−40,40] — storefronts with signs,
-	///                                                abandoned cars, traffic lights; four road ends closed by Humvees,
+	///                                                abandoned cars, traffic lights; four road ends closed by sheriff cruisers,
 	///                                                hazmat trucks and jersey barriers — zombies climb through the gaps
 	///                                                (MobOnly aprons behind them) and walk out of shop doors; two big waves.
 	///   Exit                after the battle the Guard opens a gate in the west road block: out along Main St (open road).
@@ -129,6 +129,8 @@ namespace Crowds.EditorTools
 			AssetDatabase.SaveAssets();
 			LevelRenderOptimizer.Optimize(PrefabPath); // shadows off on flat/tiny, static merge, minimap
 			FootstepSurfaceBaker.Bake(PrefabPath); // asphalt / concrete / dirt
+			TireTracks.Apply(PrefabPath);
+			TruckCargo.Apply(PrefabPath);
 			CampaignSetup.Apply();
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Level built: {PrefabPath}");
@@ -220,11 +222,11 @@ namespace Crowds.EditorTools
 			BuildBlocks(l, buildings, m1, m2, m3, m4);
 			BuildBackdrop(l, buildings);
 			BuildGates(l, gate);
-			Barricade(l, decor, new Vector2(-138f, 40f), new Vector2(-118f, 40f), Vector2.up, "BarN", m4, 0f, "Humvee_Olive", "Truck_Hazmat", "Humvee_Olive");
-			Barricade(l, decor, new Vector2(-118f, -40f), new Vector2(-138f, -40f), Vector2.down, "BarS", m4, 0f, "Truck_Hazmat", "Humvee_Olive", "Truck_Hazmat");
+			Barricade(l, decor, new Vector2(-138f, 40f), new Vector2(-118f, 40f), Vector2.up, "BarN", m4, 0f, "Sheriff_Cruiser_Lights", "Truck_Hazmat", "Sheriff_Cruiser");
+			Barricade(l, decor, new Vector2(-118f, -40f), new Vector2(-138f, -40f), Vector2.down, "BarS", m4, 0f, "Truck_Hazmat", "Sheriff_Cruiser_Lights", "Truck_Hazmat");
 			Barricade(l, decor, new Vector2(-150f, 10f), new Vector2(-150f, -10f), Vector2.left, "BarW", m4, GateW * 0.5f + 0.2f,
-				"Humvee_Olive", "Truck_Hazmat", "Humvee_Olive"); // exit gate in the middle of its outer line
-			Barricade(l, decor, new Vector2(-96f, -10f), new Vector2(-96f, 10f), Vector2.right, "BarE", m4, 0f, "Truck_Hazmat", "Humvee_Olive", "Truck_Hazmat");
+				"Sheriff_Cruiser", "Truck_Hazmat", "Sheriff_Cruiser_Lights"); // exit gate in the middle of its outer line
+			Barricade(l, decor, new Vector2(-96f, -10f), new Vector2(-96f, 10f), Vector2.right, "BarE", m4, 0f, "Truck_Hazmat", "Sheriff_Cruiser", "Truck_Hazmat");
 			StreetDressing(l, decor, paint);
 			AlleyDressing(l, decor, paint);
 			BuildMission(l);
@@ -1160,7 +1162,7 @@ namespace Crowds.EditorTools
 		}
 
 		// Sign on the chain-link a→b at fraction t, 1.35 m up, printed side toward the point `towards`.
-		private static void FenceSign(WarningKit.Batch batch, Vector2 a, Vector2 b, float t, Vector2 towards, WarningKit.Sign kind, float roll)
+		internal static void FenceSign(WarningKit.Batch batch, Vector2 a, Vector2 b, float t, Vector2 towards, WarningKit.Sign kind, float roll)
 		{
 			var p = Vector2.Lerp(a, b, t);
 			var d = (b - a).normalized;
@@ -1171,7 +1173,14 @@ namespace Crowds.EditorTools
 			batch.SignPlate(new Vector3(p.x, FloorY + 1.35f, p.y) + normal * 0.035f, normal, 0.62f, kind, roll);
 		}
 
-		private static void ChainFenceGaps(Transform decor, Transform solids, Vector2 a, Vector2 b, float h, float gapW, params float[] gapsAt)
+		/// <summary>Call before <see cref="ChainFence"/> from another level builder: its materials and end list.</summary>
+		internal static void PrepareFences()
+		{
+			_fenceEnds.Clear();
+			CreateTownMaterials();
+		}
+
+		internal static void ChainFenceGaps(Transform decor, Transform solids, Vector2 a, Vector2 b, float h, float gapW, params float[] gapsAt)
 		{
 			float len = (b - a).magnitude;
 			var dir = (b - a) / len;
@@ -1332,7 +1341,7 @@ namespace Crowds.EditorTools
 		// ================================================================== barricades
 
 		/// <summary>
-		/// NBC road block across a→b (the end of a street): vehicles (Humvee / hazmat truck) in the segments between two
+		/// NBC road block across a→b (the end of a street): vehicles (sheriff cruiser or Humvee / hazmat truck) in the segments between two
 		/// gaps, jersey barriers filling the rest, sandbags and signs in front. Behind it an apron of ordinary floor closed by
 		/// a solid jersey U (outer line + two sides): loot dropped by mobs killed there stays reachable, and the mobs spawn
 		/// right in front of the closed outer line (they appear where the player can't go). Decon dressing farther out.
@@ -1431,8 +1440,9 @@ namespace Crowds.EditorTools
 				var go = (GameObject)PrefabUtility.InstantiatePrefab(tent, root);
 				go.transform.SetPositionAndRotation(new Vector3(p.x, FloorY, p.y), Quaternion.Euler(0f, lineYaw, 0f));
 			}
-			// A second truck parked behind as a backstop of the scene.
-			var back = AssetDatabase.LoadAssetAtPath<GameObject>($"{VehicleFolder}/Humvee_Olive.prefab");
+			// A second car parked behind as a backstop of the scene: the sheriff's where they hold the line, else the army's.
+			bool sheriff = System.Array.Exists(vehicles, v => v.StartsWith("Sheriff"));
+			var back = AssetDatabase.LoadAssetAtPath<GameObject>($"{VehicleFolder}/{(sheriff ? "Sheriff_Cruiser" : "Humvee_Olive")}.prefab");
 			if (back != null && gateHalf <= 0f)
 			{
 				var p = a + u * (len * 0.72f) + outward * (ApronDepth + 5.5f);
@@ -1443,6 +1453,9 @@ namespace Crowds.EditorTools
 
 		private static float Length(GameObject prefab)
 		{
+			// The body alone: the glow of a working light bar (a child) is longer than the car.
+			if (prefab.TryGetComponent<MeshFilter>(out var body) && body.sharedMesh != null)
+				return body.sharedMesh.bounds.size.z * prefab.transform.localScale.z;
 			var b = new Bounds();
 			bool any = false;
 			foreach (var mf in prefab.GetComponentsInChildren<MeshFilter>())

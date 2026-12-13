@@ -110,7 +110,9 @@ namespace ECS
 
 				// Level walls / closed gates (BulletBlocker) stop bullets of both teams: test this frame's path.
 				if (blockers.Count > 0 && TryHitBlocker(blockers, position - move.Direction * (move.Speed * dt), position,
-					    out var wallHit, out var impactEffect))
+					    out var wallHit, out var impactEffect) &&
+				    // …unless a breakable comes first (cargo in a truck bed: its box sticks out of the truck's blocker).
+				    !BreakableBefore(position - move.Direction * (move.Speed * dt), wallHit, bullet))
 				{
 					disposePool.Get(bulletEntity).IsDisposed = true;
 					move.Transform.position = wallHit;
@@ -277,6 +279,18 @@ namespace ECS
 					overlapPool.Del(bulletEntity);
 				}
 			}
+		}
+
+		// A box breakable the bullet hasn't pierced yet on its way to the wall. The wall itself is handled next frame, if the
+		// bullet is still alive then (piercing rounds).
+		private bool BreakableBefore(Vector3 from, Vector3 wallHit, in BulletComponent bullet)
+		{
+			foreach (var target in _breakableBoxes)
+				if (SegmentNearXZ(from, wallHit, target.CenterXZ, target.RadiusXZ + bullet.Radius) &&
+				    !bullet.PiercedTargets.ContainsFixed(target.Entity) &&
+				    SegmentHitsFootprint(target.Box, from, wallHit, bullet.Radius, out _))
+					return true;
+			return false;
 		}
 
 		// Cheap reject: does the XZ segment a→b pass within r of c?

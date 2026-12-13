@@ -144,6 +144,13 @@ same frame). For each breakable at `CurrentHealth <= 0`:
 
 `Breakable._overrideLoot` + `_lootTable` + `_lootCount` replace the config's drop table for one placed instance (`BreakableSystem` uses `view.OverridesLoot`; spread still comes from the config). Use it when a regular crate must hold something specific, such as the skates crates on the ice arena.
 
+## Cargo on a vehicle (`Breakable._onVehicle`)
+
+A breakable inside a solid vehicle (crates in a pickup's bed, `Docs/VehiclesFeature.md` ▸ Cargo). Its box sticks out of the truck's
+`BulletBlocker`, and `BulletOverlapSystem.BreakableBefore` lets a bullet hit a breakable that lies on its way to the blocker (for every
+box breakable in front of a wall; pierced ones don't count). Melee and auto-aim use the nearest side instead of the middle. The
+loot lands on the floor where the straight way from the player to the truck ends (`BreakableSystem.FloorBeside`).
+
 ## Editor setup
 
 1. **Prefab**: a `Breakable` with a **mesh**, a **solid `Collider`** on a breakable layer, a **carving

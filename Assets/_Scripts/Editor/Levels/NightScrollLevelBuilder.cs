@@ -61,6 +61,8 @@ namespace Crowds.EditorTools
 			if (prefab == null)
 				return;
 			BuildDefinition(prefab);
+			TireTracks.Apply(PrefabPath); // the copy of Level_01 has them without the night fog
+			TruckCargo.Apply(PrefabPath);
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Built {PrefabPath} (survival library: {SurvivalLibraryPath}).");
 		}

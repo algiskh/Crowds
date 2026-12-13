@@ -22,6 +22,10 @@ public class Breakable : MonoBehaviour
 	[Tooltip("Points on the mesh where destruction effects spawn (referenced by index from the config).")]
 	[SerializeField] private Transform[] _effectPoints;
 
+	[Tooltip("Cargo in a vehicle's bed: out of reach itself, so shots and strikes go for its nearest side and the loot lands on the " +
+	         "floor beside the vehicle, on the player's side.")]
+	[SerializeField] private bool _onVehicle;
+
 	[Tooltip("Use this instance's loot instead of the config's (e.g. a crate that always holds a specific bonus).")]
 	[SerializeField, BoxGroup("Loot override")] private bool _overrideLoot;
 	[SerializeField, BoxGroup("Loot override"), ShowIf(nameof(_overrideLoot))] private PossibleLoot[] _lootTable;
@@ -36,6 +40,7 @@ public class Breakable : MonoBehaviour
 
 	public BreakableConfig Config => _config;
 	public Collider Collider => _collider;
+	public bool OnVehicle => _onVehicle;
 
 	/// <summary>True when this instance replaces the config's drop table (<see cref="LootTable"/>/<see cref="LootCount"/>).</summary>
 	public bool OverridesLoot => _overrideLoot;

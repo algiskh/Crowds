@@ -49,6 +49,8 @@ namespace Crowds.EditorTools
 			var prefab = BuildLevel(config);
 			BuildDefinition(prefab);
 			LevelRenderOptimizer.Optimize($"{LevelFolder}/{Name}.prefab"); // flat/tiny shadows off + static merge
+			TireTracks.Apply($"{LevelFolder}/{Name}.prefab");
+			TruckCargo.Apply($"{LevelFolder}/{Name}.prefab");
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Level built: {LevelFolder}/{Name}.prefab (survival library: {SurvivalLibraryPath})");
 		}

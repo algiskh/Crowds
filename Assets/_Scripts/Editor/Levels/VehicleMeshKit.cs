@@ -120,6 +120,8 @@ namespace Crowds.EditorTools
 		public const string DetailsMS = DetailsFolder + "/VehicleDetails_MS.png";
 		public const string DetailsEmission = DetailsFolder + "/VehicleDetails_Emission.png";
 		public const string DetailsLayout = DetailsFolder + "/VehicleDetails_Layout.txt";
+		// Liveries: pictures laid over the atlas of one variant (VehicleDetails_<name>.png/.txt, ids are unique across all).
+		private static readonly string[] Liveries = { "VehicleDetails_Sheriff" };
 		private static Dictionary<string, Rect> _details;
 
 		private readonly List<Vector3> _v = new(), _n = new();
@@ -143,17 +145,25 @@ namespace Crowds.EditorTools
 				if (!File.Exists(DetailsLayout))
 					Debug.LogError($"[VehicleMesh] {DetailsLayout} not found: run ArtSource/make_vehicle_details.py.");
 				else
-					foreach (string line in File.ReadAllLines(DetailsLayout))
-					{
-						if (line.StartsWith("#") || string.IsNullOrWhiteSpace(line)) continue;
-						var f = line.Split(' ');
-						float x = float.Parse(f[1]), y = float.Parse(f[2]), w = float.Parse(f[3]), h = float.Parse(f[4]);
-						_details[f[0]] = new Rect(x / TexSize, 1f - (y + h) / TexSize, w / TexSize, h / TexSize);
-					}
+					ReadLayout(DetailsLayout);
+				foreach (string livery in Liveries)
+					if (File.Exists($"{DetailsFolder}/{livery}.txt"))
+						ReadLayout($"{DetailsFolder}/{livery}.txt");
 			}
 			if (_details.TryGetValue(id, out var r)) return r;
 			Debug.LogError($"[VehicleMesh] Detail '{id}' is not in {DetailsLayout}.");
 			return null;
+		}
+
+		private static void ReadLayout(string path)
+		{
+			foreach (string line in File.ReadAllLines(path))
+			{
+				if (line.StartsWith("#") || string.IsNullOrWhiteSpace(line)) continue;
+				var f = line.Split(' ');
+				float x = float.Parse(f[1]), y = float.Parse(f[2]), w = float.Parse(f[3]), h = float.Parse(f[4]);
+				_details[f[0]] = new Rect(x / TexSize, 1f - (y + h) / TexSize, w / TexSize, h / TexSize);
+			}
 		}
 
 		/// <summary>Forget the cached layout (re-read on the next build).</summary>
@@ -698,7 +708,6 @@ namespace Crowds.EditorTools
 				float y2 = Mathf.Max(k.Top - k.ChamferTop, y1);
 				return Mathf.Lerp(k.HalfWidth, k.TopHalfWidth, Mathf.InverseLerp(y1, y2, Mathf.Clamp(y, y1, y2)));
 			}
-			Sw paint = face(2, keys[0].Z) ?? Sw.Paint;
 			foreach (var a in arches)
 			{
 				float z0 = a.Z - a.Radius, z1 = a.Z + a.Radius;
@@ -739,8 +748,9 @@ namespace Crowds.EditorTools
 					}
 					var frontCurve = curve.GetRange(0, top + 1);
 					var backCurve = curve.GetRange(top, samples - top + 1);
-					Zipper(paint, frontTop, frontCurve, P, outward);
-					Zipper(paint, backTop, backCurve, P, outward);
+					// Each half in the colour of the body there (a door may end over the wheel).
+					Zipper(face(2, (z0 + a.Z) * 0.5f) ?? Sw.Paint, frontTop, frontCurve, P, outward);
+					Zipper(face(2, (z1 + a.Z) * 0.5f) ?? Sw.Paint, backTop, backCurve, P, outward);
 
 					// Lip along the cut: the foot steps (body bottom → arch foot) and the outline.
 					var chain = new List<Vector2> { new(z0, yb) };
@@ -933,7 +943,8 @@ namespace Crowds.EditorTools
 		/// material using them; colours come from `base` with `overrides` on top. Returns the material.
 		/// </summary>
 		public static Material PaletteMaterial(string matFolder, string texFolder, string name,
-			Dictionary<Sw, Swatch> @base, Dictionary<Sw, Swatch> overrides, Rust rust = Rust.None, string rim = "steel")
+			Dictionary<Sw, Swatch> @base, Dictionary<Sw, Swatch> overrides, Rust rust = Rust.None, string rim = "steel",
+			string livery = null)
 		{
 			var albedo = LoadSource(DetailsAlbedo, false);
 			var ms = LoadSource(DetailsMS, true);
@@ -956,6 +967,8 @@ namespace Crowds.EditorTools
 				: @base.TryGetValue(Sw.Paint, out var pb) ? pb : new Swatch(Color.grey, 0f, 0.5f);
 			LayRust(albedo, ms, paint, rust);
 			LayRim(albedo, ms, rim);
+			if (livery != null)
+				LayLivery(albedo, ms, livery, s => overrides != null && overrides.TryGetValue(s, out var lo) ? lo : @base[s]);
 			string albedoPath = $"{texFolder}/{name}_Albedo.png", msPath = $"{texFolder}/{name}_MS.png";
 			File.WriteAllBytes(albedoPath, albedo.EncodeToPNG());
 			File.WriteAllBytes(msPath, ms.EncodeToPNG());
@@ -963,7 +976,8 @@ namespace Crowds.EditorTools
 			UnityEngine.Object.DestroyImmediate(ms);
 			var albedoTex = ImportPalette(albedoPath, true);
 			var msTex = ImportPalette(msPath, false);
-			var emissionTex = ImportPalette(DetailsEmission, true);
+			// The glow map belongs to the plain atlas: a livery replaces some of its lamps.
+			var emissionTex = livery == null ? ImportPalette(DetailsEmission, true) : null;
 
 			string matPath = $"{matFolder}/{name}.mat";
 			var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
@@ -1058,6 +1072,44 @@ namespace Crowds.EditorTools
 				UnityEngine.Object.DestroyImmediate(lib);
 			}
 		}
+
+		/// <summary>
+		/// Lays the pictures of a livery (VehicleDetails_&lt;name&gt;.png, rects + base slot in the .txt) over atlas items this
+		/// variant doesn't use; where a picture is transparent the panel's own paint (the base slot) shows.
+		/// </summary>
+		private static void LayLivery(Texture2D albedo, Texture2D ms, string livery, Func<Sw, Swatch> swatch)
+		{
+			var source = LoadSource($"{DetailsFolder}/{livery}.png", false);
+			try
+			{
+				foreach (string line in File.ReadAllLines($"{DetailsFolder}/{livery}.txt"))
+				{
+					if (line.StartsWith("#") || string.IsNullOrWhiteSpace(line)) continue;
+					var f = line.Split(' ');
+					int x = int.Parse(f[1]), y = int.Parse(f[2]), w = int.Parse(f[3]), h = int.Parse(f[4]);
+					var inv = System.Globalization.CultureInfo.InvariantCulture;
+					var paint = swatch((Sw)Enum.Parse(typeof(Sw), f[5]));
+					var paintMs = new Color(paint.Metallic, 0f, 0f, paint.Smoothness);
+					var inkMs = new Color(float.Parse(f[6], inv), 0f, 0f, float.Parse(f[7], inv));
+					for (int py = y - AtlasPad; py < y + h + AtlasPad; py++)
+					for (int px = x - AtlasPad; px < x + w + AtlasPad; px++)
+					{
+						if (px < 0 || py < 0 || px >= TexSize || py >= TexSize) continue;
+						var c = source.GetPixel(Mathf.Clamp(px, x, x + w - 1), TexSize - 1 - Mathf.Clamp(py, y, y + h - 1));
+						float a = c.a;
+						c = Color.Lerp(paint.Color, c, a);
+						c.a = 1f;
+						albedo.SetPixel(px, TexSize - 1 - py, c);
+						ms.SetPixel(px, TexSize - 1 - py, Color.Lerp(paintMs, inkMs, a));
+					}
+				}
+			}
+			finally
+			{
+				UnityEngine.Object.DestroyImmediate(source);
+			}
+		}
+
 		private const int AtlasPad = 4; // make_vehicle_details.py PAD: replicated border around every item
 		private const float RustSmoothness = 0.12f;
 

@@ -112,6 +112,12 @@ namespace Crowds.EditorTools
 
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
+			TireTracks.Apply($"{LevelFolder}/Level_04_CulDeSac.prefab");
+			TruckCargo.Apply($"{LevelFolder}/Level_04_CulDeSac.prefab");
+			TireTracks.Apply($"{LevelFolder}/Level_05_Backyards.prefab");
+			TruckCargo.Apply($"{LevelFolder}/Level_05_Backyards.prefab");
+			MinimapBaker.Bake($"{LevelFolder}/Level_04_CulDeSac.prefab"); // these two don't go through LevelRenderOptimizer
+			MinimapBaker.Bake($"{LevelFolder}/Level_05_Backyards.prefab");
 			CampaignSetup.Apply(); // campaign order (tutorial first) + level icons
 			Debug.Log($"{Log} Built {(culDeSac != null ? culDeSac.name : "—")} and {(backyards != null ? backyards.name : "—")}.");
 		}

@@ -271,8 +271,11 @@ namespace ECS
 		// Where to shoot: between the nearest side and the middle (a long fence is hit in front of the player).
 		private Vector3 BreakablePoint(int entity, Vector3 origin)
 		{
-			var bounds = _breakablePool.Get(entity).Value.Collider.bounds;
-			Vector3 point = Vector3.Lerp(bounds.ClosestPoint(origin), bounds.center, 0.5f);
+			var view = _breakablePool.Get(entity).Value;
+			var bounds = view.Collider.bounds;
+			// Cargo in a truck bed: its side only, the middle is inside the truck (blocks the line of sight).
+			Vector3 point = view.OnVehicle ? view.Collider.ClosestPoint(origin)
+				: Vector3.Lerp(bounds.ClosestPoint(origin), bounds.center, 0.5f);
 			point.y = origin.y;
 			return point;
 		}

@@ -136,7 +136,14 @@ namespace ECS
 					if (breakable.Value == null)
 						continue;
 
-					var distance = (breakable.Value.transform.position - spawnRequest.Position).magnitude;
+					// Cargo in a truck bed: by its nearest side, the middle is out of reach.
+					var target = breakable.Value.transform.position;
+					if (breakable.Value.OnVehicle && breakable.Value.Collider != null)
+					{
+						target = breakable.Value.Collider.ClosestPoint(spawnRequest.Position);
+						target.y = spawnRequest.Position.y;
+					}
+					var distance = (target - spawnRequest.Position).magnitude;
 					if (distance > spawnRequest.Config.Radius)
 						continue;
 

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Leopotam.EcsLite;
 using UnityEngine;
+using UnityEngine.AI;
 
 namespace ECS
 {
@@ -226,14 +227,18 @@ namespace ECS
 			if (lootTable != null && lootTable.Length > 0 && lootCount > 0)
 			{
 				float spread = config != null ? Mathf.Max(0f, config.LootSpread) : 0f;
+				bool onVehicle = view != null && view.OnVehicle;
+				Vector3 lootCenter = onVehicle ? FloorBeside(world, center) : center;
 				for (int i = 0; i < lootCount; i++)
 				{
-					Vector3 pos = center;
+					Vector3 pos = lootCenter;
 					if (spread > 0f)
 					{
 						float r = spread * Mathf.Sqrt(i);
 						float angle = i * GOLDEN_ANGLE;
 						pos += new Vector3(Mathf.Cos(angle) * r, 0f, Mathf.Sin(angle) * r);
+						if (onVehicle) // not back under the truck
+							pos = NavMesh.SamplePosition(pos, out var near, 0.6f, NavMesh.AllAreas) ? near.position : lootCenter;
 					}
 
 					ref var lootRequest = ref world.CreateSimpleEntity<RequestLootSpawn>();
@@ -268,6 +273,21 @@ namespace ECS
 
 			// 5) The entity is no longer needed: the GameObject lives on as debris, deactivated or in the pool.
 			world.DelEntity(entity);
+		}
+
+		// Where the straight way from the player to a truck's cargo ends: the floor at the truck, on the player's side.
+		private static Vector3 FloorBeside(EcsWorld world, Vector3 cargo)
+		{
+			const float maxDistance = 5f; // farther: something else is in between (a grenade over a wall)
+			if (world.TryGetAsSingleton<PlayerComponent>(out var player) && player.Value != null &&
+			    NavMesh.SamplePosition(player.Value.transform.position, out var start, 1.5f, NavMesh.AllAreas))
+			{
+				Vector3 target = new(cargo.x, start.position.y, cargo.z);
+				Vector3 end = NavMesh.Raycast(start.position, target, out var edge, NavMesh.AllAreas) ? edge.position : target;
+				if ((end - target).sqrMagnitude < maxDistance * maxDistance)
+					return end;
+			}
+			return NavMesh.SamplePosition(cargo, out var near, maxDistance, NavMesh.AllAreas) ? near.position : cargo;
 		}
 
 		private static void ReturnToPool(EcsWorld world, string id, Breakable view)

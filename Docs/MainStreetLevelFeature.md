@@ -16,7 +16,7 @@ open Main Street road beyond it.
 
 The builder is safe to re-run. It also runs `DumpsterBuilder.Build()`, `LevelRenderOptimizer.Optimize` (static merge,
 flat shadows off, minimap bake), `FootstepSurfaceBaker.Bake` and `CampaignSetup.Apply`. **Build Street Vehicles must be
-run first** (cars, Humvees, hazmat trucks).
+run first** (cars, sheriff cruisers, hazmat trucks).
 
 ## Layout (runs toward −X = up the screen)
 
@@ -76,9 +76,9 @@ area, so those buildings are one storey. Two- and three-storey buildings stand o
     never span a door: a storefront sign sits over the widest bay, and a back-face sign moves off the door spans.
 
 **Barricades** close the road ends N, S, W and E:
-- **Blockers:** vehicles (Humvee, hazmat truck) or jersey barriers, with monolithic sandbag walls (one textured block
+- **Blockers:** vehicles (sheriff cruiser, some with the light bar working, and hazmat truck; Humvees only on Curfew) or jersey barriers, with monolithic sandbag walls (one textured block
   + a narrower top course, `Sandbags.jpg` from `Assets/REFs/Textures/sandbags_texture.jpg`) and QUARANTINE / ROAD CLOSED signs on
-  stands. Sawhorses, a hazmat tent and a Humvee stand behind them.
+  stands. Sawhorses, a hazmat tent and a sheriff cruiser stand behind them.
 - **Apron:** each line leaves 2.6 m gaps. Behind it is a 7 m apron of ordinary floor that the player can walk on, so
   loot from mobs killed there stays reachable. It is closed by a U of jersey barriers (an outer line and two short
   sides).
@@ -190,7 +190,7 @@ The level works without these; each one would replace a flat colour:
 3. **Roll-up shutter** (metal slats, seamless vertically). Garage doors are a flat grey now.
 4. **Graffiti / poster decals** (alpha, 4–8 pieces) for the alley walls.
 5. **Asphalt with cracks and patches** (a large 1024 seamless tile) for the streets. Asphalt is fine aggregate now.
-6. **Military camo / olive drab paint** for the Humvees and sandbag canvas, if they should look less flat.
+6. **Military camo / olive drab paint** for the Humvees (Curfew) and sandbag canvas, if they should look less flat.
 7. **Wood planks (fence boards)** seamless, natural colour. The suburb fences use painted white wood tinted brown for now.
 
 **Exit fence:** the exit road block (`Barricade` with `gateHalf > 0`, also Curfew) has a 2.6 m chain-link fence over the

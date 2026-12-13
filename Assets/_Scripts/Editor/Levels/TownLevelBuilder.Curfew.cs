@@ -86,6 +86,8 @@ namespace Crowds.EditorTools
 			AssetDatabase.SaveAssets();
 			LevelRenderOptimizer.Optimize(CfPrefabPath);
 			FootstepSurfaceBaker.Bake(CfPrefabPath);
+			TireTracks.Apply(CfPrefabPath);
+			TruckCargo.Apply(CfPrefabPath);
 			CampaignSetup.Apply();
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Level built: {CfPrefabPath}");

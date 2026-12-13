@@ -24,6 +24,7 @@ namespace Crowds.EditorTools
 	///   Humvee_Olive                          — military light utility truck (ref Humvee): wide flat hood with slots,
 	///                                           split upright windshield, slant-back hardtop; all olive except glass,
 	///                                           lights, tyres and black hardware. Not placed — for other locations.
+	///   Sheriff_Cruiser / Sheriff_Cruiser_Lights — County Sheriff patrol car (refs police1-3), VehicleBuilder.Sheriff.cs.
 	/// Every model is ONE mesh with ONE material: faces sample slots of a small palette texture (VehicleMeshKit), colour
 	/// variants are other palette materials on the same mesh — one draw call per vehicle. The palette material of
 	/// Truck_Hazmat (yellow/black/orange mail van, SuburbLevelsBuilder) is made here too, and the hazmat variant is
@@ -34,7 +35,7 @@ namespace Crowds.EditorTools
 	/// untextured ProBuilder walls (Wall1, Wall1 (1)) are removed. Safe to re-run. See Docs/VehiclesFeature.md.
 	/// Model local frame: front faces +Z, ground at y = 0, width along X.
 	/// </summary>
-	public static class VehicleBuilder
+	public static partial class VehicleBuilder
 	{
 		private const string PrefabFolder = "Assets/_Prefabs/Vehicles";
 		private const string MeshFolder = PrefabFolder + "/Meshes";
@@ -103,14 +104,19 @@ namespace Crowds.EditorTools
 		[MenuItem("Tools/Crowds/Levels/Build Street Vehicles (Infinite Scroll)")]
 		public static void Build() => Build(placeInLevel: true);
 
-		private static void Build(bool placeInLevel)
+		private static void EnsureVehicleFolders()
 		{
 			EnsureFolder(PrefabFolder);
 			EnsureFolder(MeshFolder);
 			EnsureFolder(MatFolder);
 			EnsureFolder(PaletteFolder);
-			BuiltMaterials.Clear();
 			VehicleMesh.ResetDetails();
+		}
+
+		private static void Build(bool placeInLevel)
+		{
+			EnsureVehicleFolders();
+			BuiltMaterials.Clear();
 
 			var vehicles = new Dictionary<string, VehicleInfo>();
 			BuildSquarePickup(vehicles);
@@ -120,9 +126,14 @@ namespace Crowds.EditorTools
 			BuildIceCreamVan(vehicles);
 			BuildHumvee(vehicles);
 			BuildMrap(vehicles);
+			BuildSheriff(vehicles);  // County Sheriff cruiser: VehicleBuilder.Sheriff.cs
+			BuildTrailers(vehicles); // trailer park: VehicleBuilder.Trailers.cs
 
 			if (placeInLevel)
+			{
 				ApplyToLevel(vehicles);
+				TruckCargo.Apply(Level01Path);
+			}
 			AssetDatabase.SaveAssets();
 			SuburbLevelsBuilder.BuildHazmatTruck();
 			DeleteObsoleteMaterials();
@@ -1288,11 +1299,11 @@ namespace Crowds.EditorTools
 
 		/// <summary>Palette material Veh_{name} (+ its two palette textures): base colours with the overrides on top.</summary>
 		private static Material Variant(string name, Dictionary<Sw, Swatch> overrides, Rust rust = Rust.None,
-			string rim = "steel")
+			string rim = "steel", string livery = null)
 		{
 			string matName = $"Veh_{name}";
 			BuiltMaterials.Add(matName);
-			return VehicleMesh.PaletteMaterial(MatFolder, PaletteFolder, matName, BasePalette(), overrides, rust, rim);
+			return VehicleMesh.PaletteMaterial(MatFolder, PaletteFolder, matName, BasePalette(), overrides, rust, rim, livery);
 		}
 
 		/// <summary>
@@ -1354,7 +1365,8 @@ namespace Crowds.EditorTools
 		}
 
 		// Prefab = mesh + renderer + carving obstacle (impassable) + bullet blocker (stops bullets, indestructible).
-		private static VehicleInfo SaveVehicle(string name, Mesh mesh, Material mat, Bounds footprint)
+		private static VehicleInfo SaveVehicle(string name, Mesh mesh, Material mat, Bounds footprint,
+			System.Action<GameObject> extra = null)
 		{
 			var go = new GameObject(name);
 			try
@@ -1379,6 +1391,7 @@ namespace Crowds.EditorTools
 				SetField(blocker, "_center", footprint.center);
 				SetField(blocker, "_size", footprint.size);
 				SparkOnHit(blocker);
+				extra?.Invoke(go);
 
 				string path = $"{PrefabFolder}/{name}.prefab";
 				PrefabUtility.SaveAsPrefabAsset(go, path, out bool ok);

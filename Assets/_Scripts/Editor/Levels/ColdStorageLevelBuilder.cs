@@ -124,6 +124,7 @@ namespace Crowds.EditorTools
 			var prefab = BuildLevel(config, hatch, gate, key, oil, fridge, fridgeOpen);
 			Definition(prefab, AssetName, DisplayName);
 			LevelSurfaces.ApplyLevel(LevelSurfaces.ColdStoragePath); // tiles, broken tiles in P4, asphalt, void mask
+			TruckCargo.Apply($"{LevelFolder}/{Name}.prefab");
 			AssetDatabase.SaveAssets();
 			CampaignSetup.Apply();
 			Debug.Log($"{Log} Level built: {LevelFolder}/{Name}.prefab");

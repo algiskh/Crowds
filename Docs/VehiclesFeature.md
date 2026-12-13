@@ -39,6 +39,15 @@ carries the rust decals and each colour variant decides: `Variant(name, override
 (rotten cab sills, bed sides, tailgate and fender bottoms, patches on doors / hood / bed; the old `Paint3` patina boxes
 were replaced except the roof one); `Pickup_Red` and `Sedan_Silver` — `Edges` (rusty sills); `Mrap_Wreck` — `All`.
 
+## Livery (lettering on a vehicle)
+
+`ArtSource/make_sheriff_livery.py` draws the sheriff's pictures (lettering, star, roof / trunk markings, grille,
+headlights) into `VehicleDetails_Sheriff.png` + `.txt`. `Variant(..., livery: "VehicleDetails_Sheriff")` lays them over
+the detail atlas **of that variant's palette only**, in place of items the car doesn't use (C10 / F100 fronts, rust, plates
+a / b), so the shared atlas and the other cars stay as they are and the car is still one material. Where a picture is
+transparent, the base slot named in the `.txt` (the panel's paint) fills it. A livery variant has no emission map. New
+livery: another script + its name in `VehicleMesh.Liveries` (item ids must be unique).
+
 ## Windshields
 
 The `windshield` atlas item (224×96, drawn by `windshield()` in `make_vehicle_details.py` after `Assets/REFs/Vehicles/wipers.png`
@@ -79,7 +88,9 @@ compare) is the `/vehicle-ref` skill. Done so far: `Pickup` (C10), `Sedan`, `Hum
 | `Truck_Hazmat` | `Truck_Mail` | Variant of `Truck_Mail` (SuburbLevelsBuilder): `Veh_Truck_Hazmat` palette (yellow, black band, orange stripe) + biohazard emblems on both sides and the roof. |
 | `Truck_IceCream` | `Truck_IceCream` | Step van, about 5.4 × 2.2 × 2.8 m. White body fading to blue in 3 bands. Serving window with an insect screen and counter on the **right (+X)** side, pink/white striped awning, menu tiles, and a giant waffle cone with two scoops on the roof. |
 | `Mrap_Tan`, `Mrap_Wreck` | `Mrap`, `MrapWreck` | MaxxPro-like MRAP, **measured off `ArtSource/3dREFS/Mrap/source/MRAP.fbx`** (true scale: L 6.57, wheelbase 3.90 like the real one): 6.6 × 2.9 × 3.5 m (to the turret shields). Tall armoured crew box (hull ±1.2, roof 2.95) on a V hull (bottom 0.8, raised to 1.0–1.3 at the nose/tail), raked split windshield z 1.32 → 1.7, long hood 2.2 → 1.95 with side louvres, raised centre panel and corner lamps, vent panels on the nose (`grille_humvee`), black bumper; r 0.57 wheels on a ±1.25 track under flat fenders in square arches, mud flaps; two doors per side with framed windows, hinges and steps, rear cabin windows, rear door with a window + stowage box, jerry cans on the left rear corner, mirrors on long arms, amber beacon + whip antenna; gunner turret ring with front/side shields. `Mrap_Tan` — clean desert tan with the M2 on a pintle (receiver, jacket, barrel, grips, ammo can). `Mrap_Wreck` — separate mesh: no gun, driver door (left front) hanging open 70° on its front hinges (dark doorway, inner trim, rust on the door), faded paint, rusty rims, grimy glass, `Rust.All` (hull bottoms, rear door, patches on doors, hood, fenders, roof); its footprint is widened to x −2.04 for the door. IoU vs the reference: side 0.87, front/rear 0.83 (the ref's wide mirrors and side racks), top 0.92. **Not placed** — for other locations. |
-| `Humvee_Olive` | `Humvee` | Military light utility truck, 4.6 × 2.18 × 1.77 m (+ antenna), **remodelled by measurement** from `Humvee_models/Humvee.obj` scaled to 4.6 m (axles +1.72 / −1.58, sills 0.42, hood 1.29 → 1.09, windshield z 0.66…0.86, flat roof 1.77 to z −0.74, long slant to the 1.29 rear deck; IoU side 0.92 / front 0.84 / top 0.96). Wide flat hood over the wheels with a raised panel and vent, vertical grille slots between round headlights, upright split windshield, 4 doors with hinges, slant-back hardtop with a rear window, big tyres in flat-topped arches, black bumpers/hardware. Monotone olive except glass, lights, tyres and black parts. **Not placed** — for other locations. |
+| `Humvee_Olive` | `Humvee` | Military light utility truck, 4.6 × 2.18 × 1.77 m (+ antenna), **remodelled by measurement** from `Humvee_models/Humvee.obj` scaled to 4.6 m (axles +1.72 / −1.58, sills 0.42, hood 1.29 → 1.09, windshield z 0.66…0.86, flat roof 1.77 to z −0.74, long slant to the 1.29 rear deck; IoU side 0.92 / front 0.84 / top 0.96). Wide flat hood over the wheels with a raised panel and vent, vertical grille slots between round headlights, upright split windshield, 4 doors with hinges, slant-back hardtop with a rear window, big tyres in flat-topped arches, black bumpers/hardware. Monotone olive except glass, lights, tyres and black parts. Placed on Curfew only (army positions with MRAPs); elsewhere the sheriff's cruiser stands instead. |
+| `Sheriff_Cruiser`, `Sheriff_Cruiser_Lights` | `Sheriff` (+ `SheriffLights`) | County Sheriff patrol car after the photos `Assets/REFs/Vehicles/police1-3.jpg` (no 3D reference, proportions by eye): a full-size '90s four-door, 5.1 × 1.9 × 1.45 m (1.54 with the light bar), ~1400 triangles. Black with white doors and roof, COUNTY SHERIFF + gold star on the doors, SHERIFF on the roof and COUNTY SHERIFF on the trunk lid (readable from the game camera), EMERGENCY 9-1-1 on the quarters, unit number 27, push bumper, A-pillar spotlights, blue / clear / red light bar. No police department names, no real county. `VehicleBuilder.Sheriff.cs`, **Content ▸ Build Sheriff Cruiser** (also part of the full build). `_Lights` = the light bar works: one child mesh with `Crowds/Police Lights` (additive lens glow, halos, a pool of light on the ground; animated in the shader, 1 extra draw call, no script or real light; about 3 flashes a second over both colours, rate and strengths on `Veh_SheriffLights.mat`, kept on rebuild). Placed on Main Street and the trailer park. |
+| `Trailer_Silver`, `Trailer_Retro_Blue/Red/Turquoise`, `Trailer_Travel`, `Motorhome_Cream` | `Trailer_Silver`, `Trailer_Retro`, `Trailer_Travel`, `Motorhome_Cream` | Travel trailers (2.3–2.45 m wide, body 4.6–6.6 m + a 1.15 m tongue) and a motorhome after `Assets/REFs/Props/trailer1–5.jpg`, by eye. `VehicleBuilder.Trailers.cs`, **Content ▸ Build Trailers** (also part of the full build). Tongue / cab on +Z, entrance on +X; ~1300 triangles. Used by the trailer park (`Docs/TrailerParkLevelFeature.md`). |
 
 Model local frame: the front faces +Z, ground at y = 0. New colour variant: add a `Variant("<Prefab>", overrides)` + `SaveVehicle` with the same mesh.
 
@@ -90,7 +101,16 @@ Model local frame: the front faces +Z, ground at y = 0. New colour variant: add 
 | `NavMeshObstacle` (box, **carving**, `carveOnlyStationary = false`) | Cuts a hole in the navmesh. The player (whose `NavMeshAgent` keeps it on the navmesh) and the mobs (`NavMesh.CalculatePath`) **can't pass**. The hole re-carves straight after the sector leap-frogs. |
 | `BulletBlocker` (body box, `wall_spark`) | Bullets of both teams stop on the vehicle with sparks. |
 | `NavMeshModifier.ignoreFromBuild` | The body isn't baked, so the roof never becomes walkable navmesh. The obstacle does the cutting. |
-| *(no `Breakable`)* | Can't be damaged or destroyed. |
+| *(no `Breakable`)* | Can't be damaged or destroyed, except by a boss's charge where the level adds `WreckableVehicle` (`Docs/BossFeature.md` ▸ Charge). |
+
+## Cargo (`TruckCargo`)
+
+**Tools ▸ Crowds ▸ Level Tools ▸ Load Pickup Cargo** puts `Breakables/TruckCargo.prefab` (two wooden crates and a small one, 100 HP, config
+id `truck_cargo`) into the beds of standing `Pickup_*` / `PickupOld_*`. Two loot rolls: ammo 45 %, medkit 25 %, grenade 15 %, shield 8 %,
+speed 7 %, no guns; in the tunnel only 9 mm ammo and medkits. Loaded: Infinite Scroll, Night Street, Trailer Park, Cul-de-sac,
+Backyards, Main Street, Curfew — all pickups; Tunnel, Cold Storage — every 2nd; Dinery — every 3rd (table `Levels`). The level
+builders call `TruckCargo.Apply` last. A new pickup model needs its bed in `Beds`. How it is hit:
+`Docs/BreakableFeature.md` ▸ Cargo on a vehicle. Shooting it and the loot beside the truck were seen on the phone; grenades and melee not yet.
 
 ## Placement in Level_01
 
@@ -106,7 +126,7 @@ Sectors are sorted by Z (0 = z −50 / `Row_A`, 1 = z 0 / `Row_B` / player start
 | 2 | `Sedan_Silver` | Ranch driveway |
 | 2 | `PickupOld_Teal` | Kerb on the houses' side (−9.95, −2) |
 
-That is 3 vans on the road and 4 cars parked by the houses. `Sedan_Navy`, `Pickup_Red`, `PickupOld_Rust`, `Humvee_Olive` and the `Mrap_*` are not placed in `Level_01` (other levels use some of them: Humvees stand at the Main Street barricades).
+That is 3 vans on the road and 4 cars parked by the houses. `Sedan_Navy`, `Pickup_Red`, `PickupOld_Rust`, `Humvee_Olive` and the `Mrap_*` are not placed in `Level_01` (other levels use some of them).
 
 The spots keep clear of the sectors' spawn points, loot points, breakable spawns and the pre-placed loot. On every run the builder checks this again and logs a warning if any of those points is less than 2 m from a vehicle footprint. The `Placements` table at the top of `VehicleBuilder` sets the layout.
 
