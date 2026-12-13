@@ -46,7 +46,13 @@ namespace Crowds.EditorTools
 		private static readonly Color32 Wall = new(0x3F, 0xE0, 0xD0, 235);
 
 		[MenuItem("Tools/Crowds/Level Tools/Bake Minimaps")]
-		public static void BakeAll()
+		public static void BakeAll() => BakeLevels(onlyMissing: false);
+
+		/// <summary>Only the finite levels that have lost their map (rebuilt without the bake); the others aren't touched.</summary>
+		[MenuItem("Tools/Crowds/Level Tools/Bake Missing Minimaps")]
+		public static void BakeMissing() => BakeLevels(onlyMissing: true);
+
+		private static void BakeLevels(bool onlyMissing)
 		{
 			int baked = 0;
 			foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { LevelFolder }))
@@ -54,6 +60,8 @@ namespace Crowds.EditorTools
 				var path = AssetDatabase.GUIDToAssetPath(guid);
 				if (Path.GetDirectoryName(path)?.Replace('\\', '/') != LevelFolder)
 					continue; // only the level prefabs themselves, not sub-folders
+				if (onlyMissing && AssetDatabase.LoadAssetAtPath<GameObject>(path).TryGetComponent<LevelMinimap>(out var map) && map.Map != null)
+					continue;
 				if (Bake(path, save: false))
 					baked++;
 			}

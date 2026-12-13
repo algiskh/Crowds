@@ -39,8 +39,9 @@ Infinite Scroll levels (`Level_01`, `Level_S_NightScroll`) are skipped: there is
    of texel (0, 0) and the metres per texel. Then the prefab is saved.
 
 `LevelRenderOptimizer.Optimize(path)` re-bakes the map, so builders that call it get the map back after a rebuild:
-Tutorial, Tutorial 2, Key, Hockey, Baseball, Mall, Cold Storage and Dinery. **After rebuilding the suburb levels
-(Cul-de-sac, Backyards) or editing a level by hand, run Bake Minimaps again.**
+Tutorial, Tutorial 2, Key, Hockey, Baseball, Mall, Cold Storage and Dinery. `SuburbLevelsBuilder` (Cul-de-sac, Backyards) calls
+the bake itself. **After editing a level by hand, run Bake Minimaps again**; **Bake Missing Minimaps** touches only the finite
+levels that have no map.
 
 ## Runtime
 
