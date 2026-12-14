@@ -81,11 +81,11 @@ public class WinWindow : MonoBehaviour
 	}
 
 	private static void Grow(RectTransform rect) => rect.sizeDelta += new Vector2(0f, NextButtonGrow);
+		gameObject.SetActive(true); // the first time this runs Awake, which finds the panel
 
 	public void Show(int score = 0)
 	{
 		SetupNextButton();
-		gameObject.SetActive(true);
 		_canvas.enabled = true;
 		// Frosted glass: the canvas stays hidden until the end of the frame, then shows over a blurred snapshot.
 		if (_frost != null)
