@@ -149,7 +149,7 @@ relocation uses it too and only picks spawn points of the current wave.
   spawns.
 
 The level path is read from `Temp/AgentBridge/navcheck.txt` (Main Street if the file is missing). The report goes to
-`Temp/AgentBridge/navcheck_result.txt` and the console. Main Street: status=ok.
+`Temp/AgentBridge/navcheck_result.txt` and the console. `path|x0,x1,z0,z1` instead of the path also draws the navmesh of that rectangle as text. Main Street: status=ok.
 
 ## Preview renderer: Tools ▸ Crowds ▸ Debug ▸ Render Prefab Previews
 

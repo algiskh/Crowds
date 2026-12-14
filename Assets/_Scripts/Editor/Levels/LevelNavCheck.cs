@@ -16,18 +16,28 @@ namespace Crowds.EditorTools
 	/// <item>every SpawnPoint → PlayerStart path (all areas: mobs may use MobOnly), and</item>
 	/// <item>PlayerStart → every LevelZone centre (player areas only: MobOnly excluded).</item>
 	/// </list>
-	/// Level path: first line of Temp/AgentBridge/navcheck.txt, else the Main Street level. Report: Temp/AgentBridge/navcheck_result.txt
+	/// Level path: first line of Temp/AgentBridge/navcheck.txt, else the Main Street level; "path|x0,x1,z0,z1" also draws the navmesh
+	/// of that piece in characters (a row per 0.5 m of X, '#' = no navmesh). Report: Temp/AgentBridge/navcheck_result.txt
 	/// and the console.
 	/// </summary>
 	public static class LevelNavCheck
 	{
 		private const string JobFile = "Temp/AgentBridge/navcheck.txt";
+		private static Rect _map;
+
 		private const string ResultFile = "Temp/AgentBridge/navcheck_result.txt";
 
 		[MenuItem("Tools/Crowds/Level Tools/Check Level Navigation")]
 		public static void Run()
 		{
-			string path = File.Exists(JobFile) ? File.ReadAllText(JobFile).Trim() : TownLevelBuilder.PrefabPath;
+			var job = File.Exists(JobFile) ? File.ReadAllText(JobFile).Trim().Split('|') : new[] { TownLevelBuilder.PrefabPath };
+			string path = job[0];
+			_map = default;
+			if (job.Length > 1)
+			{
+				var r = System.Array.ConvertAll(job[1].Split(','), v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture));
+				_map = Rect.MinMaxRect(r[0], r[2], r[1], r[3]);
+			}
 			var report = Check(path, gatesClosed: false) + "\n--- gates closed ---\n" + Check(path, gatesClosed: true);
 			Directory.CreateDirectory(Path.GetDirectoryName(ResultFile));
 			File.WriteAllText(ResultFile, report);
@@ -39,6 +49,7 @@ namespace Crowds.EditorTools
 			var sb = new StringBuilder();
 			sb.AppendLine($"level={prefabPath}");
 			var root = PrefabUtility.LoadPrefabContents(prefabPath);
+			root.transform.position = Vector3.up * 500f; // away from the open scene: its obstacles would carve this navmesh too
 			NavMeshDataInstance instance = default;
 			NavMeshData data = null;
 			try
@@ -51,6 +62,7 @@ namespace Crowds.EditorTools
 						foreach (var r in gate.GetComponentsInChildren<Renderer>(true))
 							excluded.Add(r.transform); // panels out of the bake, their obstacle stamped below
 				MinimapBaker.AddRoots<LevelKeyPickup>(root, excluded);
+				MinimapBaker.AddRoots<TunnelCollapse>(root, excluded); // open until it falls behind the player
 				MinimapBaker.AddRoots<TutorialArrow>(root, excluded);
 				MinimapBaker.AddRoots<Loot>(root, excluded);
 
@@ -106,6 +118,22 @@ namespace Crowds.EditorTools
 				int mobOnly = NavMesh.GetAreaFromName("MobOnly");
 				int playerMask = mobOnly >= 0 ? NavMesh.AllAreas & ~(1 << mobOnly) : NavMesh.AllAreas;
 
+				foreach (var s in _map.width > 0f ? sources : new List<NavMeshBuildSource>()) // what stands on the piece (the map below)
+					if (s.component != null && s.component.TryGetComponent<MeshRenderer>(out var mr) &&
+					    mr.bounds.max.x > _map.xMin && mr.bounds.min.x < _map.xMax)
+						sb.AppendLine($"mesh {s.component.name} {mr.bounds.min} … {mr.bounds.max}");
+					else if (s.shape == NavMeshBuildSourceShape.ModifierBox && _map.Contains(new Vector2(s.transform.m03, s.transform.m23)))
+						sb.AppendLine($"box at ({s.transform.m03:0.0},{s.transform.m23:0.0}) yaw {s.transform.rotation.eulerAngles.y:0} size {s.size}");
+				if (_map.width > 0f)
+					for (float x = _map.xMin; x < _map.xMax; x += 0.5f)
+					{
+						sb.Append($"{x,7:0.0} ");
+						for (float z = _map.yMin; z < _map.yMax; z += 0.25f)
+							sb.Append(NavMesh.SamplePosition(new Vector3(x, start.y, z), out var h, 0.5f, NavMesh.AllAreas) &&
+							          new Vector2(h.position.x - x, h.position.z - z).sqrMagnitude < 0.001f ? '.' : '#');
+						sb.AppendLine();
+					}
+
 				int bad = 0;
 				var path = new NavMeshPath();
 				if (gatesClosed)
@@ -152,7 +180,7 @@ namespace Crowds.EditorTools
 					else if (!NavMesh.CalculatePath(startHit.position, hit.position, playerMask, path))
 						res = "NO-PATH";
 					else
-						res = path.status == NavMeshPathStatus.PathComplete ? "ok" : path.status.ToString();
+						res = path.status == NavMeshPathStatus.PathComplete ? "ok" : $"{path.status}, stuck at {path.corners[^1]}";
 					if (res != "ok")
 						bad++;
 					sb.AppendLine($"zone {z.Id} ({p.x:0.#},{p.z:0.#}): {res}");
