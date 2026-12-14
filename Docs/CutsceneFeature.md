@@ -1,7 +1,7 @@
 # Cutscenes
 
 Story cutscenes as separate scenes, no ECS: camera shots, acting characters, a television that lights the room, caption, sound.
-The plan and the lines: `Docs/Story/Cutscenes.md`. Done so far: **K1 «Звонок», all of it** (77 s), without voices: the lines are subtitles.
+The plan and the lines: `Docs/Story/Cutscenes.md`. Done so far: **K1 «Звонок», all of it** (80 s), without voices: the lines are subtitles.
 
 **Not connected to the game yet:** the scene isn't in the build settings and nothing starts it; at the end (or on skip) it loads the main menu.
 
@@ -14,7 +14,7 @@ The plan and the lines: `Docs/Story/Cutscenes.md`. Done so far: **K1 «Звон�
 | Move a camera | `Camera marks` ▸ `<number> <shot> from / to` (lost on a rebuild: copy the numbers to the builder) |
 | Rebuild the scene | **Cutscenes ▸ Build «Звонок»** (`CallCutsceneBuilder` = shots, `.Room.cs`, `.Park.cs`, `.Night.cs` = the call, Bob, lines, sounds, all times in `T`) — makes the scene anew |
 | Rebuild Ray and Bob | **Content ▸ Build Cutscene Characters** (also a part of the scene build) |
-| Pictures and sounds of the TV | `py ArtSource/make_cutscene_media.py` (from `ArtSource/Cutscene`) |
+| Pictures and sounds of the TV | `py ArtSource/make_cutscene_media.py` (from `ArtSource/Cutscene`; floor, furniture, sofa, ceiling, phone from `ArtSource/Textures`) |
 | Film, the Editor is open | **Cutscenes ▸ Build and Film «Звонок»** (or `Film`): frames in `Temp/Previews/film`, the sound is muted meanwhile, the scene that was open comes back. Single frames: a line `1.5,9,20` in `Temp/AgentBridge/stills.txt` (delete it for the film) |
 | Film, the Editor is closed | batch mode without `-quit`: `-executeMethod Crowds.EditorTools.CutsceneRecorder.BuildAndFilm` (or `Film`), env `CROWDS_OUT` = folder; `CROWDS_STILLS=1.5,9,20` = single frames. Then `py ArtSource/cutscene_video.py <folder>/film out.mp4` |
 
@@ -22,24 +22,27 @@ The plan and the lines: `Docs/Story/Cutscenes.md`. Done so far: **K1 «Звон�
 
 - `CutscenePlayer` — shots (`From`/`To` marks, fov, focus, street or room), caption, veil, sound, skip. The picture is a pure function of
   time, `Evaluate(t)`, so scrubbing and filming match Play mode. The caption has its own overlay camera in the stack (no depth of field on it).
-- `CutsceneMover` — anything that moves: keys (smooth, `Stop`, `Cut` = a jump hidden by a change of the shot), `Shown` from–to, a shake
-  (the buzzing phone), `SetWheels` (they roll by the way driven, summed from the last `Cut`). The builder cuts the wheels off the baked
-  pickup with `VehicleDebrisBuilder.Wheels`.
-- `CutscenePlayer.Lines` (subtitles: name, colour, text in Russian and English, from–to; the language is `GameLanguage` = the menu's picker) and `Noises` (a sound at a moment, never muffled).
+- `CutsceneExhaust` — smoke from the pickup's pipe: puffs (`cloud_2x2_soft` of Epic Toon FX) left where the pipe was, a pure function of time, one mesh.
+- `CutsceneMover` — anything that moves: keys (smooth, `Stop`, `Go` = the first / last key is passed at speed: the car that drives off, the ticks already crawling; `Cut` = a jump hidden by a change of the shot), `Shown` from–to, a shake
+  (the buzzing phone), `SetWheels` (they roll by the way driven, summed from the last `Cut`). The pickup is Ray's own, `Pickup_Ray`
+  (`Docs/VehiclesFeature.md`); its tail lamps are lit by `VehicleBuilder.CompactTailGlow`, the headlights by plates and beams placed by hand in `BuildLawn`. The builder cuts the wheels off the baked car with `VehicleDebrisBuilder.Wheels`.
+- `CutscenePlayer.Lines` (subtitles: name, colour, text in Russian and English, from–to; the language is `GameLanguage` = the menu's picker) and `Noises` (a sound at a moment, never muffled); `phone_mess.ogg` = `ArtSource/Sounds/mess_sound1/2.mp3` looped together through a phone speaker, exactly as long as the call: re-make it (`phone_mess()` in the media script) if `T.Call` / `T.HangUp` move.
 - `CutsceneTv` — channels by time (picture, a zoom that grows till the end of the channel: `Zoom`, `ZoomAt`, sound, colours of the left / middle / right third measured from the picture by the builder,
   flicker, beat). Three spot lights with soft shadows across the screen + a weak bounce; outside the same colour glows in the trailer's
   windows. A switch = `Crowds/Tv Screen` glitch + `tv_glitch` + a blink of the light.
 - `CutsceneActor` — clips by time with cross-fades (Playables, no controller); `From` + `Span` of a cue = only a piece of the clip, there and back
-  without a seam (Ray standing still = the end of `Ray_Argue`, 18.8–20.7 s). `Rate` = its speed. `SetLayer(mask, cues)` puts parts of other clips on top: on the phone
+  without a seam (Ray standing still = the end of `Ray_Argue`, 18.8–20.7 s). `Rate` = its speed. `Step` = within the fade the feet
+  step to the new place one after the other on bent knees (the upper of crossed legs first), the chest leans in, softer ease: between the sitting poses. `SetLayer(mask, cues)` puts parts of other clips on top: on the phone
   his legs and back sit, head and arms are `Ray_Phone` 23.2–26.6 s, from «Что случилось?» on 7.5–8.1 s very slowly: the left hand lies still
-  (`Ray_PhoneMask`). `Hold`: the phone is a child of the head, the arm is bent to it (two bones). Also breathing, head sway, a tap on the remote.
+  (`Ray_PhoneMask`). `Hold`: the phone is a child of the head, the arm is bent to it (two bones) and follows it when a mover takes it from the ear; `grip` / `gripTurn` in `.Night.cs` = where the phone lies in the palm, searched against the hand mesh (fingers sink in less than 1 mm): change the phone or the hand → search again. Also breathing, head sway, a tap on the remote.
 - `RayHome.prefab` = Ray in this cutscene: T-shirt, sweatpants, sneakers; own Humanoid avatar, the same `Ray_*` clips. The model is
   `ArtSource/Mixamo/SurvivorHome.fbx` → `Assets/Model/SurvivorHome` (its textures at 1024, the white cloth darkened by ~40 % or the
   television burns it out).
-- `Ray.prefab` (Humanoid, 1.72 m: `Ray_Sit`, `Ray_SitFacepalm`, `Ray_Phone`, `Ray_Argue`) and `Bob.prefab` (Generic, 1.9 m: `Bob_Idle`,
-  `Bob_Talking`, `Bob_Pointing`, `Bob_AngryPoint`) in `Assets/_Prefabs/Npc`. Outside Ray wears his game outfit (`Ray.prefab`);
+- `Ray.prefab` (Humanoid, 1.72 m: `Ray_Sit`, `Ray_SitFacepalm`, `Ray_Phone`, `Ray_Argue`, `Ray_Talk` = the gesture on "one in the morning", Bob's Talking clip as Humanoid) and `Bob.prefab` (Generic, 1.9 m: `Bob_Idle`,
+  `Bob_Talking`, `Bob_Pointing`, `Bob_Inspecting`, `Bob_AngryPoint`) in `Assets/_Prefabs/Npc`. Outside Ray wears his game outfit (`Ray.prefab`);
   he walks with the player's `Unarmed_Walk`, the mover's speed is measured from the clip's feet (`CutsceneCharacters.Stride`).
-- `SoftMesh` — rounded boxes (`steps: 1` = a low-poly chamfer, used by the television) and takeaway cartons.
+- `SoftMesh` — rounded boxes (`steps: 1` = a low-poly chamfer, used by the television) and takeaway cartons, `Phone`: the outline measured from the front view of `ArtSource/Textures/cell_phone.png`, the six
+  views packed into one 512 px atlas `Cell_Phone.jpg` (`PHONE` in the media script; its boxes are repeated in `SoftMesh.Phone`). On the table and in the hand.
 - `Shot.Hidden` — a set piece removed for one shot: the side view looks through `LeftSide` (the left wall and all that hangs on it).
 
 ## Rules of the picture (user's decisions, `Docs/tasks/T-010.md`)
@@ -67,17 +70,17 @@ The plan and the lines: `Docs/Story/Cutscenes.md`. Done so far: **K1 «Звон�
 | Shot | s | Channel |
 |---|---|---|
 | 0.6 s of nothing but the colour the winter intro ends in (`IntroEndScreen.Snow`), then static, caption «Шестью месяцами ранее» | 0–3.4 | static |
-| Park at night, fire behind the forest | 3.4–7.8 | weather from 6.6, muffled by the wall |
+| Park at night, fire behind the forest; Bob kneels at the pickup and inspects it | 3.4–7.8 | weather from 6.6, muffled by the wall |
 | Room from behind the sofa | 7.8–12.2 | talk show 9.0, "Please Stand By" 11.2 |
 | Side view through the left wall: bored, then leans back to the music | 12.2–17.2 | music 13.2, sign-off 17.0 |
 | "Programming will resume tomorrow" | 17.2–20.0 | |
 | From behind, hand back to the face; the phone buzzes from 22.9 | 20.0–24.6 | |
 | The phone crawls on the table, «ДЖОДИ» | 24.6–27.6 | |
-| The call on the sofa: from behind (leaning back), side view (sits up), from behind closer; beeps at 43.1 | 27.6–45.4 | |
-| Ray walks up to the pickup on the lawn while Bob is already shouting; stops | 45.4–50.0 | street |
-| Bob: «Это газон…» | 50.0–54.2 | |
-| Ray: «Боб, час ночи» | 54.2–56.4 | |
-| Bob: «А газон, по-твоему…» | 56.4–62.6 | |
-| The pickup backs over the sign «No parking» | 62.6–66.2 | |
-| It leaves up the drive, Bob looks after it | 66.2–71.2 | |
-| Bob with the crooked sign, «Ну и придурок!» ("What a dumb ass!"); two ticks climb the wall of his trailer; black | 71.2–77.4 | |
+| The call on the sofa: from behind (leaning back), side view (sits up), from behind closer; beeps at 43.1, he takes the phone from his ear and looks at it: «Какого хрена?..» | 27.6–48.0 | |
+| Ray walks up to the pickup on the lawn while Bob is already shouting; stops | 48.0–52.6 | street |
+| Bob: «Это газон…» | 52.6–56.8 | |
+| Ray: «Боб, час ночи» | 56.8–59.0 | |
+| Bob: «А газон, по-твоему…» | 59.0–65.2 | |
+| The pickup backs over the sign «No parking» | 65.2–68.8 | |
+| It leaves up the drive, Bob looks after it | 68.8–73.8 | |
+| Bob with the crooked sign, «Ну и придурок!» ("What a dumb ass!"); two ticks climb the wall of his trailer; black | 73.8–80.0 | |

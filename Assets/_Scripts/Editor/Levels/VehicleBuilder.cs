@@ -127,6 +127,7 @@ namespace Crowds.EditorTools
 			BuildHumvee(vehicles);
 			BuildMrap(vehicles);
 			BuildSheriff(vehicles);  // County Sheriff cruiser: VehicleBuilder.Sheriff.cs
+			BuildCompactPickup(vehicles); // Ray's pickup: VehicleBuilder.Compact.cs
 			BuildTrailers(vehicles); // trailer park: VehicleBuilder.Trailers.cs
 
 			if (placeInLevel)
@@ -419,9 +420,9 @@ namespace Crowds.EditorTools
 		/// Flat glass panel on the cab side (both sides), just proud of it: <paramref name="zy"/> is its convex outline
 		/// (z, y); the side leans in from (hwBelt, belt) to (hwRail, rail).
 		/// </summary>
-		private static void SideGlass(VehicleMesh m, float belt, float hwBelt, float rail, float hwRail, Vector2[] zy)
+		private static void SideGlass(VehicleMesh m, float belt, float hwBelt, float rail, float hwRail, Vector2[] zy,
+			Sw slot = Sw.Glass, float proud = 0.006f)
 		{
-			const float proud = 0.006f;
 			float X(float y) => Mathf.Lerp(hwBelt, hwRail, Mathf.InverseLerp(belt, rail, y)) + proud;
 			var c = Vector2.zero;
 			foreach (var p in zy) c += p;
@@ -434,7 +435,7 @@ namespace Crowds.EditorTools
 				{
 					var a = zy[i];
 					var b = zy[(i + 1) % zy.Length];
-					m.Tri(Sw.Glass, cc, new Vector3(side * X(a.y), a.y, a.x), new Vector3(side * X(b.y), b.y, b.x), out_);
+					m.Tri(slot, cc, new Vector3(side * X(a.y), a.y, a.x), new Vector3(side * X(b.y), b.y, b.x), out_);
 				}
 			}
 		}
@@ -451,7 +452,52 @@ namespace Crowds.EditorTools
 					m.BoxPair(Sw.Paint, new Vector3(x, y, (s + e) * 0.5f), new Vector3(proud, half * 2f, e - s));
 		}
 
+		// ================================================================== mud (VehicleMud, ArtSource/make_vehicle_mud.py)
+
+		private const string MudLivery = "VehicleDetails_Mud";
+		private const float MudHeight = 0.476f, MudT = 0.005f;
+
+		/// <summary>
+		/// Mud thrown up behind the wheels: pictures of the side from <paramref name="y"/> up, the foot of the arch
+		/// (+ <paramref name="band"/> of its lip) at its place in the picture. The front one carries the rust of the sill too
+		/// (rust_edge_b, 0.67 × 0.23 m from its rear end). Needs the variant to have <see cref="MudLivery"/>.
+		/// </summary>
+		private static void MudBehindArch(VehicleMesh m, bool front, BodyKey[] body, Arch arch, float y, float band = 0f, float lip = 0f,
+			float yMax = float.MaxValue)
+		{
+			string id = front ? "mud_front" : "mud_rear";
+			var (z0, z1) = MudSpan(front, arch);
+			m.SkinPicture(id, body, z0, z1, y, y + MudHeight, MudT, arch, band, yMax);
+			if (band > 0f)
+				m.LipPicture(id, body, z0, z1, y, y + MudHeight, lip + 0.002f, arch, band);
+		}
+
+		private static (float z0, float z1) MudSpan(bool front, Arch arch)
+		{
+			float z0 = arch.Z - arch.Radius - (front ? 0.665f : 0.48f);
+			return (z0, z0 + (front ? 0.97f : 0.735f));
+		}
+
+		/// <summary>The same mud on a moulding of black plastic that crosses the picture 0.281-0.326 m above its bottom.</summary>
+		private static void MudOnStrip(VehicleMesh m, bool front, BodyKey[] body, Arch arch, float y0, float y1, float t, float zMax)
+		{
+			var (z0, z1) = MudSpan(front, arch);
+			m.SkinStrip(front ? "mud_front_strip" : "mud_rear_strip", body, z0, z1, zMax, y0, y1, t);
+		}
+
 		// ================================================================== late-'60s pickup (ref Pickup1)
+
+		[MenuItem("Tools/Crowds/Content/Build Old Pickups")]
+		public static void BuildOldPickupsOnly()
+		{
+			EnsureVehicleFolders();
+			var vehicles = new Dictionary<string, VehicleInfo>();
+			BuildOldPickup(vehicles);
+			// The pieces it flies apart into (Trailer Park) are cut from this mesh.
+			VehicleDebrisBuilder.For(AssetDatabase.LoadAssetAtPath<Mesh>($"{MeshFolder}/PickupOld.asset"));
+			AssetDatabase.SaveAssets();
+			Debug.Log($"{Log} Old pickups built.");
+		}
 
 		private static void BuildOldPickup(Dictionary<string, VehicleInfo> vehicles)
 		{
@@ -531,7 +577,7 @@ namespace Crowds.EditorTools
 			m.BoxPair(Sw.Chrome, new Vector3(Mathf.Lerp(hwBelt, hwRail, (1.38f - belt) / (rail - belt)) + 0.006f, 1.38f, 0.45f),
 				new Vector3(0.02f, 0.385f, 0.025f), Quaternion.Euler(0, 0, tumble)); // vent window post
 			foreach (float z in new[] { 0.95f, -0.4f }) // door seams
-				m.SkinPatchPair(Sw.Black, front, z - 0.009f, z + 0.009f, 0.46f, 1.15f, 0.004f);
+				m.SkinPatchPair(Sw.Black, front, z - 0.009f, z + 0.009f, 0.46f, 1.15f, 0.007f); // over the mud
 			m.SkinPatchPair(Sw.Chrome, front, -0.3f, -0.2f, 1.02f, 1.055f, 0.014f); // handle
 			m.BoxPair(Sw.Chrome, new Vector3(1.0f, 1.165f, 0.8f), new Vector3(0.2f, 0.025f, 0.025f));
 			m.BoxPair(Sw.Chrome, new Vector3(1.1f, 1.25f, 0.8f), new Vector3(0.03f, 0.16f, 0.2f));
@@ -561,16 +607,17 @@ namespace Crowds.EditorTools
 			// fender and tailgate bottoms; patches on the doors, fenders, bed sides and the hood (not mirrored).
 			const float rt = 0.004f;
 			// Only in places (not the whole bottom edge), different on the two sides, low on the panels. All on the skin.
-			RustSide(m, "rust_edge_b", front, rt, 0.46f, 0.2f, -0.4f, 0.5f, 1f);         // cab sill, right
-			RustSide(m, "rust_edge_a", front, rt, 0.46f, 0.15f, 0.05f, 0.85f, -1f);      // cab sill, left
+			// Behind the wheels it goes on under the mud (MudBehindArch).
+			RustSide(m, "rust_edge_b", front, rt, 0.452f, 0.23f, -0.265f, 0.405f, 1f);   // cab sill, right
+			MudBehindArch(m, true, front, archF, 0.452f, yMax: 0.83f); // up to the side crease
+			MudBehindArch(m, false, bed, archR, 0.452f, yMax: 0.83f);
 			RustSide(m, "rust_edge_a", front, rt, 0.48f, 0.14f, 1.9f, 2.22f);            // front fender tips
 			RustSide(m, "rust_edge_b", bed, rt, 0.46f, 0.18f, -0.94f, -0.6f, 1f);        // bed side ahead of the arch, right
-			RustSide(m, "rust_edge_a", bed, rt, 0.46f, 0.15f, -2.2f, -1.86f, -1f);       // bed side behind the arch, left
 			RustEnd(m, "rust_edge_a", -2.224f, -1f, 0.49f, 0.15f, 0.6f);                 // tailgate bottom
 			void Spot(string id, BodyKey[] body, float sx, float z, float y, float len, float h) =>
 				m.SkinDecal(id, body, sx, z - len * 0.5f, z + len * 0.5f, y - h * 0.5f, y + h * 0.5f, rt);
-			Spot("rust_spot_b", front, 1f, 0.28f, 0.64f, 0.46f, 0.32f);
-			Spot("rust_spot_c", front, -1f, 0.55f, 0.65f, 0.36f, 0.3f);
+			Spot("rust_spot_b", front, 1f, 0.12f, 0.84f, 0.46f, 0.3f);
+			Spot("rust_spot_c", front, -1f, 0.16f, 0.62f, 0.36f, 0.3f);
 			Spot("rust_spot_a", front, 1f, 1.82f, 0.98f, 0.2f, 0.22f);
 			Spot("rust_spot_c", bed, -1f, -1.68f, 1.0f, 0.32f, 0.25f);
 			Spot("rust_spot_a", bed, 1f, -2.02f, 1.0f, 0.2f, 0.25f);
@@ -590,14 +637,14 @@ namespace Crowds.EditorTools
 				[Sw.Paint] = new(0.4f, 0.62f, 0.56f, 0.1f, 0.3f),
 				[Sw.Paint2] = new(0.88f, 0.86f, 0.78f, 0f, 0.3f),
 				[Sw.Paint3] = new(0.45f, 0.24f, 0.13f, 0f, 0.1f),
-			}, Rust.All, rim: "dogdish_ww"), footprint);
+			}, Rust.All, "dogdish_ww", MudLivery), footprint);
 			vehicles["PickupOld_Rust"] = SaveVehicle("PickupOld_Rust", mesh, Variant("PickupOld_Rust", new()
 			{
 				[Sw.Paint] = new(0.43f, 0.21f, 0.12f, 0.05f, 0.15f),
 				[Sw.Paint2] = new(0.52f, 0.52f, 0.49f, 0f, 0.1f),
 				[Sw.Paint3] = new(0.62f, 0.3f, 0.09f, 0f, 0.05f),
 				[Sw.Chrome] = new(0.62f, 0.62f, 0.6f, 0.6f, 0.4f),
-			}, Rust.All, rim: "rust_steel"), footprint);
+			}, Rust.All, "rust_steel", MudLivery), footprint);
 		}
 
 		// ================================================================== '80s compact sedan (ref 3dREFS/SedanCompact)
@@ -1200,11 +1247,11 @@ namespace Crowds.EditorTools
 
 		/// <summary>Four <see cref="VehicleMesh.Wheel"/>s (tyre with a shoulder, dished rim, hub cap, optional whitewall).</summary>
 		private static void Wheels(VehicleMesh m, float r, float w, float x, float zF, float zR, float rimR,
-			float whitewall = 0f, int seg = 10)
+			float whitewall = 0f, int seg = 10, bool back = false)
 		{
 			foreach (float z in new[] { zF, zR })
 				foreach (float side in new[] { -1f, 1f })
-					m.Wheel(new Vector3(side * x, r, z), r, w, side, Sw.Tire, rimR, whitewall, seg);
+					m.Wheel(new Vector3(side * x, r, z), r, w, side, Sw.Tire, rimR, whitewall, seg, back);
 		}
 
 		/// <summary>Dark underbody block (no bottom face), so the gap under the body doesn't show the far side.</summary>
@@ -1299,11 +1346,11 @@ namespace Crowds.EditorTools
 
 		/// <summary>Palette material Veh_{name} (+ its two palette textures): base colours with the overrides on top.</summary>
 		private static Material Variant(string name, Dictionary<Sw, Swatch> overrides, Rust rust = Rust.None,
-			string rim = "steel", string livery = null)
+			string rim = "steel", params string[] liveries)
 		{
 			string matName = $"Veh_{name}";
 			BuiltMaterials.Add(matName);
-			return VehicleMesh.PaletteMaterial(MatFolder, PaletteFolder, matName, BasePalette(), overrides, rust, rim, livery);
+			return VehicleMesh.PaletteMaterial(MatFolder, PaletteFolder, matName, BasePalette(), overrides, rust, rim, liveries);
 		}
 
 		/// <summary>

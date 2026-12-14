@@ -63,7 +63,7 @@
 
 | Для чего | Готовое |
 |---|---|
-| Пикап Рэя / Джоди | `PickupOld_Rust` / `PickupOld_Teal` |
+| Пикап Рэя / Джоди | `Pickup_Ray` / `PickupOld_Teal` |
 | Дом на колёсах | `Motorhome_Cream` |
 | Трейлеры, трава, дорога | набор уровня «Трейлер-парк» |
 | Машина шерифа с мигалкой | `Sheriff_Cruiser_Lights` |

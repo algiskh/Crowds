@@ -79,14 +79,14 @@ namespace Crowds.EditorTools
 		private static Texture2D Picture(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>(Textures + name + ".jpg");
 		private static AudioClip Sound(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>(Sounds + name + ".ogg");
 
-		private static Material Lit(string name, Color color, float smoothness, float metallic = 0f, string texture = null, float perMetre = 1f)
+		private static Material Lit(string name, Color color, float smoothness, float metallic = 0f, string texture = null, float perMetre = 1f, float perMetreY = 0f)
 		{
 			var m = Own(name, "Universal Render Pipeline/Lit");
 			m.SetColor("_BaseColor", color);
 			m.SetFloat("_Smoothness", smoothness);
 			m.SetFloat("_Metallic", metallic);
 			m.SetTexture("_BaseMap", texture == null ? null : Picture(texture));
-			m.SetTextureScale("_BaseMap", Vector2.one * perMetre);
+			m.SetTextureScale("_BaseMap", new Vector2(perMetre, perMetreY > 0f ? perMetreY : perMetre));
 			m.SetFloat("_EnvironmentReflections", 0f);
 			m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
 			EditorUtility.SetDirty(m);
@@ -279,6 +279,7 @@ namespace Crowds.EditorTools
 			Fill(so.FindProperty("_actors"), _actors);
 			Fill(so.FindProperty("_movers"), _movers);
 			so.FindProperty("_tv").objectReferenceValue = tv;
+			so.FindProperty("_exhaust").objectReferenceValue = _exhaust;
 			so.FindProperty("_volume").objectReferenceValue = volume;
 			so.FindProperty("_pipeline").objectReferenceValue = Pipeline();
 			so.FindProperty("_outside").objectReferenceValue = outside.gameObject;

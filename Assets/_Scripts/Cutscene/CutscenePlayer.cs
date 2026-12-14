@@ -52,6 +52,7 @@ public sealed class CutscenePlayer : MonoBehaviour
 	[SerializeField] private CutsceneActor[] _actors = Array.Empty<CutsceneActor>();
 	[SerializeField] private CutsceneMover[] _movers = Array.Empty<CutsceneMover>();
 	[SerializeField] private CutsceneTv _tv;
+	[SerializeField] private CutsceneExhaust _exhaust;
 	[SerializeField] private Line[] _lines = Array.Empty<Line>();
 	[SerializeField] private Noise[] _noises = Array.Empty<Noise>();
 	[SerializeField] private Volume _volume;
@@ -217,6 +218,8 @@ public sealed class CutscenePlayer : MonoBehaviour
 		view.SetPositionAndRotation(Vector3.Lerp(shot.From.position, shot.To.position, ease),
 			Quaternion.Slerp(shot.From.rotation, shot.To.rotation, ease) * Quaternion.Euler(Wander(index + 0.3f), Wander(index + 40.7f), Wander(index + 80.1f) * 0.4f));
 		_camera.fieldOfView = Mathf.Lerp(shot.FovFrom, shot.FovTo, ease);
+		if (_exhaust != null && shot.Outside)
+			_exhaust.Evaluate(time, view);
 		if (_focus != null && shot.Focus != null)
 			_focus.focusDistance.Override(Mathf.Max(0.2f, Vector3.Dot(shot.Focus.position - view.position, view.forward)));
 

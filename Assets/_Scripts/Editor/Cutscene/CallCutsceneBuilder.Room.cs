@@ -24,7 +24,9 @@ namespace Crowds.EditorTools
 		private static Material Dark => Lit("Room_Dark", new Color(0.055f, 0.055f, 0.06f), 0.45f);
 		private static Material Metal => Lit("Room_Metal", new Color(0.55f, 0.56f, 0.58f), 0.6f, 0.7f);
 		private static Material Red => Lit("Room_Red", new Color(0.5f, 0.07f, 0.06f), 0.15f);
-		private static Material Wood => Lit("Room_Furniture", new Color(0.3f, 0.19f, 0.11f), 0.35f);
+		private static Material Wood => Lit("Room_Furniture", new Color(0.5f, 0.46f, 0.5f), 0.35f, 0f, "Furniture_Wood", 1.6f);
+		private static Material PhoneSkin => Lit("Phone", Color.white, 0.1f, 0f, "Cell_Phone");
+		private const float PhoneTop = SoftMesh.PhoneThickness + 0.0003f, PhoneScreenZ = 0.0195f, PhoneScreen = 0.028f;
 
 		// Everything on the left wall: hidden when the camera looks from that side, like the fourth wall of a stage.
 		private static Transform _leftSide;
@@ -34,15 +36,15 @@ namespace Crowds.EditorTools
 		{
 			_leftSide = Child(_room, "LeftSide");
 			var wood = Lit("Room_Panelling", new Color(0.82f, 0.95f, 1f), 0.3f, 0f, "Wood_Panelling", 0.8f);
-			var carpet = Lit("Room_Carpet", new Color(0.82f, 0.78f, 0.74f), 0.04f, 0f, "Carpet", 1.1f);
-			var ceiling = Lit("Room_Ceiling", new Color(0.62f, 0.6f, 0.54f), 0.1f);
+			var floor = Lit("Room_Floor", new Color(0.62f, 0.55f, 0.48f), 0.3f, 0f, "Floor_Wood", 1.1f, 0.74f); // boards 10 cm wide, along the trailer
+			var ceiling = Lit("Room_Ceiling", new Color(0.62f, 0.6f, 0.54f), 0.3f, 0f, "Metal_Ceiling", 1.15f, 1.63f);
 			var trim = Lit("Room_Trim", new Color(0.24f, 0.15f, 0.09f), 0.3f);
 			var root = Child(_room, "Walls");
 			const float t = 0.08f;
 			const float length = Front - Back, mid = (Front + Back) * 0.5f;
 			void Wall(string name, float x0, float x1, float y0, float y1, float z0, float z1) =>
 				Soft(name, x1 < 0f ? _leftSide : root, wood, P((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f), P(x1 - x0, y1 - y0, z1 - z0), 0.002f);
-			Soft("Floor", root, carpet, P(0f, -0.05f, mid), P(HalfX * 2f + 0.2f, 0.1f, length + 0.2f), 0.002f);
+			Soft("Floor", root, floor, P(0f, -0.05f, mid), P(HalfX * 2f + 0.2f, 0.1f, length + 0.2f), 0.002f);
 			Soft("Ceiling", root, ceiling, P(0f, Height + 0.05f, mid), P(HalfX * 2f + 0.2f, 0.1f, length + 0.2f), 0.002f);
 			Wall("WallFront", -HalfX, HalfX, 0f, Height, Front, Front + t);
 			Wall("WallBack", -HalfX, HalfX, 0f, Height, Back - t, Back);
@@ -108,7 +110,7 @@ namespace Crowds.EditorTools
 
 		private static void BuildFurniture()
 		{
-			var fabric = Lit("Room_Sofa", new Color(0.33f, 0.23f, 0.16f), 0.1f);
+			var fabric = Lit("Room_Sofa", new Color(0.7f, 0.66f, 0.64f), 0.38f, 0f, "Sofa_Leather", 1.3f);
 			var white = Lit("Room_Enamel", new Color(0.7f, 0.69f, 0.64f), 0.55f);
 			var cream = Lit("Room_Cream", new Color(0.74f, 0.68f, 0.54f), 0.15f);
 			Material wood = Wood, dark = Dark, metal = Metal, red = Red;
@@ -153,13 +155,11 @@ namespace Crowds.EditorTools
 					Soft("Leg", table, wood, P(x * 0.18f, 0.225f, zz * 0.18f), P(0.035f, 0.45f, 0.035f), 0.006f);
 			var phone = Child(table, "Phone");
 			phone.SetLocalPositionAndRotation(P(0.08f, 0.475f, -0.08f), Quaternion.Euler(0f, 46f, 0f));
-			Soft("Body", phone, dark, P(0f, 0.009f, 0f), P(0.047f, 0.018f, 0.105f), 0.008f);
-			Soft("Screen", phone, metal, P(0f, 0.0185f, 0.024f), P(0.035f, 0.002f, 0.036f), 0.0008f);
-			Soft("Keys", phone, Lit("Phone_Keys", new Color(0.16f, 0.17f, 0.18f), 0.2f), P(0f, 0.0185f, -0.024f), P(0.033f, 0.002f, 0.036f), 0.0008f);
+			Put("Body", phone, PhoneSkin, _soft.Phone(), Vector3.zero);
 
 			// Kitchen along the wall of the door, behind the sofa: lockers over the windows, as in a real trailer.
 			var kitchen = Child(_room, "Kitchen");
-			var front = Lit("Room_Cabinet", new Color(0.52f, 0.36f, 0.21f), 0.3f);
+			var front = Lit("Room_Cabinet", new Color(0.85f, 0.78f, 0.8f), 0.35f, 0f, "Furniture_Wood", 1.6f);
 			const float z0 = -3f, z1 = -0.92f, length = z1 - z0, side = HalfX - 0.26f;
 			Soft("Counter", kitchen, wood, P(side, 0.44f, (z0 + z1) * 0.5f), P(0.5f, 0.86f, length), 0.008f);
 			Soft("Worktop", kitchen, white, P(side - 0.01f, 0.89f, (z0 + z1) * 0.5f), P(0.56f, 0.04f, length + 0.03f), 0.008f);

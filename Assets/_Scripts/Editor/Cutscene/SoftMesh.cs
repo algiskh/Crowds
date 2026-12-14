@@ -167,6 +167,94 @@ namespace Crowds.EditorTools
 			return Save("Screen", v, null, uv, t);
 		}
 
+		internal const float PhoneLength = 0.1075f, PhoneThickness = 0.0212f;
+
+		/// <summary>The cell phone lying on its back, its top toward +Z. The outline is measured from the front view of
+		/// ArtSource/Textures/cell_phone.png, the pictures of the sides are in the atlas Cell_Phone.jpg (make_cutscene_media.py, PHONE).</summary>
+		internal Mesh Phone()
+		{
+			if (_meshes.TryGetValue("Phone", out var ready))
+				return ready;
+			// From the top down: how far along the phone, half of its width there; both in lengths of the phone.
+			var half = new Vector2[]
+			{
+				new(0f, 0.03f), new(0.004f, 0.085f), new(0.012f, 0.135f), new(0.023f, 0.17f), new(0.04f, 0.188f), new(0.08f, 0.199f), new(0.2f, 0.207f), new(0.42f, 0.211f),
+				new(0.65f, 0.204f), new(0.85f, 0.192f), new(0.93f, 0.186f), new(0.965f, 0.178f), new(0.982f, 0.16f), new(0.993f, 0.118f), new(1f, 0.05f),
+			};
+			int rows = half.Length, n = rows * 2;
+			var rim = new Vector2[n]; // x, z; clockwise from above
+			for (int i = 0; i < rows; i++)
+			{
+				rim[i] = new Vector2(half[i].y, 0.5f - half[i].x) * PhoneLength;
+				rim[n - 1 - i] = new Vector2(-rim[i].x, rim[i].y);
+			}
+			var outward = new Vector2[n];
+			for (int i = 0; i < n; i++)
+			{
+				Vector2 along = rim[(i + 1) % n] - rim[(i + n - 1) % n];
+				outward[i] = new Vector2(-along.y, along.x).normalized;
+			}
+			const float wide = 0.4217f * PhoneLength, t0 = PhoneThickness * 0.25f, t1 = PhoneThickness * 0.74f;
+			// s, r = 0..1 across and up a view; a little inside its edge.
+			Vector2 At(RectInt view, float s, float r) => new((view.x + Mathf.Lerp(0.012f, 0.988f, s) * view.width) / 512f,
+				1f - (view.y + (1f - Mathf.Lerp(0.008f, 0.992f, r)) * view.height) / 512f);
+			RectInt front = new(2, 6, 211, 500), right = new(217, 6, 98, 500), left = new(319, 6, 98, 500), back = new(421, 6, 89, 202),
+				top = new(421, 214, 89, 33), bottom = new(421, 253, 89, 33);
+			var v = new List<Vector3>();
+			var normals = new List<Vector3>();
+			var uv = new List<Vector2>();
+			var t = new List<int>();
+
+			// Front and back: a flat middle and a bevel, both seen on the picture of that side.
+			foreach (bool up in new[] { true, false })
+			{
+				Vector3 axis = up ? Vector3.up : Vector3.down;
+				int first = v.Count;
+				void Add(Vector2 p, float y, Vector3 normal)
+				{
+					v.Add(new Vector3(p.x, y, p.y));
+					normals.Add(normal.normalized);
+					uv.Add(At(up ? front : back, 0.5f + (up ? p.x : -p.x) / wide, 0.5f + p.y / PhoneLength));
+				}
+				float flat = up ? PhoneThickness : 0f;
+				Add(Vector2.zero, flat, axis);
+				for (int i = 0; i < n; i++)
+				{
+					var side = new Vector3(outward[i].x, 0f, outward[i].y);
+					Add(rim[i] - outward[i] * 0.0035f, flat, axis);
+					Add(rim[i], up ? t1 : t0, axis * 0.35f + side);
+				}
+				for (int i = 0; i < n; i++)
+				{
+					int a = first + 1 + i * 2, b = first + 1 + (i + 1) % n * 2;
+					Tri(v, t, first, a, b, axis);
+					Vector3 o = axis + new Vector3(outward[i].x, 0f, outward[i].y);
+					Tri(v, t, a, a + 1, b + 1, o);
+					Tri(v, t, a, b + 1, b, o);
+				}
+			}
+
+			// The band between them, each piece from the view it faces.
+			for (int i = 0; i < n; i++)
+			{
+				int k = (i + 1) % n, first = v.Count;
+				Vector2 faces = outward[i] + outward[k];
+				bool flank = Mathf.Abs(faces.x) > Mathf.Abs(faces.y);
+				foreach (int c in new[] { i, k })
+					foreach (float y in new[] { t0, t1 })
+					{
+						v.Add(new Vector3(rim[c].x, y, rim[c].y));
+						normals.Add(new Vector3(outward[c].x, 0f, outward[c].y));
+						float depth = y / PhoneThickness, x = rim[c].x / wide, z = 0.5f + rim[c].y / PhoneLength;
+						uv.Add(flank ? faces.x > 0f ? At(right, 1f - depth, z) : At(left, depth, z) : faces.y > 0f ? At(top, 0.5f - x, depth) : At(bottom, 0.5f + x, depth));
+					}
+				var o = new Vector3(faces.x, 0f, faces.y);
+				Tri(v, t, first, first + 1, first + 3, o);
+				Tri(v, t, first, first + 3, first + 2, o);
+			}
+			return Save("Phone", v, normals, uv, t);
+		}
+
 		/// <summary>A conifer 1 m tall: a trunk and ragged tiers of branches.</summary>
 		internal Mesh Pine(int seed)
 		{

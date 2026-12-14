@@ -123,6 +123,7 @@ MonoBehaviour:
     From: 0
     Span: 0
     Rate: 0
+    Step: 0
   _layerCues: []
   _layerMask: {fileID: 0}
   _chest: {fileID: 8285431287881294517}
@@ -135,3 +136,4 @@ MonoBehaviour:
   _holdingHand: {fileID: 0}
   _grip: {x: 0, y: 0, z: 0}
   _holdFrom: 0
+  _gripTurn: {x: 0, y: 0, z: 0, w: 1}

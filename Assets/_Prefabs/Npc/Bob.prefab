@@ -109,6 +109,7 @@ MonoBehaviour:
     From: 0
     Span: 0
     Rate: 0
+    Step: 0
   _layerCues: []
   _layerMask: {fileID: 0}
   _chest: {fileID: 522988262782043745}
@@ -121,6 +122,7 @@ MonoBehaviour:
   _holdingHand: {fileID: 0}
   _grip: {x: 0, y: 0, z: 0}
   _holdFrom: 0
+  _gripTurn: {x: 0, y: 0, z: 0, w: 1}
 --- !u!4 &2009522046875544006 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1852576806548013000, guid: 2327e8ed8c3a97147a693aca9ac92be3, type: 3}

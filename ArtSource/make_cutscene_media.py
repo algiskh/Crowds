@@ -4,9 +4,11 @@
 
 ArtSource/Cutscene/tv_snapshotN.png -> Assets/Textures/Cutscene/tv_<channel>.jpg (4:3, black edges cut)
 ArtSource/Cutscene/tv_*.mp3         -> Assets/_Sounds/Cutscene/*.ogg (mono, one loudness)
-made here: tv_static.ogg, night_crickets.ogg, phone_*.ogg, room_hum.ogg, pickup_*.ogg, sign_crunch.ogg, Wood_Panelling.jpg, Carpet.jpg,
+ArtSource/Sounds/mess_sound{1,2}.mp3 -> phone_mess.ogg (both looped, as heard from the phone's speaker)
+made here: tv_static.ogg, night_crickets.ogg, phone_*.ogg, room_hum.ogg, pickup_*.ogg, sign_crunch.ogg, Wood_Panelling.jpg,
            Sign_NoParking.jpg, phone_jody.jpg
 ArtSource/Cutscene/pizza_box*.png  -> Pizza_Box.jpg (lid), Pizza_Inside.jpg (bottom with the crusts), 256 px
+ArtSource/Textures/{floor_wood_seamless,furniture_wood,sofa_leather,metal_ceiling} -> 512 px; cell_phone.png -> Cell_Phone.jpg (atlas, 512 px)
 """
 import os
 import subprocess
@@ -121,18 +123,41 @@ def panelling():
     Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).save(os.path.join(TEX, "Wood_Panelling.jpg"), quality=90)
 
 
-def carpet():
-    """Worn brown shag, seamless."""
-    r = np.random.default_rng(5)
-    n = 512
+def trailer():
+    """Floor, furniture, leather, ceiling of the trailer: seamless pictures of ArtSource/Textures at 512 px. Of the ceiling one panel."""
+    src = os.path.join(ROOT, "ArtSource", "Textures")
+    for name, source, box in (("Floor_Wood", "floor_wood_seamless.jpg", None), ("Furniture_Wood", "furniture_wood.jpg", None),
+                              ("Sofa_Leather", "sofa_leather.png", None), ("Metal_Ceiling", "metal_ceiling.jpg", (1999, 1391, 3997, 2801))):
+        im = Image.open(os.path.join(src, source)).convert("RGB").crop(box) if box else Image.open(os.path.join(src, source)).convert("RGB")
+        im.resize((512, 512), Image.LANCZOS).save(os.path.join(TEX, name + ".jpg"), quality=86)
 
-    def noise(s):
-        f = np.fft.rfft2(r.normal(size=(n, n)))
-        q = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.rfftfreq(n)[None])
-        x = np.fft.irfft2(f * np.exp(-(q * s) ** 2), (n, n))
-        return x / np.abs(x).max()
-    v = .78 + .3 * noise(5) + .16 * noise(1.5) + .2 * noise(90)
-    Image.fromarray(np.clip(np.array([121, 92, 62]) * v[..., None], 0, 255).astype(np.uint8)).save(os.path.join(TEX, "Carpet.jpg"), quality=88)
+
+# View of the phone: its box in ArtSource/Textures/cell_phone.png, its place in the atlas (x, y, w, h). The places are repeated in SoftMesh.Phone.
+PHONE = {"front": ((153, 41, 592, 1082), (2, 6, 211, 500)), "right": ((1605, 46, 1810, 1082), (217, 6, 98, 500)),
+         "left": ((239, 1165, 442, 1985), (319, 6, 98, 500)), "back": ((818, 46, 1278, 1089), (421, 6, 89, 202)),
+         "top": ((769, 1487, 1359, 1709), (421, 214, 89, 33)), "bottom": ((1480, 1494, 1981, 1686), (421, 253, 89, 33))}
+
+
+def cell_phone():
+    """Six views of the phone moved close together: 2048 -> 512 px. The grey round them is covered with the colour of the edge."""
+    whole = Image.open(os.path.join(ROOT, "ArtSource", "Textures", "cell_phone.png")).convert("RGB")
+    atlas = Image.new("RGB", (512, 512), (40, 44, 54))
+    for box, (x, y, w, h) in PHONE.values():
+        im = whole.crop(box)
+        flat = np.asarray(im.filter(ImageFilter.MedianFilter(5))).astype(int)
+        out = np.asarray(im).copy()
+        solid = np.abs(flat - 54).max(2) > 13
+        for row, line in zip(out, solid):
+            at = np.flatnonzero(line)
+            if len(at) > 30:
+                a, b = at[0] + 6, at[-1] - 6  # past the light outline
+                row[:a], row[b:] = row[a], row[b]
+        good = [i for i, line in enumerate(solid) if line.sum() > out.shape[1] * .6]
+        out[:good[0] + 4], out[good[-1] - 4:] = out[good[0] + 4], out[good[-1] - 4]
+        im = Image.fromarray(out).resize((w, h), Image.LANCZOS)
+        atlas.paste(im.resize((w + 4, h + 4)), (x - 2, y - 2))  # the edge goes on round the picture: no seams in the mip levels
+        atlas.paste(im, (x, y))
+    atlas.save(os.path.join(TEX, "Cell_Phone.jpg"), quality=88)
 
 
 def pizza():
@@ -188,13 +213,39 @@ def phone():
 
 
 def hum():
-    """The room while Ray talks: the fridge, the empty air of the television. As long as the call."""
+    """The room while Ray talks: the fridge, the empty air of the television. From T.Phone to T.Bob of the builder.
+    Steps back while Jody is on the line (T.Call .. T.HangUp): her end has to be heard."""
     r = np.random.default_rng(15)
-    n = int((45.4 - 24.6) * SR)
+    n = int((48 - 24.6) * SR)
     t = np.arange(n) / SR
     x = np.sin(2 * np.pi * 60 * t) * .05 + np.sin(2 * np.pi * 120 * t + .6) * .07 + np.sin(2 * np.pi * 240 * t) * .015
-    x += band(r.normal(size=n), 80, 500) * .05 + band(r.normal(size=n), 1800, 7000) * .035
+    call = np.clip((t - 2.8) / .6, 0, 1) * np.clip((43.1 - 24.6 + .8 - t) / .8, 0, 1)
+    x = (x + band(r.normal(size=n), 80, 500) * .05) * (1 - .4 * call) + band(r.normal(size=n), 1800, 7000) * .035 * (1 - .75 * call)
     save("room_hum", x * np.clip(t / 2.5, 0, 1) * np.clip((t[-1] - t) / .05, 0, 1))
+
+
+def phone_mess():
+    """The mess around Jody, from the earpiece: both recordings looped together, mono, narrow, a bit lower and crushed.
+    As long as the call (T.Call .. T.HangUp of the builder); cut off with it."""
+    n = int((43.1 - 27.6) * SR)
+    x = np.zeros(n)
+    # a different speed and start for each: the loops never meet in the same place
+    for number, speed, start, gain in ((1, .94, 0, .8), (2, .97, 3.1, 1)):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "ArtSource", "Sounds", f"mess_sound{number}.mp3"), "-ac", "1",
+                              "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+        y = np.frombuffer(raw, np.float32).astype(float)
+        y = np.interp(np.arange(0, len(y) - 1, speed), np.arange(len(y)), y)
+        y = loop(y / np.sqrt(np.mean(y * y)), .35)
+        x += gain * y[(np.arange(n) + int(start * SR)) % len(y)]
+    x = band(x, 420, 2900)
+    x = np.tanh(x / np.sqrt(np.mean(x * x)) * 1.1)  # the overloaded little speaker
+    hold = 5  # about 8.8 kHz, the line
+    x = np.repeat(x[::hold], hold)[:n]
+    x = band(x, 420, 3000)
+    x += band(np.random.default_rng(21).normal(size=n), 500, 3000) * .05
+    t = np.arange(n) / SR
+    x *= .16 / np.sqrt(np.mean(x * x)) * np.clip(t / .25, 0, 1) * np.clip((t[-1] - t) / .03, 0, 1)
+    save("phone_mess", np.clip(x, -.95, .95))
 
 
 def engine(seconds, rpm, load_):
@@ -251,10 +302,12 @@ if __name__ == "__main__":
     static()
     crickets()
     panelling()
-    carpet()
+    trailer()
+    cell_phone()
     pizza()
     signs()
     phone()
     hum()
+    phone_mess()
     pickup()
     crunch()

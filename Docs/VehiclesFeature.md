@@ -65,9 +65,25 @@ whitewall band: `whitewall()`, so the disc reaches the tyre and no whitewall qua
 `rust_spoke` / `rust_steel` from `wheel3/4.jpg`, `military_olive/tan/rust` drawn after `hmmwv_wheel_scheme.png` (beadlock
 bolt ring, 8 nuts; the rusty one mottled with `rust_metal.jpg`). The studio-white background in the openings becomes a
 dark drum. `Variant(name, overrides, rust, rim: "<style>")` copies the chosen picture into the variant's `rim` item
-(`VehicleMesh.LayRim`), so one mesh has different rims per colour: Pickup_Teal steel, Pickup_Red steel_white,
+(`VehicleMesh.LayRim`), so one mesh has different rims per colour: Pickup_Teal and Pickup_Ray steel, Pickup_Red steel_white,
 PickupOld_Teal dogdish_ww, PickupOld_Rust rust_steel (the old pickup's disc is `rimR` 0.27 of r 0.35, up to the tyre shoulder: no white ring on the rusty one), Sedan_Red steel, Sedan_Silver alloy, Sedan_Navy steel_dark, mail van
 steel, hazmat + ice-cream vans steel_white, Humvee military_olive, Mrap_Tan military_tan, Mrap_Wreck military_rust.
+
+## Mud
+
+`ArtSource/make_vehicle_mud.py` reads `ArtSource/Textures/mud_texture*.png` and writes:
+
+- `VehicleMud.png/.txt` — 512×512 atlas with alpha, the source for anything muddy: 13 single splats cut out of the chaotic
+  sheet (a splat = one connected piece of the alpha channel, neighbours that reach into its box are left out), turned level,
+  + the splash fan (`mud_splash`) and the arc (`mud_arc`). Not used at run time, so it isn't in the build.
+- `VehicleDetails_Mud.png/.txt` — a livery (laid over the detail atlas like the Sheriff's): pictures of the side behind the
+  front and the rear arch, the mud painted over the car's own paint, so it costs no material and no draw call. The front
+  picture carries the sill rust too. Takes the places of the C10 front and the E80 lamps: a car that uses those needs
+  another place.
+
+On a car: add `MudLivery` to the liveries of its `Variant`, call `MudBehindArch(m, front, body, arch, sillY)` per axle
+(`SkinPicture`: follows the skin and the sill and goes round the arch; with a lip also `LipPicture`), `MudOnStrip` for a
+black moulding. Has it: `Pickup_Ray`, `PickupOld_*`.
 
 ## Matching a reference (measuring kit)
 
@@ -83,6 +99,7 @@ compare) is the `/vehicle-ref` skill. Done so far: `Pickup` (C10), `Sedan`, `Hum
 |---|---|---|
 | `Pickup_Teal`, `Pickup_Red` | `Pickup` | '80s square-body regular-cab pickup (C10), **measured off the reference mesh** (`ArtSource/3dREFS/Pickup2`, skill `/vehicle-ref`): built at the reference's narrow game-model width (1.52 m), then stretched across by `ScaleX` to the real width (body 1.98, ~2.3 over the mirrors, which are added after the stretch); length 4.74, height 1.59, wheelbase 2.88, tyre r 0.335, flat-topped arches, hood 1.07 at the cowl dropping to 0.95 at the nose, raked windshield, body-line band (second colour: same teal on `Pickup_Teal` like the reference, white on `Pickup_Red`), one rounded side glass panel (`SideGlass`) leaving a paint sail at its foot for the mirror, door seams at z 0.89 / −0.12 (the rear one up to the roof) + above the sill, handle under the glass, bed flush with the cab, rails level with the cowl, open underneath. Silhouette IoU vs the stretched reference: side 0.95, front 0.94, top 0.98. Pivot not centred: the bumper ends at z +1.66 (driveway spots park nose to the garage), footprint centre z −0.71. |
 | `PickupOld_Teal`, `PickupOld_Rust` | `PickupOld` | Late-'60s pickup (F100 bumpside), 4.7 × 2.0 × 1.8 m. Round headlights in chrome bezels inside a full-width grille frame, side crease nose to tail, round arches, steep small windshield, narrow rounded roof in the second colour (white / primer), wood plank bed with steel strips, whitewalls + dog-dish caps, rust decals on both variants (`Rust.All`: partial lower rust on the sills / fender tips / bed sides / tailgate, different per side, patches on doors / hood / bed). Same pivot rule as `Pickup`. One slanted plane cuts the cab front (even-width A pillars); seams and creases are skin patches (`SkinPatchPair`) over a `BodyFlatArches` body, so they stay flush. The wheel-well `Tub` must stay **below the bed floor** (else it z-fights through it). |
+| `Pickup_Ray` | `PickupCompact` | **Ray's own car**: compact '90s regular-cab pickup (`VehicleBuilder.Compact.cs`, **Content ▸ Build Ray's Pickup**), measured from the blueprint `Assets/REFs/Vehicles/ford_ranger.gif` (no 3D reference): 4.68 × 1.76 × 1.69 m, wheelbase 2.82, tyre r 0.34. Teal, `steel` rims, rust along the sills (`RustSide`), no badges. Windshield of three flat panes (bowed in plan). Mouldings, arch lips (`VehicleMesh.SkinArchLip`), seams and rust lie on the body skin. Lamps and grille: livery `VehicleDetails_Compact` (`ArtSource/make_compact_livery.py`). One-piece tail lamps round the bed corners (`CompactTailLamps`), an exhaust pipe on the right, mud behind the wheels. Used in cutscene K1 (`Docs/CutsceneFeature.md`), not placed on levels. |
 | `Sedan_Red`, `Sedan_Silver`, `Sedan_Navy` | `Sedan` | mid-'80s three-box compact (E80-like), **measured off `ArtSource/3dREFS/SedanCompact`** (zip → FBX, scaled to 4.1 m — wheelbase 2.43 like the real car; skill `/vehicle-ref`), brought to our standard rather than copied: 4.15 × 1.65 × 1.39 m, wheels r 0.29 at z +1.27 / −1.16, round arches topping at 0.65, belt 0.97, flat roof 1.385 (z −1.08…0.32), upright side glass with a little tumblehome, thick C pillar, rear window down to a long flat trunk (0.99), hood 0.95 → 0.76 as one plane (collinear key tops, no creases across), upright nose with wide rectangular headlights + slatted grille (`head_e80`, `grille_e80`), black wrap-around bumpers (front: amber lamps + plate; rear lowered to 0.30–0.60 vs the ref's 0.28–0.70 so it isn't a black block), wide tail lamps (`tail_e80`) with the plate between, door seams z 0.74 / −0.20 / −1.20, black mirrors and handles, side crease at 0.62, dark sills (seams, crease, handles and sills are `VehicleMesh.SkinPatchPair` plates that follow the body's tumblehome and chamfers via `BodySkinX`; the silver one's sill rust is a `SkinDecal` wrapped the same way). IoU vs the reference: side 0.94, front 0.94, rear 0.93, top 0.97 (old '00s model vs this ref: 0.87 / 0.89 / 0.89 / 0.95). |
 | `Truck_Mail` | `Truck_Mail` | Postal delivery van (LLV), 4.45 × 1.9 × 2.12 m. One tall flat-sided box with a sloped windshield, short nose module with a black grille and square headlights, front wheel under the nose, heavy black bumpers, big mirrors on arms, door window, rear door with window and stacked round lights. White with a rub strip, a thin red stripe and a blue band (no eagle/lettering). |
 | `Truck_Hazmat` | `Truck_Mail` | Variant of `Truck_Mail` (SuburbLevelsBuilder): `Veh_Truck_Hazmat` palette (yellow, black band, orange stripe) + biohazard emblems on both sides and the roof. |

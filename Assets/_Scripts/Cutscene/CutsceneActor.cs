@@ -21,6 +21,8 @@ public sealed class CutsceneActor : MonoBehaviour
 		[Tooltip("Plays the clip from this second of it.")] public float From;
 		[Min(0f), Tooltip("Only this many seconds of the clip, there and back without a seam. 0 = the whole clip.")] public float Span;
 		[Min(0f), Tooltip("Speed of the clip. 0 = 1.")] public float Rate;
+		[Min(0f), Tooltip("Within the fade the feet step to the new place one after the other, lifted this high on bent knees, m. 0 = they slide.")]
+		public float Step;
 	}
 
 	[SerializeField] private Cue[] _cues = Array.Empty<Cue>();
@@ -35,6 +37,7 @@ public sealed class CutsceneActor : MonoBehaviour
 	[SerializeField] private Transform _holdingHand;
 	[SerializeField, Tooltip("Where the thing is in the axes of the hand, m.")] private Vector3 _grip;
 	[SerializeField] private float _holdFrom;
+	[SerializeField, Tooltip("The turn of the thing in the axes of the hand.")] private Quaternion _gripTurn = Quaternion.identity;
 
 	// A cue list in the graph.
 	private sealed class Track
@@ -58,6 +61,13 @@ public sealed class CutsceneActor : MonoBehaviour
 			}
 		}
 
+		public void Only(int index, float time)
+		{
+			_clips[index].SetTime(ClipTime(_cues[index], time));
+			for (int i = 0; i < _cues.Length; i++)
+				Mixer.SetInputWeight(i, i == index ? 1f : 0f);
+		}
+
 		public void Set(float time)
 		{
 			for (int i = 0; i < _cues.Length; i++)
@@ -75,6 +85,16 @@ public sealed class CutsceneActor : MonoBehaviour
 		}
 	}
 
+	// Where a foot stands before and after a cue with a step, in the axes of the character.
+	private struct Foot
+	{
+		public Transform Bone;
+		public Vector3 From, To;
+		public Quaternion TurnFrom, TurnTo;
+		public bool First;
+	}
+
+	private Foot[][] _steps;
 	private PlayableGraph _graph;
 	private Track _body, _layer;
 	private AnimationLayerMixerPlayable _layers;
@@ -88,12 +108,13 @@ public sealed class CutsceneActor : MonoBehaviour
 		Release();
 	}
 
-	public void Hold(Transform held, Transform hand, Vector3 grip, float from)
+	public void Hold(Transform held, Transform hand, Vector3 grip, Quaternion turn, float from)
 	{
 		_held = held;
 		_holdingHand = hand;
 		_grip = grip;
 		_holdFrom = from;
+		_gripTurn = turn;
 	}
 
 	/// <param name="press">0..1: a button of the remote is being pressed.</param>
@@ -110,21 +131,51 @@ public sealed class CutsceneActor : MonoBehaviour
 			_layers.SetInputWeight(1, Share(_layerCues[0], time));
 		}
 		_graph.Evaluate();
+		float curl = 0f;
+		for (int i = 1; i < _cues.Length; i++)
+			if (_steps[i] != null && time > _cues[i].Time && time < _cues[i].Time + _cues[i].Fade)
+				curl = Walk(_cues[i], _steps[i], (time - _cues[i].Time) / _cues[i].Fade);
 
 		// On top of the pose, in the character's own axes: the bones of different rigs point anywhere.
 		Vector3 right = transform.right, up = transform.up;
 		if (_chest != null && _breath > 0f)
 			_chest.rotation = Quaternion.AngleAxis(-_breath * (0.5f + 0.5f * Mathf.Sin(time * 1.65f)), right) * _chest.rotation;
+		if (_chest != null && curl > 0f)
+			_chest.rotation = Quaternion.AngleAxis(curl, right) * _chest.rotation;
 		if (_head != null && _headSway > 0f)
 			_head.rotation = Quaternion.AngleAxis((Mathf.PerlinNoise(time * 0.35f, 3.7f) - 0.5f) * 2f * _headSway, up) *
 			                 Quaternion.AngleAxis((Mathf.PerlinNoise(8.1f, time * 0.4f) - 0.5f) * 2f * _headSway, right) * _head.rotation;
 		if (_hand != null && press > 0f)
 			_hand.rotation = Quaternion.AngleAxis(_press * press, right) * _hand.rotation;
 		if (_held != null && _holdingHand != null && time >= _holdFrom)
+		{
+			_holdingHand.rotation = _held.rotation * Quaternion.Inverse(_gripTurn);
 			Reach(_holdingHand, _held.position - _holdingHand.rotation * _grip);
+		}
 	}
 
-	// Shoulder and elbow bring the wrist to the point; the hand keeps its turn, the elbow its side.
+	// The body goes from pose to pose, each foot stays where it is until its turn. Returns how much the chest leans in, degrees.
+	private float Walk(in Cue cue, Foot[] feet, float k)
+	{
+		foreach (var foot in feet)
+		{
+			float e = Ease(foot.First ? (k - 0.06f) / 0.56f : (k - 0.36f) / 0.56f), up = Mathf.Sin(Mathf.PI * e);
+			var at = Vector3.Lerp(foot.From, foot.To, e) + new Vector3(0f, cue.Step * up, -cue.Step * 0.5f * up);
+			var turn = Quaternion.AngleAxis(14f * up, Vector3.right) * Quaternion.Slerp(foot.TurnFrom, foot.TurnTo, e); // the toe hangs
+			foot.Bone.rotation = transform.rotation * turn;
+			Reach(foot.Bone, transform.TransformPoint(at));
+		}
+		return 7f * Mathf.Sin(Mathf.PI * Ease(k));
+	}
+
+	// Starts and ends softer than SmoothStep.
+	private static float Ease(float k)
+	{
+		k = Mathf.Clamp01(k);
+		return k * k * k * (k * (k * 6f - 15f) + 10f);
+	}
+
+	// Shoulder and elbow bring the wrist to the point (or hip and knee the ankle); the hand keeps its turn, the elbow its side.
 	private static void Reach(Transform hand, Vector3 target)
 	{
 		Transform elbow = hand.parent, shoulder = elbow.parent;
@@ -142,7 +193,8 @@ public sealed class CutsceneActor : MonoBehaviour
 
 	// How much of the cue has come in.
 	private static float Share(in Cue cue, float time) =>
-		cue.Fade <= 0f ? (time >= cue.Time ? 1f : 0f) : Mathf.SmoothStep(0f, 1f, (time - cue.Time) / cue.Fade);
+		cue.Fade <= 0f ? (time >= cue.Time ? 1f : 0f) : cue.Step > 0f ? Ease((time - cue.Time) / cue.Fade)
+		: Mathf.SmoothStep(0f, 1f, (time - cue.Time) / cue.Fade);
 
 	private static float ClipTime(in Cue cue, float time)
 	{
@@ -173,6 +225,39 @@ public sealed class CutsceneActor : MonoBehaviour
 		else
 			output.SetSourcePlayable(_body.Mixer);
 		_graph.Play();
+		MeasureSteps();
+	}
+
+	private void MeasureSteps()
+	{
+		_steps = new Foot[_cues.Length][];
+		var animator = GetComponent<Animator>();
+		for (int i = 1; i < _cues.Length; i++)
+		{
+			if (_cues[i].Step <= 0f || _cues[i].Fade <= 0f)
+				continue;
+			var feet = new Foot[2];
+			for (int pose = 0; pose < 2; pose++)
+			{
+				_body.Only(i - 1 + pose, _cues[i].Time);
+				_graph.Evaluate();
+				for (int f = 0; f < 2; f++)
+				{
+					var bone = feet[f].Bone = animator.GetBoneTransform(f == 0 ? HumanBodyBones.LeftFoot : HumanBodyBones.RightFoot);
+					var at = transform.InverseTransformPoint(bone.position);
+					var turn = Quaternion.Inverse(transform.rotation) * bone.rotation;
+					if (pose == 0)
+						(feet[f].From, feet[f].TurnFrom) = (at, turn);
+					else
+						(feet[f].To, feet[f].TurnTo) = (at, turn);
+				}
+			}
+			// Crossed legs: the upper one leaves first and comes last.
+			bool left = feet[0].From.y - feet[1].From.y > feet[0].To.y - feet[1].To.y;
+			feet[0].First = left;
+			feet[1].First = !left;
+			_steps[i] = feet;
+		}
 	}
 
 	private void OnDisable() => Release();

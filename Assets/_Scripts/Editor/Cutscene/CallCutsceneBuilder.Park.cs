@@ -97,7 +97,7 @@ namespace Crowds.EditorTools
 			bobTrailer.transform.SetPositionAndRotation(BobTrailerAt, Quaternion.Euler(0f, BobTrailerYaw, 0f));
 			TunnelLevelBuilder.Car(props, "Trailer_Silver", -15.5f, -5f, 12f);
 			TunnelLevelBuilder.Car(props, "Motorhome_Cream", -21f, 23f, 70f);
-			var pickup = TunnelLevelBuilder.Car(props, "PickupOld_Teal", PickupAt.x, PickupAt.z, PickupYaw);
+			var pickup = TunnelLevelBuilder.Car(props, "Pickup_Ray", PickupAt.x, PickupAt.z, PickupYaw);
 			pickup.name = "Ray's pickup on Bob's lawn";
 			void Prop(string name, float x, float z, float yaw)
 			{

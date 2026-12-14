@@ -3,7 +3,8 @@ using UnityEngine;
 
 /// <summary>
 /// Moves a thing of a cutscene along a list of keys, as a pure function of the cutscene time (<see cref="Evaluate"/>, called
-/// by CutscenePlayer): smooth through the keys, still at the first, the last and the <c>Stop</c> ones; <c>Cut</c> = jumps
+/// by CutscenePlayer): smooth through the keys, still at the first, the last and the <c>Stop</c> ones, unless <c>Go</c> (already on its way there,
+/// or drives on out of the picture); <c>Cut</c> = jumps
 /// there when its time comes (hide it behind a change of the shot). Can also show the thing only for a while, shake it
 /// (a phone on a table) and roll its wheels. Docs/CutsceneFeature.md.
 /// </summary>
@@ -16,6 +17,7 @@ public sealed class CutsceneMover : MonoBehaviour
 		public Vector3 Position, Euler;
 		[Tooltip("Stands still here for a moment.")] public bool Stop;
 		[Tooltip("Jumps here instead of going.")] public bool Cut;
+		[Tooltip("The first or the last key of a way: passes it at speed.")] public bool Go;
 	}
 
 	[SerializeField, Tooltip("Local position and rotation. Empty = isn't moved.")] private Key[] _keys = Array.Empty<Key>();
@@ -61,6 +63,14 @@ public sealed class CutsceneMover : MonoBehaviour
 			transform.localRotation *= Quaternion.Euler(0f, _shake * Mathf.Sin(time * 61f), _shake * 0.2f * Mathf.Sin(time * 83f));
 	}
 
+	/// <summary>Where a point of the thing is at a moment (in the space of its parent).</summary>
+	public Vector3 PointAt(float time, Vector3 local, out Quaternion rotation)
+	{
+		Place(time, out var position, out var euler);
+		rotation = Quaternion.Euler(euler);
+		return position + rotation * local;
+	}
+
 	private void Place(float time, out Vector3 position, out Vector3 euler)
 	{
 		int i = 0;
@@ -100,9 +110,10 @@ public sealed class CutsceneMover : MonoBehaviour
 	private void Speed(int i, out Vector3 position, out Vector3 euler)
 	{
 		position = euler = Vector3.zero;
-		if (i == 0 || i == _keys.Length - 1 || _keys[i].Stop || _keys[i].Cut || _keys[i + 1].Cut)
+		bool first = i == 0 || _keys[i].Cut, last = i == _keys.Length - 1 || _keys[i + 1].Cut;
+		if (_keys[i].Stop || first && last || (first || last) && !_keys[i].Go)
 			return;
-		Key a = _keys[i - 1], b = _keys[i + 1];
+		Key a = _keys[first ? i : i - 1], b = _keys[last ? i : i + 1];
 		float span = b.Time - a.Time;
 		position = (b.Position - a.Position) / span;
 		euler = (b.Euler - a.Euler) / span;

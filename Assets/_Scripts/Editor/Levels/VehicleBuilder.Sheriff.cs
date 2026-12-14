@@ -133,7 +133,7 @@ namespace Crowds.EditorTools
 				[Sw.Paint2] = new(0.88f, 0.88f, 0.86f, 0f, 0.5f),
 				[Sw.MailBlue] = new(0.05f, 0.2f, 0.75f, 0f, 0.92f),
 				[Sw.MailRed] = new(0.78f, 0.05f, 0.06f, 0f, 0.92f),
-			}, rim: "steel_dark", livery: SheriffLivery);
+			}, rust: Rust.None, rim: "steel_dark", SheriffLivery);
 			var footprint = new Bounds(new Vector3(0, 0.72f, 0.03f), new Vector3(1.94f, 1.44f, 5.1f));
 			vehicles["Sheriff_Cruiser"] = SaveVehicle("Sheriff_Cruiser", mesh, material, footprint);
 

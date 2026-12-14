@@ -31,6 +31,7 @@ namespace Crowds.EditorTools
 			HumanClip(RayClips + "Male Sitting Pose facepalm.fbx", "Ray_SitFacepalm", avatar, false);
 			HumanClip(RayClips + "Talking On A Cell Phone.fbx", "Ray_Phone", avatar, true);
 			HumanClip(RayClips + "Standing Arguing.fbx", "Ray_Argue", avatar, true);
+			HumanClip(RayClips + "Standing Talking.fbx", "Ray_Talk", null, false); // exported for Bob: his proportions
 			SavePrefab(RayModel, RayPrefab, RayHeight, sit);
 			ImportRayHome();
 			var homeSkin = SkinMaterial(RayHomeFolder + "SurvivorHomeMaterial.mat",
@@ -44,6 +45,7 @@ namespace Crowds.EditorTools
 			MobModelPipeline.SetupClip(BobFolder + "BigBob@Talking.fbx", "Bob_Talking", true, false, BobModel);
 			MobModelPipeline.SetupClip(BobFolder + "BigBob@Pointing.fbx", "Bob_Pointing", false, false, BobModel);
 			MobModelPipeline.SetupClip(BobFolder + "BigBob@Angry Point.fbx", "Bob_AngryPoint", false, false, BobModel);
+			MobModelPipeline.SetupClip(BobFolder + "BigBob@Kneeling Inspecting.fbx", "Bob_Inspecting", true, false, BobModel);
 			SavePrefab(BobModel, BobPrefab, BobHeight, idle);
 			AssetDatabase.SaveAssets();
 			Debug.Log("[CutsceneCharacters] Ray (two outfits) and Bob built.");
@@ -57,6 +59,7 @@ namespace Crowds.EditorTools
 			"Ray_Sit" => "Male Sitting Pose.fbx",
 			"Ray_SitFacepalm" => "Male Sitting Pose facepalm.fbx",
 			"Ray_Phone" => "Talking On A Cell Phone.fbx",
+			"Ray_Talk" => "Standing Talking.fbx",
 			_ => "Standing Arguing.fbx",
 		}, name);
 
@@ -100,16 +103,19 @@ namespace Crowds.EditorTools
 			"Bob_Idle" => "Idle",
 			"Bob_Talking" => "Talking",
 			"Bob_Pointing" => "Pointing",
+			"Bob_Inspecting" => "Kneeling Inspecting",
 			_ => "Angry Point",
 		} + ".fbx", name);
 
+		/// <param name="avatar">Null: the clip's own skeleton makes the avatar.</param>
 		private static AnimationClip HumanClip(string path, string name, Avatar avatar, bool loop)
 		{
 			var model = (ModelImporter)AssetImporter.GetAtPath(RayModel);
 			var imp = (ModelImporter)AssetImporter.GetAtPath(path);
 			imp.animationType = ModelImporterAnimationType.Human;
-			imp.avatarSetup = ModelImporterAvatarSetup.CopyFromOther;
-			imp.sourceAvatar = avatar;
+			imp.avatarSetup = avatar != null ? ModelImporterAvatarSetup.CopyFromOther : ModelImporterAvatarSetup.CreateFromThisModel;
+			if (avatar != null)
+				imp.sourceAvatar = avatar;
 			imp.materialImportMode = ModelImporterMaterialImportMode.None;
 			imp.useFileScale = model.useFileScale;
 			imp.globalScale = model.globalScale;

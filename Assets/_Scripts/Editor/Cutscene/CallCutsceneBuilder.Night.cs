@@ -14,16 +14,18 @@ namespace Crowds.EditorTools
 		private static class T
 		{
 			internal const float End = 20f, Ring = 22.9f, Phone = 24.6f, Call = 27.6f, CallSide = 34f, CallBack = 39.3f, HangUp = 43.1f,
-				Bob = 45.4f, Lawn = 50f, OneAm = 54.2f, Threat = 56.4f, Crunch = 62.6f, Hit = 64.4f, Leave = 66.2f, Tick = 71.2f, Finish = 77.4f;
+				Bob = 48f,
+				Lawn = Bob + 4.6f, OneAm = Bob + 8.8f, Threat = Bob + 11f, Crunch = Bob + 17.2f, Hit = Bob + 19f, Leave = Bob + 20.8f, Tick = Bob + 25.8f, Finish = Bob + 32f;
 		}
 
 		private static readonly List<CutsceneActor> _actors = new();
 		private static readonly List<CutsceneMover> _movers = new();
+		private static CutsceneExhaust _exhaust;
 		private static readonly List<CutscenePlayer.Line> _lines = new();
 		private static readonly List<CutscenePlayer.Noise> _noises = new();
 
-		private static CutsceneMover.Key K(float time, Vector3 position, Vector3 euler = default, bool stop = false, bool cut = false) =>
-			new() { Time = time, Position = position, Euler = euler, Stop = stop, Cut = cut };
+		private static CutsceneMover.Key K(float time, Vector3 position, Vector3 euler = default, bool stop = false, bool cut = false, bool go = false) =>
+			new() { Time = time, Position = position, Euler = euler, Stop = stop, Cut = cut, Go = go };
 
 		private static CutsceneMover Mover(Component thing, params CutsceneMover.Key[] keys)
 		{
@@ -59,13 +61,14 @@ namespace Crowds.EditorTools
 			Jody(36f, 39.2f, "Тут происходит что-то странное. И это говорю я.", "Something weird is going on here. And that's me saying it.");
 			Jody(39.4f, 43f, "Мужик за четвёртым столиком не дышит. И он только что встал.", "The guy at table four isn't breathing. And he just stood up.");
 			Ray(43.7f, 45.1f, "Джоди?", "Jody?");
+			Ray(T.HangUp + 3f, T.HangUp + 4.6f, "Какого хрена?..", "What the hell?..");
 
-			Bob(46.1f, 48f, "Рэй! Это что?", "Ray! What is this?");
-			Ray(48.4f, 49.7f, "Пикап.", "A pickup.");
-			Bob(50.2f, 53.9f, "Это газон. А это твой пикап. Найди лишнее.", "This is a lawn. That is your pickup. Spot the odd one out.");
-			Ray(54.5f, 56.1f, "Боб, час ночи.", "Bob, it's one in the morning.");
-			Bob(56.6f, 60.6f, "А газон, по-твоему, ночью не газон? Ещё раз увижу — эвакуирую!", "So it's not a lawn at night? Next time I'm having it towed!");
-			Ray(60.9f, 62.4f, "Уже уезжаю.", "I'm leaving.");
+			Bob(T.Bob + 0.7f, T.Bob + 2.6f, "Рэй! Это что?", "Ray! What is this?");
+			Ray(T.Bob + 3f, T.Bob + 4.3f, "Пикап.", "A pickup.");
+			Bob(T.Bob + 4.8f, T.Bob + 8.5f, "Это газон. А это твой пикап. Найди лишнее.", "This is a lawn. That is your pickup. Spot the odd one out.");
+			Ray(T.Bob + 9.1f, T.Bob + 10.7f, "Боб, час ночи.", "Bob, it's one in the morning.");
+			Bob(T.Bob + 11.2f, T.Bob + 15.2f, "А газон, по-твоему, ночью не газон? Ещё раз увижу — эвакуирую!", "So it's not a lawn at night? Next time I'm having it towed!");
+			Ray(T.Bob + 15.5f, T.Bob + 17f, "Уже уезжаю.", "I'm leaving.");
 			Bob(T.Hit + 0.8f, T.Leave + 1f, "РЭЙ!", "RAY!");
 			Bob(T.Tick + 1.3f, T.Tick + 3.6f, "Ну и придурок!", "What a dumb ass!");
 
@@ -75,6 +78,7 @@ namespace Crowds.EditorTools
 			});
 			Sound(Sounds + "phone_buzz.ogg", T.Ring, 0.55f);
 			Sound(Sounds + "phone_click.ogg", T.Call, 0.5f);
+			Sound(Sounds + "phone_mess.ogg", T.Call, 0.32f); // what Jody is in, from the earpiece; cut off with the call
 			Sound(Sounds + "phone_beeps.ogg", T.HangUp, 0.16f);
 			Sound(Sounds + "room_hum.ogg", T.Phone, 0.5f); // the station is off the air
 			Sound(Sounds + "pickup_start.ogg", T.Crunch - 0.5f, 0.4f);
@@ -98,13 +102,19 @@ namespace Crowds.EditorTools
 			var lit = Child(phone, "Ringing");
 			var screen = Led("Phone_Jody", new Color(1.5f, 1.6f, 1.4f));
 			screen.SetTexture("_BaseMap", Picture("phone_jody"));
-			Plate("Name", lit, screen, P(0f, 0.0202f, 0.026f), P(90f, 0f, 0f), 0.04f, 0.04f);
-			Lamp("Glow", lit, LightType.Point, P(0f, 0.07f, 0.03f), new Color(0.6f, 1f, 0.5f), 0.012f, 0.6f);
+			Plate("Name", lit, screen, P(0f, PhoneTop, PhoneScreenZ), P(90f, 0f, 0f), PhoneScreen, PhoneScreen);
+			Lamp("Glow", lit, LightType.Point, P(0f, 0.09f, 0.02f), new Color(0.7f, 1f, 0.6f), 0.007f, 0.6f);
 			Only(lit, T.Ring, T.Call);
 
-			Play(ray, (CutsceneCharacters.Ray("Ray_SitFacepalm"), 0f, 0f), (CutsceneCharacters.Ray("Ray_Sit"), 13.6f, 1.3f),
-				(CutsceneCharacters.Ray("Ray_SitFacepalm"), 20.3f, 1.6f),
-				(CutsceneCharacters.Ray("Ray_Sit"), T.Call, 0f), (CutsceneCharacters.Ray("Ray_SitFacepalm"), T.CallSide - 0.2f, 1.1f));
+			AnimationClip upright = CutsceneCharacters.Ray("Ray_SitFacepalm"), back = CutsceneCharacters.Ray("Ray_Sit");
+			ray.Cues = new[]
+			{
+				new CutsceneActor.Cue { Clip = upright },
+				new CutsceneActor.Cue { Clip = back, Time = 13.4f, Fade = 1.8f, Step = 0.13f },
+				new CutsceneActor.Cue { Clip = upright, Time = T.End + 0.3f, Fade = 1.9f, Step = 0.13f },
+				new CutsceneActor.Cue { Clip = back, Time = T.Call },
+				new CutsceneActor.Cue { Clip = upright, Time = T.CallSide - 0.15f, Fade = 1.6f, Step = 0.13f },
+			};
 			// Sits with his legs and back, talks with his head and arms: the middle of the phone clip, where one hand is at the ear.
 			// Once it gets serious his free hand lies still on the sofa.
 			var talk = CutsceneCharacters.Ray("Ray_Phone");
@@ -121,19 +131,30 @@ namespace Crowds.EditorTools
 			Transform left = CutsceneCharacters.Bone(ray.gameObject, "LeftHand"), right = CutsceneCharacters.Bone(ray.gameObject, "RightHand");
 			var hand = (left.position - head.position).sqrMagnitude < (right.position - head.position).sqrMagnitude ? left : right;
 			var held = Child(_room, "PhoneAtEar");
-			Soft("Body", held, Dark, Vector3.zero, P(0.05f, 0.018f, 0.12f), 0.008f);
-			Plate("Screen", held, Led("Phone_Screen", new Color(0.5f, 0.8f, 0.42f)), P(0f, -0.0096f, 0.028f), P(-90f, 0f, 0f), 0.036f, 0.036f);
+			Put("Body", held, PhoneSkin, _soft.Phone(), P(0f, SoftMesh.PhoneThickness * 0.5f, 0f), P(0f, 0f, 180f)); // the same one, its face to his cheek
+			Plate("Screen", held, Led("Phone_Screen", new Color(0.5f, 0.8f, 0.42f)), P(0f, SoftMesh.PhoneThickness * 0.5f - PhoneTop, PhoneScreenZ), P(-90f, 0f, 0f), PhoneScreen, PhoneScreen);
 			Vector3 outward = Vector3.ProjectOnPlane(hand.position - head.position, Vector3.up).normalized;
 			// Stays at the ear, its lower end toward the mouth; the arm comes to it.
-			var grip = Quaternion.Inverse(hand.rotation) * (hand.up * 0.075f - outward * 0.02f);
+			// Found by a search over the fingers of Ray_Phone and the box of the phone: its back lies on the palm and the fingers, they
+			// close round its edges, nothing goes deeper than 1 mm. Measure it again if the clip, the model or the size changes.
+			Vector3 grip = P(0.0232f, 0.0543f, 0.0318f);
+			var gripTurn = Quaternion.LookRotation(P(-0.7021f, 0.6698f, -0.2417f), P(-0.1137f, -0.4406f, -0.8905f));
 			Vector3 side = head.right * Mathf.Sign(Vector3.Dot(outward, head.right));
 			held.SetPositionAndRotation(head.position + side * 0.09f + head.up * 0.01f + head.forward * 0.035f,
 				Quaternion.LookRotation(head.up * 0.85f - head.forward * 0.5f, side));
 			held.SetParent(head, true);
-			ray.Hold(held, hand, grip, T.Call);
+			ray.Hold(held, hand, grip, gripTurn, T.Call);
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
+			// The line is dead: he takes it from his ear and looks at it.
+			Vector3 ear = held.localPosition, earTurn = held.localEulerAngles;
+			held.SetPositionAndRotation(head.position + head.forward * 0.3f - head.up * 0.1f + side * 0.05f,
+				Quaternion.LookRotation(head.up * 0.8f + head.forward * 0.5f, head.forward * 0.8f - head.up * 0.5f));
+			Vector3 seen = held.localPosition, seenTurn = held.localEulerAngles;
+			for (int i = 0; i < 3; i++)
+				seenTurn[i] = earTurn[i] + Mathf.DeltaAngle(earTurn[i], seenTurn[i]);
+			held.SetLocalPositionAndRotation(ear, Quaternion.Euler(earTurn));
 			Debug.Log($"{Log} Head axes: up {head.up}, forward {head.forward}, right {head.right}.");
-			Only(held, T.Call, 1000f);
+			Mover(held, K(T.Call, ear, earTurn), K(T.HangUp + 2f, ear, earTurn, true), K(T.HangUp + 2.8f, seen, seenTurn, true)).Shown = new Vector2(T.Call, 1000f);
 			Debug.Log($"{Log} Phone in the {hand.name}, {(hand.position - head.position).magnitude:0.00} m from the head.");
 			CutsceneCharacters.Ray("Ray_SitFacepalm").SampleAnimation(ray.gameObject, 0f);
 			ray.transform.SetLocalPositionAndRotation(seat, Quaternion.identity);
@@ -202,13 +223,13 @@ namespace Crowds.EditorTools
 			Mover(board, K(0f, board.localPosition), K(T.Hit + 0.2f, board.localPosition), K(T.Hit + 0.6f, board.localPosition + P(0f, -0.04f, 0.03f), P(24f, 0f, 0f)));
 
 			// The pickup: backs out over the sign, then up the drive. Keys are the middle of the car.
-			Vector3 pivot = P(0f, 0f, -0.69f); // VehicleBuilder: the box of the car against its origin
-			CutsceneMover.Key Car(float time, float x, float z, float yaw, bool cut = false) =>
-				K(time, P(x, G, z) - Quaternion.Euler(0f, yaw, 0f) * pivot, P(0f, yaw, 0f), false, cut);
+			Vector3 pivot = P(0f, 0f, -0.68f); // VehicleBuilder: the box of the car against its origin
+			CutsceneMover.Key Car(float time, float x, float z, float yaw, bool cut = false, bool go = false) =>
+				K(time, P(x, G, z) - Quaternion.Euler(0f, yaw, 0f) * pivot, P(0f, yaw, 0f), false, cut, go);
 			var drive = Mover(pickup, Car(0f, PickupAt.x, PickupAt.z, PickupYaw), Car(T.Hit - 0.9f, PickupAt.x, PickupAt.z, PickupYaw),
 				Car(T.Hit + 0.5f, -1.4f, 15.1f, PickupYaw + 2f), Car(T.Leave, 1.5f, 14.6f, PickupYaw + 14f),
 				Car(T.Leave + 0.01f, 3f, 15.2f, -42f, true), Car(T.Leave + 1.6f, 1.5f, 19.2f, -32f), Car(T.Leave + 3.2f, -2.6f, 27.4f, -28f),
-				Car(T.Tick, -10f, 41f, -25f), Car(T.Tick + 0.01f, -40f, 120f, -25f, true));
+				Car(T.Tick, -10f, 41f, -25f, go: true), Car(T.Tick + 0.01f, -40f, 120f, -25f, true));
 			drive.SetWheels(Wheels(pickup, out float radius), radius);
 			var lights = Child(pickup, "Lights");
 			var beam = Own("Park_Headlight", "Crowds/Light Beam");
@@ -218,10 +239,23 @@ namespace Crowds.EditorTools
 			var bulb = Led("Park_HeadlightGlass", new Color(2.4f, 2.1f, 1.5f));
 			foreach (float s in new[] { -1f, 1f })
 			{
-				Disc("Headlight", lights, bulb, P(s * 0.72f, 0.845f, 1.58f), 0.17f, 0.02f).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-				Put("Beam", lights, beam, cone, P(s * 0.72f, 0.845f, 1.62f), P(3f, 0f, 0f)).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-				Plate("TailLight", lights, rear, P(s * 0.89f, 0.92f, -2.935f), Vector3.zero, 0.075f, 0.2f);
+				Plate("Headlight", lights, bulb, P(s * 0.57f, 0.853f, 1.612f), P(0f, 180f, 0f), 0.175f, 0.17f);
+				Put("Beam", lights, beam, cone, P(s * 0.57f, 0.85f, 1.64f), P(3f, 0f, 0f)).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 			}
+			Put("TailLights", lights, rear, _soft.Keep(VehicleBuilder.CompactTailGlow()), Vector3.zero).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+			var smoke = Own("Park_Exhaust", "Universal Render Pipeline/Particles/Unlit");
+			smoke.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Epic Toon FX/Textures/cloud_2x2_soft.png"));
+			smoke.SetFloat("_Surface", 1f);
+			smoke.SetFloat("_Blend", 0f);
+			BaseShaderGUI.SetupMaterialBlendMode(smoke);
+			EditorUtility.SetDirty(smoke);
+			var puffs = new GameObject("Exhaust smoke", typeof(MeshFilter), typeof(MeshRenderer));
+			puffs.transform.SetParent(root, false);
+			var puffsRenderer = puffs.GetComponent<MeshRenderer>();
+			puffsRenderer.sharedMaterial = smoke;
+			puffsRenderer.shadowCastingMode = ShadowCastingMode.Off;
+			_exhaust = puffs.AddComponent<CutsceneExhaust>();
+			_exhaust.Set(drive, VehicleBuilder.CompactExhaust, new Vector2(T.Crunch + 0.1f, T.Tick));
 			var front = Lamp("Front", lights, LightType.Spot, P(0f, 0.9f, 1.8f), new Color(1f, 0.88f, 0.66f), 60f, 22f);
 			front.spotAngle = 62f;
 			front.transform.localRotation = Quaternion.Euler(7f, 0f, 0f);
@@ -234,7 +268,7 @@ namespace Crowds.EditorTools
 			var walk = CutsceneCharacters.RayWalk;
 			var landings = new List<float>();
 			float pace = CutsceneCharacters.Stride(ray.gameObject, walk, landings);
-			const float slow = 48.1f, stop = 48.55f;
+			const float slow = T.Bob + 2.7f, stop = T.Bob + 3.15f;
 			Vector3 way = P(0.02f, 0f, 1f), halt = RayAt - way * (pace * (stop - slow) * 0.5f), turn = P(0f, Yaw(Vector3.zero, way), 0f);
 			CutsceneMover.Key Step(float time) => K(time, halt - way * (pace * (slow - time)), turn);
 			var entry = Mover(ray.transform, Step(T.Bob - 2f), Step(T.Bob - 1f), Step(slow), K(stop, RayAt, P(0f, Yaw(RayAt, BobAt), 0f)));
@@ -248,14 +282,14 @@ namespace Crowds.EditorTools
 							Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Sounds/Footsteps/step_grass_0{sound++ % 8 + 1}.wav"), Time = loop + landing, Volume = 0.35f,
 						});
 			Debug.Log($"{Log} Ray walks {pace:0.00} m/s.");
-			// Then just stands (the end of the clip) and once throws up his hands.
+			// Then just stands (the end of the clip) and once shows Bob the dark street: what time it is.
 			var argue = CutsceneCharacters.Ray("Ray_Argue");
 			ray.Cues = new[]
 			{
 				new CutsceneActor.Cue { Clip = walk, Time = T.Bob },
 				new CutsceneActor.Cue { Clip = argue, Time = slow, Fade = 0.45f, From = 18.8f, Span = 1.9f },
-				new CutsceneActor.Cue { Clip = argue, Time = 54.1f, Fade = 0.35f, From = 4.5f },
-				new CutsceneActor.Cue { Clip = argue, Time = 56.1f, Fade = 0.5f, From = 18.8f, Span = 1.9f },
+				new CutsceneActor.Cue { Clip = CutsceneCharacters.Ray("Ray_Talk"), Time = T.Bob + 8.7f, Fade = 0.35f, From = 0.15f },
+				new CutsceneActor.Cue { Clip = argue, Time = T.Bob + 10.7f, Fade = 0.5f, From = 18.8f, Span = 1.9f },
 			};
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			_actors.Add(ray);
@@ -263,12 +297,13 @@ namespace Crowds.EditorTools
 			// Bob: at Ray, after the pickup, over the sign.
 			var bob = Person(root, CutsceneCharacters.BobPrefab, "Bob");
 			Vector3 shout = P(-2.5f, G, 12.3f), after = P(-0.5f, G, 13.2f), mend = MendAt;
-			Mover(bob.transform, K(0f, BobAt, P(0f, Yaw(BobAt, RayAt), 0f)), K(T.Crunch, shout, P(0f, Yaw(shout, SignAt), 0f), cut: true),
+			Vector3 inspect = P(-0.35f, G, 13.25f); // in the first view of the park he kneels at the rear wheel of the pickup
+			Mover(bob.transform, K(0f, inspect, P(0f, Yaw(inspect, P(-1.1f, G, 15f)), 0f)), K(T.End, BobAt, P(0f, Yaw(BobAt, RayAt), 0f), cut: true), K(T.Crunch, shout, P(0f, Yaw(shout, SignAt), 0f), cut: true),
 				K(T.Leave, after, P(0f, 5f, 0f), cut: true), K(T.Leave + 3f, after, P(0f, -12f, 0f)),
 				K(T.Tick, mend, P(0f, Yaw(mend, mended) + 14f, 0f), cut: true));
 			AnimationClip Bob(string clip) => CutsceneCharacters.Bob(clip);
-			Play(bob, (Bob("Bob_Idle"), T.Bob, 0f), (Bob("Bob_Pointing"), 45.9f, 0.3f), (Bob("Bob_Idle"), 48.2f, 0.5f), (Bob("Bob_Talking"), 50f, 0.4f),
-				(Bob("Bob_Idle"), 54.2f, 0.5f), (Bob("Bob_Talking"), 56.5f, 0.4f), (Bob("Bob_AngryPoint"), 58.5f, 0.4f), (Bob("Bob_Idle"), 60.6f, 0.5f), (Bob("Bob_Idle"), T.Crunch, 0f),
+			Play(bob, (Bob("Bob_Inspecting"), 0f, 0f), (Bob("Bob_Idle"), T.End, 0f), (Bob("Bob_Pointing"), T.Bob + 0.5f, 0.3f), (Bob("Bob_Idle"), T.Bob + 2.8f, 0.5f), (Bob("Bob_Talking"), T.Bob + 4.6f, 0.4f),
+				(Bob("Bob_Idle"), T.Bob + 8.8f, 0.5f), (Bob("Bob_Talking"), T.Bob + 11.1f, 0.4f), (Bob("Bob_AngryPoint"), T.Bob + 13.1f, 0.4f), (Bob("Bob_Idle"), T.Bob + 15.2f, 0.5f), (Bob("Bob_Idle"), T.Crunch, 0f),
 				(Bob("Bob_Pointing"), T.Leave - 0.7f, 0f), (Bob("Bob_AngryPoint"), T.Leave + 2.6f, 0.4f), (Bob("Bob_Idle"), T.Tick, 0f));
 			_actors.Add(bob);
 
@@ -279,11 +314,11 @@ namespace Crowds.EditorTools
 			Only(last, T.Tick, 1000f);
 
 			// Two ticks on the wall of his trailer, between the window and the door.
-			Tick(bobTrailer, 0.4f, T.Tick + 0.5f, P(1.16f, 0.85f, -0.35f), P(1.16f, 1.3f, 0.05f), P(1.16f, 1.95f, 0.25f));
-			Tick(bobTrailer, 0.3f, T.Tick + 1.7f, P(1.16f, 0.6f, 0.3f), P(1.16f, 1.05f, 0.3f), P(1.16f, 1.5f, -0.25f));
+			Tick(bobTrailer, 0.4f, T.Tick - 0.6f, P(1.16f, 0.85f, -0.35f), P(1.16f, 1.3f, 0.05f), P(1.16f, 1.95f, 0.25f));
+			Tick(bobTrailer, 0.3f, T.Tick - 0.3f, P(1.16f, 0.6f, 0.3f), P(1.16f, 1.05f, 0.3f), P(1.16f, 1.5f, -0.25f));
 		}
 
-		// Crawls through three points of the wall, the last one after the end of the film.
+		// Crawls through three points of the wall at one pace: on its way before the shot begins and after the film ends.
 		private static void Tick(Transform trailer, float size, float start, Vector3 p0, Vector3 p1, Vector3 p2)
 		{
 			const string model = "Assets/Model/Tick/Tick.fbx";
@@ -303,7 +338,8 @@ namespace Crowds.EditorTools
 			Vector3 OnWall(Vector3 way) => Quaternion.LookRotation(way, Vector3.right).eulerAngles;
 			Vector3 e0 = OnWall(p1 - p0), e2 = OnWall(p2 - p1);
 			e2 = e0 + P(Mathf.DeltaAngle(e0.x, e2.x), Mathf.DeltaAngle(e0.y, e2.y), Mathf.DeltaAngle(e0.z, e2.z));
-			Mover(tick.transform, K(start, p0, e0), K(start + 2.1f, p1, (e0 + e2) * 0.5f), K(T.Finish + 1f, p2, e2)).Shown = new Vector2(T.Tick, 1000f);
+			float middle = Mathf.Lerp(start, T.Finish + 1f, Vector3.Distance(p0, p1) / (Vector3.Distance(p0, p1) + Vector3.Distance(p1, p2)));
+			Mover(tick.transform, K(start, p0, e0, go: true), K(middle, p1, (e0 + e2) * 0.5f), K(T.Finish + 1f, p2, e2, go: true)).Shown = new Vector2(T.Tick, 1000f);
 			_actors.Add(crawler);
 		}
 
