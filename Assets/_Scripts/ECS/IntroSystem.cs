@@ -20,7 +20,6 @@ namespace ECS
 		private const float TurnSpeed = 420f;
 		private const float HudFade = 2f;          // alpha per second
 		private const float ColdTick = 0.5f;
-		private static readonly Color Snow = new(0.72f, 0.78f, 0.87f);
 
 		private IntroLevel _level;
 		private CanvasGroup _hud;
@@ -58,7 +57,7 @@ namespace ECS
 			_end.SetVeil(FogColor, 1f); // the fly-in comes out of the haze
 		}
 
-		private Color FogColor => _level.Blizzard != null ? _level.Blizzard.FogColor : Snow;
+		private Color FogColor => _level.Blizzard != null ? _level.Blizzard.FogColor : IntroEndScreen.Snow;
 
 		public void Run(IEcsSystems systems)
 		{
@@ -311,7 +310,7 @@ namespace ECS
 			}
 			float t = Mathf.Clamp01((intro.Timer - _level.FlyOutDelay) / _level.FlyOutTime);
 			_storm = Mathf.Max(_storm, t);
-			_end.SetVeil(Color.Lerp(FogColor, Snow, t), Mathf.SmoothStep(0f, 1f, (t - 0.45f) / 0.5f));
+			_end.SetVeil(Color.Lerp(FogColor, IntroEndScreen.Snow, t), Mathf.SmoothStep(0f, 1f, (t - 0.45f) / 0.5f));
 			if (t >= 1f && !_endShown)
 			{
 				_endShown = true;

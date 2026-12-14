@@ -470,7 +470,7 @@ namespace Crowds.EditorTools
 		}
 
 		// Open cone, 11 m along +Z; UV.y 0 at the lamp → 1 at the far end (Crowds/Light Beam).
-		private static Mesh BeamMesh()
+		internal static Mesh BeamMesh()
 		{
 			const int seg = 24, rings = 4;
 			const float length = 11f, r0 = 0.1f, r1 = 2.6f;

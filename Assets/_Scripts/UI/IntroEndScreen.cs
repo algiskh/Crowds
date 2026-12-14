@@ -10,6 +10,9 @@ using UnityEngine.UI;
 /// </summary>
 public sealed class IntroEndScreen : MonoBehaviour
 {
+	/// <summary>The intro ends in a screen of this colour, the next cutscene (K1) starts from it.</summary>
+	public static readonly Color Snow = new(0.72f, 0.78f, 0.87f);
+
 	private const int SortingOrder = 950; // above the HUD, below the loading curtain
 
 	private Image _veil;

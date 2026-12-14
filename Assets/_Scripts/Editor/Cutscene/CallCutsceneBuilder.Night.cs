@@ -1,0 +1,369 @@
+using System.Collections.Generic;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+using static Crowds.EditorTools.KeyLevelBuilder;
+
+namespace Crowds.EditorTools
+{
+	// The second part: Jody calls, Bob waits at the pickup on his lawn, Ray leaves over the sign, the tick comes. All the times
+	// of it are here (T), the shots are in CallCutsceneBuilder.cs. Russian and English lines.
+	public static partial class CallCutsceneBuilder
+	{
+		// Seconds from the start. A shot lasts until the next one.
+		private static class T
+		{
+			internal const float End = 20f, Ring = 22.9f, Phone = 24.6f, Call = 27.6f, CallSide = 34f, CallBack = 39.3f, HangUp = 43.1f,
+				Bob = 45.4f, Lawn = 50f, OneAm = 54.2f, Threat = 56.4f, Crunch = 62.6f, Hit = 64.4f, Leave = 66.2f, Tick = 71.2f, Finish = 77.4f;
+		}
+
+		private static readonly List<CutsceneActor> _actors = new();
+		private static readonly List<CutsceneMover> _movers = new();
+		private static readonly List<CutscenePlayer.Line> _lines = new();
+		private static readonly List<CutscenePlayer.Noise> _noises = new();
+
+		private static CutsceneMover.Key K(float time, Vector3 position, Vector3 euler = default, bool stop = false, bool cut = false) =>
+			new() { Time = time, Position = position, Euler = euler, Stop = stop, Cut = cut };
+
+		private static CutsceneMover Mover(Component thing, params CutsceneMover.Key[] keys)
+		{
+			var mover = thing.gameObject.AddComponent<CutsceneMover>();
+			mover.Keys = keys;
+			_movers.Add(mover);
+			return mover;
+		}
+
+		private static void Only(Component thing, float from, float to) => Mover(thing).Shown = new Vector2(from, to);
+
+		private static void Play(CutsceneActor actor, params (AnimationClip clip, float time, float fade)[] cues)
+		{
+			actor.Cues = System.Array.ConvertAll(cues, c => new CutsceneActor.Cue { Clip = c.clip, Time = c.time, Fade = c.fade });
+			PrefabUtility.RecordPrefabInstancePropertyModifications(actor);
+		}
+
+		// ------------------------------------------------------------------ what they say
+
+		private static void Script()
+		{
+			Color ray = new(0.45f, 0.85f, 1f), jody = new(1f, 0.55f, 0.75f), bob = new(1f, 0.78f, 0.35f);
+			void Say(string who, string whoEn, Color color, float from, float to, string text, string english) => _lines.Add(new CutscenePlayer.Line
+			{
+				Speaker = who, SpeakerEn = whoEn, Color = color, From = from, To = to, Text = text, TextEn = english,
+			});
+			void Ray(float from, float to, string text, string english) => Say("РЭЙ", "RAY", ray, from, to, text, english);
+			void Jody(float from, float to, string text, string english) => Say("ДЖОДИ", "JODY", jody, from, to, text, english);
+			void Bob(float from, float to, string text, string english) => Say("БОБ", "BOB", bob, from, to, text, english);
+			Ray(27.9f, 31.3f, "Если ты про пиццу, я оставил тебе кусок. Почти целый.", "If it's about the pizza, I saved you a slice. Almost a whole one.");
+			Jody(31.5f, 33.9f, "Рэй, приезжай. Прямо сейчас.", "Ray, come here. Right now.");
+			Ray(34.2f, 35.8f, "Что случилось?", "What happened?");
+			Jody(36f, 39.2f, "Тут происходит что-то странное. И это говорю я.", "Something weird is going on here. And that's me saying it.");
+			Jody(39.4f, 43f, "Мужик за четвёртым столиком не дышит. И он только что встал.", "The guy at table four isn't breathing. And he just stood up.");
+			Ray(43.7f, 45.1f, "Джоди?", "Jody?");
+
+			Bob(46.1f, 48f, "Рэй! Это что?", "Ray! What is this?");
+			Ray(48.4f, 49.7f, "Пикап.", "A pickup.");
+			Bob(50.2f, 53.9f, "Это газон. А это твой пикап. Найди лишнее.", "This is a lawn. That is your pickup. Spot the odd one out.");
+			Ray(54.5f, 56.1f, "Боб, час ночи.", "Bob, it's one in the morning.");
+			Bob(56.6f, 60.6f, "А газон, по-твоему, ночью не газон? Ещё раз увижу — эвакуирую!", "So it's not a lawn at night? Next time I'm having it towed!");
+			Ray(60.9f, 62.4f, "Уже уезжаю.", "I'm leaving.");
+			Bob(T.Hit + 0.8f, T.Leave + 1f, "РЭЙ!", "RAY!");
+			Bob(T.Tick + 1.3f, T.Tick + 3.6f, "Ну и придурок!", "What a dumb ass!");
+
+			void Sound(string path, float time, float volume) => _noises.Add(new CutscenePlayer.Noise
+			{
+				Clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path), Time = time, Volume = volume,
+			});
+			Sound(Sounds + "phone_buzz.ogg", T.Ring, 0.55f);
+			Sound(Sounds + "phone_click.ogg", T.Call, 0.5f);
+			Sound(Sounds + "phone_beeps.ogg", T.HangUp, 0.16f);
+			Sound(Sounds + "room_hum.ogg", T.Phone, 0.5f); // the station is off the air
+			Sound(Sounds + "pickup_start.ogg", T.Crunch - 0.5f, 0.4f);
+			Sound(Sounds + "sign_crunch.ogg", T.Hit, 0.9f);
+			Sound(Sounds + "pickup_leave.ogg", T.Leave - 0.2f, 0.42f);
+			Sound("Assets/_Sounds/Tick/tick_walk.wav", T.Tick + 0.6f, 0.45f);
+			Sound("Assets/_Sounds/Tick/tick_idle.wav", T.Tick + 2.4f, 0.4f);
+		}
+
+		// ------------------------------------------------------------------ the call
+
+		// The phone on the table crawls when it buzzes; then Ray sits with it at his ear.
+		private static void BuildCall(CutsceneActor ray)
+		{
+			var phone = _room.Find("SideTable").Find("Phone");
+			Vector3 at = phone.localPosition;
+			float yaw = phone.localEulerAngles.y;
+			var crawl = Mover(phone, K(T.Ring, at, P(0f, yaw, 0f)), K(T.Call, at + P(0.03f, 0f, 0.08f), P(0f, yaw - 24f, 0f)));
+			crawl.ShakeTime = new Vector2(T.Ring, T.Call);
+			crawl.Shown = new Vector2(-1f, T.Call);
+			var lit = Child(phone, "Ringing");
+			var screen = Led("Phone_Jody", new Color(1.5f, 1.6f, 1.4f));
+			screen.SetTexture("_BaseMap", Picture("phone_jody"));
+			Plate("Name", lit, screen, P(0f, 0.0202f, 0.026f), P(90f, 0f, 0f), 0.04f, 0.04f);
+			Lamp("Glow", lit, LightType.Point, P(0f, 0.07f, 0.03f), new Color(0.6f, 1f, 0.5f), 0.012f, 0.6f);
+			Only(lit, T.Ring, T.Call);
+
+			Play(ray, (CutsceneCharacters.Ray("Ray_SitFacepalm"), 0f, 0f), (CutsceneCharacters.Ray("Ray_Sit"), 13.6f, 1.3f),
+				(CutsceneCharacters.Ray("Ray_SitFacepalm"), 20.3f, 1.6f),
+				(CutsceneCharacters.Ray("Ray_Sit"), T.Call, 0f), (CutsceneCharacters.Ray("Ray_SitFacepalm"), T.CallSide - 0.2f, 1.1f));
+			// Sits with his legs and back, talks with his head and arms: the middle of the phone clip, where one hand is at the ear.
+			// Once it gets serious his free hand lies still on the sofa.
+			var talk = CutsceneCharacters.Ray("Ray_Phone");
+			ray.SetLayer(PhoneMask(), new CutsceneActor.Cue { Clip = talk, Time = T.Call, From = 23.2f, Span = 3.4f },
+				new CutsceneActor.Cue { Clip = talk, Time = T.CallSide, From = 7.5f, Span = 0.6f, Rate = 0.15f });
+			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
+			Vector3 seat = ray.transform.localPosition;
+			Only(CutsceneCharacters.Bone(ray.gameObject, "RightHand").Find("Remote"), -1f, T.Call);
+			_actors.Add(ray);
+
+			// Into the hand that is at the head in the clip.
+			CutsceneCharacters.Ray("Ray_Phone").SampleAnimation(ray.gameObject, 24.5f);
+			var head = CutsceneCharacters.Bone(ray.gameObject, "Head");
+			Transform left = CutsceneCharacters.Bone(ray.gameObject, "LeftHand"), right = CutsceneCharacters.Bone(ray.gameObject, "RightHand");
+			var hand = (left.position - head.position).sqrMagnitude < (right.position - head.position).sqrMagnitude ? left : right;
+			var held = Child(_room, "PhoneAtEar");
+			Soft("Body", held, Dark, Vector3.zero, P(0.05f, 0.018f, 0.12f), 0.008f);
+			Plate("Screen", held, Led("Phone_Screen", new Color(0.5f, 0.8f, 0.42f)), P(0f, -0.0096f, 0.028f), P(-90f, 0f, 0f), 0.036f, 0.036f);
+			Vector3 outward = Vector3.ProjectOnPlane(hand.position - head.position, Vector3.up).normalized;
+			// Stays at the ear, its lower end toward the mouth; the arm comes to it.
+			var grip = Quaternion.Inverse(hand.rotation) * (hand.up * 0.075f - outward * 0.02f);
+			Vector3 side = head.right * Mathf.Sign(Vector3.Dot(outward, head.right));
+			held.SetPositionAndRotation(head.position + side * 0.09f + head.up * 0.01f + head.forward * 0.035f,
+				Quaternion.LookRotation(head.up * 0.85f - head.forward * 0.5f, side));
+			held.SetParent(head, true);
+			ray.Hold(held, hand, grip, T.Call);
+			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
+			Debug.Log($"{Log} Head axes: up {head.up}, forward {head.forward}, right {head.right}.");
+			Only(held, T.Call, 1000f);
+			Debug.Log($"{Log} Phone in the {hand.name}, {(hand.position - head.position).magnitude:0.00} m from the head.");
+			CutsceneCharacters.Ray("Ray_SitFacepalm").SampleAnimation(ray.gameObject, 0f);
+			ray.transform.SetLocalPositionAndRotation(seat, Quaternion.identity);
+		}
+
+		private static AvatarMask PhoneMask()
+		{
+			const string path = "Assets/_Animations/Cutscene/Ray_PhoneMask.mask";
+			var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(path);
+			if (mask == null)
+			{
+				EnsureFolder("Assets/_Animations/Cutscene");
+				AssetDatabase.CreateAsset(mask = new AvatarMask(), path);
+			}
+			for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
+				mask.SetHumanoidBodyPartActive(part, part is AvatarMaskBodyPart.Head or AvatarMaskBodyPart.LeftArm or AvatarMaskBodyPart.RightArm
+					or AvatarMaskBodyPart.LeftFingers or AvatarMaskBodyPart.RightFingers);
+			EditorUtility.SetDirty(mask);
+			return mask;
+		}
+
+		// ------------------------------------------------------------------ Bob's lawn
+
+		private const float G = -0.5f; // the ground of the park
+		private const float PickupYaw = -80f, BobTrailerYaw = 38f;
+		private static readonly Vector3 PickupAt = new(-3.1f, G, 15.4f), SignAt = new(0.35f, G, 15.05f), RayAt = new(0.1f, G, 9.6f),
+			BobAt = new(-2f, G, 12.5f), BobTrailerAt = new(-9.4f, G, 14f);
+
+		// The wall of Bob's trailer with the door: its middle on the ground, the way out of it and along it.
+		private static Vector3 WallOut => Quaternion.Euler(0f, BobTrailerYaw, 0f) * Vector3.right;
+		private static Vector3 WallAlong => Quaternion.Euler(0f, BobTrailerYaw, 0f) * Vector3.forward;
+		private static Vector3 WallAt => BobTrailerAt + WallOut * 1.15f;
+
+		private static Vector3 MendAt => WallAt + WallOut * 3f - WallAlong * 1.95f; // Bob in the last shot
+
+		private static float Yaw(Vector3 from, Vector3 to) => Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg;
+
+		private static void BuildLawn(Transform root, Transform pickup, Transform bobTrailer)
+		{
+			// A low white fence round the part of the lawn that Ray didn't drive over.
+			var white = Lit("Park_WhitePaint", new Color(0.8f, 0.8f, 0.76f), 0.15f);
+			var fence = Child(root, "Bob's fence");
+			void Pickets(Vector2 a, Vector2 b)
+			{
+				var row = Child(fence, "Row");
+				row.SetPositionAndRotation(P(a.x, G, a.y), Quaternion.Euler(0f, Mathf.Atan2(b.x - a.x, b.y - a.y) * Mathf.Rad2Deg, 0f));
+				float length = (b - a).magnitude;
+				foreach (float y in new[] { 0.2f, 0.46f })
+					Soft("Rail", row, white, P(0f, y, length * 0.5f), P(0.03f, 0.05f, length), 0.006f);
+				for (int i = 0, n = Mathf.RoundToInt(length / 0.22f); i <= n; i++)
+					Soft("Picket", row, white, P(0.025f, 0.31f, length * i / n), P(0.025f, 0.62f, 0.09f), 0.006f);
+			}
+			Pickets(new Vector2(-6.6f, 18.5f), new Vector2(-2.2f, 18.5f));
+
+			// "No parking": a board on a post, toward the drive. Falls under the wheel; in the last shot it stands again, crooked.
+			var sign = Child(root, "Sign");
+			sign.localPosition = SignAt;
+			Soft("Post", sign, Lit("Park_Post", new Color(0.36f, 0.27f, 0.18f), 0.05f), P(0f, 0.6f, 0f), P(0.07f, 1.2f, 0.07f), 0.01f);
+			var board = Child(sign, "Board");
+			board.localPosition = P(0.05f, 1.02f, 0f);
+			Soft("Wood", board, white, Vector3.zero, P(0.025f, 0.46f, 0.74f), 0.006f);
+			Plate("Print", board, Lit("Park_NoParking", Color.white, 0.1f, 0f, "Sign_NoParking"), P(0.0135f, 0f, 0f), P(0f, -90f, 0f), 0.73f, 0.45f);
+			Vector3 mended = WallAt + WallOut * 3.2f - WallAlong * 1.05f;
+			Mover(sign, K(0f, SignAt), K(T.Hit, SignAt), K(T.Hit + 0.42f, SignAt + P(0.12f, 0.05f, 0f), P(0f, 6f, -86f)),
+				K(T.Tick, mended, P(9f, BobTrailerYaw + 25f, 13f), cut: true));
+			Mover(board, K(0f, board.localPosition), K(T.Hit + 0.2f, board.localPosition), K(T.Hit + 0.6f, board.localPosition + P(0f, -0.04f, 0.03f), P(24f, 0f, 0f)));
+
+			// The pickup: backs out over the sign, then up the drive. Keys are the middle of the car.
+			Vector3 pivot = P(0f, 0f, -0.69f); // VehicleBuilder: the box of the car against its origin
+			CutsceneMover.Key Car(float time, float x, float z, float yaw, bool cut = false) =>
+				K(time, P(x, G, z) - Quaternion.Euler(0f, yaw, 0f) * pivot, P(0f, yaw, 0f), false, cut);
+			var drive = Mover(pickup, Car(0f, PickupAt.x, PickupAt.z, PickupYaw), Car(T.Hit - 0.9f, PickupAt.x, PickupAt.z, PickupYaw),
+				Car(T.Hit + 0.5f, -1.4f, 15.1f, PickupYaw + 2f), Car(T.Leave, 1.5f, 14.6f, PickupYaw + 14f),
+				Car(T.Leave + 0.01f, 3f, 15.2f, -42f, true), Car(T.Leave + 1.6f, 1.5f, 19.2f, -32f), Car(T.Leave + 3.2f, -2.6f, 27.4f, -28f),
+				Car(T.Tick, -10f, 41f, -25f), Car(T.Tick + 0.01f, -40f, 120f, -25f, true));
+			drive.SetWheels(Wheels(pickup, out float radius), radius);
+			var lights = Child(pickup, "Lights");
+			var beam = Own("Park_Headlight", "Crowds/Light Beam");
+			beam.SetFloat("_Strength", 0.1f);
+			var cone = WinterLevelBuilder.BeamMesh();
+			var rear = Led("Park_TailLight", new Color(2.6f, 0.12f, 0.06f));
+			var bulb = Led("Park_HeadlightGlass", new Color(2.4f, 2.1f, 1.5f));
+			foreach (float s in new[] { -1f, 1f })
+			{
+				Disc("Headlight", lights, bulb, P(s * 0.72f, 0.845f, 1.58f), 0.17f, 0.02f).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+				Put("Beam", lights, beam, cone, P(s * 0.72f, 0.845f, 1.62f), P(3f, 0f, 0f)).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+				Plate("TailLight", lights, rear, P(s * 0.89f, 0.92f, -2.935f), Vector3.zero, 0.075f, 0.2f);
+			}
+			var front = Lamp("Front", lights, LightType.Spot, P(0f, 0.9f, 1.8f), new Color(1f, 0.88f, 0.66f), 60f, 22f);
+			front.spotAngle = 62f;
+			front.transform.localRotation = Quaternion.Euler(7f, 0f, 0f);
+			Lamp("Back", lights, LightType.Point, P(0f, 0.7f, -3.5f), new Color(1f, 0.12f, 0.06f), 2.2f, 4f);
+			Only(lights, T.Crunch + 0.2f, T.Tick);
+
+			// Ray in his jacket. In the car he isn't seen.
+			var ray = Person(root, CutsceneCharacters.RayPrefab, "Ray outside");
+			// Walks up from his door while Bob is already shouting, at the pace of the clip.
+			var walk = CutsceneCharacters.RayWalk;
+			var landings = new List<float>();
+			float pace = CutsceneCharacters.Stride(ray.gameObject, walk, landings);
+			const float slow = 48.1f, stop = 48.55f;
+			Vector3 way = P(0.02f, 0f, 1f), halt = RayAt - way * (pace * (stop - slow) * 0.5f), turn = P(0f, Yaw(Vector3.zero, way), 0f);
+			CutsceneMover.Key Step(float time) => K(time, halt - way * (pace * (slow - time)), turn);
+			var entry = Mover(ray.transform, Step(T.Bob - 2f), Step(T.Bob - 1f), Step(slow), K(stop, RayAt, P(0f, Yaw(RayAt, BobAt), 0f)));
+			entry.Shown = new Vector2(T.Bob, T.Crunch);
+			int sound = 0;
+			for (float loop = T.Bob; loop < stop; loop += walk.length)
+				foreach (float landing in landings)
+					if (loop + landing < stop)
+						_noises.Add(new CutscenePlayer.Noise
+						{
+							Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Sounds/Footsteps/step_grass_0{sound++ % 8 + 1}.wav"), Time = loop + landing, Volume = 0.35f,
+						});
+			Debug.Log($"{Log} Ray walks {pace:0.00} m/s.");
+			// Then just stands (the end of the clip) and once throws up his hands.
+			var argue = CutsceneCharacters.Ray("Ray_Argue");
+			ray.Cues = new[]
+			{
+				new CutsceneActor.Cue { Clip = walk, Time = T.Bob },
+				new CutsceneActor.Cue { Clip = argue, Time = slow, Fade = 0.45f, From = 18.8f, Span = 1.9f },
+				new CutsceneActor.Cue { Clip = argue, Time = 54.1f, Fade = 0.35f, From = 4.5f },
+				new CutsceneActor.Cue { Clip = argue, Time = 56.1f, Fade = 0.5f, From = 18.8f, Span = 1.9f },
+			};
+			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
+			_actors.Add(ray);
+
+			// Bob: at Ray, after the pickup, over the sign.
+			var bob = Person(root, CutsceneCharacters.BobPrefab, "Bob");
+			Vector3 shout = P(-2.5f, G, 12.3f), after = P(-0.5f, G, 13.2f), mend = MendAt;
+			Mover(bob.transform, K(0f, BobAt, P(0f, Yaw(BobAt, RayAt), 0f)), K(T.Crunch, shout, P(0f, Yaw(shout, SignAt), 0f), cut: true),
+				K(T.Leave, after, P(0f, 5f, 0f), cut: true), K(T.Leave + 3f, after, P(0f, -12f, 0f)),
+				K(T.Tick, mend, P(0f, Yaw(mend, mended) + 14f, 0f), cut: true));
+			AnimationClip Bob(string clip) => CutsceneCharacters.Bob(clip);
+			Play(bob, (Bob("Bob_Idle"), T.Bob, 0f), (Bob("Bob_Pointing"), 45.9f, 0.3f), (Bob("Bob_Idle"), 48.2f, 0.5f), (Bob("Bob_Talking"), 50f, 0.4f),
+				(Bob("Bob_Idle"), 54.2f, 0.5f), (Bob("Bob_Talking"), 56.5f, 0.4f), (Bob("Bob_AngryPoint"), 58.5f, 0.4f), (Bob("Bob_Idle"), 60.6f, 0.5f), (Bob("Bob_Idle"), T.Crunch, 0f),
+				(Bob("Bob_Pointing"), T.Leave - 0.7f, 0f), (Bob("Bob_AngryPoint"), T.Leave + 2.6f, 0.4f), (Bob("Bob_Idle"), T.Tick, 0f));
+			_actors.Add(bob);
+
+			// The lamp on the post alone leaves their faces black.
+			Lamp("FaceLight", root, LightType.Point, P(0.4f, 2f, 12.6f), new Color(1f, 0.8f, 0.58f), 3.2f, 7f);
+			var last = Child(root, "Bob at the sign");
+			Lamp("Light", last, LightType.Point, MendAt + WallOut * 1.7f + WallAlong * 0.9f + Vector3.up * 1.9f, new Color(1f, 0.8f, 0.58f), 3f, 5f);
+			Only(last, T.Tick, 1000f);
+
+			// Two ticks on the wall of his trailer, between the window and the door.
+			Tick(bobTrailer, 0.4f, T.Tick + 0.5f, P(1.16f, 0.85f, -0.35f), P(1.16f, 1.3f, 0.05f), P(1.16f, 1.95f, 0.25f));
+			Tick(bobTrailer, 0.3f, T.Tick + 1.7f, P(1.16f, 0.6f, 0.3f), P(1.16f, 1.05f, 0.3f), P(1.16f, 1.5f, -0.25f));
+		}
+
+		// Crawls through three points of the wall, the last one after the end of the film.
+		private static void Tick(Transform trailer, float size, float start, Vector3 p0, Vector3 p1, Vector3 p2)
+		{
+			const string model = "Assets/Model/Tick/Tick.fbx";
+			var tick = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(model), trailer);
+			tick.name = "Tick";
+			var skin = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Prefabs/Mobs/Tick.prefab").GetComponentInChildren<SkinnedMeshRenderer>(true).sharedMaterial;
+			foreach (var r in tick.GetComponentsInChildren<Renderer>())
+				r.sharedMaterial = skin;
+			tick.transform.localScale *= size;
+			if (tick.GetComponent<Animator>() == null)
+				tick.AddComponent<Animator>();
+			var crawler = tick.AddComponent<CutsceneActor>();
+			var so = new SerializedObject(crawler);
+			so.FindProperty("_breath").floatValue = so.FindProperty("_headSway").floatValue = 0f;
+			so.ApplyModifiedPropertiesWithoutUndo();
+			Play(crawler, (CutsceneCharacters.Clip(model, "move"), start - 1f, 0f));
+			Vector3 OnWall(Vector3 way) => Quaternion.LookRotation(way, Vector3.right).eulerAngles;
+			Vector3 e0 = OnWall(p1 - p0), e2 = OnWall(p2 - p1);
+			e2 = e0 + P(Mathf.DeltaAngle(e0.x, e2.x), Mathf.DeltaAngle(e0.y, e2.y), Mathf.DeltaAngle(e0.z, e2.z));
+			Mover(tick.transform, K(start, p0, e0), K(start + 2.1f, p1, (e0 + e2) * 0.5f), K(T.Finish + 1f, p2, e2)).Shown = new Vector2(T.Tick, 1000f);
+			_actors.Add(crawler);
+		}
+
+		// The wheels of a baked car as objects of their own; the car keeps the body.
+		private static Transform[] Wheels(Transform car, out float radius)
+		{
+			var filter = car.GetComponentInChildren<MeshFilter>();
+			var mesh = filter.sharedMesh;
+			var wheelOf = VehicleDebrisBuilder.Wheels(mesh);
+			var triangles = mesh.triangles;
+			Vector3[] vertices = mesh.vertices, normals = mesh.normals;
+			var uv = mesh.uv;
+			Mesh Part(int wheel, out Bounds box)
+			{
+				var v = new List<Vector3>();
+				var n = new List<Vector3>();
+				var u = new List<Vector2>();
+				var index = new List<int>();
+				for (int t = 0; t < triangles.Length; t++)
+				{
+					if (wheelOf[t / 3] != wheel)
+						continue;
+					index.Add(v.Count);
+					v.Add(vertices[triangles[t]]);
+					n.Add(normals[triangles[t]]);
+					u.Add(uv[triangles[t]]);
+				}
+				box = new Bounds(v[0], Vector3.zero);
+				foreach (var p in v)
+					box.Encapsulate(p);
+				if (wheel >= 0)
+					for (int i = 0; i < v.Count; i++)
+						v[i] -= box.center;
+				var part = new Mesh { name = wheel < 0 ? "Pickup_Body" : $"Pickup_Wheel_{wheel}" };
+				part.SetVertices(v);
+				part.SetNormals(n);
+				part.SetUVs(0, u);
+				part.SetTriangles(index, 0);
+				return _soft.Keep(part);
+			}
+			var material = filter.GetComponent<MeshRenderer>().sharedMaterial;
+			var wheels = new Transform[Mathf.Max(wheelOf) + 1];
+			radius = 0.35f;
+			for (int i = 0; i < wheels.Length; i++)
+			{
+				var part = Part(i, out var box);
+				wheels[i] = Put("Wheel", filter.transform, material, part, box.center).transform;
+				radius = box.extents.y;
+			}
+			filter.sharedMesh = Part(-1, out _);
+			PrefabUtility.RecordPrefabInstancePropertyModifications(filter);
+			Debug.Log($"{Log} {wheels.Length} wheels, radius {radius:0.00} m.");
+			return wheels;
+		}
+
+		private static CutsceneActor Person(Transform root, string prefab, string name)
+		{
+			var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(prefab), root);
+			go.name = name;
+			return go.GetComponent<CutsceneActor>();
+		}
+	}
+}

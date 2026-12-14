@@ -15,16 +15,12 @@ namespace Crowds.EditorTools
 	{
 		private const string Folder = "Assets/_Prefabs/Vehicles/Debris";
 
-		public static VehicleDebris For(Mesh mesh)
+		/// <summary>The wheel each triangle of a vehicle belongs to, −1 = the body.</summary>
+		internal static int[] Wheels(Mesh mesh)
 		{
-			string path = $"{Folder}/{mesh.name}_Debris.asset";
-			Directory.CreateDirectory(Folder);
 			var vertices = mesh.vertices;
-			var normals = mesh.normals;
-			var uvs = mesh.uv;
 			var triangles = mesh.triangles;
 			var bounds = mesh.bounds;
-
 			// Shells: triangles joined by position (the mesh has split vertices along hard edges).
 			var weld = new Dictionary<Vector3Int, int>();
 			var parent = new List<int>();
@@ -74,11 +70,28 @@ namespace Crowds.EditorTools
 				wheels[i] = b;
 			}
 			int WheelOf(Bounds shell) => wheels.FindIndex(w => w.Contains(shell.min) && w.Contains(shell.max));
+			var result = new int[triangles.Length / 3];
+			for (int t = 0; t < triangles.Length; t += 3)
+				result[t / 3] = WheelOf(shells[Find(point[triangles[t]])]);
+			return result;
+		}
+
+		public static VehicleDebris For(Mesh mesh)
+		{
+			string path = $"{Folder}/{mesh.name}_Debris.asset";
+			Directory.CreateDirectory(Folder);
+			var vertices = mesh.vertices;
+			var normals = mesh.normals;
+			var uvs = mesh.uv;
+			var triangles = mesh.triangles;
+			var bounds = mesh.bounds;
+
+			var wheelOf = Wheels(mesh);
 
 			var groups = new SortedDictionary<int, List<int>>();
 			for (int t = 0; t < triangles.Length; t += 3)
 			{
-				int group = WheelOf(shells[Find(point[triangles[t]])]);
+				int group = wheelOf[t / 3];
 				if (group < 0)
 				{
 					Vector3 c = (vertices[triangles[t]] + vertices[triangles[t + 1]] + vertices[triangles[t + 2]]) / 3f - bounds.min;
@@ -151,7 +164,7 @@ namespace Crowds.EditorTools
 				AssetDatabase.AddObjectToAsset(piece, asset);
 			asset.Set(pieces.ToArray(), centers.ToArray());
 			EditorUtility.SetDirty(asset);
-			Debug.Log($"[VehicleDebris] {mesh.name}: {wheels.Count} wheels, {pieces.Count} pieces");
+			Debug.Log($"[VehicleDebris] {mesh.name}: {wheelOf.Max() + 1} wheels, {pieces.Count} pieces");
 			return asset;
 		}
 	}
