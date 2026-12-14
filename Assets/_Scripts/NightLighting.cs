@@ -12,6 +12,16 @@ using UnityEngine.Rendering.Universal;
 /// </summary>
 public sealed class NightLighting : MonoBehaviour
 {
+	/// <summary>Another look the level can be taken to (OutdoorLight): the colours this component sets, without the player's light.</summary>
+	[System.Serializable]
+	public struct Look
+	{
+		public Color Sun;
+		public float SunIntensity;
+		public Color Sky, Equator, Ground, Fog;
+		public float FogDensity;
+	}
+
 	[SerializeField, BoxGroup("Sun")] private Color _sunColor = new(0.58f, 0.52f, 0.95f);
 	[SerializeField, BoxGroup("Sun"), Tooltip("Menu: 0.55. A bit more here: the top-down camera sees mostly the ground.")]
 	private float _sunIntensity = 0.75f;
@@ -57,6 +67,8 @@ public sealed class NightLighting : MonoBehaviour
 	}
 
 	private Saved _saved;
+	private float _brightness = 1f, _outdoorShare;
+	private Look _outdoor;
 	private readonly System.Collections.Generic.List<(Light light, float range)> _scaledLights = new();
 	private GameObject _volume;
 	private Transform _playerLight;
@@ -149,13 +161,35 @@ public sealed class NightLighting : MonoBehaviour
 	/// <summary>Scales the sun and the ambient of this level light (1 = as set up): power cuts (TunnelLights).</summary>
 	public void SetBrightness(float share)
 	{
+		_brightness = share;
+		ApplyLook();
+	}
+
+	/// <summary>Mixes in the light of the open sky, 0..1; SetBrightness doesn't dim it.</summary>
+	public void SetOutdoor(in Look look, float share)
+	{
+		_outdoor = look;
+		_outdoorShare = share;
+		ApplyLook();
+	}
+
+	private void ApplyLook()
+	{
 		if (!_saved.Valid)
 			return;
+		float k = _outdoorShare;
 		if (_saved.Sun != null)
-			_saved.Sun.intensity = _sunIntensity * share;
-		RenderSettings.ambientSkyColor = _ambientSky * share;
-		RenderSettings.ambientEquatorColor = _ambientEquator * share;
-		RenderSettings.ambientGroundColor = _ambientGround * share;
+		{
+			_saved.Sun.color = Color.Lerp(_sunColor, _outdoor.Sun, k);
+			_saved.Sun.intensity = Mathf.Lerp(_sunIntensity * _brightness, _outdoor.SunIntensity, k);
+		}
+		RenderSettings.ambientSkyColor = Color.Lerp(_ambientSky * _brightness, _outdoor.Sky, k);
+		RenderSettings.ambientEquatorColor = Color.Lerp(_ambientEquator * _brightness, _outdoor.Equator, k);
+		RenderSettings.ambientGroundColor = Color.Lerp(_ambientGround * _brightness, _outdoor.Ground, k);
+		RenderSettings.fogColor = Color.Lerp(_fogColor, _outdoor.Fog, k);
+		RenderSettings.fogDensity = Mathf.Lerp(_fogDensity, _outdoor.FogDensity, k);
+		if (_saved.Camera != null)
+			_saved.Camera.backgroundColor = RenderSettings.fogColor;
 	}
 
 	private void LateUpdate()

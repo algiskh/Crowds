@@ -18,7 +18,6 @@ namespace ECS
 	/// </summary>
 	public sealed class IntroSystem : IEcsInitSystem, IEcsRunSystem
 	{
-		private const float TurnSpeed = 420f;
 		private const float HudFade = 2f;          // alpha per second
 		private const float ColdTick = 0.5f;
 
@@ -144,7 +143,7 @@ namespace ECS
 			}
 
 			if (intro.Unarmed)
-				Walk(world, player);
+				UnarmedSystem.Walk(world, player, _level.WalkSpeed);
 			_lookout = Mathf.MoveTowards(_lookout, intro.Phase == IntroPhase.Lookout ? 1f : 0f, dt * 3f);
 			if (_level.Lookout != null)
 				_level.Lookout.SetIdleVariant(_lookout);
@@ -197,22 +196,6 @@ namespace ECS
 			SnowPrintSystem.LayTrail(player, up.normalized, _level.TrailLength, _level.WalkSpeed, Time.time + _level.FlyInTime);
 		}
 
-		// No gun: the walking speed, and the body looks where it goes (LookAtCursorSystem stands aside).
-		private void Walk(EcsWorld world, Player player)
-		{
-			world.GetPool<MoveComponent>().Get(player.Entity).Speed = _level.WalkSpeed;
-			Vector3 move = world.GetAsSingleton<PlayerInputComponent>().Move;
-			if (move.sqrMagnitude > 0.01f)
-				Turn(player.transform, move);
-		}
-
-		private static void Turn(Transform t, Vector3 direction)
-		{
-			direction.y = 0f;
-			if (direction.sqrMagnitude > 0.0001f)
-				t.rotation = Quaternion.RotateTowards(t.rotation, Quaternion.LookRotation(direction), TurnSpeed * Time.deltaTime);
-		}
-
 		private bool NearSoldier(EcsWorld world, Vector3 position)
 		{
 			var pool = world.GetPool<AllyComponent>();
@@ -241,7 +224,7 @@ namespace ECS
 				if (world.GetAsSingleton<IntroComponent>().Phase == IntroPhase.Talk && to.sqrMagnitude > 0.01f)
 					ally.HomeRotation = Quaternion.LookRotation(to); // AllySystem turns a waiting soldier there
 			}
-			Turn(player, sum);
+			UnarmedSystem.Turn(player, sum);
 		}
 
 		private static void ShowArrows(EcsWorld world, bool show)
@@ -368,12 +351,5 @@ namespace ECS
 				view.Camera.SetPositionAndRotation(position, Quaternion.Slerp(_deathCameraRot, look, near));
 			}
 		}
-	}
-
-	public static class IntroExtensions
-	{
-		/// <summary>The player has no gun yet (intro level): no fire, melee, grenades or aiming; the hands are empty.</summary>
-		public static bool IsUnarmed(this EcsWorld world) =>
-			world.TryGetAsSingleton<IntroComponent>(out var intro) && intro.Unarmed;
 	}
 }

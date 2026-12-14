@@ -514,6 +514,11 @@ namespace ECS
 
 			_weaponView.SetWeaponView(muzzle.GunConfig, ammoInventory.Get(muzzle.GunConfig.Caliber));
 
+			// Checkpoints come after the first weapon; a bench run has nobody to pick it up.
+			if (_activeLevelConfig != null && _activeLevelConfig.StartUnarmed && CheckpointSession.Restoring == null &&
+			    Crowds.Bench.BenchConfig.Pending == null)
+				_world.CreateSimpleEntity<UnarmedComponent>();
+
 			// --- Grenades ---
 			ref var grenadeState = ref _world.CreateSimpleEntity<GrenadeStateComponent>();
 			grenadeState.Count = _mainHolder.PlayerConfig.StartGrenades;
@@ -675,6 +680,7 @@ namespace ECS
 			mission.StageLoots = new List<StageLoot>(stageLoots);
 			mission.Arrows = new List<TutorialArrow>(arrows);
 			mission.Lights = FindFirstObjectByType<TunnelLights>();
+			mission.Collapse = FindFirstObjectByType<TunnelCollapse>();
 			mission.CollectedKeys = new HashSet<string>();
 			mission.OpenedGates = new HashSet<string>();
 		}
@@ -745,6 +751,7 @@ namespace ECS
 				.Add(new FollowSystem())
 				.Add(new DialogueSystem()) // dialogue lines at the bottom of the screen; locks the player's input
 				.Add(new IntroSystem()) // story intro (winter level): camera, unarmed walk, cutscene, blizzard, own ending
+				.Add(new UnarmedSystem()) // empty hands until the first weapon (LevelConfig.StartUnarmed): walking pace, no weapon panel
 				.Add(new LookAtCameraSystem())
 				.Add(new LookAtCursorSystem())
 

@@ -47,6 +47,7 @@ namespace Crowds.EditorTools
 			var go = new GameObject(name);
 			go.transform.SetParent(parent, false);
 			go.AddComponent<MeshFilter>().sharedMesh = SuburbBuilder.SaveMesh(mesh, $"{MeshFolder}/{name}.asset");
+			go.AddComponent<Unity.AI.Navigation.NavMeshModifier>().ignoreFromBuild = true;
 			var r = go.AddComponent<MeshRenderer>();
 			r.sharedMaterial = material;
 			r.shadowCastingMode = ShadowCastingMode.Off;

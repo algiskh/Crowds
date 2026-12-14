@@ -7,6 +7,7 @@ namespace ECS
 	/// Scripted-level glue between the difficulty stages and the scene mission objects (MissionComponent):
 	///  • on each stage start — opens LevelGates with OpenMode.OnStage for that stage, shows LevelKeyPickups whose
 	///    AppearOnStage matches, spawns StageLoot, and puts DifficultyStage.Objective into the ObjectiveBanner;
+	///  • the stage's own lines (DifficultyStage.Dialogue) a moment after its start, once the loading curtain is up;
 	///  • every frame — key pickup by proximity (→ CollectedKeys), key gates open when the player brings the key,
 	///    gate/key animations; in wave mode (SpawnOnlyWhileTimer) after the spawn window the banner adds
 	///    "Осталось: N".
@@ -22,6 +23,8 @@ namespace ECS
 		// Stage objective with the {Action} tokens replaced by key names (InputHintFormatter).
 		private string _objective;
 		private bool _bannerHidden;
+		private DialogueConfig _dialogue; // waits for its delay and the loading curtain
+		private float _dialogueDelay;
 
 		public void Run(IEcsSystems systems)
 		{
@@ -42,6 +45,11 @@ namespace ECS
 			}
 
 			// Dialogues, the intro's fly-in and cutscene are clean of UI.
+			if (_dialogue != null && LoadingScreen.Instance == null && (_dialogueDelay -= world.GameDeltaTime()) <= 0f)
+			{
+				world.StartDialogue(_dialogue);
+				_dialogue = null;
+			}
 			bool clean = world.IsDialogueActive() || (world.TryGetAsSingleton<IntroComponent>(out var intro) &&
 			             intro.Phase is IntroPhase.FlyIn or IntroPhase.Talk or IntroPhase.Lookout);
 			if (clean != _bannerHidden)
@@ -118,8 +126,16 @@ namespace ECS
 				}
 			}
 
+			if (mission.Collapse != null && mission.Collapse.Tick(dt, out var fallen, out bool first))
+			{
+				Effect(world, first ? CollapseEffectId : CollapseDustId, fallen); // the first one brings the sound of it all
+				CameraShakeSystem.Shake(world, first ? 0.9f : 0.5f, 0.28f);
+			}
+
 			UpdateRemainingCounter(world, ref difficulty);
 		}
+
+		public const string CollapseEffectId = "tunnel_collapse", CollapseDustId = "tunnel_dust"; // TunnelLevelBuilder
 
 		private void OnStageStart(EcsWorld world, ref MissionComponent mission, DifficultyStage stage)
 		{
@@ -152,6 +168,13 @@ namespace ECS
 
 			if (mission.Lights != null)
 				mission.Lights.ApplyStage(level);
+
+			// A checkpoint respawn goes on from the middle of the story: nothing falls or is said twice.
+			bool restored = CheckpointSession.Restoring != null;
+			if (mission.Collapse != null)
+				mission.Collapse.ApplyStage(level, restored);
+			_dialogue = restored || Crowds.Bench.BenchConfig.Pending != null ? null : stage.Dialogue;
+			_dialogueDelay = stage.DialogueDelay;
 
 			// {Attack} / {Melee} / {Move}… → current key names (rebinds respected).
 			var map = world.TryGetAsSingleton<InputActionsComponent>(out var input) ? input.ActionMap : null;

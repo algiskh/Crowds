@@ -138,3 +138,13 @@ MonoBehaviour:
     HasDuration: 1
     Duration: 1
     IsChild: 0
+  - Id: tunnel_collapse
+    Prefab: {fileID: 15159794459496008, guid: 0bded98612c6d744a86d4c3d7d6d0b9d, type: 3}
+    HasDuration: 1
+    Duration: 3.2
+    IsChild: 0
+  - Id: tunnel_dust
+    Prefab: {fileID: 4804335650361280882, guid: 865cb22ed133e984985c89dcfdd67579, type: 3}
+    HasDuration: 1
+    Duration: 2
+    IsChild: 0

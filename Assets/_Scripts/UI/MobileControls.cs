@@ -53,6 +53,17 @@ public sealed class MobileControls
 	}
 
 	/// <summary>Another icon on the grenade button (shrapnel perk); null = the normal one.</summary>
+	/// <summary>Empty hands (world.IsUnarmed): the moving stick alone.</summary>
+	public void SetArmed(bool armed)
+	{
+		if (_aim.gameObject.activeSelf == armed)
+			return;
+		_aim.gameObject.SetActive(armed);
+		foreach (var button in new[] { _melee, _grenade, _reload })
+			if (button != null)
+				button.transform.parent.gameObject.SetActive(armed);
+	}
+
 	public void SetGrenadeIcon(Sprite sprite)
 	{
 		if (_grenadeIcon == null)

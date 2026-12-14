@@ -144,12 +144,12 @@ namespace Crowds.EditorTools
 
 		private static void BuildGraveEffects()
 		{
-			BuildEffect("GraveBurst", BurstEffectId, 2.2f, BurstSound, (DirtGiblets, 3f), (DirtPoof, 2.6f));
-			BuildEffect("GraveRumble", RumbleEffectId, 1.6f, null, (DirtPoof, 1.1f));
+			BuildEffect("GraveBurst", BurstEffectId, 2.2f, BurstSound, 0.8f, (DirtGiblets, 3f), (DirtPoof, 2.6f));
+			BuildEffect("GraveRumble", RumbleEffectId, 1.6f, null, 1f, (DirtPoof, 1.1f));
 		}
 
 		// The ETFX prefabs under one SceneEffect. Particle collisions with the world → one floor plane (as in BoxBreak).
-		private static void BuildEffect(string name, string id, float duration, string sound, params (string path, float scale)[] parts)
+		internal static void BuildEffect(string name, string id, float duration, string sound, float pitch, params (string path, float scale)[] parts)
 		{
 			var prefab = SavePrefab($"Assets/_Prefabs/Effects/{name}.prefab", root =>
 			{
@@ -196,7 +196,7 @@ namespace Crowds.EditorTools
 					audio.spatialBlend = 1f;
 					audio.minDistance = 8f;
 					audio.maxDistance = 60f;
-					audio.pitch = 0.8f;
+					audio.pitch = pitch;
 					audio.volume = 0.85f;
 					so.FindProperty("_audioSource").objectReferenceValue = audio;
 				}

@@ -120,8 +120,14 @@ namespace Crowds.EditorTools
 			public Transform Walls, Props, Spawns, Mission, Loot, Fallback;
 		}
 
-		internal static Level Begin(string name, Rect floor, Material floorMat)
+		internal static Level Begin(string name, Rect floor, Material floorMat) => Begin(name, floorMat, floor);
+
+		internal static Level Begin(string name, Material floorMat, params Rect[] floor)
 		{
+			// A build that failed halfway leaves its root in the open scene.
+			foreach (var left in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+				if (left.name == name && left.GetComponent<LevelRoot>() != null && !PrefabUtility.IsPartOfPrefabInstance(left))
+					Object.DestroyImmediate(left);
 			var l = new Level { Root = new GameObject(name) };
 			l.LevelRoot = l.Root.AddComponent<LevelRoot>();
 			var floorGo = new GameObject("Floor");
@@ -129,7 +135,7 @@ namespace Crowds.EditorTools
 			l.Sector = floorGo.AddComponent<FloorSector>();
 			var slab = new GameObject("FloorMesh");
 			slab.transform.SetParent(floorGo.transform, false);
-			slab.AddComponent<MeshFilter>().sharedMesh = BuildFloorMesh(new[] { floor }, $"{MeshFolder}/{name}_Floor.asset");
+			slab.AddComponent<MeshFilter>().sharedMesh = BuildFloorMesh(floor, $"{MeshFolder}/{name}_Floor.asset");
 			var r = slab.AddComponent<MeshRenderer>();
 			r.sharedMaterial = floorMat;
 			r.renderingLayerMask = FloorRenderingLayers;

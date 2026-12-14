@@ -29,4 +29,5 @@ holds `InputLockComponent` and restores its previous state 0.2 s after the end (
 pause). `UI/DialogueView`: runtime canvas. `LookAtCursorSystem` / `AimVisualizerSystem` / `MissionSystem` stand aside (no
 turning, no crosshair, no objective banner). The player's death ends the dialogue. Pausing isn't possible during it.
 
-First use: the intro's `Talk` phase (`IntroLevel ▸ Dialogue`), see `Docs/WinterLevelFeature.md`.
+Used by the intro's `Talk` phase (`IntroLevel ▸ Dialogue`, `Docs/WinterLevelFeature.md`) and by any stage of a level:
+`DifficultyStage.Dialogue` + `DialogueDelay` (the tunnel, `Docs/TutorialLevelFeature.md`).

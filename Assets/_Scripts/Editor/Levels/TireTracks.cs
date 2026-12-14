@@ -94,6 +94,7 @@ namespace Crowds.EditorTools
 			new() { Level = "Level_S_NightScroll", PerSector = true, Sets = StreetSectors, Fog = 0.0125f },
 			// Road tunnel: skids into the overturned trucks and the pile-ups.
 			Single("Level_00_Tunnel", 0.009f,
+				Car(0.5f, 3, (34f, -1f), (25f, -1.8f), (17f, -2f), (11f, -1.8f), (7.6f, -2.8f), (5.4f, -4f)),
 				Car(0.55f, 0, (-5.5f, -2f), (-9f, -4.4f), (-14f, -4f), (-17f, 0.4f), (-20.5f, 3.4f), (-27f, 1.2f)),
 				Car(0.6f, 1, (-26f, -0.4f), (-31f, 0.6f), (-34.5f, 3.4f), (-37f, 4.8f)),
 				Truck(0.7f, 2, (-41f, 1.2f), (-47f, 0.8f), (-53f, -0.8f), (-57.5f, -3.2f), (-60f, -4.4f)),

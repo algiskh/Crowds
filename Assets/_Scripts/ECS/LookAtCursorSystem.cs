@@ -13,7 +13,7 @@ namespace ECS
 			if (world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive)
 				return;
 
-			// No gun yet (intro): the player looks where they walk (IntroSystem).
+			// No gun yet: the player looks where they walk (UnarmedSystem, IntroSystem).
 			if (world.IsUnarmed() || world.IsDialogueActive())
 				return;
 

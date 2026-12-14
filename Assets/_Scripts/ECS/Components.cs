@@ -479,6 +479,11 @@ public struct IntroComponent
 }
 #endregion
 
+/// <summary>Singleton while the player has no gun yet (LevelConfig.StartUnarmed): UnarmedSystem, world.IsUnarmed().</summary>
+public struct UnarmedComponent
+{
+}
+
 #region Dialogue
 /// <summary>Singleton while a dialogue runs (DialogueSystem, world.StartDialogue).</summary>
 public struct DialogueComponent
@@ -984,6 +989,7 @@ public struct MissionComponent
 	// Scene hint arrows (tutorial): shown only during their stages (MissionSystem.OnStageStart).
 	public List<TutorialArrow> Arrows;
 	public TunnelLights Lights; // the tutorial tunnel's lamps (blackout on the last stage); null on other levels
+	public TunnelCollapse Collapse; // the same tunnel's way in, caved in behind the player; null on other levels
 	public HashSet<string> CollectedKeys;
 	public HashSet<string> OpenedGates;
 }

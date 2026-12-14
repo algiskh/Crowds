@@ -121,30 +121,47 @@ prefab had been built before the surfaces pass and had no void; it was re-applie
 ## Tunnel "Тоннель под шоссе" (Level_00_Tunnel)
 
 One story level meant to replace both tutorials (they stay in the campaign until it is checked in game). Built by **Tools ▸ Crowds ▸
-Levels ▸ Build Tunnel Level** (`TunnelLevelBuilder`): a jammed road tunnel, 156 × 14 m toward −X, the way winds between cars.
+Levels ▸ Build Tunnel Level** (`TunnelLevelBuilder`; the street in front = `TunnelLevelBuilder.Street.cs`): a night road in front of the
+portal (x > 0), then a jammed road tunnel, 156 × 14 m toward −X, the way winds between cars. It comes right after cutscene K1
+(`LevelDefinition.CutsceneBefore`, `Docs/CutsceneFeature.md`).
 
 | Stage | Lesson |
 |---|---|
-| tutorial | walk between the cars (zone `tn_move`) |
-| level1 | 3 Slow out of a service door |
-| level2 | pick up ammo, reload |
-| level3 | parcels block the gap: `TunnelParcels`, melee only |
-| level4 | overturned ice cream truck: ice, 4 Fast |
-| level5 | overturned pickup: oil + grenades, 10 Slow |
-| level6 | blackout, a horde from behind, shotgun + speed boost; ends on reaching `tn_exit` (`EndOnConditions`) |
+| tutorial | Ray's lines (`Tunnel_Arrival`), no gun: from his pickup through the jam to the sheriff's car; ends on taking the pistol |
+| level1 | lines `Tunnel_Pistol`, walk into the tunnel (zone `tn_inside`) |
+| level2 | the entrance caves in, lines `Tunnel_CaveIn`; walk between the cars (zone `tn_move`) |
+| level3 | 3 Slow out of a service door |
+| level4 | pick up ammo, reload |
+| level5 | parcels block the gap: `TunnelParcels`, melee only |
+| level6 | overturned ice cream truck: ice, 4 Fast |
+| level7 | overturned pickup: oil + grenades, 10 Slow |
+| level8 | blackout, a horde from behind, shotgun + speed boost; ends on reaching `tn_exit` (`EndOnConditions`) |
+
+Reusable pieces made for it:
+
+- **Unarmed start**: `LevelConfig.StartUnarmed` → `UnarmedComponent`, `UnarmedSystem` (walking pace, no shooting / melee / grenades, no
+  weapon panel, only the moving stick on touch; `world.IsUnarmed()`). The first gun picked up ends it, with a full magazine
+  (`CollisionSystem`). A respawn at a checkpoint is always armed.
+- **Lines at a stage start**: `DifficultyStage.Dialogue` + `DialogueDelay`, started by `MissionSystem` once the loading curtain is gone.
+  `Tunnel_*` in `_Data/Dialogues` are made once and never overwritten.
+- **`TunnelCollapse`**: slabs fall and a carving block closes the road at its stage, with dust, sound and a shake; after a respawn at a
+  later checkpoint it already lies there.
+- **`OutdoorLight`**: blends `NightLighting` between the street and the tunnel by the player's position and fades the portal's roof.
+- Signs and the rumble: `ArtSource/make_tunnel_media.py`. The town is spelled MAPPLEBERRY on them.
 
 - **Separate touch text**: `DifficultyStage.ObjectiveTouch`, picked by `MissionSystem` while the on-screen controls are used; empty = `Objective`.
 - **Fences** between the parts (`Props/TunnelFence.prefab`, built here): chain-link across the whole road, two leaves that
   fold into the side walls (`LevelGate._foldLeaves`). Mobs and the player are stopped, bullets pass.
-- **`TunnelLights`**: lamps blink, go out with a flicker at level6 and dim the level through `NightLighting.SetBrightness`.
+- **`TunnelLights`**: lamps blink, go out with a flicker at level8 and dim the level through `NightLighting.SetBrightness`.
 - Pile-ups: cars must touch or leave at least 1.15 m, otherwise `VehicleGapFixer` removes one.
-- Not verified in Play or on a device yet. Frame rate preset: `Tools/Android/bench/status_tunnel.txt`.
+- Checked in Play by a script (2026-12-14: street, cave-in, checkpoint respawn, every stage starts, win → next level), not by hand and not
+  on a device since the street was added. The script stood still at level3 and died with 10 rounds spent on 3 Slow. Frame rate preset: `Tools/Android/bench/status_tunnel.txt`.
 
 ## Campaign order and level logos
 
 `Editor/Levels/CampaignSetup.cs` adds the menu item **Tools ▸ Crowds ▸ Levels ▸ Update Campaign (Order + Icons)**. It also runs at the end of the tutorial and suburb-level builders. It does two things:
 
-- **Order.** Levels are sorted by difficulty using `KnownOrder`: Tutorial → Tutorial 2 → Key → Baseball → Mall → Hockey → Cul-de-sac → Backyards → Cold Storage → Infinite Scroll (the finale). A level is included if it is built or already in the library. Any other library entries follow in their current order.
+- **Order.** Levels are sorted by difficulty using `KnownOrder`: Winter (the intro) → Tunnel → Tutorial → Tutorial 2 → Trailer Park → Key → Baseball → Mall → Hockey → Cul-de-sac → Backyards → Cold Storage → Infinite Scroll (the finale). A level is included if it is built or already in the library. Any other library entries follow in their current order.
 - **Icons.** `Assets/Sprites/LevelIcons/<DefinitionAssetName>.png` (256², drawn logos) is imported as a single sprite (no mips, uncompressed) and assigned to the matching `LevelDefinition`. Current logos:
   - `Level_Tutorial`: a tunnel with orange chevrons and a hazard gate;
   - `LevelDefinition` (Infinite Scroll): a suburban street with an ∞ badge;

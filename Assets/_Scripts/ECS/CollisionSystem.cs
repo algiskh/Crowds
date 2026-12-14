@@ -377,7 +377,8 @@ namespace ECS
 						case LootType.Weapon:
 							var newConfig = mainHolder.Value.GunConfigHolder.GetConfig(loot.Id);
 							if (newConfig == null) continue;
-							if (muzzle.GunConfig == newConfig)
+							// Empty hands (LevelConfig.StartUnarmed): the first gun, whichever it is, comes with its full magazine.
+							if (muzzle.GunConfig == newConfig && !world.IsUnarmed())
 							{
 								// The same gun as in hands: its magazine goes into the reserve. The magazine in hands and a
 								// reload in progress stay as they are (a full magazine here skipped the reload for free).
@@ -387,6 +388,7 @@ namespace ECS
 								world.CreateSimpleEntity<UpdateAmmoViewRequestComponent>();
 								break;
 							}
+							world.DeleteAllWith<UnarmedComponent>();
 							muzzle.GunConfig = newConfig;
 							muzzle.CurrentMagazineCount = world.MagazineCapacity(newConfig);
 							// Another gun comes with a full magazine: the old gun's reload ends with it.

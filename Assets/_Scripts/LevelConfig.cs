@@ -55,6 +55,13 @@ public class DifficultyStage
 	         "Map / stage / breakable loot still works. Survival uses it for the final horde that can't be outlasted.")]
 	public bool NoLootDrops;
 
+	[Tooltip("Lines spoken at the start of the stage (MissionSystem → DialogueSystem); not repeated after a checkpoint respawn. " +
+	         "The world doesn't stop: only in quiet moments.")]
+	public DialogueConfig Dialogue;
+
+	[MinValue(0f), Tooltip("Seconds from the start of the stage to its dialogue.")]
+	public float DialogueDelay = 0.5f;
+
 	public bool HasMobQuota => MobQuota != null && MobQuota.Length > 0;
 
 	public bool HasEndConditions => EndConditions != null && EndConditions.Length > 0;
@@ -163,6 +170,12 @@ public class LevelConfig : SerializedScriptableObject
 	 Tooltip("Player skin on this level (Tools ▸ Crowds ▸ Content ▸ Build Player Skins). Empty = the scene's body.")]
 	private PlayerAnimator _playerBody;
 	public PlayerAnimator PlayerBody => _playerBody;
+
+	[SerializeField, BoxGroup("Player"),
+	 Tooltip("The player starts with empty hands and walks until they pick up a weapon (the pistol in hands at the start of every " +
+	         "other level counts as not found yet). Put one on the level as stage loot.")]
+	private bool _startUnarmed;
+	public bool StartUnarmed => _startUnarmed;
 
 	/// <summary>Override for the bonus <paramref name="bonusId"/> on this level, or null.</summary>
 	public BonusLevelOverride GetBonusOverride(string bonusId)

@@ -9,21 +9,23 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// The tutorial "Тоннель под шоссе" (Level_00_Tunnel) — Tools ▸ Crowds ▸ Levels ▸ Build Tunnel Level. A jammed road
-	/// tunnel, 156 × 14 m, running toward −X = up the screen: the way in has caved in, the light of the exit is ahead and the
-	/// path winds between abandoned cars. One lesson per stage, with a separate objective line for touch
-	/// (DifficultyStage.ObjectiveTouch):
-	///   tutorial  walk between the cars (PlayerInZone)
-	///   level1    3 Slow out of a service door: shoot (quota + MobsCleared)
-	///   level2    ammo behind an open car (LootCollected: Ammo), reload
-	///   level3    parcels of a mail truck block the gap: strike them (BreakablesCleared: TunnelParcels, melee only)
-	///   level4    overturned ice cream truck: ice, Fast slide toward the player
-	///   level5    overturned pickup: oil + grenades, a Slow crowd wades through it
-	///   level6    the lights go out (TunnelLights), a horde comes from behind: shotgun, speed boost, run to the exit
+	/// tunnel, 156 × 14 m, running toward −X = up the screen, with a night street in front of it (TunnelLevelBuilder.Street.cs).
+	/// The first playable level of the story, right after cutscene K1 (LevelDefinition.CutsceneBefore). One lesson per stage, with a
+	/// separate objective line for touch (DifficultyStage.ObjectiveTouch):
+	///   tutorial  the street: Ray gets out of his pickup unarmed, takes the pistol at the sheriff's car (LootCollected: Pistol)
+	///   level1    into the tunnel (PlayerInZone)
+	///   level2    the way in caves in (TunnelCollapse); walk between the cars (PlayerInZone)
+	///   level3    3 Slow out of a service door: shoot (quota + MobsCleared)
+	///   level4    ammo behind an open car (LootCollected: Ammo), reload
+	///   level5    parcels of a mail truck block the gap: strike them (BreakablesCleared: TunnelParcels, melee only)
+	///   level6    overturned ice cream truck: ice, Fast slide toward the player
+	///   level7    overturned pickup: oil + grenades, a Slow crowd wades through it
+	///   level8    the lights go out (TunnelLights), a horde comes from behind: shotgun, speed boost, run to the exit
 	/// A medkit and a shield lie on the way without stages of their own. Three chain-link fences (LevelGate, folding into the walls) keep the player
 	/// from outrunning the lessons; they open on their stage and stay open. Mob doors are only in the −Z wall (the far
 	/// one for the camera). Safe to re-run. See Docs/TutorialLevelFeature.md ▸ Tunnel.
 	/// </summary>
-	public static class TunnelLevelBuilder
+	public static partial class TunnelLevelBuilder
 	{
 		private const string Log = "[TunnelLevelBuilder]";
 		private const string Name = "Level_00_Tunnel";
@@ -57,6 +59,8 @@ namespace Crowds.EditorTools
 			EnsureFolder(PropFolder);
 			TutorialLevelBuilder.CreateTutorialMaterials();
 			CreateLevelMaterials();
+			CreateStreetMaterials();
+			BuildCollapseEffects();
 
 			var gate = BuildFenceGate();
 			var oil = AssetDatabase.LoadAssetAtPath<GameObject>(PropFolder + "/OilSlick.prefab") ?? BuildOilSlickPrefab();
@@ -67,8 +71,10 @@ namespace Crowds.EditorTools
 			var parcels = BuildParcelsConfig();
 
 			var config = BuildConfig();
-			var l = Begin(Name, new Rect(XEnd, -HalfW, XStart - XEnd, HalfW * 2f), _asphalt);
+			var l = Begin(Name, _asphalt, new Rect(XEnd, -HalfW, XStart - XEnd, HalfW * 2f),
+				new Rect(XStart, StreetZ0, StreetFloorEnd, StreetZ1 - StreetZ0));
 			BuildShell(l);
+			BuildStreet(l);
 			BuildGates(l, gate);
 			BuildZones(l);
 			BuildLoot(l);
@@ -83,8 +89,12 @@ namespace Crowds.EditorTools
 			if (dropped > 0)
 				Debug.LogWarning($"{Log} {dropped} car(s) dropped: misleading gaps.");
 
-			var prefab = VenueKit.Finish(l, config, V(-7f, 0f), -90f, PrefabPath);
+			var prefab = VenueKit.Finish(l, config, V(PickupX + 0.2f, PickupZ - 2.1f), -90f, PrefabPath);
 			Definition(prefab, DefinitionName, DisplayName);
+			var definition = new SerializedObject(AssetDatabase.LoadAssetAtPath<LevelDefinition>($"{DefinitionFolder}/{DefinitionName}.asset"));
+			definition.FindProperty("_cutsceneBefore").stringValue = System.IO.Path.GetFileNameWithoutExtension(CallCutsceneBuilder.ScenePath);
+			definition.ApplyModifiedPropertiesWithoutUndo();
+			AndroidBuild.ApplyScenes(); // the cutscene must be in the build settings
 			LevelSurfaces.ApplyLevel(PrefabPath); // void mask, then the render pass + minimap
 			FootstepSurfaceBaker.Bake(PrefabPath);
 			TireTracks.Apply(PrefabPath);
@@ -100,6 +110,8 @@ namespace Crowds.EditorTools
 		private static LevelConfig BuildConfig()
 		{
 			var cleared = new[] { MobsCleared() };
+			var pistol = TutorialLevelBuilder.LootCollected("LootCollected_Pistol", LootType.Weapon, "Pistol");
+			var inside = Condition<PlayerInZoneConditionWrapper>("PlayerInZone_TunnelInside", "_zoneId", "tn_inside");
 			var moved = Condition<PlayerInZoneConditionWrapper>("PlayerInZone_TunnelMove", "_zoneId", "tn_move");
 			var exit = Condition<PlayerInZoneConditionWrapper>("PlayerInZone_TunnelExit", "_zoneId", "tn_exit");
 			var ammo = TutorialLevelBuilder.LootCollected("LootCollected_Ammo", LootType.Ammo, null);
@@ -107,27 +119,32 @@ namespace Crowds.EditorTools
 
 			var stages = new List<DifficultyStage>
 			{
-				Lines(Step(DifficultyLevel.tutorial, 0f, new[] { moved }, null),
+				Lines(Step(DifficultyLevel.tutorial, 0f, new[] { pistol }, null),
+					"Пробка до самого тоннеля. Подойди к машине шерифа: {Move} — ходить",
+					"Пробка до самого тоннеля. Подойди к машине шерифа: веди левым пальцем, чтобы идти", ArrivalLines(), 0.7f),
+				Lines(Step(DifficultyLevel.level1, 0f, new[] { inside }, null), "Джоди ждёт на том конце. Заходи в тоннель", null, PistolLines(), 0.3f),
+				Lines(Step(DifficultyLevel.level2, 0f, new[] { moved }, null),
 					"Въезд завалило. Выбирайся к свету на другом конце тоннеля: {Move} — ходить, мышь — целиться",
-					"Въезд завалило. Выбирайся к свету на другом конце тоннеля: веди левым пальцем, чтобы идти"),
-				Lines(TutorialLevelBuilder.Quota(DifficultyLevel.level1, 1.5f, 1.4f, cleared, null, ("Slow", 3)),
+					"Въезд завалило. Выбирайся к свету на другом конце тоннеля: веди левым пальцем, чтобы идти",
+					CaveInLines(), 1.7f),
+				Lines(TutorialLevelBuilder.Quota(DifficultyLevel.level3, 1.5f, 1.4f, cleared, null, ("Slow", 3)),
 					"Зомби из служебной двери! Наведи прицел и стреляй — {Attack}. Не подпускай их вплотную",
 					"Зомби из служебной двери! Герой целится и стреляет сам, а ты отходи и держи дистанцию"),
-				Lines(Step(DifficultyLevel.level2, 0f, new[] { ammo }, null),
+				Lines(Step(DifficultyLevel.level4, 0f, new[] { ammo }, null),
 					"В машине остались патроны, забери. Перезарядка — {Reload}",
 					"В машине остались патроны, забери. Мало в магазине — нажми кнопку с патронами"),
-				Lines(Step(DifficultyLevel.level3, 0f, new[] { parcels }, null),
+				Lines(Step(DifficultyLevel.level5, 0f, new[] { parcels }, null),
 					"Проход завален посылками, пули их не берут. Подойди вплотную и бей — {Melee}",
 					"Проход завален посылками, пули их не берут. Подойди вплотную и нажми кнопку удара"),
-				Lines(TutorialLevelBuilder.Quota(DifficultyLevel.level4, 2f, 1.2f, cleared, null, ("Fast", 4)),
+				Lines(TutorialLevelBuilder.Quota(DifficultyLevel.level6, 2f, 1.2f, cleared, null, ("Fast", 4)),
 					"Мороженое растаяло и застыло льдом. На нём заносит и тебя, и зомби — стреляй, пока они скользят", null),
-				Lines(TutorialLevelBuilder.Quota(DifficultyLevel.level5, 3.5f, 0.45f, cleared, null, ("Slow", 10)),
+				Lines(TutorialLevelBuilder.Quota(DifficultyLevel.level7, 3.5f, 0.45f, cleared, null, ("Slow", 10)),
 					"Толпа вязнет в масле. Подбери гранаты, зажми {Throw}, наведи на толпу и отпусти",
 					"Толпа вязнет в масле. Подбери гранаты, зажми кнопку гранаты, наведи на толпу и отпусти"),
 				Lines(new DifficultyStage
 					{
 						// The chase: the timer only limits the spawning, the stage ends at the exit.
-						DifficultyLevel = DifficultyLevel.level6,
+						DifficultyLevel = DifficultyLevel.level8,
 						DifficultyTimer = 16f,
 						SpeedMultiplier = 1.8f,
 						InterSpawnCooldown = 0.35f,
@@ -144,12 +161,15 @@ namespace Crowds.EditorTools
 				new[] { "shield", "speedup", "rage" });
 			SetField(config, "_allowBloodPools", false); // the ice and oil lessons need a clean floor
 			SetField(config, "_allowPerkCards", false);  // lessons first
+			SetField(config, "_startUnarmed", true);     // the pistol lies at the sheriff's car
 			EditorUtility.SetDirty(config);
 			return config;
 		}
 
-		private static DifficultyStage Lines(DifficultyStage stage, string keys, string touch)
+		private static DifficultyStage Lines(DifficultyStage stage, string keys, string touch, DialogueConfig dialogue = null, float delay = 0.5f)
 		{
+			stage.Dialogue = dialogue;
+			stage.DialogueDelay = delay;
 			stage.Objective = keys;
 			stage.ObjectiveTouch = touch;
 			return stage;
@@ -184,7 +204,6 @@ namespace Crowds.EditorTools
 			WallWithGaps(l.Walls, "Far", new Vector2(XStart, -HalfW), new Vector2(XEnd, -HalfW), FarWallH, _tiles, _tilesCap, DoorW,
 				-DoorShoot, -DoorIce, -DoorOilA, -DoorOilB, -DoorRun);
 			WallSeg(l.Walls, "Near", new Vector2(XStart, HalfW), new Vector2(XEnd, HalfW), NearWallH, _tiles, _tilesCap);
-			WallSeg(l.Walls, "StartEnd", new Vector2(XStart, -HalfW), new Vector2(XStart, HalfW), NearWallH, _tiles, _tilesCap);
 			WallSeg(l.Walls, "ExitEnd", new Vector2(XEnd, -HalfW), new Vector2(XEnd, HalfW), FarWallH, _tiles, _tilesCap);
 
 			// Road paint: lane lines (one-way tube), edge lines, hazard stripes under the fences.
@@ -193,7 +212,7 @@ namespace Crowds.EditorTools
 				for (float x = XStart - 2f; x > XEnd + 3f; x -= 5f)
 					paint.Rect(_white, 0.012f, x - 2f, x, z - 0.07f, z + 0.07f);
 			foreach (float z in new[] { -5.9f, 5.9f })
-				paint.Rect(_yellow, 0.012f, XEnd + 1f, XStart - 1f, z - 0.07f, z + 0.07f);
+				paint.Rect(_yellow, 0.012f, XEnd + 1f, XStart - 0.4f, z - 0.07f, z + 0.07f);
 			foreach (float g in new[] { G1, G2, G3 })
 				for (int i = 0; i < 20; i++)
 				{
@@ -244,20 +263,6 @@ namespace Crowds.EditorTools
 						new Vector3(0.24f, 0.07f, 0.02f));
 			}
 
-			// The way in: caved-in concrete over the road, solid for everybody.
-			var random = new System.Random(7);
-			float R(float min, float max) => Mathf.Lerp(min, max, (float)random.NextDouble());
-			for (int i = 0; i < 60; i++)
-			{
-				float r = R(0f, 1f), s = R(0.6f, 2f); // r: 0 = against the wall (piled up), 1 = the outer edge
-				Primitive(PrimitiveType.Cube, "Chunk", temp.transform, _rubble,
-					new Vector3(-0.6f - r * 3.2f, FloorY + s * 0.2f + (1f - r) * 1.1f, -Face + 0.6f + (i + R(0f, 1f)) / 60f * (Face * 2f - 1.2f)),
-					Quaternion.Euler(R(-30f, 30f), R(0f, 360f), R(-30f, 30f)), new Vector3(s, s * 0.45f, s * 0.8f));
-			}
-			var caveIn = Child(l.Props, "CaveIn");
-			caveIn.position = new Vector3(-2.1f, FloorY, 0f);
-			Solid(caveIn.gameObject, new Vector3(0f, 0.8f, 0f), new Vector3(4.2f, 1.6f, HalfW * 2f), true);
-
 			// The way out: a wall of daylight in a portal frame.
 			Primitive(PrimitiveType.Cube, "Daylight", temp.transform, _daylight, new Vector3(XEnd + 0.46f, FloorY + 1.45f, 0f), id,
 				new Vector3(0.08f, 2.9f, 10f));
@@ -286,7 +291,7 @@ namespace Crowds.EditorTools
 			int i = 0;
 			foreach (var (x, z, yaw) in new[]
 			         {
-				         (-14.5f, 2.2f, 20f), (-15.3f, 2.9f, 75f), (-16.5f, -3.9f, 140f), (-22.6f, -2.8f, 30f), (-24f, 5.6f, 100f),
+				         (23.4f, -2.6f, 25f), (15.8f, -2.3f, 110f), (9.2f, 2.6f, 60f), (-8.6f, 3.6f, 15f), (-14.5f, 2.2f, 20f), (-15.3f, 2.9f, 75f), (-16.5f, -3.9f, 140f), (-22.6f, -2.8f, 30f), (-24f, 5.6f, 100f),
 				         (-30.5f, 5.7f, 15f), (-40f, 4.6f, 60f), (-48.5f, 5.7f, 160f), (-57f, 5.2f, 45f), (-82.5f, 5.4f, 10f),
 				         (-86f, -5.6f, 120f), (-94f, -5.5f, 70f), (-111f, 4.9f, 35f), (-118f, 1.9f, 95f), (-123.5f, -5.4f, 25f),
 				         (-131f, 5.6f, 130f), (-140.5f, 5.3f, 50f), (-142f, -5.3f, 80f),
@@ -303,7 +308,7 @@ namespace Crowds.EditorTools
 				Primitive(PrimitiveType.Cube, "Handle", bag, _housing, new Vector3(0f, 0.14f * s, 0.26f * s), Quaternion.identity,
 					new Vector3(0.22f, 0.05f, 0.06f) * s);
 			}
-			foreach (var (x, z) in new[] { (-57f, -1.2f), (-58.6f, -0.6f), (-60.4f, -0.4f), (-90.4f, 2.2f), (-92.2f, 1.8f), (-94.4f, 6f), (-9.2f, 1.4f) })
+			foreach (var (x, z) in new[] { (-57f, -1.2f), (-58.6f, -0.6f), (-60.4f, -0.4f), (-90.4f, 2.2f), (-92.2f, 1.8f), (-94.4f, 6f), (-9.2f, 1.4f), (7.2f, -1.9f), (7.6f, 2.5f), (2f, -2.2f), (1.8f, 2.6f) })
 			{
 				Primitive(PrimitiveType.Cube, "ConeBase", parent, _band, new Vector3(x, FloorY + 0.03f, z), Quaternion.Euler(0f, x * 40f, 0f),
 					new Vector3(0.4f, 0.05f, 0.4f));
@@ -338,9 +343,9 @@ namespace Crowds.EditorTools
 		private static void BuildGates(Level l, GameObject gate)
 		{
 			var gates = Child(l.Root.transform, "Gates");
-			TutorialLevelBuilder.TunnelGate(gate, gates, G1, "tng1", DifficultyLevel.level3, "Ограждение раздвинулось");
-			TutorialLevelBuilder.TunnelGate(gate, gates, G2, "tng2", DifficultyLevel.level5, "Ограждение раздвинулось");
-			TutorialLevelBuilder.TunnelGate(gate, gates, G3, "tng3", DifficultyLevel.level6, "Последнее ограждение раздвинулось!");
+			TutorialLevelBuilder.TunnelGate(gate, gates, G1, "tng1", DifficultyLevel.level5, "Ограждение раздвинулось");
+			TutorialLevelBuilder.TunnelGate(gate, gates, G2, "tng2", DifficultyLevel.level7, "Ограждение раздвинулось");
+			TutorialLevelBuilder.TunnelGate(gate, gates, G3, "tng3", DifficultyLevel.level8, "Последнее ограждение раздвинулось!");
 		}
 
 		// A chain-link fence across the whole road: two leaves that fold into the side walls when their stage comes. Bullets
@@ -412,6 +417,8 @@ namespace Crowds.EditorTools
 		{
 			void Across(string id, float x0, float x1) =>
 				Zone(l.Mission, id, V((x0 + x1) * 0.5f, 0f), new Vector3(Mathf.Abs(x0 - x1), 2f, HalfW * 2f)); // wall to wall
+			Across("tn_street", StreetEnd, XStart + 0.5f);
+			Across("tn_inside", -8.6f, -11.6f);
 			Across("tn_move", -21f, -25f);
 			Across("tn_a", XStart - 0.5f, G1 + 0.5f);
 			Across("tn_b", G1 - 0.5f, G2 + 0.5f);
@@ -429,12 +436,13 @@ namespace Crowds.EditorTools
 
 		private static void BuildLoot(Level l)
 		{
-			StageLootPoint(l.Loot, "Ammo", V(-33.4f, 3.6f), DifficultyLevel.level2, 0.6f, Ammo(Caliber.Mm9, 30));
-			StageLootPoint(l.Loot, "Medkit", V(-55f, 3f), DifficultyLevel.level4, 0.5f, Health(40));
-			StageLootPoint(l.Loot, "Grenades", V(-87.5f, -1.5f), DifficultyLevel.level5, 1f, Grenade(), Grenade(), Grenade());
-			StageLootPoint(l.Loot, "OilAmmo", V(-87.5f, 2.2f), DifficultyLevel.level5, 0.6f, Ammo(Caliber.Mm9, 30));
-			StageLootPoint(l.Loot, "Shield", V(-110f, 0f), DifficultyLevel.level6, 0.5f, Bonus("shield"));
-			StageLootPoint(l.Loot, "Run", V(-116f, 0.6f), DifficultyLevel.level6, 1f,
+			StageLootPoint(l.Loot, "Pistol", V(PistolX, PistolZ), DifficultyLevel.tutorial, 0f, Weapon("Pistol"));
+			StageLootPoint(l.Loot, "Ammo", V(-33.4f, 3.6f), DifficultyLevel.level4, 0.6f, Ammo(Caliber.Mm9, 30));
+			StageLootPoint(l.Loot, "Medkit", V(-55f, 3f), DifficultyLevel.level6, 0.5f, Health(40));
+			StageLootPoint(l.Loot, "Grenades", V(-87.5f, -1.5f), DifficultyLevel.level7, 1f, Grenade(), Grenade(), Grenade());
+			StageLootPoint(l.Loot, "OilAmmo", V(-87.5f, 2.2f), DifficultyLevel.level7, 0.6f, Ammo(Caliber.Mm9, 30));
+			StageLootPoint(l.Loot, "Shield", V(-110f, 0f), DifficultyLevel.level8, 0.5f, Bonus("shield"));
+			StageLootPoint(l.Loot, "Run", V(-116f, 0.6f), DifficultyLevel.level8, 1f,
 				Weapon("Shotgun"), Ammo(Caliber.Gauge12, 24), Bonus("speedup"));
 		}
 
@@ -444,18 +452,18 @@ namespace Crowds.EditorTools
 			void Door(string area, float x, params MobEntry[] mobs) =>
 				Spawn(l.Spawns, area, MobDoor(doors, $"Door_{area}", new Vector3(x, FloorY, -HalfW), Vector3.forward, DoorW, 4f, DoorH,
 					_tilesCap, fatmen: false), mobs);
-			Door("Shoot", DoorShoot, Mob("Slow", 1, (DifficultyLevel.level1, 1.5f)));
-			Door("Ice", DoorIce, Mob("Fast", 1, (DifficultyLevel.level4, 1.5f)));
+			Door("Shoot", DoorShoot, Mob("Slow", 1, (DifficultyLevel.level3, 1.5f)));
+			Door("Ice", DoorIce, Mob("Fast", 1, (DifficultyLevel.level6, 1.5f)));
 			// The oil doors are also where the horde comes from at the end.
 			var oil = new[]
 			{
-				Mob("Slow", 3, (DifficultyLevel.level5, 0.9f), (DifficultyLevel.level6, 2f)),
-				Mob("Fast", 2, (DifficultyLevel.level6, 0.9f)),
-				Mob("CheerZombie", 1, (DifficultyLevel.level6, 2.4f)),
+				Mob("Slow", 3, (DifficultyLevel.level7, 0.9f), (DifficultyLevel.level8, 2f)),
+				Mob("Fast", 2, (DifficultyLevel.level8, 0.9f)),
+				Mob("CheerZombie", 1, (DifficultyLevel.level8, 2.4f)),
 			};
 			Door("OilA", DoorOilA, oil);
 			Door("OilB", DoorOilB, oil);
-			Door("Run", DoorRun, Mob("Fast", 1, (DifficultyLevel.level6, 4f)));
+			Door("Run", DoorRun, Mob("Fast", 1, (DifficultyLevel.level8, 4f)));
 		}
 
 		// ================================================================== cars
@@ -630,16 +638,19 @@ namespace Crowds.EditorTools
 			void Mark(DifficultyLevel stage, float x, float z, float lift = 0f) =>
 				TutorialLevelBuilder.Marker(marker, arrows, stage, new Vector3(x, FloorY + lift, z));
 
-			Path(DifficultyLevel.tutorial, (-8.5f, -2f), (-11.5f, -4.5f), (-15f, -3.5f), (-17f, 0.6f), (-19.5f, 3.6f), (-23f, 2.6f));
-			Mark(DifficultyLevel.level2, -33.4f, 3.6f);
-			Path(DifficultyLevel.level3, (-38f, 0f), (-41.5f, 0f), (-45f, 0f));
-			Mark(DifficultyLevel.level3, TruckX, -1.05f, 0.6f);
-			Mark(DifficultyLevel.level3, TruckX, 1.1f, 0.6f);
-			Path(DifficultyLevel.level4, (-54f, 0.5f), (-57.5f, 1.5f));
-			Path(DifficultyLevel.level5, (-81f, 0f), (-84.5f, 0f));
-			Mark(DifficultyLevel.level5, -87.5f, -1.5f);
-			Mark(DifficultyLevel.level6, -116f, 0.6f);
-			Path(DifficultyLevel.level6, (-110f, 0f), (-113.5f, 0f), (-117.5f, -3f), (-121f, -4.4f), (-124f, 0.5f), (-126.5f, 4.3f),
+			Path(DifficultyLevel.tutorial, (24f, -1.6f), (20.5f, -2.1f), (17f, -2f), (13.5f, -2.1f), (10f, -1.6f));
+			Mark(DifficultyLevel.tutorial, PistolX, PistolZ);
+			Path(DifficultyLevel.level1, (4.2f, 0.4f), (1f, 0f), (-2.5f, -0.4f), (-6f, -1.2f));
+			Path(DifficultyLevel.level2, (-8.5f, -2f), (-11.5f, -4.5f), (-15f, -3.5f), (-17f, 0.6f), (-19.5f, 3.6f), (-23f, 2.6f));
+			Mark(DifficultyLevel.level4, -33.4f, 3.6f);
+			Path(DifficultyLevel.level5, (-38f, 0f), (-41.5f, 0f), (-45f, 0f));
+			Mark(DifficultyLevel.level5, TruckX, -1.05f, 0.6f);
+			Mark(DifficultyLevel.level5, TruckX, 1.1f, 0.6f);
+			Path(DifficultyLevel.level6, (-54f, 0.5f), (-57.5f, 1.5f));
+			Path(DifficultyLevel.level7, (-81f, 0f), (-84.5f, 0f));
+			Mark(DifficultyLevel.level7, -87.5f, -1.5f);
+			Mark(DifficultyLevel.level8, -116f, 0.6f);
+			Path(DifficultyLevel.level8, (-110f, 0f), (-113.5f, 0f), (-117.5f, -3f), (-121f, -4.4f), (-124f, 0.5f), (-126.5f, 4.3f),
 				(-130.5f, 3.6f), (-134f, -2f), (-137.5f, -4.4f), (-141.5f, -2.5f), (-145f, 0f), (-149f, 0.5f));
 		}
 
@@ -657,8 +668,10 @@ namespace Crowds.EditorTools
 			SetField(light, "_playerLightIntensity", 1.6f);
 			SetField(light, "_profile", AssetDatabase.LoadAssetAtPath<UnityEngine.Rendering.VolumeProfile>(NeonUiBuilder.VolumeProfilePath));
 
+			StreetLight(l, light);
+
 			var lamps = l.Root.AddComponent<TunnelLights>();
-			SetField(lamps, "_blackoutStage", DifficultyLevel.level6);
+			SetField(lamps, "_blackoutStage", DifficultyLevel.level8);
 			SetField(lamps, "_lamps", _lampGlass);
 			SetField(lamps, "_offMaterial", _lampOff);
 			SetField(lamps, "_lighting", light);

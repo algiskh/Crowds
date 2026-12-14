@@ -402,7 +402,7 @@ namespace Crowds.EditorTools
 			int count = 0;
 			foreach (var o in root.GetComponentsInChildren<NavMeshObstacle>(true))
 			{
-				if (!o.carving || o.GetComponentInParent<LevelGate>(true) != null || o.GetComponentInParent<Breakable>(true) != null)
+				if (!o.carving || o.GetComponentInParent<LevelGate>(true) != null || o.GetComponentInParent<TunnelCollapse>(true) != null || o.GetComponentInParent<Breakable>(true) != null)
 					continue;
 				count++;
 				var toLocal = root.transform.worldToLocalMatrix * o.transform.localToWorldMatrix;

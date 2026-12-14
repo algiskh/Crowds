@@ -53,6 +53,7 @@ namespace ECS
 			if (!visible)
 				return;
 
+			_controls.SetArmed(!world.IsUnarmed());
 			var autoAim = _playerConfig.Value.AutoAim;
 			_controls.SetAimLocked(GameSettings.AutoAim && autoAim != null && autoAim.Enabled && autoAim.LockOnTouch);
 			if (world.TryGetAsSingleton<GrenadeStateComponent>(out var grenades))
