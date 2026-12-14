@@ -19,11 +19,6 @@ using UnityEngine.UI;
 public class MainMenuController : MonoBehaviour
 {
 	#region FIELDS
-	[Title("Scenes")]
-	[SerializeField, BoxGroup("Scenes"),
-		Tooltip("Gameplay scene name (must be added to Build Settings).")]
-	private string _gameplaySceneName = "SampleScene";
-
 	[Title("Libraries")]
 	[SerializeField, Required, BoxGroup("Libraries"),
 		Tooltip("Campaign levels.")]
@@ -76,10 +71,6 @@ public class MainMenuController : MonoBehaviour
 	private Game.Settings.SettingsMenu _settingsMenu;
 	#endregion
 
-	/// <summary>What the next start of the menu does (end of the intro). Reset once done.</summary>
-	public enum StartAction { None, PlayCampaign, Survival }
-	public static StartAction OnStart { get; set; }
-
 	private GameMode _currentMode;
 	private readonly List<LevelSelectButton> _buttons = new();
 	private readonly List<string> _levelIds = new();
@@ -109,14 +100,8 @@ public class MainMenuController : MonoBehaviour
 			return;
 		}
 
-		var action = OnStart;
-		OnStart = StartAction.None;
-		if (action == StartAction.PlayCampaign)
-			PlayNextCampaignLevel();
-		else if (action == StartAction.Survival)
-			OpenLevelList(GameMode.Survival);
-		// The very first launch: the story intro before the menu.
-		else if (!IntroLevel.Seen && _campaignLibrary != null && _campaignLibrary.Intro != null)
+		// The very first launch: the story intro before the menu. It leads on into the campaign by itself (LevelLauncher).
+		if (!IntroLevel.Seen && _campaignLibrary != null && _campaignLibrary.Intro != null)
 			Play(_campaignLibrary.Intro);
 	}
 
@@ -301,15 +286,19 @@ public class MainMenuController : MonoBehaviour
 		}
 	}
 
-	// "Play": the first campaign level without a win; all done → the last one.
+	// "Play": the first campaign level without a win; all done → the last one. The story intro joined the list later: whoever is
+	// past it already isn't sent back there.
 	private void PlayNextCampaignLevel()
 	{
 		LevelDefinition next = null;
 		if (_campaignLibrary != null)
 		{
+			bool started = false;
+			foreach (var level in _campaignLibrary.Levels)
+				started |= level != null && LevelProgress.IsCompleted(level.Id);
 			foreach (var level in _campaignLibrary.Levels)
 			{
-				if (level == null)
+				if (level == null || started && level == _campaignLibrary.Intro)
 					continue;
 				next = level;
 				if (!LevelProgress.IsCompleted(level.Id))
@@ -371,11 +360,7 @@ public class MainMenuController : MonoBehaviour
 					break;
 				}
 		GameSession.Select(_currentMode, level, index, library);
-		Time.timeScale = 1f;
-		// Show the curtain and load the scene asynchronously: the curtain manages to render over the menu
-		// and covers the transition, and EntryPoint lifts it once the level is ready and rendered.
-		LoadingScreen.Show();
-		SceneManager.LoadSceneAsync(_gameplaySceneName);
+		LevelLauncher.Load();
 	}
 	#endregion
 

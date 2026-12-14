@@ -1,7 +1,9 @@
 using System;
 using LightSide;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
@@ -11,7 +13,8 @@ using UnityEngine.UI;
 /// Plays a cutscene scene: a list of camera shots, the characters, the television, the caption and the sound. The picture is
 /// a pure function of the time (<see cref="Evaluate"/>): the slider in the inspector scrubs it in edit mode, the recorder
 /// (Tools ▸ Crowds ▸ Cutscenes) films it frame by frame. Not ECS: no game runs here, like in the main menu.
-/// Built by CallCutsceneBuilder. Docs/CutsceneFeature.md.
+/// In the campaign it stands before a level (<see cref="LevelDefinition.CutsceneBefore"/>, <see cref="LevelLauncher"/>) and goes on into
+/// it; started on its own it ends in the menu. Built by CallCutsceneBuilder. Docs/CutsceneFeature.md.
 /// </summary>
 public sealed class CutscenePlayer : MonoBehaviour
 {
@@ -100,8 +103,26 @@ public sealed class CutscenePlayer : MonoBehaviour
 	public Line[] Lines { get => _lines; set => _lines = value; }
 	public Noise[] Noises { get => _noises; set => _noises = value; }
 
+	private static bool s_beforeLevel;
+	private bool _beforeLevel;
+	private NeonButton _skip;
+	private float _skipTime;
+
+	private static string SeenKey(string scene) => "cutscene.v1." + scene;
+
+	/// <summary>Watched to the end or skipped on this device.</summary>
+	public static bool Seen(string scene) => PlayerPrefs.GetInt(SeenKey(scene), 0) != 0;
+
+	/// <summary>Loads the cutscene; after it comes the level picked in GameSession.</summary>
+	internal static void PlayBeforeLevel(string scene)
+	{
+		s_beforeLevel = true;
+		SceneManager.LoadSceneAsync(scene);
+	}
+
 	private void Awake()
 	{
+		(_beforeLevel, s_beforeLevel) = (s_beforeLevel, false);
 		_before = QualitySettings.renderPipeline;
 		if (_pipeline != null)
 			QualitySettings.renderPipeline = _pipeline;
@@ -139,6 +160,7 @@ public sealed class CutscenePlayer : MonoBehaviour
 		_noiseSource = Source("Sound_Noises", null, false);
 		_noiseSource.volume = 1f;
 		Evaluate(0f);
+		LoadingScreen.HideAndDestroy(); // from the menu it comes from under the curtain
 	}
 
 	private void Update()
@@ -150,6 +172,7 @@ public sealed class CutscenePlayer : MonoBehaviour
 			Finish();
 			return;
 		}
+		SkipButton();
 		Hear(_time);
 		float before = _time;
 		_time += Time.deltaTime;
@@ -177,11 +200,48 @@ public sealed class CutscenePlayer : MonoBehaviour
 		       pad != null && (pad.startButton.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame);
 	}
 
+	// Mouse and touch: a press anywhere brings the button up for a while.
+	private void SkipButton()
+	{
+		const float shown = 4f;
+		var pointer = Pointer.current;
+		if (pointer != null && pointer.press.wasPressedThisFrame)
+		{
+			_skipTime = shown;
+			if (_skip == null)
+			{
+				if (EventSystem.current == null)
+					new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+				var go = new GameObject("SkipUi");
+				var canvas = go.AddComponent<Canvas>();
+				canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+				go.AddComponent<GraphicRaycaster>();
+				NeonUi.Scaler(go);
+				var size = new Vector2(260f, 64f);
+				_skip = NeonUi.Button(go.transform, "Skip", "ПРОПУСТИТЬ", NeonButton.Variant.Secondary, size, Finish);
+				NeonUi.Place((RectTransform)_skip.transform, Vector2.one, Vector2.one, new Vector2(-48f, -40f), size);
+			}
+			_skip.gameObject.SetActive(true);
+		}
+		if (_skip == null || !_skip.gameObject.activeSelf)
+			return;
+		_skipTime -= Time.unscaledDeltaTime;
+		if (_skipTime <= 0f)
+			_skip.gameObject.SetActive(false);
+	}
+
 	private void Finish()
 	{
 		if (_done)
 			return;
 		_done = true;
+		if (_beforeLevel)
+		{
+			PlayerPrefs.SetInt(SeenKey(gameObject.scene.name), 1);
+			PlayerPrefs.Save();
+			LevelLauncher.LoadGameplay();
+			return;
+		}
 		Time.timeScale = 1f;
 		SceneManager.LoadScene(ECS.PauseMenuSystem.MainMenuScene);
 	}

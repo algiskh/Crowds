@@ -7,7 +7,7 @@ namespace Crowds.EditorTools
 	/// <summary>
 	/// Campaign order + menu icons — Tools ▸ Crowds ▸ Levels ▸ Update Campaign (Order + Icons). Also run at the end of the
 	/// tutorial and suburb-level builders.
-	///  • Order: known levels by difficulty (KnownOrder: tutorial, tutorial 2, Key, Baseball, Mall, Hockey, Cul-de-sac, Backyards,
+	///  • Order: known levels by difficulty (KnownOrder: the winter intro, the tunnel, tutorial, tutorial 2, Key, Baseball, Mall, Hockey, Cul-de-sac, Backyards,
 	///    Main Street, Curfew, Cold Storage, Infinite Scroll as the finale) if built, then any other library entries in their current order.
 	///  • Icons: <c>Assets/Sprites/LevelIcons/&lt;Definition&gt;.png</c> (256², drawn level logos) — imported as
 	///    sprites and assigned to the matching LevelDefinition. Survival levels: crops of in-game shots
@@ -17,7 +17,7 @@ namespace Crowds.EditorTools
 	public static class CampaignSetup
 	{
 		private const string Log = "[CampaignSetup]";
-		private const string LibraryPath = "Assets/_Data/Levels/CampaignLevelLibrary.asset";
+		internal const string LibraryPath = "Assets/_Data/Levels/CampaignLevelLibrary.asset";
 		private const string DefinitionFolder = "Assets/_Data/Levels/Definitions";
 		internal const string IconFolder = "Assets/Sprites/LevelIcons";
 
@@ -26,7 +26,7 @@ namespace Crowds.EditorTools
 		// Infinite Scroll (the finale; its night survival twin is Docs/NightScrollFeature.md).
 		private static readonly string[] KnownOrder =
 		{
-			"Level_Tunnel", "Level_Tutorial", "Level_Tutorial2", "Level_TrailerPark", "Level_Key", "Level_Baseball", "Level_Mall", "Level_Hockey",
+			"Level_Winter", "Level_Tunnel", "Level_Tutorial", "Level_Tutorial2", "Level_TrailerPark", "Level_Key", "Level_Baseball", "Level_Mall", "Level_Hockey",
 			"Level_CulDeSac", "Level_Backyards", "Level_MainStreet", "Level_Curfew", "Level_ColdStorage", "LevelDefinition",
 		};
 

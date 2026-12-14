@@ -44,14 +44,11 @@ public class WinWindow : MonoBehaviour
 		SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().name);
 	}
 
-	// Campaign: straight into the next level (same gameplay scene, new GameSession level), under the loading curtain.
+	// Campaign: straight into the next level (same gameplay scene, new GameSession level), after its cutscene if it has one.
 	private void OnPressNext()
 	{
-		if (!GameSession.AdvanceCampaign())
-			return;
-		Time.timeScale = 1f;
-		LoadingScreen.Show();
-		SceneManager.LoadSceneAsync(SceneManager.GetActiveScene().name);
+		if (GameSession.AdvanceCampaign())
+			LevelLauncher.Load();
 	}
 
 	private void SetupNextButton()
@@ -81,10 +78,10 @@ public class WinWindow : MonoBehaviour
 	}
 
 	private static void Grow(RectTransform rect) => rect.sizeDelta += new Vector2(0f, NextButtonGrow);
-		gameObject.SetActive(true); // the first time this runs Awake, which finds the panel
 
 	public void Show(int score = 0)
 	{
+		gameObject.SetActive(true); // the first time this runs Awake, which finds the panel
 		SetupNextButton();
 		_canvas.enabled = true;
 		// Frosted glass: the canvas stays hidden until the end of the frame, then shows over a blurred snapshot.

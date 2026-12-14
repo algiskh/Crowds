@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: Level_Winter
   m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
   _levelPrefab: {fileID: 2798638072594474353, guid: 79a546f5513361f448b7cdebc4a48b7a, type: 3}
+  _cutsceneBefore: 
   _displayName: "\u0417\u0438\u043C\u043D\u044F\u044F \u0434\u043E\u0440\u043E\u0433\u0430"
-  _icon: {fileID: 0}
+  _icon: {fileID: 21300000, guid: 9b193ab8abf4ace48a5a2dc624bb7752, type: 3}

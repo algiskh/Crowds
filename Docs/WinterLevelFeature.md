@@ -2,7 +2,7 @@
 
 `Level_11_Winter`, built by **Tools ▸ Crowds ▸ Levels ▸ Build Winter Level** (`WinterLevelBuilder`, safe to re-run). A snow
 field at dusk, falling snow and a wrecked MRAP under snow with its headlights on. It is the **story intro**: the first launch
-of the game starts it before the menu. Not in the campaign or survival list; play it with
+of the game starts it before the menu. First row of the campaign list; play it with
 **Tools ▸ Crowds ▸ Levels ▸ Play Winter Level** (enters Play mode without the menu).
 
 ## The intro (`IntroLevel` on the level root + `ECS/IntroSystem`)
@@ -11,8 +11,9 @@ of the game starts it before the menu. Not in the campaign or survival list; pla
 cutscene) → **Approach** (no gun: `world.IsUnarmed()` blocks fire / melee / grenades / aiming, walking speed, floor arrows)
 → **Talk** (the dialogue `_Data/Dialogues/Intro`, `Docs/DialogueFeature.md`; the camera stays) → **Lookout** (one soldier's
 second idle, `AllySoldier.SetIdleVariant`) → **Fight** (AR, `AmmoInventoryComponent.Infinite`, the soldiers join, the horde
-starts) → **Ending** (death: `FailSequenceSystem` stands aside, the camera comes a little closer to the body (`_pushInTime`, `_pushIn`), then eases away up into the snow, `IntroEndScreen` offers
-campaign or survival = the main menu on that list, `MainMenuController.OnStart`).
+starts) → **Ending** (death: `FailSequenceSystem` stands aside, the camera comes a little closer to the body (`_pushInTime`, `_pushIn`), then eases away up into the snow under
+`IntroEndScreen`'s white veil and the story goes straight on: the level counts as completed, `GameSession.AdvanceCampaign`,
+`LevelLauncher.Load(replayCutscene: true)` = cutscene K1, then the tunnel).
 
 - **Always lost, in well under a minute** (about 30 s in an automated run): stages of 14 s + 14 s + endless with denser and denser spawns
   (`WinterLevelBuilder`), and from 22 s the player freezes (slower over 16 s, then 8 HP/s). No loot, no perk cards, no blood pools.
@@ -32,7 +33,8 @@ campaign or survival = the main menu on that list, `MainMenuController.OnStart`)
   FastToxic. The dead player's NavMeshAgent is switched off, so the body isn't pushed; mobs that can't reach the body through
   the crowd stand idle. Dead players no longer take contact hits.
 - **First launch**: `LevelLibrary.Intro` (campaign library, set by the level builder) is started by `MainMenuController`
-  while `IntroLevel.Seen` (PlayerPrefs `intro.v1.seen`) is unset. Delete the key to see it again.
+  while `IntroLevel.Seen` (PlayerPrefs `intro.v1.seen`) is unset. Delete the key to see it again. The menu's Play button skips it once any campaign level is completed.
+- **Names**: Рэй (the player), Дойл (sergeant), Пит (private); the same `Speaker_Hero` speaks in the tunnel.
 
 ## What's in it
 

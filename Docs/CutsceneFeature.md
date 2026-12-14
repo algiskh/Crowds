@@ -3,13 +3,16 @@
 Story cutscenes as separate scenes, no ECS: camera shots, acting characters, a television that lights the room, caption, sound.
 The plan and the lines: `Docs/Story/Cutscenes.md`. Done so far: **K1 «Звонок», all of it** (80 s), without voices: the lines are subtitles.
 
-**Not connected to the game yet:** the scene isn't in the build settings and nothing starts it; at the end (or on skip) it loads the main menu.
+**In the campaign** K1 stands between the winter level and the tunnel: `LevelDefinition.CutsceneBefore` = the scene's name (set by the
+level builder; `AndroidBuild.ApplyScenes` puts the scene into the build list). Everything that starts a level goes through
+`LevelLauncher.Load`: it plays the cutscene the first time only (PlayerPrefs `cutscene.v1.<scene>`, set when it ends or is skipped),
+always after the winter level; `CutscenePlayer` then goes on into the level. Started on its own it ends in the main menu.
 
 ## Watch, change, film
 
 | What | How |
 |---|---|
-| Play it | **Tools ▸ Crowds ▸ Cutscenes ▸ Play «Звонок»** (Esc / Enter / Start / B skips) |
+| Play it | **Tools ▸ Crowds ▸ Cutscenes ▸ Play «Звонок»** (Esc / Enter / Start / B skips; a touch or a click shows the button «ПРОПУСТИТЬ») |
 | Look at one moment | open `Assets/Scenes/Cutscene_Call.unity`, object `Cutscene`, slider **Preview** |
 | Move a camera | `Camera marks` ▸ `<number> <shot> from / to` (lost on a rebuild: copy the numbers to the builder) |
 | Rebuild the scene | **Cutscenes ▸ Build «Звонок»** (`CallCutsceneBuilder` = shots, `.Room.cs`, `.Park.cs`, `.Night.cs` = the call, Bob, lines, sounds, all times in `T`) — makes the scene anew |

@@ -34,7 +34,7 @@ namespace Crowds.EditorTools
 		private const string IconForeground = IconFolder + "/AppIcon_Adaptive_Foreground.png";
 
 		// Scene 0 is what the app boots into.
-		private static readonly string[] Scenes = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/SampleScene.unity" };
+		private static readonly string[] Scenes = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/SampleScene.unity", CallCutsceneBuilder.ScenePath };
 
 		[MenuItem("Tools/Crowds/Android/Apply Android Settings", priority = 0)]
 		internal static void ApplySettings()
@@ -56,7 +56,17 @@ namespace Crowds.EditorTools
 			PlayerSettings.allowedAutorotateToLandscapeLeft = true;
 			PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
-			// Menu first, gameplay second, any other scenes after them in their current order.
+			ApplyScenes();
+
+			ApplyIcons();
+
+			AssetDatabase.SaveAssets();
+			Debug.Log($"[AndroidBuild] Android settings applied: {PackageId}, IL2CPP ARM64, landscape, scene 0 = {Scenes[0]}.");
+		}
+
+		/// <summary>Build scenes: the menu first, gameplay second, the cutscenes, any other scenes after them in their current order.</summary>
+		internal static void ApplyScenes()
+		{
 			var scenes = new List<EditorBuildSettingsScene>();
 			foreach (var path in Scenes)
 			{
@@ -69,11 +79,6 @@ namespace Crowds.EditorTools
 				if (Array.IndexOf(Scenes, scene.path) < 0)
 					scenes.Add(scene);
 			EditorBuildSettings.scenes = scenes.ToArray();
-
-			ApplyIcons();
-
-			AssetDatabase.SaveAssets();
-			Debug.Log($"[AndroidBuild] Android settings applied: {PackageId}, IL2CPP ARM64, landscape, scene 0 = {Scenes[0]}.");
 		}
 
 		/// <summary>

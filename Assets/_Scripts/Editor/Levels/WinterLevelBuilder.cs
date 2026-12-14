@@ -64,7 +64,7 @@ namespace Crowds.EditorTools
 
 		private const string PlayKey = "Crowds.PlayWinterLevel";
 
-		/// <summary>Starts Play mode on this level, without the menu (it isn't in the campaign list).</summary>
+		/// <summary>Starts Play mode on this level, without the menu; its end goes on into cutscene K1 and the tunnel.</summary>
 		[MenuItem("Tools/Crowds/Levels/Play Winter Level")]
 		public static void Play()
 		{
@@ -93,7 +93,10 @@ namespace Crowds.EditorTools
 			if (level == null)
 				Debug.LogError($"{Log} {AssetName} isn't built yet.");
 			else
-				GameSession.Select(GameMode.Campaign, level);
+			{
+				var library = AssetDatabase.LoadAssetAtPath<LevelLibrary>(CampaignSetup.LibraryPath);
+				GameSession.Select(GameMode.Campaign, level, System.Linq.Enumerable.ToList(library.Levels).IndexOf(level), library);
+			}
 		}
 
 		// ================================================================== materials
@@ -231,21 +234,27 @@ namespace Crowds.EditorTools
 		// Created once, then edited in the Inspector (Docs/DialogueFeature.md).
 		private static DialogueConfig IntroDialogue()
 		{
-			const string folder = "Assets/_Data/Dialogues";
-			var hero = Speaker($"{folder}/Speaker_Hero.asset", "Боец", NeonPalette.Cyan, true);
-			var sergeant = Speaker($"{folder}/Speaker_Sergeant.asset", "Сержант", NeonPalette.Ammo, false);
-			var rookie = Speaker($"{folder}/Speaker_Private.asset", "Рядовой", NeonPalette.PinkLight, false);
-			return Asset<DialogueConfig>($"{folder}/Intro.asset", so =>
+			var ray = Hero();
+			var doyle = Speaker($"{DialogueFolder}/Speaker_Sergeant.asset", "Дойл", NeonPalette.Ammo, false);
+			var pete = Speaker($"{DialogueFolder}/Speaker_Private.asset", "Пит", NeonPalette.PinkLight, false);
+			return Dialogue($"{DialogueFolder}/Intro.asset",
+				(doyle, "Живой, Малой! А мы уж думали, тебя совсем замело."),
+				(ray, "Дорогу впереди завалило, не пройти. Что с машиной?"),
+				(doyle, "Села намертво. Рация молчит. Ждём рассвета и держимся вместе."),
+				(pete, "Тихо… Слышите? Там, в метели, кто-то есть."),
+				(doyle, "Это не наши. Держи автомат. Спина к спине!"));
+		}
+
+		private const string DialogueFolder = "Assets/_Data/Dialogues";
+
+		/// <summary>The player's lines.</summary>
+		internal static DialogueSpeaker Hero() => Speaker($"{DialogueFolder}/Speaker_Hero.asset", "Рэй", NeonPalette.Cyan, true);
+
+		/// <summary>The dialogue asset at the path; made of the script if there is none yet.</summary>
+		internal static DialogueConfig Dialogue(string path, params (DialogueSpeaker who, string text)[] script) =>
+			Asset<DialogueConfig>(path, so =>
 			{
 				var lines = so.FindProperty("_lines");
-				var script = new (DialogueSpeaker who, string text)[]
-				{
-					(sergeant, "Живой! А мы уж думали, тебя совсем замело."),
-					(hero, "Дорогу впереди завалило, не пройти. Что с машиной?"),
-					(sergeant, "Села намертво. Рация молчит. Ждём рассвета и держимся вместе."),
-					(rookie, "Тихо… Слышите? Там, в метели, кто-то есть."),
-					(sergeant, "Это не наши. Держи автомат. Спина к спине!"),
-				};
 				lines.arraySize = script.Length;
 				for (int i = 0; i < script.Length; i++)
 				{
@@ -254,7 +263,6 @@ namespace Crowds.EditorTools
 					line.FindPropertyRelative("Text").stringValue = script[i].text;
 				}
 			});
-		}
 
 		private static DialogueSpeaker Speaker(string path, string name, Color color, bool right) => Asset<DialogueSpeaker>(path, so =>
 		{

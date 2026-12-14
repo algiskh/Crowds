@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: CampaignLevelLibrary
   m_EditorClassIdentifier: Assembly-CSharp::LevelLibrary
   _levels:
+  - {fileID: 11400000, guid: c17be2a2344d387449b39c8125468dfc, type: 2}
   - {fileID: 11400000, guid: a1352efe9255aba41b67d3933036e560, type: 2}
   - {fileID: 11400000, guid: 6c0ec96bb72cf584ba8a4bf14e982f17, type: 2}
   - {fileID: 11400000, guid: cfd350f68e8fde547bbe408a6b428369, type: 2}

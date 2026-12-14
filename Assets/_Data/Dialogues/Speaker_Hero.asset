@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ea13079e0c99bb4995439d14b63a25a, type: 3}
   m_Name: Speaker_Hero
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSpeaker
-  _name: "\u0411\u043E\u0435\u0446"
+  _name: "\u0420\u044D\u0439"
   _portrait: {fileID: 0}
   _color: {r: 0.24705882, g: 0.8784314, b: 0.8156863, a: 1}
   _onTheRight: 1

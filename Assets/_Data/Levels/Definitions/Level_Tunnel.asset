@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: Level_Tunnel
   m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
   _levelPrefab: {fileID: 4355094618599651950, guid: 522d7275695cb0045b4ef1f12d7b0d82, type: 3}
+  _cutsceneBefore: Cutscene_Call
   _displayName: "\u0422\u043E\u043D\u043D\u0435\u043B\u044C \u043F\u043E\u0434 \u0448\u043E\u0441\u0441\u0435"
   _icon: {fileID: 21300000, guid: badfe786e3e512b43822f639e5245e8d, type: 3}

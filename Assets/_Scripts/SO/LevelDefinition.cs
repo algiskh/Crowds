@@ -13,6 +13,10 @@ public class LevelDefinition : ScriptableObject
 	 Tooltip("Level prefab: FloorSectors + placed loot/spawn points, with LevelRoot on the root.")]
 	private GameObject _levelPrefab;
 
+	[SerializeField, Tooltip("Cutscene scene shown before the level (LevelLauncher): the first time it is entered, and every time the " +
+	         "campaign gets here from the previous level. Empty = none. The scene must be in the build settings (AndroidBuild.Scenes).")]
+	private string _cutsceneBefore;
+
 	[Title("Menu")]
 	[SerializeField] private string _displayName;
 	[SerializeField, PreviewField(60)] private Sprite _icon;
@@ -22,6 +26,7 @@ public class LevelDefinition : ScriptableObject
 	public string Id => name;
 	public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
 	public Sprite Icon => _icon;
+	public string CutsceneBefore => _cutsceneBefore;
 
 	private bool HasLevelRoot(GameObject prefab) =>
 		prefab == null || prefab.GetComponent<LevelRoot>() != null;

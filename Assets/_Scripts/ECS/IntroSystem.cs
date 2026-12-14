@@ -12,7 +12,8 @@ namespace ECS
 	///  • Fight    — gun in hand, infinite reserve, the soldiers join (AllySystem.Join → the next stage, the horde). The
 	///    blizzard grows; later the player freezes, so the fight always ends in death.
 	///  • Ending   — death: instead of the usual fail sequence (FailSequenceSystem stands aside) the camera leaves into the
-	///    snow and <see cref="IntroEndScreen"/> offers the campaign or survival.
+	///    snow, the level counts as completed and the campaign goes on by itself: the next level's cutscene opens on a screen
+	///    of the same colour (<see cref="LevelLauncher"/>).
 	/// Registered after FollowSystem: in the fly-in and the ending it overrides the camera. See Docs/WinterLevelFeature.md.
 	/// </summary>
 	public sealed class IntroSystem : IEcsInitSystem, IEcsRunSystem
@@ -138,7 +139,7 @@ namespace ECS
 					}
 					break;
 				case IntroPhase.Ending:
-					Ending(ref intro);
+					Ending(world, ref intro);
 					break;
 			}
 
@@ -299,7 +300,7 @@ namespace ECS
 				_level.StormAudio.PlayGust();
 		}
 
-		private void Ending(ref IntroComponent intro)
+		private void Ending(EcsWorld world, ref IntroComponent intro)
 		{
 			if (!_leaving && intro.Timer >= _level.FlyOutDelay)
 			{
@@ -314,7 +315,15 @@ namespace ECS
 			if (t >= 1f && !_endShown)
 			{
 				_endShown = true;
-				_end.ShowChoice();
+				CheckEndSystem.RecordCampaignWin(world);
+				CheckEndSystem.ReportRunEnd(world, LevelEndResult.Win);
+				if (Crowds.Bench.BenchConfig.Pending != null)
+					return;
+				// The veil stays until the cutscene's first frame, which is the same flat colour.
+				if (GameSession.AdvanceCampaign())
+					LevelLauncher.Load(replayCutscene: true);
+				else
+					UnityEngine.SceneManagement.SceneManager.LoadScene(PauseMenuSystem.MainMenuScene);
 			}
 		}
 

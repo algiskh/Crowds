@@ -1,5 +1,5 @@
-"""Level logos of the first two campaign levels in the style of the other LevelIcons (256², rounded frame, gloss):
-Level_Tunnel (the light at the end of a tiled road tunnel, a car, an ice puddle) and Level_TrailerPark (two-tone trailer
+"""Level logos of the first campaign levels in the style of the other LevelIcons (256², rounded frame, gloss):
+Level_Winter (a snowed-in armoured car with its headlights on in a blizzard), Level_Tunnel (the light at the end of a tiled road tunnel, a car, an ice puddle) and Level_TrailerPark (two-tone trailer
 on grass under a boom barrier). Output: Assets/Sprites/LevelIcons/*.png (CampaignSetup assigns them).
 Usage: python ArtSource/make_start_icons.py
 """
@@ -133,6 +133,53 @@ def trailer():
     finish(img, (110, 226, 214, 255), "Level_TrailerPark.png")
 
 
+def winter():
+    import random
+    rnd = random.Random(5)
+    img = Image.new("RGBA", (W, W), (92, 112, 146, 255))
+    d = ImageDraw.Draw(img)
+    for i in range(128):                                                       # dusk sky over the snow
+        c = i / 127
+        d.rectangle([0, s(i), W, s(i + 1)], fill=(int(58 + 60 * c), int(72 + 64 * c), int(108 + 62 * c), 255))
+    d.rectangle([0, s(124), W, W], fill=(196, 208, 226, 255))
+    d.ellipse([s(-60), s(112), s(150), s(170)], fill=(206, 217, 233, 255))
+    d.ellipse([s(120), s(108), s(330), s(176)], fill=(186, 199, 220, 255))
+    # Headlight beams toward the viewer's left.
+    beam = Image.new("RGBA", (W, W), (255, 226, 160, 0))
+    ImageDraw.Draw(beam).polygon(pts([(96, 146), (96, 158), (-30, 226), (-30, 150)]), fill=(255, 226, 160, 150))
+    img.alpha_composite(beam.filter(ImageFilter.GaussianBlur(s(5))))
+    d = ImageDraw.Draw(img)
+    # The armoured car: hull, cab, dark windows, wheels sunk in the snow, snow on every ledge.
+    d.polygon(pts([(94, 168), (94, 138), (124, 128), (138, 98), (222, 98), (230, 168)]), fill=(108, 98, 74, 255))
+    d.polygon(pts([(94, 168), (94, 150), (230, 150), (230, 168)]), fill=(84, 76, 58, 255))
+    d.polygon(pts([(130, 126), (142, 104), (160, 104), (160, 126)]), fill=(28, 36, 48, 255))
+    rect(d, 168, 106, 190, 124, (28, 36, 48, 255), 2)
+    rect(d, 198, 106, 216, 124, (28, 36, 48, 255), 2)
+    d.ellipse([s(104), s(150), s(138), s(184)], fill=(24, 24, 28, 255))
+    d.ellipse([s(184), s(150), s(218), s(184)], fill=(24, 24, 28, 255))
+    d.ellipse([s(114), s(160), s(128), s(174)], fill=(92, 86, 70, 255))
+    d.ellipse([s(194), s(160), s(208), s(174)], fill=(92, 86, 70, 255))
+    rect(d, 132, 88, 226, 101, (238, 244, 252, 255), 6)
+    d.polygon(pts([(92, 139), (96, 130), (124, 121), (130, 128)]), fill=(238, 244, 252, 255))
+    d.ellipse([s(70), s(170), s(250), s(206)], fill=(222, 231, 243, 255))
+    glow(img, (84, 138, 108, 164), (255, 232, 170, 255), 5)
+    d = ImageDraw.Draw(img)
+    d.ellipse([s(91), s(146), s(101), s(157)], fill=(255, 250, 226, 255))
+    # The player, red drops on the snow around him.
+    for x, y, r in ((62, 212, 4), (74, 204, 2.5), (54, 198, 2), (88, 216, 3)):
+        d.ellipse([s(x - r), s(y - r * 0.7), s(x + r), s(y + r * 0.7)], fill=(150, 26, 30, 255))
+    d.ellipse([s(37), s(192), s(59), s(214)], fill=(24, 60, 36, 255))
+    d.ellipse([s(39), s(194), s(57), s(212)], fill=(80, 200, 110, 255))
+    flakes = Image.new("RGBA", (W, W), (255, 255, 255, 0))
+    fd = ImageDraw.Draw(flakes)
+    for _ in range(150):
+        x, y, l = rnd.uniform(0, 256), rnd.uniform(0, 256), rnd.uniform(3, 11)
+        fd.line(pts([(x, y), (x + l, y + l * 0.45)]), fill=(255, 255, 255, rnd.randint(110, 220)), width=s(rnd.uniform(0.8, 1.9)))
+    img.alpha_composite(flakes)
+    finish(img, (150, 198, 255, 255), "Level_Winter.png")
+
+
 if __name__ == "__main__":
+    winter()
     tunnel()
     trailer()

@@ -110,8 +110,9 @@ namespace ECS
 			Analytics.LevelEnded(result, weapon, record, killer: killer, damageBy: damageBy);
 		}
 
-		// Campaign win → LevelProgress (menu: colour icon + kills / time / last weapon). Once per run.
-		private static void RecordCampaignWin(EcsWorld world)
+		// Campaign win → LevelProgress (menu: colour icon + kills / time / last weapon). Once per run. The intro, which can't
+		// be won, calls it at its end (IntroSystem).
+		internal static void RecordCampaignWin(EcsWorld world)
 		{
 			var level = GameSession.SelectedLevel;
 			if (level == null || GameSession.SelectedMode != GameMode.Campaign || Crowds.Bench.BenchRunner.Active) // a bench run is not a win
