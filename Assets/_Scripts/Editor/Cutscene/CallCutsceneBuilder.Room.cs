@@ -31,6 +31,7 @@ namespace Crowds.EditorTools
 		// Everything on the left wall: hidden when the camera looks from that side, like the fourth wall of a stage.
 		private static Transform _leftSide;
 		private const float TableX = -0.8f, TableZ = 0.02f;
+		private const float RayZ = 0.27f; // where he sits
 
 		private static void BuildWalls()
 		{
@@ -115,17 +116,17 @@ namespace Crowds.EditorTools
 			var cream = Lit("Room_Cream", new Color(0.74f, 0.68f, 0.54f), 0.15f);
 			Material wood = Wood, dark = Dark, metal = Metal, red = Red;
 
-			// Sofa: Ray sits at its left end, the back leans as his does.
+			// Sofa: Ray sits at its left end near the front edge (his shins must clear it), the back leans as his does.
 			var sofa = Child(_room, "Sofa");
 			const float middle = 0.31f, seatX = 0.62f; // between the arms; one seat
-			Soft("Base", sofa, fabric, P(middle, 0.17f, 0.05f), P(1.3f, 0.26f, 0.7f), 0.04f);
+			Soft("Base", sofa, fabric, P(middle, 0.17f, 0.08f), P(1.3f, 0.26f, 0.64f), 0.04f);
 			for (int i = 0; i < 2; i++)
 			{
-				Soft("Seat", sofa, fabric, P(i * seatX, 0.325f, 0.12f), P(seatX - 0.01f, 0.16f, 0.62f), 0.05f);
-				Soft("Back", sofa, fabric, P(i * seatX, 0.62f, -0.385f), P(seatX - 0.01f, 0.7f, 0.2f), 0.07f, P(-25f, 0f, 0f));
+				Soft("Seat", sofa, fabric, P(i * seatX, 0.325f, 0.15f), P(seatX - 0.01f, 0.16f, 0.56f), 0.05f);
+				Soft("Back", sofa, fabric, P(i * seatX, 0.62f, RayZ - 0.505f), P(seatX - 0.01f, 0.7f, 0.2f), 0.07f, P(-25f, 0f, 0f));
 			}
 			foreach (float x in new[] { -0.41f, middle * 2f + 0.41f })
-				Soft("Arm", sofa, fabric, P(x, 0.29f, 0.02f), P(0.19f, 0.5f, 0.8f), 0.07f);
+				Soft("Arm", sofa, fabric, P(x, 0.29f, 0.05f), P(0.19f, 0.5f, 0.74f), 0.07f);
 
 			// TV stand with open shelves: a VCR and tapes.
 			var stand = Child(_room, "TvStand");
@@ -249,9 +250,10 @@ namespace Crowds.EditorTools
 			var print = Lit("Room_PizzaLid", Color.white, 0.12f, 0f, "Pizza_Box");
 			var inside = Lit("Room_PizzaInside", Color.white, 0.12f, 0f, "Pizza_Inside");
 			var paper = Lit("Room_WokPaper", new Color(0.8f, 0.78f, 0.72f), 0.2f);
+			var carton = Lit("Room_WokBox", Color.white, 0.2f, 0f, "Wok_Box");
 			var cola = Lit("Room_CanRed", new Color(0.55f, 0.05f, 0.05f), 0.65f, 0.5f);
 			var blue = Lit("Room_CanBlue", new Color(0.06f, 0.16f, 0.42f), 0.65f, 0.5f);
-			Material red = Red, metal = Metal;
+			Material metal = Metal;
 
 			void Pizza(float x, float y, float z, float yaw, float size = 0.36f)
 			{
@@ -276,15 +278,12 @@ namespace Crowds.EditorTools
 				Soft("Lid", hinge, card, P(0f, 0f, size * 0.5f), P(size, 0.004f, size), 0.0015f);
 				Plate("Leftovers", box, inside, P(0f, 0.0076f, 0f), P(90f, 0f, 0f), size - 0.006f, size - 0.006f);
 			}
-			// A closed carton: six flat sides and a mark, nothing that a model of the game wouldn't have.
+			// A closed carton: flat sides with the print of the unfolded box, nothing that a model of the game wouldn't have.
 			void Wok(float x, float y, float z, float yaw, bool fallen = false)
 			{
 				var wok = Child(root, "Wok");
 				wok.SetLocalPositionAndRotation(P(x, y + (fallen ? 0.045f : 0f), z), Quaternion.Euler(fallen ? 80f : 0f, yaw, 0f));
-				Put("Carton", wok, paper, _soft.Tapered(new Vector2(0.08f, 0.066f), new Vector2(0.112f, 0.096f), 0.11f, true), Vector3.zero);
-				Put("Top", wok, paper, _soft.Tapered(new Vector2(0.112f, 0.096f), new Vector2(0.112f, 0.02f), 0.035f, true), P(0f, 0.11f, 0f));
-				foreach (float s in new[] { -1f, 1f })
-					Plate("Mark", wok, red, P(0f, 0.055f, s * 0.0415f), P(-8f, s > 0f ? 180f : 0f, 0f), 0.045f, 0.045f);
+				Put("Carton", wok, carton, _soft.Carton(new Vector2(0.08f, 0.066f), new Vector2(0.112f, 0.096f), 0.11f, 0.02f, 0.035f), Vector3.zero);
 			}
 			void Can(float x, float y, float z, Material m, bool fallen = false, float yaw = 0f)
 			{
@@ -297,11 +296,11 @@ namespace Crowds.EditorTools
 			}
 
 			// Under his heels, by the sofa and on it, in front of the television, on the table and in the kitchen.
-			Pizza(0.02f, 0f, 0.86f, 8f);
+			Pizza(0.02f, 0f, RayZ + 0.86f, 8f);
 			Pizza(-0.86f, 0f, 0.52f, -14f, 0.4f);
 			Pizza(-0.84f, 0.045f, 0.51f, 9f, 0.4f);
 			Pizza(-0.87f, 0.09f, 0.53f, -5f);
-			Pizza(0.62f, 0.41f, 0.16f, 12f);
+			Pizza(0.62f, 0.41f, 0.22f, 12f);
 			OpenPizza(0.62f, 0f, 1.2f, 24f);
 			OpenPizza(-0.5f, 0f, 1.12f, -16f);
 			Pizza(1.02f, 0f, 1.75f, 40f);
@@ -311,7 +310,7 @@ namespace Crowds.EditorTools
 			Wok(1.16f, 0.91f, -1.02f, 25f);
 			Can(TableX + 0.11f, 0.475f, TableZ + 0.12f, cola);
 			Can(-0.16f, 0f, 1.5f, cola);
-			Can(-0.2f, 0f, 1.16f, blue, true, 62f);
+			Can(-0.38f, 0f, 0.8f, blue, true, 62f);
 			Can(-0.46f, 0.64f, 1.92f, blue);
 			Pizza(1.2f, 0.91f, -2.2f, 6f);
 			Pizza(1.21f, 0.955f, -2.19f, -9f);
@@ -321,7 +320,7 @@ namespace Crowds.EditorTools
 		{
 			var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CutsceneCharacters.RayHomePrefab), _room);
 			go.name = "Ray";
-			go.transform.localPosition = P(0f, 0.02f, 0f);
+			go.transform.localPosition = P(0f, 0.02f, RayZ);
 			// The remote lies in the right hand, which is on his knee in the "facepalm" pose.
 			CutsceneCharacters.Ray("Ray_SitFacepalm").SampleAnimation(go, 0f);
 			var hand = CutsceneCharacters.Bone(go, "RightHand");
@@ -405,6 +404,10 @@ namespace Crowds.EditorTools
 			Fill(so.FindProperty("_lights"), lights);
 			so.FindProperty("_bounce").objectReferenceValue = bounce;
 			Fill(so.FindProperty("_windows"), windows);
+			var shares = so.FindProperty("_windowShares");
+			shares.arraySize = _windowShares.Count;
+			for (int i = 0; i < _windowShares.Count; i++)
+				shares.GetArrayElementAtIndex(i).vector2Value = _windowShares[i];
 			so.FindProperty("_windowLight").objectReferenceValue = windowLight;
 			so.ApplyModifiedPropertiesWithoutUndo();
 			return tv;

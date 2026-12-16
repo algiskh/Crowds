@@ -35,6 +35,8 @@ public sealed class CutsceneTv : MonoBehaviour
 	[SerializeField] private float _bounceIntensity = 0.5f;
 	[SerializeField] private Renderer[] _windows = Array.Empty<Renderer>();
 	[SerializeField] private float _windowBrightness = 0.95f;
+	[SerializeField, Tooltip("Of each window: x = how bright it is, y = how hard it blinks, those near the TV the most. Empty = 1, 1.")]
+	private Vector2[] _windowShares = Array.Empty<Vector2>();
 	[SerializeField] private Light _windowLight;
 	[SerializeField] private float _windowIntensity = 22f;
 	[SerializeField] private float _glitchTime = 0.4f;
@@ -121,10 +123,12 @@ public sealed class CutsceneTv : MonoBehaviour
 			_windowLight.color = mean;
 			_windowLight.intensity = _windowIntensity * level;
 		}
-		foreach (var w in _windows)
+		for (int i = 0; i < _windows.Length; i++)
 		{
+			var w = _windows[i];
+			var share = i < _windowShares.Length ? _windowShares[i] : Vector2.one;
 			w.GetPropertyBlock(_block);
-			_block.SetColor(BaseColor, mean * (_windowBrightness * level));
+			_block.SetColor(BaseColor, mean * (_windowBrightness * share.x * Mathf.Max(0.12f, 1f + (level - 1f) * share.y)));
 			w.SetPropertyBlock(_block);
 		}
 	}

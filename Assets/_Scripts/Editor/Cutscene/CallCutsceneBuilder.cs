@@ -221,7 +221,7 @@ namespace Crowds.EditorTools
 			}
 			var tvFocus = Mark("Focus_Tv", _room.TransformPoint(P(0f, ScreenY, ScreenZ)), Vector3.zero);
 			var parkFocus = Mark("Focus_Park", P(1.2f, 1.2f, -1.5f), Vector3.zero);
-			var rayFocus = Mark("Focus_Ray", _room.TransformPoint(P(0f, 1f, 0f)), Vector3.zero);
+			var rayFocus = Mark("Focus_Ray", _room.TransformPoint(P(0f, 1f, RayZ)), Vector3.zero);
 
 			var player = new GameObject("Cutscene").AddComponent<CutscenePlayer>();
 			var so = new SerializedObject(player);
@@ -263,11 +263,11 @@ namespace Crowds.EditorTools
 			Shot("CallBack", T.Bob - T.CallBack, P(-0.75f, 1.4f, -1.75f), P(0.1f, 0.88f, 1.2f), P(-0.6f, 1.32f, -1.35f), P(0.06f, 0.9f, 1.2f), 45f, 42f, rayFocus);
 
 			// Bob's lawn: everybody, then Bob, Ray, Bob again (from the thighs up at the closest), the pickup.
-			Vector3 bob = BobAt, ray = RayAt;
-			Transform bobFocus = Focus("Bob", bob + Vector3.up), rayOutside = Focus("RayOutside", ray + Vector3.up);
+			Vector3 bob = BobAt, ray0 = _rayWalkFrom, ray1 = _rayWalkTo;
+			Transform bobFocus = Focus("Bob", bob + Vector3.up), rayOutside = _rayFocus;
 			Shot("Bob", T.Lawn - T.Bob, P(-1.9f, 1.2f, 3.5f), P(-0.9f, 0.5f, 13.4f), P(-1.8f, 1.15f, 4f), P(-1f, 0.5f, 13.4f), 41f, 39f, bobFocus, true);
 			Shot("Lawn", T.OneAm - T.Lawn, bob + P(0.5f, 1.55f, -3.9f), bob + P(0f, 1.2f, 0f), bob + P(0.45f, 1.52f, -3.6f), bob + P(0f, 1.22f, 0f), 33f, 32f, bobFocus, true);
-			Shot("OneAm", T.Threat - T.OneAm, ray + P(1.1f, 1.5f, 3.9f), ray + P(0f, 1.1f, 0f), ray + P(1.05f, 1.48f, 3.7f), ray + P(0f, 1.1f, 0f), 33f, 32f, rayOutside, true);
+			Shot("OneAm", T.Threat - T.OneAm, ray0 + P(1.1f, 1.5f, 3.9f), ray0 + P(0f, 1.1f, 0f), ray1 + P(1.05f, 1.48f, 3.7f), ray1 + P(0f, 1.1f, 0f), 33f, 32f, rayOutside, true);
 			Shot("Threat", T.Crunch - T.Threat, bob + P(3.6f, 1.5f, -1.5f), bob + P(0f, 1.2f, 0.1f), bob + P(3.25f, 1.48f, -1.35f), bob + P(0f, 1.22f, 0.1f), 34f, 33f, bobFocus, true);
 			Shot("Crunch", T.Leave - T.Crunch, P(3.1f, 0.05f, 11.4f), P(-0.2f, 0.2f, 15.4f), P(3.4f, 0.1f, 11.1f), P(0.2f, 0.15f, 15.2f), 42f, 42f, Focus("Sign", SignAt + Vector3.up * 0.6f), true, 0.15f);
 			Shot("Leave", T.Tick - T.Leave, P(0.9f, 1.1f, 8.2f), P(-0.6f, 1f, 18f), P(0.9f, 1.25f, 7.6f), P(-1.4f, 1.3f, 18f), 42f, 42f, Focus("Leave", P(-0.5f, 1f, 16f)), true);

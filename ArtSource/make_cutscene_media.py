@@ -5,6 +5,9 @@
 ArtSource/Cutscene/tv_snapshotN.png -> Assets/Textures/Cutscene/tv_<channel>.jpg (4:3, black edges cut)
 ArtSource/Cutscene/tv_*.mp3         -> Assets/_Sounds/Cutscene/*.ogg (mono, one loudness)
 ArtSource/Sounds/mess_sound{1,2}.mp3 -> phone_mess.ogg (both looped, as heard from the phone's speaker)
+ArtSource/Sounds/phone_scream_1.mp3 -> phone_scream.ogg (the end of the call, from the phone's speaker)
+ArtSource/Sounds/intro_thrilling_sound_1.mp3 -> thriller.ogg (after "What the hell?")
+ArtSource/Textures/wok.png -> Wok_Box.jpg (the unfolded carton, 256 px)
 made here: tv_static.ogg, night_crickets.ogg, phone_*.ogg, room_hum.ogg, pickup_*.ogg, sign_crunch.ogg, Wood_Panelling.jpg,
            Sign_NoParking.jpg, phone_jody.jpg
 ArtSource/Cutscene/pizza_box*.png  -> Pizza_Box.jpg (lid), Pizza_Inside.jpg (bottom with the crusts), 256 px
@@ -21,6 +24,7 @@ SRC = os.path.join(ROOT, "ArtSource", "Cutscene")
 TEX = os.path.join(ROOT, "Assets", "Textures", "Cutscene")
 SND = os.path.join(ROOT, "Assets", "_Sounds", "Cutscene")
 SR = 44100
+SCREAM = 2.6  # s of the scream that are heard before the call is cut off
 
 # The "please stand by" voice is tv_sound_3, the card with these words is tv_snapshot5: paired by content, not by number.
 PICTURES = {"weather": 1, "talkshow": 2, "standby": 5, "music": 4, "signoff": 3}
@@ -168,6 +172,12 @@ def pizza():
         im.save(os.path.join(TEX, name + ".jpg"), quality=88)
 
 
+def wok():
+    """The unfolded carton as it is drawn; SoftMesh.Carton knows where its sides are."""
+    im = Image.open(os.path.join(ROOT, "ArtSource", "Textures", "wok.png")).convert("RGB")
+    im.resize((256, 256), Image.LANCZOS).save(os.path.join(TEX, "Wok_Box.jpg"), quality=88)
+
+
 def signs():
     """Bob's board and the screen of the phone."""
     r = np.random.default_rng(9)
@@ -248,6 +258,20 @@ def phone_mess():
     save("phone_mess", np.clip(x, -.95, .95))
 
 
+def phone_scream():
+    """Somebody screams behind Jody as the line goes dead: the same narrow, crushed line as phone_mess. CallCutsceneBuilder starts it
+    SCREAM s before T.HangUp, where the recording is cut off."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "ArtSource", "Sounds", "phone_scream_1.mp3"), "-ac", "1",
+                          "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).astype(float)[:int(SCREAM * SR)]
+    x = band(x, 450, 2600)
+    x = np.tanh(x / np.sqrt(np.mean(x * x)) * .9)
+    x = band(np.repeat(x[::5], 5)[:len(x)], 420, 2800)
+    t = np.arange(len(x)) / SR
+    x *= .16 / np.sqrt(np.mean(x * x)) * np.clip(t / .5, 0, 1) * np.clip((t[-1] - t) / .03, 0, 1)
+    save("phone_scream", np.clip(x, -.95, .95))
+
+
 def engine(seconds, rpm, load_):
     """An old V8: firing pulses, uneven, through the body and the exhaust. rpm and load_ are curves over 0..1."""
     r = np.random.default_rng(8)
@@ -305,9 +329,12 @@ if __name__ == "__main__":
     trailer()
     cell_phone()
     pizza()
+    wok()
+    sound("thriller", os.path.join("..", "Sounds", "intro_thrilling_sound_1"), .12)
     signs()
     phone()
     hum()
     phone_mess()
+    phone_scream()
     pickup()
     crunch()

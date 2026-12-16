@@ -29,10 +29,10 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
 - `CutsceneMover` — anything that moves: keys (smooth, `Stop`, `Go` = the first / last key is passed at speed: the car that drives off, the ticks already crawling; `Cut` = a jump hidden by a change of the shot), `Shown` from–to, a shake
   (the buzzing phone), `SetWheels` (they roll by the way driven, summed from the last `Cut`). The pickup is Ray's own, `Pickup_Ray`
   (`Docs/VehiclesFeature.md`); its tail lamps are lit by `VehicleBuilder.CompactTailGlow`, the headlights by plates and beams placed by hand in `BuildLawn`. The builder cuts the wheels off the baked car with `VehicleDebrisBuilder.Wheels`.
-- `CutscenePlayer.Lines` (subtitles: name, colour, text in Russian and English, from–to; the language is `GameLanguage` = the menu's picker) and `Noises` (a sound at a moment, never muffled); `phone_mess.ogg` = `ArtSource/Sounds/mess_sound1/2.mp3` looped together through a phone speaker, exactly as long as the call: re-make it (`phone_mess()` in the media script) if `T.Call` / `T.HangUp` move.
+- `CutscenePlayer.Lines` (subtitles: name, colour, text in Russian and English, from–to; the language is `GameLanguage` = the menu's picker) and `Noises` (a sound at a moment, never muffled); `thriller.ogg` peaks (2.45 s in) right before the cut to the street (`T.Bob - 2.6`); wok cartons = `SoftMesh.Carton` + `Wok_Box.jpg` (256 px, from `ArtSource/Textures/wok.png`); `phone_mess.ogg` = `ArtSource/Sounds/mess_sound1/2.mp3` looped together through a phone speaker, exactly as long as the call: re-make it (`phone_mess()` in the media script) if `T.Call` / `T.HangUp` move. `phone_scream.ogg` = a scream behind Jody in the last 2.6 s of the call.
 - `CutsceneTv` — channels by time (picture, a zoom that grows till the end of the channel: `Zoom`, `ZoomAt`, sound, colours of the left / middle / right third measured from the picture by the builder,
   flicker, beat). Three spot lights with soft shadows across the screen + a weak bounce; outside the same colour glows in the trailer's
-  windows. A switch = `Crowds/Tv Screen` glitch + `tv_glitch` + a blink of the light.
+  windows (`_windowShares`: brightness and blinking of each; the door and the window next to it strong, the far one weak). A switch = `Crowds/Tv Screen` glitch + `tv_glitch` + a blink of the light.
 - `CutsceneActor` — clips by time with cross-fades (Playables, no controller); `From` + `Span` of a cue = only a piece of the clip, there and back
   without a seam (Ray standing still = the end of `Ray_Argue`, 18.8–20.7 s). `Rate` = its speed. `Step` = within the fade the feet
   step to the new place one after the other on bent knees (the upper of crossed legs first), the chest leans in, softer ease: between the sitting poses. `SetLayer(mask, cues)` puts parts of other clips on top: on the phone
@@ -43,7 +43,7 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
   television burns it out).
 - `Ray.prefab` (Humanoid, 1.72 m: `Ray_Sit`, `Ray_SitFacepalm`, `Ray_Phone`, `Ray_Argue`, `Ray_Talk` = the gesture on "one in the morning", Bob's Talking clip as Humanoid) and `Bob.prefab` (Generic, 1.9 m: `Bob_Idle`,
   `Bob_Talking`, `Bob_Pointing`, `Bob_Inspecting`, `Bob_AngryPoint`) in `Assets/_Prefabs/Npc`. Outside Ray wears his game outfit (`Ray.prefab`);
-  he walks with the player's `Unarmed_Walk`, the mover's speed is measured from the clip's feet (`CutsceneCharacters.Stride`).
+  he walks with `Ray_Walk` (made by Build Cutscene Characters from the fatman's strut, arms lowered to the sides; the game's `Unarmed_Walk` is stiff in a close-up), the mover's speed is measured from the clip's feet (`CutsceneCharacters.Stride`).
 - `SoftMesh` — rounded boxes (`steps: 1` = a low-poly chamfer, used by the television) and takeaway cartons, `Phone`: the outline measured from the front view of `ArtSource/Textures/cell_phone.png`, the six
   views packed into one 512 px atlas `Cell_Phone.jpg` (`PHONE` in the media script; its boxes are repeated in `SoftMesh.Phone`). On the table and in the hand.
 - `Shot.Hidden` — a set piece removed for one shot: the side view looks through `LeftSide` (the left wall and all that hangs on it).
@@ -82,7 +82,7 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
 | The call on the sofa: from behind (leaning back), side view (sits up), from behind closer; beeps at 43.1, he takes the phone from his ear and looks at it: «Какого хрена?..» | 27.6–48.0 | |
 | Ray walks up to the pickup on the lawn while Bob is already shouting; stops | 48.0–52.6 | street |
 | Bob: «Это газон…» | 52.6–56.8 | |
-| Ray: «Боб, час ночи» | 56.8–59.0 | |
+| Ray: «Боб, час ночи», walking up to Bob (legs = walk, head and arms = `Ray_Talk` as a layer), the camera backs away before him | 56.8–59.0 | |
 | Bob: «А газон, по-твоему…» | 59.0–65.2 | |
 | The pickup backs over the sign «No parking» | 65.2–68.8 | |
 | It leaves up the drive, Bob looks after it | 68.8–73.8 | |

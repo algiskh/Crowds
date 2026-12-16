@@ -32,6 +32,7 @@ namespace Crowds.EditorTools
 			HumanClip(RayClips + "Talking On A Cell Phone.fbx", "Ray_Phone", avatar, true);
 			HumanClip(RayClips + "Standing Arguing.fbx", "Ray_Argue", avatar, true);
 			HumanClip(RayClips + "Standing Talking.fbx", "Ray_Talk", null, false); // exported for Bob: his proportions
+			RelaxedWalk(HumanClip(RayClips + "Strut Walking.fbx", "Ray_Strut", null, true));
 			SavePrefab(RayModel, RayPrefab, RayHeight, sit);
 			ImportRayHome();
 			var homeSkin = SkinMaterial(RayHomeFolder + "SurvivorHomeMaterial.mat",
@@ -63,8 +64,40 @@ namespace Crowds.EditorTools
 			_ => "Standing Arguing.fbx",
 		}, name);
 
-		/// <summary>The walk without a weapon (PlayerUnarmedBuilder), in place.</summary>
-		internal static AnimationClip RayWalk => AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/_Animations/Player/Unarmed_Walk.anim");
+		private const string WalkPath = "Assets/_Animations/Cutscene/Ray_Walk.anim";
+
+		/// <summary>A loose walk in place (<see cref="RelaxedWalk"/>); the game's own walk without a weapon is stiff in a close-up.</summary>
+		internal static AnimationClip RayWalk => AssetDatabase.LoadAssetAtPath<AnimationClip>(WalkPath);
+
+		// The fatman's strut on Ray: a real person's walk, its arms held off a big belly. Brought down to the sides.
+		private static void RelaxedWalk(AnimationClip strut)
+		{
+			const float armsDown = -0.52f, armsSwing = 0.8f; // muscle values: how low on average, share of the swing sideways
+			var clip = new AnimationClip { name = "Ray_Walk", frameRate = strut.frameRate };
+			foreach (var binding in AnimationUtility.GetCurveBindings(strut))
+			{
+				var curve = AnimationUtility.GetEditorCurve(strut, binding);
+				if (binding.propertyName is "Left Arm Down-Up" or "Right Arm Down-Up")
+				{
+					var keys = curve.keys;
+					float mean = keys.Average(k => k.value);
+					for (int i = 0; i < keys.Length; i++)
+					{
+						keys[i].value = armsDown + (keys[i].value - mean) * armsSwing;
+						keys[i].inTangent *= armsSwing;
+						keys[i].outTangent *= armsSwing;
+					}
+					curve.keys = keys;
+				}
+				AnimationUtility.SetEditorCurve(clip, binding, curve);
+			}
+			AnimationUtility.SetAnimationClipSettings(clip, AnimationUtility.GetAnimationClipSettings(strut));
+			var existing = RayWalk;
+			if (existing == null)
+				AssetDatabase.CreateAsset(clip, WalkPath);
+			else
+				EditorUtility.CopySerialized(clip, existing);
+		}
 
 		/// <summary>Metres per second at which the feet of a walk in place don't slide, and when they land, s of the clip.</summary>
 		internal static float Stride(GameObject go, AnimationClip clip, List<float> landings)

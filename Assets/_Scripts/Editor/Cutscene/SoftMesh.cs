@@ -137,6 +137,49 @@ namespace Crowds.EditorTools
 			return Save(name, v, null, uv, t);
 		}
 
+		/// <summary>
+		/// Closed takeaway carton, wider at the top, with a roof of two flaps. UVs = Wok_Box.jpg, the unfolded box:
+		/// the front (and the back) in the middle, its flap above, the two sides left and right of it.
+		/// </summary>
+		internal Mesh Carton(Vector2 bottom, Vector2 top, float height, float ridge, float roof)
+		{
+			string name = $"Carton_{bottom.x:0.000}_{top.x:0.000}_{height:0.000}_{roof:0.000}";
+			if (_meshes.TryGetValue(name, out var ready))
+				return ready;
+			var v = new List<Vector3>();
+			var uv = new List<Vector2>();
+			var t = new List<int>();
+			// Corners: bottom left, bottom right, top right, top left as seen from outside; the picture's rect likewise.
+			void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, Rect r)
+			{
+				int i = v.Count;
+				v.AddRange(new[] { a, b, c, d });
+				uv.AddRange(new[] { new Vector2(r.xMin, r.yMin), new Vector2(r.xMax, r.yMin), new Vector2(r.xMax, r.yMax), new Vector2(r.xMin, r.yMax) });
+				Tri(v, t, i, i + 1, i + 2, outward);
+				Tri(v, t, i, i + 2, i + 3, outward);
+			}
+			Rect front = Rect.MinMaxRect(0.262f, 0.07f, 0.748f, 0.74f), flap = Rect.MinMaxRect(0.262f, 0.75f, 0.748f, 0.98f);
+			Rect left = Rect.MinMaxRect(0.052f, 0.10f, 0.245f, 0.74f), right = Rect.MinMaxRect(0.765f, 0.10f, 0.955f, 0.74f);
+			Rect blank = Rect.MinMaxRect(0.09f, 0.78f, 0.17f, 0.86f); // plain paper of a side flap
+			Vector2 b2 = bottom * 0.5f, t2 = top * 0.5f;
+			float peak = height + roof, r2 = ridge * 0.5f;
+			foreach (float s in new[] { -1f, 1f })
+			{
+				// Seen from −Z the right hand is +X, from +Z it is −X.
+				float x = -s;
+				Vector3 Z(float side, Vector2 half, float y) => new(side * x * half.x, y, s * half.y);
+				Quad(Z(-1, b2, 0f), Z(1, b2, 0f), Z(1, t2, height), Z(-1, t2, height), Vector3.forward * s, front);
+				Quad(Z(-1, t2, height), Z(1, t2, height), Z(1, new Vector2(t2.x, r2), peak), Z(-1, new Vector2(t2.x, r2), peak), new Vector3(0f, 1f, s), flap);
+				// Seen from +X the right hand is +Z.
+				Vector3 X(float side, Vector2 half, float y) => new(s * half.x, y, side * s * half.y);
+				Quad(X(-1, b2, 0f), X(1, b2, 0f), X(1, t2, height), X(-1, t2, height), Vector3.right * s, s > 0f ? right : left);
+				Quad(X(-1, t2, height), X(1, t2, height), X(1, new Vector2(t2.x, r2), peak), X(-1, new Vector2(t2.x, r2), peak), Vector3.right * s, blank);
+			}
+			Quad(new Vector3(-b2.x, 0f, -b2.y), new Vector3(b2.x, 0f, -b2.y), new Vector3(b2.x, 0f, b2.y), new Vector3(-b2.x, 0f, b2.y), Vector3.down, blank);
+			Quad(new Vector3(-t2.x, peak, -r2), new Vector3(t2.x, peak, -r2), new Vector3(t2.x, peak, r2), new Vector3(-t2.x, peak, r2), Vector3.up, blank);
+			return Save(name, v, null, uv, t);
+		}
+
 		/// <summary>Bulging screen with round corners in the XY plane, seen from −Z, UV 0–1.</summary>
 		internal Mesh Screen(float width, float height, float bulge)
 		{

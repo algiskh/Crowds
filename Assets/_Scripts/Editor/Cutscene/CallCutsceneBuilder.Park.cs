@@ -142,13 +142,20 @@ namespace Crowds.EditorTools
 			// The windows of Ray's trailer glow with the television (glass: VehicleBuilder.BuildTravelTrailer).
 			var glow = Own("Park_WindowGlow", "Universal Render Pipeline/Unlit");
 			var windows = new List<Renderer>();
-			foreach (var (z, length, height) in new[] { (-2f, 1.3f, 0.65f), (-0.3f, 0.8f, 0.5f) })
+			// The television stands by the door: the door and the window next to it blink bright, the far window only glimmers.
+			_windowShares.Clear();
+			Vector2 near = new(1.15f, 2.6f), far = new(0.4f, 0.8f); // brightness, blinking
+			foreach (var (z, length, height, share) in new[] { (-2f, 1.3f, 0.65f, far), (-0.3f, 0.8f, 0.5f, near) })
 				foreach (float s in new[] { -1f, 1f }) // two panes between the curtains and the mullion
+				{
+					_windowShares.Add(share);
 					windows.Add(Plate("WindowGlow", own.transform, glow, P(1.252f, 1.9f, z + s * (length * 0.25f - 0.03f)), P(0f, -90f, 0f), length * 0.5f - 0.09f, height)
 						.GetComponent<Renderer>());
+				}
+			_windowShares.Add(near);
 			windows.Add(Plate("WindowGlow", own.transform, glow, P(1.265f, 1.905f, 1.35f), P(0f, -90f, 0f), 0.44f, 0.53f).GetComponent<Renderer>()); // the door
 			// From the window down onto the grass, not onto the trailer's own wall.
-			var light = Lamp("WindowLight", own.transform, LightType.Spot, P(1.3f, 1.95f, -1.5f), Color.white, 20f, 9f);
+			var light = Lamp("WindowLight", own.transform, LightType.Spot, P(1.3f, 1.95f, 0.4f), Color.white, 20f, 9f);
 			light.spotAngle = 118f;
 			light.innerSpotAngle = 30f;
 			light.transform.localRotation = Quaternion.Euler(38f, 90f, 0f);

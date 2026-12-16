@@ -21,6 +21,9 @@ namespace Crowds.EditorTools
 		private static readonly List<CutsceneActor> _actors = new();
 		private static readonly List<CutsceneMover> _movers = new();
 		private static CutsceneExhaust _exhaust;
+		private static readonly List<Vector2> _windowShares = new(); // CutsceneTv, in the order of the windows
+		private static Transform _rayFocus;                        // goes with Ray on the lawn
+		private static Vector3 _rayWalkFrom, _rayWalkTo;           // "One in the morning": he comes up to Bob
 		private static readonly List<CutscenePlayer.Line> _lines = new();
 		private static readonly List<CutscenePlayer.Noise> _noises = new();
 
@@ -79,7 +82,9 @@ namespace Crowds.EditorTools
 			Sound(Sounds + "phone_buzz.ogg", T.Ring, 0.55f);
 			Sound(Sounds + "phone_click.ogg", T.Call, 0.5f);
 			Sound(Sounds + "phone_mess.ogg", T.Call, 0.32f); // what Jody is in, from the earpiece; cut off with the call
+			Sound(Sounds + "phone_scream.ogg", T.HangUp - 2.6f, 0.5f); // behind her, cut off with the call (SCREAM in the media script)
 			Sound(Sounds + "phone_beeps.ogg", T.HangUp, 0.16f);
+			Sound(Sounds + "thriller.ogg", T.Bob - 2.6f, 0.7f); // its peak (2.45 s in) right before the cut to the street
 			Sound(Sounds + "room_hum.ogg", T.Phone, 0.5f); // the station is off the air
 			Sound(Sounds + "pickup_start.ogg", T.Crunch - 0.5f, 0.4f);
 			Sound(Sounds + "sign_crunch.ogg", T.Hit, 0.9f);
@@ -271,16 +276,27 @@ namespace Crowds.EditorTools
 			const float slow = T.Bob + 2.7f, stop = T.Bob + 3.15f;
 			Vector3 way = P(0.02f, 0f, 1f), halt = RayAt - way * (pace * (stop - slow) * 0.5f), turn = P(0f, Yaw(Vector3.zero, way), 0f);
 			CutsceneMover.Key Step(float time) => K(time, halt - way * (pace * (slow - time)), turn);
-			var entry = Mover(ray.transform, Step(T.Bob - 2f), Step(T.Bob - 1f), Step(slow), K(stop, RayAt, P(0f, Yaw(RayAt, BobAt), 0f)));
+			// On "One in the morning" he is on his way again, up to Bob, spreading his hands; the camera goes before him. He begins
+			// a bit behind the place where he stopped (two shots ago) and ends where the next shot of Bob doesn't see him.
+			Vector3 toBob = P(0f, Yaw(RayAt, BobAt), 0f), on = (BobAt - RayAt).normalized;
+			float walked = pace * (T.Threat - T.OneAm), ahead = Mathf.Min(1.1f, walked * 0.5f);
+			_rayWalkTo = RayAt + on * ahead;
+			_rayWalkFrom = _rayWalkTo - on * walked;
+			var entry = Mover(ray.transform, Step(T.Bob - 2f), Step(T.Bob - 1f), Step(slow), K(stop, RayAt, toBob),
+				K(T.OneAm, _rayWalkFrom, toBob, cut: true, go: true), K(T.Threat, _rayWalkTo, toBob, go: true), K(T.Threat + 0.01f, _rayWalkTo, toBob, cut: true));
+			_rayFocus = new GameObject("Focus").transform;
+			_rayFocus.SetParent(ray.transform, false);
+			_rayFocus.position = ray.transform.position + Vector3.up;
 			entry.Shown = new Vector2(T.Bob, T.Crunch);
 			int sound = 0;
-			for (float loop = T.Bob; loop < stop; loop += walk.length)
-				foreach (float landing in landings)
-					if (loop + landing < stop)
-						_noises.Add(new CutscenePlayer.Noise
-						{
-							Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Sounds/Footsteps/step_grass_0{sound++ % 8 + 1}.wav"), Time = loop + landing, Volume = 0.35f,
-						});
+			foreach (var (from, until) in new[] { (T.Bob, stop), (T.OneAm, T.Threat) })
+				for (float loop = from; loop < until; loop += walk.length)
+					foreach (float landing in landings)
+						if (loop + landing < until)
+							_noises.Add(new CutscenePlayer.Noise
+							{
+								Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Sounds/Footsteps/step_grass_0{sound++ % 8 + 1}.wav"), Time = loop + landing, Volume = 0.35f,
+							});
 			Debug.Log($"{Log} Ray walks {pace:0.00} m/s.");
 			// Then just stands (the end of the clip) and once shows Bob the dark street: what time it is.
 			var argue = CutsceneCharacters.Ray("Ray_Argue");
@@ -288,9 +304,12 @@ namespace Crowds.EditorTools
 			{
 				new CutsceneActor.Cue { Clip = walk, Time = T.Bob },
 				new CutsceneActor.Cue { Clip = argue, Time = slow, Fade = 0.45f, From = 18.8f, Span = 1.9f },
-				new CutsceneActor.Cue { Clip = CutsceneCharacters.Ray("Ray_Talk"), Time = T.Bob + 8.7f, Fade = 0.35f, From = 0.15f },
-				new CutsceneActor.Cue { Clip = argue, Time = T.Bob + 10.7f, Fade = 0.5f, From = 18.8f, Span = 1.9f },
+				new CutsceneActor.Cue { Clip = walk, Time = T.OneAm },
+				new CutsceneActor.Cue { Clip = argue, Time = T.Threat, From = 18.8f, Span = 1.9f },
 			};
+			// The gesture itself: only his head and arms, the legs walk.
+			ray.SetLayer(PhoneMask(), new CutsceneActor.Cue { Clip = CutsceneCharacters.Ray("Ray_Talk"), Time = T.OneAm - 0.1f, From = 0.15f },
+				new CutsceneActor.Cue { Clip = argue, Time = T.Threat, From = 18.8f, Span = 1.9f });
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			_actors.Add(ray);
 
@@ -313,9 +332,9 @@ namespace Crowds.EditorTools
 			Lamp("Light", last, LightType.Point, MendAt + WallOut * 1.7f + WallAlong * 0.9f + Vector3.up * 1.9f, new Color(1f, 0.8f, 0.58f), 3f, 5f);
 			Only(last, T.Tick, 1000f);
 
-			// Two ticks on the wall of his trailer, between the window and the door.
-			Tick(bobTrailer, 0.4f, T.Tick - 0.6f, P(1.16f, 0.85f, -0.35f), P(1.16f, 1.3f, 0.05f), P(1.16f, 1.95f, 0.25f));
-			Tick(bobTrailer, 0.3f, T.Tick - 0.3f, P(1.16f, 0.6f, 0.3f), P(1.16f, 1.05f, 0.3f), P(1.16f, 1.5f, -0.25f));
+			// Two ticks on the wall of his trailer, between the window and the door: one after the other, their ways never cross.
+			Tick(bobTrailer, 0.4f, T.Tick - 0.6f, P(1.16f, 1.15f, -0.4f), P(1.16f, 1.6f, -0.2f), P(1.16f, 2.2f, 0.1f));
+			Tick(bobTrailer, 0.3f, T.Tick - 0.3f, P(1.16f, 0.55f, 0.35f), P(1.16f, 0.85f, 0.2f), P(1.16f, 1.25f, 0.25f));
 		}
 
 		// Crawls through three points of the wall at one pace: on its way before the shot begins and after the film ends.
