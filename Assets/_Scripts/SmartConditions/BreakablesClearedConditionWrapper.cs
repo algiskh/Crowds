@@ -24,6 +24,10 @@ public sealed class BreakablesClearedCondition : SmartCondition<BreakablesCleare
 	[SerializeField, Tooltip("Breakable config id to watch. Empty = any breakable.")]
 	private string _configId;
 
+	[SerializeField, Tooltip("One broken is enough (the rest may stand), instead of all of them.")]
+	private bool _anyOne;
+
+	[NonSerialized] private int _most; // the most alive at once: fewer = one is broken
 	[NonSerialized] private bool _sawAny;
 	[NonSerialized] private bool _recheck; // look for destroyed level breakables once more on the first tick
 
@@ -33,6 +37,7 @@ public sealed class BreakablesClearedCondition : SmartCondition<BreakablesCleare
 	public override void Initialize(EcsWorld world)
 	{
 		base.Initialize(world);
+		_most = 0;
 		_sawAny = !string.IsNullOrEmpty(_configId) && AnyBrokenInLevel(_configId);
 		_recheck = !_sawAny && !string.IsNullOrEmpty(_configId);
 	}
@@ -47,6 +52,11 @@ public sealed class BreakablesClearedCondition : SmartCondition<BreakablesCleare
 
 	public override void Iterate()
 	{
+		if (_anyOne)
+		{
+			IterateAnyOne();
+			return;
+		}
 		var pool = _world.GetPool<BreakableComponent>();
 		var filter = _world.Filter<BreakableComponent>().End();
 
@@ -77,8 +87,26 @@ public sealed class BreakablesClearedCondition : SmartCondition<BreakablesCleare
 		IsFulfilled = _sawAny && !anyAlive;
 	}
 
+	private void IterateAnyOne()
+	{
+		if (_recheck && AnyBrokenInLevel(_configId))
+			_sawAny = true;
+		_recheck = false;
+		var pool = _world.GetPool<BreakableComponent>();
+		int alive = 0;
+		foreach (var entity in _world.Filter<BreakableComponent>().End())
+		{
+			var config = pool.Get(entity).Config;
+			if (string.IsNullOrEmpty(_configId) || config != null && config.Id == _configId)
+				alive++;
+		}
+		_most = Mathf.Max(_most, alive);
+		// _sawAny here = one was broken before the stage began.
+		IsFulfilled = _sawAny || alive < _most;
+	}
+
 	public override BreakablesClearedCondition CloneTyped()
 	{
-		return new BreakablesClearedCondition { _configId = _configId };
+		return new BreakablesClearedCondition { _configId = _configId, _anyOne = _anyOne };
 	}
 }

@@ -147,6 +147,15 @@ That is 3 vans on the road and 4 cars parked by the houses. `Sedan_Navy`, `Picku
 
 The spots keep clear of the sectors' spawn points, loot points, breakable spawns and the pre-placed loot. On every run the builder checks this again and logs a warning if any of those points is less than 2 m from a vehicle footprint. The `Placements` table at the top of `VehicleBuilder` sets the layout.
 
+## States of a placed car
+
+`CarDressing` (editor, called by a level builder on a placed vehicle; now the tunnel):
+- `Hazards(car, phase, engine, volume)` — lit lamps + their glow on the road, blinked by `IdlingCar`; with a clip also a looped engine
+  (`car_idle_1/2.ogg`, linear 14–25 m: the listener is the camera, ~15 m up). The pause menu silences it (`WorldFreezeSystem`).
+- `BrokenWindshield(car)` — `Windshield_Cracks.png` over the glass.
+The lamps and the glass are found in the vehicle's mesh by their items of the detail atlas, so it follows a remodelled vehicle after a rebuild.
+The old pickups have no amber lamps in front. Media: `ArtSource/make_tunnel_media.py`.
+
 ## Limits / not verified
 
 - The 2026-12 remodel was checked on the preview sheets only, not in Play Mode. Check:

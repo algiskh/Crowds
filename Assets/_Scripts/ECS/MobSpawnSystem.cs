@@ -182,7 +182,7 @@ namespace ECS
 				crowd.Initialized = false;
 				crowd.Tint = mobConfig.Tint; // fed to CrowdVat _InstColor in CrowdRenderSystem
 				crowd.SkidSpeed = mobConfig.SkidAnimationSpeed;
-				DisableSkinnedView(mob);
+				SetSkinnedView(mob, false);
 			}
 			else
 			{
@@ -236,15 +236,15 @@ namespace ECS
 		/// the CPU — CrowdRenderSystem draws its baked pose instead. The health bar (separate MeshRenderer)
 		/// is untouched. Stays off across pool reuse, so calling it again on a pooled mob is a cheap no-op.
 		/// </summary>
-		private static void DisableSkinnedView(Mob mob)
+		internal static void SetSkinnedView(Mob mob, bool shown)
 		{
 			var skinned = mob.GetComponentsInChildren<SkinnedMeshRenderer>(true);
 			for (int i = 0; i < skinned.Length; i++)
-				skinned[i].enabled = false;
+				skinned[i].enabled = shown;
 
 			var animators = mob.GetComponentsInChildren<Animator>(true);
 			for (int i = 0; i < animators.Length; i++)
-				animators[i].enabled = false;
+				animators[i].enabled = shown;
 		}
 
 		/// <summary>

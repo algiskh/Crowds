@@ -253,18 +253,21 @@ namespace Crowds.EditorTools
 			var jam = Child(street, "Jam");
 			Car(jam, "Sheriff_Cruiser_Lights", 5.2f, -3.45f, 6f);
 			Car(jam, "Sedan_Navy", 4.9f, 3.85f, 173f);
-			var barricadePrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Prefabs/Suburb/Prop_Barricade.prefab");
-			foreach (var (x, z) in new[] { (5f, -7.1f), (5.1f, 6.9f) }) // the corners at the guardrails
+			// The corners at the guardrails: shut by heaps of things people threw out of their cars.
+			var heaps = new GameObject("Heaps");
+			int bag = 0;
+			foreach (var (x, z) in new[] { (5f, -7.1f), (5.1f, 6.9f) })
 			{
-				if (barricadePrefab != null)
-				{
-					var barricade = (GameObject)PrefabUtility.InstantiatePrefab(barricadePrefab, jam);
-					barricade.transform.SetPositionAndRotation(V(x, z), Quaternion.Euler(0f, 90f, 0f));
-				}
+				foreach (var (dx, y, dz, yaw) in new[]
+				         {
+					         (0.1f, 0f, -0.62f, 12f), (-0.1f, 0f, -0.05f, 80f), (0.12f, 0f, 0.55f, 160f), (0f, 0.28f, -0.4f, 40f), (0.05f, 0.28f, 0.3f, 105f), (0f, 0.56f, -0.05f, 15f),
+				         })
+					Bag(heaps.transform, V(x + dx, z + dz) + Vector3.up * y, Quaternion.Euler(0f, yaw + bag * 7f, 0f), 1.15f, bag++);
 				var block = Child(jam, "CornerBlock");
 				block.position = V(x, z);
 				Solid(block.gameObject, new Vector3(0f, 0.5f, 0f), new Vector3(0.8f, 1f, 1.9f), false);
 			}
+			Combine(heaps, jam, Name + "_Heaps", false);
 			foreach (var (name, x, z, yaw) in new[]
 			         {
 				         ("Sedan_Red", 11.6f, -4.7f, 268f), ("Sedan_Silver", 12.8f, 0.5f, 275f), ("Truck_Mail", 12f, 5f, 269f),
@@ -272,6 +275,7 @@ namespace Crowds.EditorTools
 			         })
 			{
 				var car = Car(jam, name, x, z, yaw);
+				Dress(car, x);
 				if (name.StartsWith("Sedan"))
 					foreach (float s in new[] { -1f, 1f }) // the tail lamps of VehicleBuilder's sedan
 						Glow(car.transform, _tailLight, new Vector3(s * 0.545f, 0.815f, -1.99f), 0f, 0.24f, 0.12f);
@@ -402,5 +406,12 @@ namespace Crowds.EditorTools
 		private static DialogueConfig CaveInLines() => RayLines("Tunnel_CaveIn",
 			"Отлично. Назад дороги нет.",
 			"Эй! Есть тут кто живой?..");
+
+		private static DialogueConfig FirstZombiesLines() => RayLines("Tunnel_FirstZombies",
+			"О, человек! Мужик, там въезд завалило, ты не в курсе…",
+			"Так. Ближе не надо. У меня пистолет! Не мой, но заряженный.");
+
+		private static DialogueConfig FirstShotLines() => RayLines("Tunnel_FirstShot",
+			"Мистер шериф, честно: он напал на меня первым!");
 	}
 }

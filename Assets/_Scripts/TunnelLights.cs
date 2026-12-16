@@ -19,6 +19,11 @@ public sealed class TunnelLights : MonoBehaviour
 	[SerializeField, Tooltip("Seconds between the short blinks before the blackout (min, max).")]
 	private Vector2 _blinkEvery = new(6f, 11f);
 
+	[SerializeField, Tooltip("2D, as the lamps die: something screams before the horde comes.")] private AudioClip _blackoutSound;
+	[SerializeField, Range(0f, 1f)] private float _blackoutVolume = 0.8f;
+
+	[SerializeField, MinValue(0f), Tooltip("Seconds from the start of the flicker to the sound.")] private float _blackoutSoundDelay = 1.2f;
+
 	private const float BlinkTime = 0.09f;
 	private const float BlinkBrightness = 0.7f;
 
@@ -38,6 +43,15 @@ public sealed class TunnelLights : MonoBehaviour
 			return;
 		_dying = true;
 		_timer = 0f;
+		if (_blackoutSound == null || stage != _blackoutStage)
+			return;
+		var source = gameObject.AddComponent<AudioSource>();
+		source.playOnAwake = false;
+		source.spatialBlend = 0f;
+		source.priority = 16; // the horde must not steal its voice
+		source.clip = _blackoutSound;
+		source.volume = _blackoutVolume;
+		source.PlayDelayed(_blackoutSoundDelay);
 	}
 
 	private void Update()

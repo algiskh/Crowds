@@ -14,12 +14,15 @@ public sealed class DialogueView : MonoBehaviour
 {
 	private const int SortingOrder = 460; // above the HUD and the objective banner, below the pause menu
 	private const float Width = 1500f, Height = 250f, Margin = 40f, Face = 210f, Pad = 20f;
+	private const float BarkScale = 0.72f; // between the sticks of a phone
 	private const float FadeSpeed = 6f, LineFadeSpeed = 7f;
 
 	private CanvasGroup _group, _lineGroup;
 	private MPImage _frame;
 	private Image _portrait;
 	private UniText _initial, _name, _text, _hint;
+	private RectTransform _panel;
+	private GameObject _skipButton;
 	private bool _shown, _next, _skip;
 
 	public static DialogueView Create()
@@ -44,7 +47,8 @@ public sealed class DialogueView : MonoBehaviour
 		_next = _skip = false;
 	}
 
-	public void Show(in DialogueConfig.Line line)
+	/// <param name="bark">Over the running game: smaller, takes no clicks.</param>
+	public void Show(in DialogueConfig.Line line, bool bark = false)
 	{
 		if (!_shown)
 		{
@@ -53,7 +57,10 @@ public sealed class DialogueView : MonoBehaviour
 			gameObject.SetActive(true);
 			_group.alpha = 0f;
 		}
-		_group.blocksRaycasts = _group.interactable = true;
+		_group.blocksRaycasts = _group.interactable = !bark;
+		_panel.localScale = Vector3.one * (bark ? BarkScale : 1f);
+		_skipButton.SetActive(!bark);
+		_hint.gameObject.SetActive(!bark);
 
 		var speaker = line.Speaker;
 		Color color = speaker != null ? speaker.Color : NeonPalette.Cyan;
@@ -111,6 +118,7 @@ public sealed class DialogueView : MonoBehaviour
 		var panel = NeonUi.Shape("Panel", transform, NeonPalette.Panel, NeonUi.PanelRadius);
 		NeonUi.StylePanel(panel, NeonUi.PanelRadius, 0.92f);
 		panel.raycastTarget = false;
+		_panel = panel.rectTransform;
 		var bottom = new Vector2(0.5f, 0f);
 		NeonUi.Place(panel.rectTransform, bottom, bottom, new Vector2(0f, Margin), new Vector2(Width, Height));
 
@@ -141,6 +149,7 @@ public sealed class DialogueView : MonoBehaviour
 		Row(_hint.rectTransform, Height - Pad - 28f, 28f);
 
 		var skip = NeonUi.Button(transform, "Skip", "ПРОПУСТИТЬ", NeonButton.Variant.Secondary, new Vector2(240f, 56f), () => _skip = true);
+		_skipButton = skip.gameObject;
 		var corner = new Vector2(0.5f, 0f);
 		NeonUi.Place((RectTransform)skip.transform, corner, new Vector2(1f, 0f), new Vector2(Width * 0.5f, Margin + Height + 16f), new Vector2(240f, 56f));
 		skip.Button.navigation = new Navigation { mode = Navigation.Mode.None };

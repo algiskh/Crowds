@@ -73,6 +73,13 @@ namespace ECS
 						r.LastTime += paused;
 				}
 			}
+			if (world.IsDialogueActive())
+			{
+				HoldForDialogue(world);
+				return;
+			}
+			if (_held.Count > 0)
+				ReleaseHeld(world);
 			var requestPool = world.GetPool<PathRecalculationRequest>();
 			var movePool = world.GetPool<MoveComponent>();
 			var inertiaPool = world.GetPool<InertiaComponent>();
@@ -247,6 +254,45 @@ namespace ECS
 				world.DelEntity(entity);
 			}
 			_toRemove.Clear();
+		}
+
+		// The player can't move or shoot during a dialogue (DialogueSystem), so the running mobs stop where they are and listen.
+		private readonly List<EcsPackedEntity> _held = new();
+
+		private void HoldForDialogue(EcsWorld world)
+		{
+			var pathPool = world.GetPool<MovePath>();
+			var animPool = world.GetPool<AnimationStateComponent>();
+			var movePool = world.GetPool<MoveComponent>();
+			foreach (int entity in world.Filter<MobComponent>().Inc<PathRecalculation>().Inc<MoveComponent>().End())
+			{
+				if (pathPool.Has(entity))
+					pathPool.Del(entity);
+				movePool.Get(entity).Direction = Vector3.zero;
+				if (!animPool.Has(entity))
+					continue;
+				ref var anim = ref animPool.Get(entity);
+				if (anim.Requested != Scene.Animation.AnimationType.Run)
+					continue;
+				anim.Requested = Scene.Animation.AnimationType.Idle;
+				_held.Add(world.PackEntity(entity));
+			}
+		}
+
+		private void ReleaseHeld(EcsWorld world)
+		{
+			var recalcPool = world.GetPool<PathRecalculation>();
+			var animPool = world.GetPool<AnimationStateComponent>();
+			foreach (var packed in _held)
+			{
+				if (!packed.Unpack(world, out int entity))
+					continue;
+				if (recalcPool.Has(entity))
+					recalcPool.Get(entity).LastTime = 0f; // a new path at once
+				if (animPool.Has(entity) && animPool.Get(entity).Requested == Scene.Animation.AnimationType.Idle)
+					animPool.Get(entity).Requested = Scene.Animation.AnimationType.Run;
+			}
+			_held.Clear();
 		}
 
 		private static bool Snap(Vector3 position, out Vector3 navPosition)

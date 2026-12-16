@@ -130,12 +130,12 @@ portal (x > 0), then a jammed road tunnel, 156 × 14 m toward −X, the way wind
 | tutorial | Ray's lines (`Tunnel_Arrival`), no gun: from his pickup through the jam to the sheriff's car; ends on taking the pistol |
 | level1 | lines `Tunnel_Pistol`, walk into the tunnel (zone `tn_inside`) |
 | level2 | the entrance caves in, lines `Tunnel_CaveIn`; walk between the cars (zone `tn_move`) |
-| level3 | 3 Slow out of a service door |
+| level3 | a Slow eats a road worker in the middle of the road (`FeastPoint`); lines `Tunnel_FirstZombies`: on the second one it gets up and looks at him, after them it attacks, 2 more Slow come out of a service door; after the first shot the bark `Tunnel_FirstShot` (the game goes on) |
 | level4 | pick up ammo, reload |
-| level5 | parcels block the gap: `TunnelParcels`, melee only |
+| level5 | parcels block the gap: `TunnelParcels`, melee only; one of the two stacks is enough (`BreakablesClearedCondition._anyOne`) |
 | level6 | overturned ice cream truck: ice, 4 Fast |
 | level7 | overturned pickup: oil + grenades, 10 Slow |
-| level8 | blackout, a horde from behind, shotgun + speed boost; ends on reaching `tn_exit` (`EndOnConditions`) |
+| level8 | blackout with a scream (`TunnelLights._blackoutSound`, `tunnel_scream.ogg`, `_blackoutSoundDelay` 1.2 s, as the lamps die), 2.7 s later a horde from behind, shotgun + speed boost; ends on reaching `tn_exit` (`EndOnConditions`) |
 
 Reusable pieces made for it:
 
@@ -144,14 +144,21 @@ Reusable pieces made for it:
   (`CollisionSystem`). A respawn at a checkpoint is always armed.
 - **Lines at a stage start**: `DifficultyStage.Dialogue` + `DialogueDelay`, started by `MissionSystem` once the loading curtain is gone.
   `Tunnel_*` in `_Data/Dialogues` are made once and never overwritten.
+- **`FeastPoint`** + `ECS/FeastSystem`: the zombie is an ordinary Slow created at level2 (or level3 after a respawn), counted by
+  MobsCleared. It eats until line `_wakeLine` of the stage's dialogue, a hit, or the player within 2.5 m; disturbed before the dialogue, the lines
+  are skipped (`Spoiled`). While it eats and rises it is drawn with the skinned body (cross-fade; VAT clips snap), then goes back to VAT.
+  Auto-aim ignores it until it attacks. The worker is a static mesh baked from the last frame of the death clip (`FallenBody`).
+- **Cars** (`Dress`, by the car's x): hazard lights, 7 of them with a running engine, shattered windscreens — `CarDressing`, `Docs/VehiclesFeature.md`.
 - **`TunnelCollapse`**: slabs fall and a carving block closes the road at its stage, with dust, sound and a shake; after a respawn at a
   later checkpoint it already lies there.
 - **`OutdoorLight`**: blends `NightLighting` between the street and the tunnel by the player's position and fades the portal's roof.
 - Signs and the rumble: `ArtSource/make_tunnel_media.py`. The town is spelled MAPPLEBERRY on them.
 
 - **Separate touch text**: `DifficultyStage.ObjectiveTouch`, picked by `MissionSystem` while the on-screen controls are used; empty = `Objective`.
-- **Fences** between the parts (`Props/TunnelFence.prefab`, built here): chain-link across the whole road, two leaves that
-  fold into the side walls (`LevelGate._foldLeaves`). Mobs and the player are stopped, bullets pass.
+- **No fences, cones or barricades**: nobody had the time to put them up. The player can run ahead of the lessons (only the parcels block
+  the way); the stages still end in order and the markers show where to go.
+- **Blood** (`BuildBlood`): stains of `Sprites/Blood.png` on the asphalt and the far wall, quads in one mesh (no projectors).
+- **Light straight from above** (`NightLighting._sunOverhead`): shadows stay under the feet; on the street the scene's direction comes back.
 - **`TunnelLights`**: lamps blink, go out with a flicker at level8 and dim the level through `NightLighting.SetBrightness`.
 - Pile-ups: cars must touch or leave at least 1.15 m, otherwise `VehicleGapFixer` removes one.
 - Checked in Play by a script (2026-12-14: street, cave-in, checkpoint respawn, every stage starts, win → next level), not by hand and not

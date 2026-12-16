@@ -1,7 +1,8 @@
 # Dialogues
 
-Lines at the bottom of the screen with the speaker's face, over the live world: the camera doesn't change, mobs don't
-stop (start dialogues in quiet moments). The player can't move, shoot or turn, only skip.
+Lines at the bottom of the screen with the speaker's face, over the live world: the camera doesn't change. Running mobs stop
+and stand idle and nothing spawns until it ends (`MobPathfindingSystem.HoldForDialogue`, `SpawnPointSystem`); shots, leaps and
+strikes already begun go on, so still start dialogues in quiet moments. The player can't move, shoot or turn, only skip.
 
 ## Use
 
@@ -11,6 +12,12 @@ stop (start dialogues in quiet moments). The player can't move, shoot or turn, o
   yet = the first letter of the name**; put a square sprite into the `Portrait` field.
 - `DialogueConfig` (… ▸ Dialogue): the list of lines (speaker + text). Long text shrinks to fit.
 - Assets: `_Data/Dialogues`. `Intro` and its speakers are created once by **Build Winter Level** and never overwritten.
+
+## Barks
+
+`world.StartBark(config)` shows the lines in the same panel, smaller, over the running game: no input lock, no clicks, each line goes away after
+2.5–6 s by its length. A dialogue or the player's death removes it. `DifficultyStage.ShotDialogue` = a bark after the player's first shot of
+the stage (once its `Dialogue` is over); not repeated after a checkpoint respawn. First used in the tunnel (`Tunnel_FirstShot`).
 
 ## Controls
 

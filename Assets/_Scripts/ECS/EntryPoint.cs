@@ -681,6 +681,7 @@ namespace ECS
 			mission.Arrows = new List<TutorialArrow>(arrows);
 			mission.Lights = FindFirstObjectByType<TunnelLights>();
 			mission.Collapse = FindFirstObjectByType<TunnelCollapse>();
+			mission.Feast = FindFirstObjectByType<FeastPoint>();
 			mission.CollectedKeys = new HashSet<string>();
 			mission.OpenedGates = new HashSet<string>();
 		}
@@ -743,6 +744,7 @@ namespace ECS
 				.Add(new BossChargeSystem()) // mob bosses: telegraphed charge (trailer park fatman)
 				.Add(new VehicleWreckSystem()) // cars smashed by a charge: tumble off and burst
 				.Add(new CorpseEatingSystem()) // zombies eat the fallen player / allies (after the attackers, before MoveSystem)
+				.Add(new FeastSystem()) // the zombie of a FeastPoint eats until the player's lines wake it (before MoveSystem)
 				.Add(new MoveSystem())
 				.Add(new MobSkidSystem()) // after MoveSystem (overrides its facing), before AnimationSystem/CrowdRenderSystem
 				.Add(new MobSwingSystem()) // Slow / Fast arm swings, on the run or standing (after the skid, before CrowdRenderSystem)

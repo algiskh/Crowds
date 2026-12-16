@@ -491,6 +491,31 @@ public struct DialogueComponent
 	public DialogueConfig Config;
 	public int Line;
 }
+
+/// <summary>Singleton while a line is shown over the game without stopping it (DialogueSystem, world.StartBark).</summary>
+public struct BarkComponent
+{
+	public DialogueConfig Config;
+	public int Line;
+	public float Timer; // left for this line; 0 = not shown yet
+}
+#endregion
+
+#region Feast
+public enum FeastState : byte
+{
+	Eating,
+	Rising,  // on its feet, looks at the player
+	Leaving, // attacks; still drawn with its skinned body until the cross-fade is over
+}
+
+/// <summary>The zombie of a FeastPoint over its body (FeastSystem); deleted when it is an ordinary mob again.</summary>
+public struct FeastComponent
+{
+	public FeastState State;
+	public float Timer;
+	public CrowdInstanceComponent Crowd; // the instanced body it goes back to
+}
 #endregion
 
 #region Corpse eating
@@ -989,6 +1014,7 @@ public struct MissionComponent
 	// Scene hint arrows (tutorial): shown only during their stages (MissionSystem.OnStageStart).
 	public List<TutorialArrow> Arrows;
 	public TunnelLights Lights; // the tutorial tunnel's lamps (blackout on the last stage); null on other levels
+	public FeastPoint Feast; // a zombie eating a body on the way (the same tunnel); null on other levels
 	public TunnelCollapse Collapse; // the same tunnel's way in, caved in behind the player; null on other levels
 	public HashSet<string> CollectedKeys;
 	public HashSet<string> OpenedGates;

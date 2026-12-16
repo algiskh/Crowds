@@ -8,7 +8,8 @@ namespace ECS
 	/// Dialogues (<see cref="DialogueConfig"/>, started with <c>world.StartDialogue</c>): lines at the bottom of the screen
 	/// (<see cref="DialogueView"/>) over the live world, the camera doesn't change. The player can't move, shoot or turn
 	/// (<see cref="InputLockComponent"/>), only go on: click / tap / Space / Enter / gamepad A = next line, the button /
-	/// Esc / gamepad B or Start = skip it all. The player's death ends it. See Docs/DialogueFeature.md.
+	/// Esc / gamepad B or Start = skip it all. The player's death ends it. A bark (<c>world.StartBark</c>) is the same panel,
+	/// smaller, over the running game: no lock, no input, gone after a few seconds. See Docs/DialogueFeature.md.
 	/// </summary>
 	public sealed class DialogueSystem : IEcsRunSystem
 	{
@@ -28,7 +29,12 @@ namespace ECS
 				return;
 			bool active = world.IsDialogueActive();
 			if (!active && !_locking)
+			{
+				RunBark(world);
 				return;
+			}
+			if (active)
+				world.DeleteAllWith<BarkComponent>();
 			_timer += Time.unscaledDeltaTime;
 
 			if (world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive)
@@ -82,6 +88,33 @@ namespace ECS
 			}
 		}
 
+		private void RunBark(EcsWorld world)
+		{
+			if (!world.TryGetAsSingleton<BarkComponent>(out _))
+				return;
+			ref var bark = ref world.GetAsSingleton<BarkComponent>();
+			if (bark.Timer > 0f)
+			{
+				bark.Timer -= Time.deltaTime;
+				if (bark.Timer <= 0f)
+					bark.Line++;
+			}
+			bool failing = world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive;
+			if (failing || bark.Line >= bark.Config.Lines.Count)
+			{
+				world.DeleteAllWith<BarkComponent>();
+				Close();
+				return;
+			}
+			if (bark.Timer > 0f)
+				return;
+			var line = bark.Config.Lines[bark.Line];
+			bark.Timer = Mathf.Clamp(1.5f + line.Text.Length * 0.05f, 2.5f, 6f); // time to read it
+			if (_view == null)
+				_view = DialogueView.Create();
+			_view.Show(line, bark: true);
+		}
+
 		private void ShowLine(in DialogueComponent dialogue)
 		{
 			_config = dialogue.Config;
@@ -126,6 +159,18 @@ namespace ECS
 			ref var dialogue = ref world.CreateSimpleEntity<DialogueComponent>();
 			dialogue.Config = config;
 			dialogue.Line = 0;
+		}
+
+		/// <summary>Shows the lines over the running game, one after the other; a dialogue replaces them.</summary>
+		public static void StartBark(this EcsWorld world, DialogueConfig config)
+		{
+			if (config == null || config.Lines.Count == 0 || world.IsDialogueActive())
+				return;
+			world.DeleteAllWith<BarkComponent>();
+			ref var bark = ref world.CreateSimpleEntity<BarkComponent>();
+			bark.Config = config;
+			bark.Line = 0;
+			bark.Timer = 0f;
 		}
 
 		public static bool IsDialogueActive(this EcsWorld world) => world.TryGetAsSingleton<DialogueComponent>(out _);

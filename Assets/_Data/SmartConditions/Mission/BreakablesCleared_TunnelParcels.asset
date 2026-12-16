@@ -23,3 +23,4 @@ MonoBehaviour:
     SerializationNodes: []
   _prototype:
     _configId: TunnelParcels
+    _anyOne: 1

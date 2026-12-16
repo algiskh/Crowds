@@ -127,6 +127,7 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 11400000, guid: dd0d463925d09164cb0d6ce215924810, type: 2}
     DialogueDelay: 0.7
+    ShotDialogue: {fileID: 0}
   - DifficultyLevel: 1
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -145,6 +146,7 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 11400000, guid: 974b832a4ec52164f8a3abb4f4cb5d9c, type: 2}
     DialogueDelay: 0.3
+    ShotDialogue: {fileID: 0}
   - DifficultyLevel: 2
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -170,6 +172,7 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 11400000, guid: 12dfbe15f36504d4daeecb579ea5e3ec, type: 2}
     DialogueDelay: 1.7
+    ShotDialogue: {fileID: 0}
   - DifficultyLevel: 3
     DifficultyTimer: 1.5
     SpeedMultiplier: 1
@@ -180,21 +183,22 @@ MonoBehaviour:
     ShowTimer: 0
     SpawnOnlyWhileTimer: 0
     EndOnConditions: 0
-    Objective: "\u0417\u043E\u043C\u0431\u0438 \u0438\u0437 \u0441\u043B\u0443\u0436\u0435\u0431\u043D\u043E\u0439
-      \u0434\u0432\u0435\u0440\u0438! \u041D\u0430\u0432\u0435\u0434\u0438 \u043F\u0440\u0438\u0446\u0435\u043B
-      \u0438 \u0441\u0442\u0440\u0435\u043B\u044F\u0439 \u2014 {Attack}. \u041D\u0435
-      \u043F\u043E\u0434\u043F\u0443\u0441\u043A\u0430\u0439 \u0438\u0445 \u0432\u043F\u043B\u043E\u0442\u043D\u0443\u044E"
-    ObjectiveTouch: "\u0417\u043E\u043C\u0431\u0438 \u0438\u0437 \u0441\u043B\u0443\u0436\u0435\u0431\u043D\u043E\u0439
-      \u0434\u0432\u0435\u0440\u0438! \u0413\u0435\u0440\u043E\u0439 \u0446\u0435\u043B\u0438\u0442\u0441\u044F
-      \u0438 \u0441\u0442\u0440\u0435\u043B\u044F\u0435\u0442 \u0441\u0430\u043C,
-      \u0430 \u0442\u044B \u043E\u0442\u0445\u043E\u0434\u0438 \u0438 \u0434\u0435\u0440\u0436\u0438
+    Objective: "\u042D\u0442\u043E \u0443\u0436\u0435 \u043D\u0435 \u043B\u044E\u0434\u0438!
+      \u041D\u0430\u0432\u0435\u0434\u0438 \u043F\u0440\u0438\u0446\u0435\u043B \u0438
+      \u0441\u0442\u0440\u0435\u043B\u044F\u0439 \u2014 {Attack}. \u041D\u0435 \u043F\u043E\u0434\u043F\u0443\u0441\u043A\u0430\u0439
+      \u0438\u0445 \u0432\u043F\u043B\u043E\u0442\u043D\u0443\u044E"
+    ObjectiveTouch: "\u042D\u0442\u043E \u0443\u0436\u0435 \u043D\u0435 \u043B\u044E\u0434\u0438!
+      \u0413\u0435\u0440\u043E\u0439 \u0446\u0435\u043B\u0438\u0442\u0441\u044F \u0438
+      \u0441\u0442\u0440\u0435\u043B\u044F\u0435\u0442 \u0441\u0430\u043C, \u0430
+      \u0442\u044B \u043E\u0442\u0445\u043E\u0434\u0438 \u0438 \u0434\u0435\u0440\u0436\u0438
       \u0434\u0438\u0441\u0442\u0430\u043D\u0446\u0438\u044E"
     MobQuota:
     - MobId: Slow
-      Count: 3
+      Count: 2
     NoLootDrops: 0
-    Dialogue: {fileID: 0}
-    DialogueDelay: 0.5
+    Dialogue: {fileID: 11400000, guid: 29432468795d4134a9c90f7e4da334df, type: 2}
+    DialogueDelay: 0.7
+    ShotDialogue: {fileID: 11400000, guid: 440475cfe364612478fbb0eec52d7195, type: 2}
   - DifficultyLevel: 4
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -217,6 +221,7 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
   - DifficultyLevel: 5
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -241,6 +246,7 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
   - DifficultyLevel: 6
     DifficultyTimer: 2
     SpeedMultiplier: 1
@@ -264,6 +270,7 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
   - DifficultyLevel: 7
     DifficultyTimer: 3.5
     SpeedMultiplier: 1
@@ -291,11 +298,12 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
   - DifficultyLevel: 8
-    DifficultyTimer: 16
+    DifficultyTimer: 17.2
     SpeedMultiplier: 1.8
     InterSpawnCooldown: 0.35
-    RestTime: 1.5
+    RestTime: 2.7
     EndConditions:
     - {fileID: 11400000, guid: f0a37ec144f23cc4b9faa7d60ac9257b, type: 2}
     ShowTimer: 0
@@ -310,6 +318,7 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
   - DifficultyLevel: 13
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -325,6 +334,7 @@ MonoBehaviour:
     NoLootDrops: 0
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
   _sectorMode: 1
   _activeSectorRadius: 1
   _spawnDistance: {x: 2.5, y: 42}

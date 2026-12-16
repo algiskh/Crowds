@@ -34,7 +34,7 @@ namespace ECS
 		public void Init(IEcsSystems systems)
 		{
 			var world = systems.GetWorld();
-			_mobs = world.Filter<MobComponent>().Inc<HealthComponent>().End();
+			_mobs = world.Filter<MobComponent>().Inc<HealthComponent>().Exc<FeastComponent>().End();
 			_breakables = world.Filter<BreakableComponent>().Inc<HealthComponent>().End();
 			_breakablePool = world.GetPool<BreakableComponent>();
 			_mobPool = world.GetPool<MobComponent>();

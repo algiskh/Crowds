@@ -15,14 +15,15 @@ namespace Crowds.EditorTools
 	///   tutorial  the street: Ray gets out of his pickup unarmed, takes the pistol at the sheriff's car (LootCollected: Pistol)
 	///   level1    into the tunnel (PlayerInZone)
 	///   level2    the way in caves in (TunnelCollapse); walk between the cars (PlayerInZone)
-	///   level3    3 Slow out of a service door: shoot (quota + MobsCleared)
+	///   level3    a Slow eats a road worker (FeastPoint), gets up and attacks, 2 more come out of a service door: shoot
+	///             (quota + MobsCleared)
 	///   level4    ammo behind an open car (LootCollected: Ammo), reload
-	///   level5    parcels of a mail truck block the gap: strike them (BreakablesCleared: TunnelParcels, melee only)
+	///   level5    parcels of a mail truck block the gap: strike one of the two stacks (BreakablesCleared: TunnelParcels, any one, melee only)
 	///   level6    overturned ice cream truck: ice, Fast slide toward the player
 	///   level7    overturned pickup: oil + grenades, a Slow crowd wades through it
-	///   level8    the lights go out (TunnelLights), a horde comes from behind: shotgun, speed boost, run to the exit
-	/// A medkit and a shield lie on the way without stages of their own. Three chain-link fences (LevelGate, folding into the walls) keep the player
-	/// from outrunning the lessons; they open on their stage and stay open. Mob doors are only in the −Z wall (the far
+	///   level8    the lights go out with a scream (TunnelLights), a horde comes from behind: shotgun, speed boost, run to the exit
+	/// A medkit and a shield lie on the way without stages of their own. Nothing here looks built after the disaster: no fences, cones or
+	/// barricades, so only the parcels hold the player back, and the markers lead to the lesson. Mob doors are only in the −Z wall (the far
 	/// one for the camera). Safe to re-run. See Docs/TutorialLevelFeature.md ▸ Tunnel.
 	/// </summary>
 	public static partial class TunnelLevelBuilder
@@ -62,7 +63,6 @@ namespace Crowds.EditorTools
 			CreateStreetMaterials();
 			BuildCollapseEffects();
 
-			var gate = BuildFenceGate();
 			var oil = AssetDatabase.LoadAssetAtPath<GameObject>(PropFolder + "/OilSlick.prefab") ?? BuildOilSlickPrefab();
 			var floorArrow = AssetDatabase.LoadAssetAtPath<GameObject>(TutorialLevelBuilder.ArrowFloorPath) ??
 			                 TutorialLevelBuilder.BuildFloorArrowPrefab();
@@ -75,11 +75,12 @@ namespace Crowds.EditorTools
 				new Rect(XStart, StreetZ0, StreetFloorEnd, StreetZ1 - StreetZ0));
 			BuildShell(l);
 			BuildStreet(l);
-			BuildGates(l, gate);
 			BuildZones(l);
 			BuildLoot(l);
 			BuildSpawns(l);
 			BuildCars(l);
+			BuildFeast(l);
+			BuildBlood(l);
 			BuildParcels(l, parcels);
 			BuildIce(l);
 			BuildOil(l, oil);
@@ -115,7 +116,11 @@ namespace Crowds.EditorTools
 			var moved = Condition<PlayerInZoneConditionWrapper>("PlayerInZone_TunnelMove", "_zoneId", "tn_move");
 			var exit = Condition<PlayerInZoneConditionWrapper>("PlayerInZone_TunnelExit", "_zoneId", "tn_exit");
 			var ammo = TutorialLevelBuilder.LootCollected("LootCollected_Ammo", LootType.Ammo, null);
-			var parcels = Condition<BreakablesClearedConditionWrapper>("BreakablesCleared_TunnelParcels", "_configId", ParcelsId);
+			var parcels = Condition<BreakablesClearedConditionWrapper>("BreakablesCleared_TunnelParcels", prototype =>
+			{
+				prototype.FindPropertyRelative("_configId").stringValue = ParcelsId;
+				prototype.FindPropertyRelative("_anyOne").boolValue = true; // one stack out of the way is enough to pass
+			});
 
 			var stages = new List<DifficultyStage>
 			{
@@ -127,9 +132,10 @@ namespace Crowds.EditorTools
 					"Въезд завалило. Выбирайся к свету на другом конце тоннеля: {Move} — ходить, мышь — целиться",
 					"Въезд завалило. Выбирайся к свету на другом конце тоннеля: веди левым пальцем, чтобы идти",
 					CaveInLines(), 1.7f),
-				Lines(TutorialLevelBuilder.Quota(DifficultyLevel.level3, 1.5f, 1.4f, cleared, null, ("Slow", 3)),
-					"Зомби из служебной двери! Наведи прицел и стреляй — {Attack}. Не подпускай их вплотную",
-					"Зомби из служебной двери! Герой целится и стреляет сам, а ты отходи и держи дистанцию"),
+				Lines(TutorialLevelBuilder.Quota(DifficultyLevel.level3, 1.5f, 1.4f, cleared, null, ("Slow", 2)),
+					"Это уже не люди! Наведи прицел и стреляй — {Attack}. Не подпускай их вплотную",
+					"Это уже не люди! Герой целится и стреляет сам, а ты отходи и держи дистанцию",
+					FirstZombiesLines(), 0.7f, FirstShotLines()), // to the one at the body; the others come out after the talk
 				Lines(Step(DifficultyLevel.level4, 0f, new[] { ammo }, null),
 					"В машине остались патроны, забери. Перезарядка — {Reload}",
 					"В машине остались патроны, забери. Мало в магазине — нажми кнопку с патронами"),
@@ -145,10 +151,10 @@ namespace Crowds.EditorTools
 					{
 						// The chase: the timer only limits the spawning, the stage ends at the exit.
 						DifficultyLevel = DifficultyLevel.level8,
-						DifficultyTimer = 16f,
+						DifficultyTimer = 17.2f,
 						SpeedMultiplier = 1.8f,
 						InterSpawnCooldown = 0.35f,
-						RestTime = 1.5f,
+						RestTime = 2.7f, // the lamps die, the scream (TunnelLights); then they come
 						EndConditions = new[] { exit },
 						ShowTimer = false,
 						SpawnOnlyWhileTimer = true,
@@ -166,8 +172,10 @@ namespace Crowds.EditorTools
 			return config;
 		}
 
-		private static DifficultyStage Lines(DifficultyStage stage, string keys, string touch, DialogueConfig dialogue = null, float delay = 0.5f)
+		private static DifficultyStage Lines(DifficultyStage stage, string keys, string touch, DialogueConfig dialogue = null, float delay = 0.5f,
+			DialogueConfig shot = null)
 		{
+			stage.ShotDialogue = shot;
 			stage.Dialogue = dialogue;
 			stage.DialogueDelay = delay;
 			stage.Objective = keys;
@@ -206,19 +214,13 @@ namespace Crowds.EditorTools
 			WallSeg(l.Walls, "Near", new Vector2(XStart, HalfW), new Vector2(XEnd, HalfW), NearWallH, _tiles, _tilesCap);
 			WallSeg(l.Walls, "ExitEnd", new Vector2(XEnd, -HalfW), new Vector2(XEnd, HalfW), FarWallH, _tiles, _tilesCap);
 
-			// Road paint: lane lines (one-way tube), edge lines, hazard stripes under the fences.
+			// Road paint: lane lines (one-way tube), edge lines.
 			var paint = new GroundPainter();
 			foreach (float z in new[] { -2.2f, 2.2f })
 				for (float x = XStart - 2f; x > XEnd + 3f; x -= 5f)
 					paint.Rect(_white, 0.012f, x - 2f, x, z - 0.07f, z + 0.07f);
 			foreach (float z in new[] { -5.9f, 5.9f })
 				paint.Rect(_yellow, 0.012f, XEnd + 1f, XStart - 0.4f, z - 0.07f, z + 0.07f);
-			foreach (float g in new[] { G1, G2, G3 })
-				for (int i = 0; i < 20; i++)
-				{
-					float w = Face / 10f, z = -Face + w * i;
-					paint.Rect(i % 2 == 0 ? _hazard : _hazardDark, 0.022f, g - 0.45f, g + 0.45f, z, z + w);
-				}
 			paint.Build(l.Props, Name + "_Paint");
 
 			var temp = new GameObject("Dressing");
@@ -285,7 +287,7 @@ namespace Crowds.EditorTools
 			_lampGlass = Combine(glow, l.Props, Name + "_Lamps", false).GetComponent<MeshRenderer>();
 		}
 
-		// What the people dropped on the run: suitcases (a body, two straps, a handle) and traffic cones at the wrecks.
+		// What the people dropped on the run.
 		private static void Luggage(Transform parent)
 		{
 			int i = 0;
@@ -297,25 +299,23 @@ namespace Crowds.EditorTools
 				         (-131f, 5.6f, 130f), (-140.5f, 5.3f, 50f), (-142f, -5.3f, 80f),
 			         })
 			{
-				var bag = Child(parent, "Bag");
-				float s = 0.8f + Rnd(i * 3.3f) * 0.4f;
-				bag.SetPositionAndRotation(V(x, z), Quaternion.Euler(0f, yaw, 0f));
-				var body = (i++ % 4) switch { 0 => _bagBrown, 1 => _bagBlue, 2 => _bagRed, _ => _bagBrown };
-				Primitive(PrimitiveType.Cube, "Body", bag, body, new Vector3(0f, 0.12f * s, 0f), Quaternion.identity, new Vector3(0.72f, 0.24f, 0.46f) * s);
-				foreach (float k in new[] { -0.2f, 0.2f })
-					Primitive(PrimitiveType.Cube, "Strap", bag, _housing, new Vector3(k * s, 0.12f * s, 0f), Quaternion.identity,
-						new Vector3(0.06f, 0.26f, 0.48f) * s);
-				Primitive(PrimitiveType.Cube, "Handle", bag, _housing, new Vector3(0f, 0.14f * s, 0.26f * s), Quaternion.identity,
-					new Vector3(0.22f, 0.05f, 0.06f) * s);
+				Bag(parent, V(x, z), Quaternion.Euler(0f, yaw, 0f), 0.8f + Rnd(i * 3.3f) * 0.4f, i);
+				i++;
 			}
-			foreach (var (x, z) in new[] { (-57f, -1.2f), (-58.6f, -0.6f), (-60.4f, -0.4f), (-90.4f, 2.2f), (-92.2f, 1.8f), (-94.4f, 6f), (-9.2f, 1.4f), (7.2f, -1.9f), (7.6f, 2.5f), (2f, -2.2f), (1.8f, 2.6f) })
-			{
-				Primitive(PrimitiveType.Cube, "ConeBase", parent, _band, new Vector3(x, FloorY + 0.03f, z), Quaternion.Euler(0f, x * 40f, 0f),
-					new Vector3(0.4f, 0.05f, 0.4f));
-				for (int k = 0; k < 3; k++)
-					Primitive(PrimitiveType.Cylinder, "Cone", parent, k == 1 ? _white : _band, new Vector3(x, FloorY + 0.14f + k * 0.17f, z),
-						Quaternion.identity, new Vector3(0.28f - k * 0.08f, 0.09f, 0.28f - k * 0.08f));
-			}
+		}
+
+		// A suitcase: a body, two straps, a handle.
+		private static void Bag(Transform parent, Vector3 at, Quaternion rotation, float s, int colour)
+		{
+			var bag = Child(parent, "Bag");
+			bag.SetPositionAndRotation(at, rotation);
+			var body = (colour % 4) switch { 0 => _bagBrown, 1 => _bagBlue, 2 => _bagRed, _ => _bagBrown };
+			Primitive(PrimitiveType.Cube, "Body", bag, body, new Vector3(0f, 0.12f * s, 0f), Quaternion.identity, new Vector3(0.72f, 0.24f, 0.46f) * s);
+			foreach (float k in new[] { -0.2f, 0.2f })
+				Primitive(PrimitiveType.Cube, "Strap", bag, _housing, new Vector3(k * s, 0.12f * s, 0f), Quaternion.identity,
+					new Vector3(0.06f, 0.26f, 0.48f) * s);
+			Primitive(PrimitiveType.Cube, "Handle", bag, _housing, new Vector3(0f, 0.14f * s, 0.26f * s), Quaternion.identity,
+				new Vector3(0.22f, 0.05f, 0.06f) * s);
 		}
 
 		private static bool NearDoor(float x, float margin)
@@ -340,86 +340,13 @@ namespace Crowds.EditorTools
 
 		// ================================================================== mission
 
-		private static void BuildGates(Level l, GameObject gate)
-		{
-			var gates = Child(l.Root.transform, "Gates");
-			TutorialLevelBuilder.TunnelGate(gate, gates, G1, "tng1", DifficultyLevel.level5, "Ограждение раздвинулось");
-			TutorialLevelBuilder.TunnelGate(gate, gates, G2, "tng2", DifficultyLevel.level7, "Ограждение раздвинулось");
-			TutorialLevelBuilder.TunnelGate(gate, gates, G3, "tng3", DifficultyLevel.level8, "Последнее ограждение раздвинулось!");
-		}
-
-		// A chain-link fence across the whole road: two leaves that fold into the side walls when their stage comes. Bullets
-		// pass, like through every other fence; the housings at the walls and the floor rail stay.
-		private static GameObject BuildFenceGate()
-		{
-			const float fenceH = 2.4f, length = Face + 0.04f;
-			TownLevelBuilder.PrepareFences();
-			var temp = new GameObject("Leaf");
-			var scrap = new GameObject("Scrap");
-			Mesh mesh;
-			Material[] materials;
-			try
-			{
-				TownLevelBuilder.ChainFence(temp.transform, scrap.transform, Vector2.zero, new Vector2(length, 0f), fenceH);
-				var baked = Combine(temp, scrap.transform, "TunnelFence_Leaf", false);
-				mesh = baked.GetComponent<MeshFilter>().sharedMesh;
-				materials = baked.GetComponent<MeshRenderer>().sharedMaterials;
-			}
-			finally
-			{
-				Object.DestroyImmediate(scrap);
-			}
-
-			return SavePrefab(PropFolder + "/TunnelFence.prefab", root =>
-			{
-				root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-				var gate = root.AddComponent<LevelGate>();
-				var obstacle = root.AddComponent<UnityEngine.AI.NavMeshObstacle>();
-				obstacle.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
-				obstacle.center = new Vector3(0f, 1f, 0f);
-				obstacle.size = new Vector3(HalfW * 2f, 2f, 0.6f);
-				obstacle.carving = true;
-				obstacle.carveOnlyStationary = false;
-
-				var id = Quaternion.identity;
-				Primitive(PrimitiveType.Cube, "Rail", root.transform, _housing, new Vector3(0f, 0.035f, 0f), id, new Vector3(Face * 2f, 0.03f, 0.14f));
-				var panel = Child(root.transform, "Panel");
-				var leaves = new Transform[2];
-				for (int i = 0; i < 2; i++)
-				{
-					float side = i == 0 ? -1f : 1f;
-					Primitive(PrimitiveType.Cube, "Housing", root.transform, _band, new Vector3(side * (Face - 0.12f), fenceH * 0.5f + 0.05f, 0f), id,
-						new Vector3(0.3f, fenceH + 0.1f, 0.42f));
-					var leaf = leaves[i] = Child(panel, i == 0 ? "LeafA" : "LeafB");
-					// The mesh runs along +X from its pivot at the wall, with its foot at FloorY.
-					leaf.SetLocalPositionAndRotation(new Vector3(side * Face, -FloorY, 0f), Quaternion.Euler(0f, side < 0f ? 0f : 180f, 0f));
-					leaf.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
-					var r = leaf.gameObject.AddComponent<MeshRenderer>();
-					r.sharedMaterials = materials;
-					r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-					r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
-					r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
-				}
-
-				var so = new SerializedObject(gate);
-				so.FindProperty("_panel").objectReferenceValue = panel;
-				so.FindProperty("_obstacle").objectReferenceValue = obstacle;
-				so.FindProperty("_openTime").floatValue = 1.6f;
-				var fold = so.FindProperty("_foldLeaves");
-				fold.arraySize = 2;
-				for (int i = 0; i < 2; i++)
-					fold.GetArrayElementAtIndex(i).objectReferenceValue = leaves[i];
-				so.ApplyModifiedPropertiesWithoutUndo();
-			});
-		}
-
 		private static void BuildZones(Level l)
 		{
 			void Across(string id, float x0, float x1) =>
 				Zone(l.Mission, id, V((x0 + x1) * 0.5f, 0f), new Vector3(Mathf.Abs(x0 - x1), 2f, HalfW * 2f)); // wall to wall
 			Across("tn_street", StreetEnd, XStart + 0.5f);
 			Across("tn_inside", -8.6f, -11.6f);
-			Across("tn_move", -21f, -25f);
+			Across("tn_move", -20f, -25f);
 			Across("tn_a", XStart - 0.5f, G1 + 0.5f);
 			Across("tn_b", G1 - 0.5f, G2 + 0.5f);
 			Across("tn_c", G2 - 0.5f, G3 + 0.5f);
@@ -487,14 +414,196 @@ namespace Crowds.EditorTools
 				         ("PickupOld_Teal", -138f, 4.1f, 170f), ("Sedan_Silver", -137.4f, -0.45f, 6f),     // pass on −Z
 				         ("Sedan_Navy", -145.5f, -5f, 268f), ("Pickup_Teal", -147f, 5f, 92f),
 			         })
-				Car(cars, name, x, z, yaw);
+				Dress(Car(cars, name, x, z, yaw), x);
 
 			// Fixed: the gap fixer must not remove these.
 			var wrecks = Child(l.Props, "Wrecks");
-			Car(wrecks, "Truck_Mail", TruckX, -4.35f, 2f);
-			Car(wrecks, "Sedan_Silver", TruckX - 0.2f, 4.6f, 4f);
+			Dress(Car(wrecks, "Truck_Mail", TruckX, -4.35f, 2f), TruckX);
+			Dress(Car(wrecks, "Sedan_Silver", TruckX - 0.2f, 4.6f, 4f), TruckX - 0.2f);
 			Overturned(wrecks, "Truck_IceCream", -60f, -4.4f, 262f, 1f);
 			Overturned(wrecks, "Pickup_Red", -93f, 4.6f, 278f, -1f);
+		}
+
+		// Cars left with the hazard lights on (some with the engine running) and with shattered windscreens, by their place on the road.
+		private static void Dress(GameObject car, float x)
+		{
+			AudioClip Engine(int i) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Sounds/Level/car_idle_{i}.ogg");
+			bool At(params float[] places) => System.Array.Exists(places, p => Mathf.Abs(p - x) < 0.05f);
+			float phase = Mathf.Repeat(x * 0.37f, 1f);
+			if (At(12.8f, -11.5f, -71f, -137.4f))
+				CarDressing.Hazards(car, phase, Engine(2));
+			else if (At(19.2f, -45.5f, -107f))
+				CarDressing.Hazards(car, phase, Engine(1), 0.45f);
+			else if (At(11.6f, -28f, -90f, TruckX, -120.8f, -145.5f))
+				CarDressing.Hazards(car, phase);
+			if (At(11.6f, -12.2f, -26f, -37f, TruckX - 0.2f, -79f, -107f, -120f, -127f))
+				CarDressing.BrokenWindshield(car);
+		}
+
+		// The first zombie he meets: on its knees over a road worker in the middle of the way, its side to him.
+		private static void BuildFeast(Level l)
+		{
+			var root = Child(l.Mission, "Feast");
+			root.position = V(-29.8f, -0.4f);
+			root.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+			var worker = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Prefabs/Mobs/ToxicMob.prefab").GetComponentInChildren<SkinnedMeshRenderer>(true);
+			var (mesh, chest) = FallenBody("Assets/Model/WorkerZombie/ToxicZombie.fbx", "Assets/Model/WorkerZombie/ToxicZombie@Zombie Dying.fbx",
+				worker.transform.lossyScale.x, Name + "_Worker");
+			var body = Child(root, "Body");
+			body.localRotation = Quaternion.Euler(0f, 112f, 0f); // its side to the eater
+			var view = Child(body, "View").gameObject;
+			view.transform.localPosition = new Vector3(-chest.x, 0f, -chest.z);
+			view.AddComponent<MeshFilter>().sharedMesh = mesh;
+			var renderer = view.AddComponent<MeshRenderer>();
+			renderer.sharedMaterials = worker.sharedMaterials;
+			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			var eater = Child(root, "Eater");
+			eater.SetLocalPositionAndRotation(new Vector3(0.1f, 0f, 0.85f), Quaternion.Euler(0f, 188f, 0f));
+			var wound = Child(root, "Wound");
+			wound.localPosition = new Vector3(0f, 0.3f, 0f);
+			var so = new SerializedObject(root.gameObject.AddComponent<FeastPoint>());
+			so.FindProperty("_mob").objectReferenceValue = AssetDatabase.LoadAssetAtPath<MobConfig>("Assets/_Data/Mobs/Slow.asset");
+			so.FindProperty("_eater").objectReferenceValue = eater;
+			so.FindProperty("_wound").objectReferenceValue = wound;
+			so.ApplyModifiedPropertiesWithoutUndo();
+		}
+
+		// Dried blood of those who didn't get out: stains of the game's own atlas (4 × 4: splats, drops with a tail, puddles, spatter) as
+		// plain quads in one mesh, so every graphics level shows them and they cost no decal projector. Clear of the ice and the oil.
+		private static void BuildBlood(Level l)
+		{
+			var v = new List<Vector3>();
+			var n = new List<Vector3>();
+			var uv = new List<Vector2>();
+			var t = new List<int>();
+			int count = 0;
+			void Quad(Vector3 centre, Vector3 right, Vector3 up, int column, int row)
+			{
+				bool mirror = Rnd(count * 5.1f) < 0.5f;
+				float u0 = column * 0.25f, v0 = (3 - row) * 0.25f; // rows are counted from the top of the picture
+				int first = v.Count;
+				foreach (var (a, b) in new[] { (-0.5f, -0.5f), (-0.5f, 0.5f), (0.5f, 0.5f), (0.5f, -0.5f) })
+				{
+					v.Add(centre + right * a + up * b);
+					n.Add(Vector3.Cross(up, right).normalized);
+					uv.Add(new Vector2(u0 + (mirror ? 0.5f - a : 0.5f + a) * 0.25f, v0 + (b + 0.5f) * 0.25f));
+				}
+				t.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+				count++;
+			}
+			// yaw: where the tail of a drop points; length stretches it along that way.
+			void Floor(float x, float z, float size, int column, int row, float yaw, float length = 1f)
+			{
+				var turn = Quaternion.Euler(0f, yaw, 0f);
+				Quad(new Vector3(x, FloorY + 0.036f + count * 0.0004f, z), turn * Vector3.right * size, turn * Vector3.forward * (size * length), column, row);
+			}
+			// On the far wall, just in front of its orange band; length > 1 = it ran down.
+			void Wall(float x, float y, float size, int column, int row, float length = 1f)
+			{
+				if (NearDoor(x, size * 0.5f))
+					Debug.LogWarning($"{Log} Blood on the door at {x}.");
+				Quad(new Vector3(x, FloorY + y, -Face + 0.05f + count * 0.0004f), Vector3.left * size, Vector3.up * (size * length), column, row);
+			}
+
+			// Under the road worker.
+			Floor(-29.8f, -0.3f, 2.9f, 3, 2, 70f);
+			Floor(-29.5f, 0.1f, 2.2f, 2, 0, 200f);
+			Floor(-30.5f, -0.9f, 1.9f, 1, 3, 20f);
+			// Dragged off through the service doors.
+			foreach (var (door, x0, z0) in new[] { (DoorShoot, -34.6f, -2.4f), (DoorIce, -81.6f, -2.2f), (DoorRun, -131.6f, -2.2f) })
+			{
+				Floor(x0, z0 + 0.5f, 2.2f, (int)(Mathf.Abs(x0) % 4f), 0, x0 * 40f);
+				var to = new Vector2(door - x0, -Face + 0.7f - z0);
+				float yaw = Mathf.Atan2(to.x, to.y) * Mathf.Rad2Deg;
+				for (int i = 0; i < 3; i++)
+				{
+					float s = (i + 0.4f) / 3f;
+					Floor(x0 + to.x * s, z0 + to.y * s, 1.25f - i * 0.2f, i, 1, yaw + (Rnd(x0 + i) - 0.5f) * 16f, 1.9f);
+				}
+			}
+			// At the cars and on the way.
+			foreach (var (x, z, size, column, row) in new[]
+			         {
+				         (-9.4f, -3.4f, 1.6f, 0, 3), (-15.2f, 4.6f, 1.9f, 1, 0), (-22.8f, -3.9f, 2.1f, 2, 2), (-39.6f, 2.3f, 2.3f, 0, 0), (-43.2f, -3.6f, 1.6f, 2, 3),
+				         (-47.8f, 2.6f, 1.8f, 3, 0), (-56.4f, 3.4f, 2f, 1, 2), (-85.6f, 2.6f, 2.2f, 2, 0), (-89.6f, -2.7f, 1.7f, 3, 3), (-110.4f, -3.2f, 2.3f, 0, 2),
+				         (-115.6f, 3.8f, 2f, 3, 0), (-123.8f, -3.2f, 2.2f, 1, 0), (-135f, 2.4f, 1.8f, 1, 3), (-141.6f, 2.2f, 2.4f, 2, 0), (-149.4f, -1.6f, 1.9f, 0, 3),
+			         })
+				Floor(x, z, size, column, row, x * 57f);
+			foreach (var (x, y, size, column, row, length) in new[]
+			         {
+				         (-9.5f, 1.35f, 1.5f, 1, 0, 1f), (-22.7f, 1.25f, 1.5f, 2, 0, 1f), (-23.1f, 0.85f, 0.8f, 1, 1, 1.5f), (-37.4f, 1.3f, 1.6f, 0, 0, 1f), (-38f, 0.8f, 0.8f, 3, 1, 1.5f),
+				         (-57.2f, 1.4f, 1.3f, 2, 3, 1f), (-86.6f, 1.3f, 1.6f, 3, 0, 1f), (-87f, 0.8f, 0.8f, 0, 1, 1.5f), (-115.2f, 1.3f, 1.6f, 1, 0, 1f), (-124.2f, 1.2f, 1.4f, 1, 3, 1f),
+				         (-138.6f, 1.3f, 1.6f, 2, 0, 1f), (-139f, 0.8f, 0.8f, 2, 1, 1.5f), (-149f, 1.35f, 1.4f, 0, 0, 1f),
+			         })
+				Wall(x, y, size, column, row, length);
+
+			var mesh = new Mesh { name = Name + "_Blood" };
+			mesh.SetVertices(v);
+			mesh.SetNormals(n);
+			mesh.SetUVs(0, uv);
+			mesh.SetTriangles(t, 0);
+			mesh.RecalculateBounds();
+			var go = Child(l.Props, "Blood").gameObject;
+			go.AddComponent<MeshFilter>().sharedMesh = SuburbBuilder.SaveMesh(mesh, $"{MeshFolder}/{Name}_Blood.asset");
+			var renderer = go.AddComponent<MeshRenderer>();
+			renderer.sharedMaterial = BloodMaterial();
+			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+		}
+
+		private static Material BloodMaterial()
+		{
+			var m = Plain("Tunnel_BloodStains", "Universal Render Pipeline/Lit", new Color(1f, 1f, 1f, 0.9f));
+			m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Blood.png"));
+			m.SetFloat("_Smoothness", 0f);
+			// No gloss: the highlight ignores the alpha and would show the whole quad.
+			m.SetFloat("_BlendModePreserveSpecular", 0f);
+			m.SetFloat("_SpecularHighlights", 0f);
+			m.SetFloat("_EnvironmentReflections", 0f);
+			m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+			m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+			m.SetFloat("_Surface", 1f);
+			m.SetFloat("_Blend", 0f);
+			BaseShaderGUI.SetupMaterialBlendMode(m);
+			EditorUtility.SetDirty(m);
+			return m;
+		}
+
+		/// <summary>The last frame of a death clip as a plain mesh lying on y 0, and the middle of the chest in it.</summary>
+		private static (Mesh mesh, Vector3 chest) FallenBody(string model, string clip, float scale, string name)
+		{
+			var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(model));
+			try
+			{
+				go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+				foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(clip))
+					if (asset is AnimationClip c && !c.name.StartsWith("__"))
+						c.SampleAnimation(go, c.length);
+				go.transform.localScale = Vector3.one * scale;
+				var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
+				var baked = new Mesh();
+				skin.BakeMesh(baked, true);
+				var mesh = new Mesh { name = name, indexFormat = baked.indexFormat };
+				mesh.CombineMeshes(new[] { new CombineInstance { mesh = baked, transform = skin.transform.localToWorldMatrix } }, true, true);
+				Object.DestroyImmediate(baked);
+				var v = mesh.vertices;
+				float floor = float.MaxValue;
+				foreach (var p in v)
+					floor = Mathf.Min(floor, p.y);
+				for (int i = 0; i < v.Length; i++)
+					v[i].y -= floor + 0.02f;
+				mesh.vertices = v;
+				mesh.RecalculateBounds();
+				Vector3 chest = mesh.bounds.center;
+				foreach (var t in go.GetComponentsInChildren<Transform>())
+					if (t.name.EndsWith("Spine1"))
+						chest = t.position;
+				return (SuburbBuilder.SaveMesh(mesh, $"{MeshFolder}/{name}.asset"), chest);
+			}
+			finally
+			{
+				Object.DestroyImmediate(go);
+			}
 		}
 
 		internal static GameObject Car(Transform parent, string name, float x, float z, float yaw)
@@ -660,8 +769,9 @@ namespace Crowds.EditorTools
 			var light = l.Root.AddComponent<NightLighting>();
 			SetField(light, "_sunColor", new Color(1f, 0.83f, 0.62f));
 			SetField(light, "_sunIntensity", 0.8f);
+			SetField(light, "_sunOverhead", true); // lamps on the ceiling: no shadows to the side
 			SetField(light, "_ambientSky", new Color(0.42f, 0.37f, 0.31f));
-			SetField(light, "_ambientEquator", new Color(0.30f, 0.26f, 0.22f));
+			SetField(light, "_ambientEquator", new Color(0.42f, 0.36f, 0.30f));
 			SetField(light, "_ambientGround", new Color(0.12f, 0.11f, 0.11f));
 			SetField(light, "_fogColor", new Color(0.03f, 0.03f, 0.035f));
 			SetField(light, "_fogDensity", 0.009f);
@@ -675,6 +785,7 @@ namespace Crowds.EditorTools
 			SetField(lamps, "_lamps", _lampGlass);
 			SetField(lamps, "_offMaterial", _lampOff);
 			SetField(lamps, "_lighting", light);
+			SetField(lamps, "_blackoutSound", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/Level/tunnel_scream.ogg"));
 
 			// Daylight falling in through the exit: the only real light of the level.
 			var sun = Child(l.Mission, "ExitLight");

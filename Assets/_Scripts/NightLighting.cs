@@ -25,6 +25,8 @@ public sealed class NightLighting : MonoBehaviour
 	[SerializeField, BoxGroup("Sun")] private Color _sunColor = new(0.58f, 0.52f, 0.95f);
 	[SerializeField, BoxGroup("Sun"), Tooltip("Menu: 0.55. A bit more here: the top-down camera sees mostly the ground.")]
 	private float _sunIntensity = 0.75f;
+	[SerializeField, BoxGroup("Sun"), Tooltip("Light straight from above, as under ceiling lamps: shadows stay under the feet. The open sky of OutdoorLight keeps the scene's direction.")]
+	private bool _sunOverhead;
 
 	[SerializeField, BoxGroup("Ambient")] private Color _ambientSky = new(0.27f, 0.21f, 0.43f);
 	[SerializeField, BoxGroup("Ambient")] private Color _ambientEquator = new(0.17f, 0.13f, 0.27f);
@@ -54,6 +56,7 @@ public sealed class NightLighting : MonoBehaviour
 		public Light Sun;
 		public Color SunColor;
 		public float SunIntensity;
+		public Quaternion SunRotation;
 		public AmbientMode AmbientMode;
 		public Color AmbientSky, AmbientEquator, AmbientGround;
 		public Material Skybox;
@@ -84,6 +87,7 @@ public sealed class NightLighting : MonoBehaviour
 			Sun = sun,
 			SunColor = sun != null ? sun.color : default,
 			SunIntensity = sun != null ? sun.intensity : 0f,
+			SunRotation = sun != null ? sun.transform.rotation : Quaternion.identity,
 			AmbientMode = RenderSettings.ambientMode,
 			AmbientSky = RenderSettings.ambientSkyColor,
 			AmbientEquator = RenderSettings.ambientEquatorColor,
@@ -102,6 +106,7 @@ public sealed class NightLighting : MonoBehaviour
 		{
 			sun.color = _sunColor;
 			sun.intensity = _sunIntensity;
+			TurnSun(0f);
 		}
 		RenderSettings.skybox = null;
 		RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -173,6 +178,16 @@ public sealed class NightLighting : MonoBehaviour
 		ApplyLook();
 	}
 
+	// outdoor: 0 = the level's own light, 1 = the scene's direction.
+	private void TurnSun(float outdoor)
+	{
+		if (!_sunOverhead)
+			return;
+		var scene = _saved.SunRotation;
+		var overhead = Quaternion.Euler(90f, scene.eulerAngles.y, 0f);
+		_saved.Sun.transform.rotation = Quaternion.Slerp(overhead, scene, outdoor);
+	}
+
 	private void ApplyLook()
 	{
 		if (!_saved.Valid)
@@ -182,6 +197,7 @@ public sealed class NightLighting : MonoBehaviour
 		{
 			_saved.Sun.color = Color.Lerp(_sunColor, _outdoor.Sun, k);
 			_saved.Sun.intensity = Mathf.Lerp(_sunIntensity * _brightness, _outdoor.SunIntensity, k);
+			TurnSun(k);
 		}
 		RenderSettings.ambientSkyColor = Color.Lerp(_ambientSky * _brightness, _outdoor.Sky, k);
 		RenderSettings.ambientEquatorColor = Color.Lerp(_ambientEquator * _brightness, _outdoor.Equator, k);
@@ -225,6 +241,8 @@ public sealed class NightLighting : MonoBehaviour
 		{
 			_saved.Sun.color = _saved.SunColor;
 			_saved.Sun.intensity = _saved.SunIntensity;
+			if (_sunOverhead)
+				_saved.Sun.transform.rotation = _saved.SunRotation;
 		}
 		RenderSettings.skybox = _saved.Skybox;
 		RenderSettings.ambientMode = _saved.AmbientMode;

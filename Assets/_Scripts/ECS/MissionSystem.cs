@@ -7,7 +7,8 @@ namespace ECS
 	/// Scripted-level glue between the difficulty stages and the scene mission objects (MissionComponent):
 	///  • on each stage start — opens LevelGates with OpenMode.OnStage for that stage, shows LevelKeyPickups whose
 	///    AppearOnStage matches, spawns StageLoot, and puts DifficultyStage.Objective into the ObjectiveBanner;
-	///  • the stage's own lines (DifficultyStage.Dialogue) a moment after its start, once the loading curtain is up;
+	///  • the stage's own lines (DifficultyStage.Dialogue) a moment after its start, once the loading curtain is up, and
+	///    those after the player's first shot (ShotDialogue);
 	///  • every frame — key pickup by proximity (→ CollectedKeys), key gates open when the player brings the key,
 	///    gate/key animations; in wave mode (SpawnOnlyWhileTimer) after the spawn window the banner adds
 	///    "Осталось: N".
@@ -25,6 +26,8 @@ namespace ECS
 		private bool _bannerHidden;
 		private DialogueConfig _dialogue; // waits for its delay and the loading curtain
 		private float _dialogueDelay;
+		private DialogueConfig _shotDialogue; // waits for a shot
+		private int _shots;
 
 		public void Run(IEcsSystems systems)
 		{
@@ -47,8 +50,20 @@ namespace ECS
 			// Dialogues, the intro's fly-in and cutscene are clean of UI.
 			if (_dialogue != null && LoadingScreen.Instance == null && (_dialogueDelay -= world.GameDeltaTime()) <= 0f)
 			{
-				world.StartDialogue(_dialogue);
+				// Disturbed at its meal before he could say a word: nobody to talk to.
+				if (mission.Feast == null || _stage == null || !mission.Feast.Spoiled(_stage.DifficultyLevel))
+					world.StartDialogue(_dialogue);
 				_dialogue = null;
+			}
+			if (_shotDialogue != null)
+			{
+				int shots = world.GetAsSingleton<WeaponComponent>().ShotCounter;
+				if (_dialogue == null && !world.IsDialogueActive() && shots != _shots)
+				{
+					world.StartBark(_shotDialogue);
+					_shotDialogue = null;
+				}
+				_shots = shots;
 			}
 			bool clean = world.IsDialogueActive() || (world.TryGetAsSingleton<IntroComponent>(out var intro) &&
 			             intro.Phase is IntroPhase.FlyIn or IntroPhase.Talk or IntroPhase.Lookout);
@@ -173,8 +188,12 @@ namespace ECS
 			bool restored = CheckpointSession.Restoring != null;
 			if (mission.Collapse != null)
 				mission.Collapse.ApplyStage(level, restored);
+			if (mission.Feast != null)
+				mission.Feast.ApplyStage(level);
 			_dialogue = restored || Crowds.Bench.BenchConfig.Pending != null ? null : stage.Dialogue;
 			_dialogueDelay = stage.DialogueDelay;
+			_shotDialogue = restored || Crowds.Bench.BenchConfig.Pending != null ? null : stage.ShotDialogue;
+			_shots = world.GetAsSingleton<WeaponComponent>().ShotCounter;
 
 			// {Attack} / {Melee} / {Move}… → current key names (rebinds respected).
 			var map = world.TryGetAsSingleton<InputActionsComponent>(out var input) ? input.ActionMap : null;

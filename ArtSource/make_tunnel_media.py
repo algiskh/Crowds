@@ -2,6 +2,10 @@
   Assets/Textures/Tunnel_Signs.png      512² atlas: top half the town sign (2:1), then the board over the tunnel (4:1), then the
                                         clearance plate (4:1);
   Assets/_Sounds/Level/tunnel_collapse.ogg  the way in caving in: a low thump, falling blocks, a tail of gravel (synthesized).
+  Assets/_Sounds/Level/tunnel_scream.ogg    ArtSource/Sounds/tonnel_scream_1.mp3 down a long tiled pipe: before the last horde.
+  Assets/_Sounds/Level/car_idle_N.ogg       ArtSource/Sounds/car_engine_sound_N.mp3 as a loop without a seam: cars left running.
+  Assets/Textures/Windshield_Cracks.png     ArtSource/Textures/BrokenGlass0045_1_350.jpg with the black made transparent (512x256, the
+                                        hole in the middle stays dark): laid over the windscreens (CarCondition builder).
 
 Run from the repo root:  py ArtSource/make_tunnel_media.py   (needs ffmpeg on PATH)
 """
@@ -9,7 +13,7 @@ import os
 import subprocess
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 FONT = "Assets/Fonts/Neon/Manrope-Bold.ttf"
 K = 4  # supersampling
@@ -102,6 +106,70 @@ def collapse():
     print(path)
 
 
+def scream():
+    """From the dark behind the player: duller than the recording, with the echo of the tunnel."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "ArtSource/Sounds/tonnel_scream_1.mp3", "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    x = np.concatenate([np.frombuffer(raw, np.float32).astype(float), np.zeros(int(1.4 * RATE))])
+    n = len(x)
+    rng = np.random.default_rng(5)
+    t = np.arange(int(1.8 * RATE)) / RATE
+    room = lowpass(rng.standard_normal(len(t)), 2400) * np.exp(-t * 3.2) * np.clip(t / 0.03, 0, 1)
+    size = n + len(room)
+    wet = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(room, size), size)[:n]
+    dry = lowpass(x, 3800)
+    out = dry / np.abs(dry).max() + 0.75 * wet / np.abs(wet).max()
+    out[-int(0.5 * RATE):] *= np.linspace(1, 0, int(0.5 * RATE)) ** 2
+    out *= 0.85 / np.abs(out).max()
+    path = "Assets/_Sounds/Level/tunnel_scream.ogg"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-",
+                    "-c:a", "libvorbis", "-q:a", "4", path], input=out.astype(np.float32).tobytes(), check=True)
+    print(path)
+
+
+def car_idle(n, xfade=0.9):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"ArtSource/Sounds/car_engine_sound_{n}.mp3", "-ac", "1", "-ar", str(RATE), "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.float32).astype(float)[int(0.12 * RATE):-int(0.12 * RATE)]  # mp3 padding
+    # The slow swell of the recording would be heard every loop.
+    k = int(0.5 * RATE)
+    level = np.sqrt(np.convolve(np.pad(x ** 2, k // 2, "reflect"), np.ones(k) / k, "same"))[k // 2:k // 2 + len(x)]
+    x = x * (level.mean() / level) ** 0.85
+    m = int(xfade * RATE)
+    t = np.linspace(0, np.pi / 2, m)
+    out = x[:-m].copy()
+    out[:m] = x[:m] * np.sin(t) + x[-m:] * np.cos(t)
+    out *= 10 ** (-18 / 20) / np.sqrt(np.mean(out ** 2))
+    out = np.tanh(out * 1.1) / 1.1
+    path = f"Assets/_Sounds/Level/car_idle_{n}.ogg"
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "1", "-i", "-",
+                    "-c:a", "libvorbis", "-q:a", "4", path], input=out.astype(np.float32).tobytes(), check=True)
+    e = [np.sqrt(np.mean(b ** 2)) for b in np.array_split(out, 8)]
+    print(path, f"{len(out) / RATE:.2f} s, level", " ".join(f"{v:.3f}" for v in e), f"seam {abs(out[0] - out[-1]):.4f}")
+
+
+def cracks():
+    a = np.asarray(Image.open("ArtSource/Textures/BrokenGlass0045_1_350.jpg").convert("L").resize((1024, 512), Image.LANCZOS)).astype(np.float32) / 255
+    alpha = np.clip((a - 0.1) / 0.6, 0, 1) ** 0.8
+    y, x = np.mgrid[0:512, 0:1024]
+    # The hole: the dark patch in the middle of the picture (268, 176 of 525x350), a bit milky round it.
+    r = np.hypot((x - 523) / 1.5, y - 257)
+    milk = np.clip(1 - r / 150, 0, 1) ** 1.5 * 0.4
+    hole = (np.hypot((x - 532) / 1.35, y - 257) < 25) & (np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5))) < 60)
+    rgb = np.full((512, 1024, 3), (214, 226, 232), np.float32)
+    alpha = np.maximum(alpha, milk)
+    rgb[hole] = (8, 9, 11)
+    alpha[hole] = 0.95
+    img = Image.fromarray(np.dstack([rgb, alpha * 255]).clip(0, 255).astype(np.uint8), "RGBA").resize((512, 256), Image.LANCZOS)
+    path = "Assets/Textures/Windshield_Cracks.png"
+    img.save(path, optimize=True)
+    print(path, "mean alpha", round(float(alpha.mean()), 3))
+
+
 if __name__ == "__main__":
     signs()
     collapse()
+    scream()
+    for i in (1, 2):
+        car_idle(i)
+    cracks()

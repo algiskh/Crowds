@@ -56,11 +56,15 @@ public class DifficultyStage
 	public bool NoLootDrops;
 
 	[Tooltip("Lines spoken at the start of the stage (MissionSystem → DialogueSystem); not repeated after a checkpoint respawn. " +
-	         "The world doesn't stop: only in quiet moments.")]
+	         "Running mobs and spawns wait, the rest of the world doesn't.")]
 	public DialogueConfig Dialogue;
 
 	[MinValue(0f), Tooltip("Seconds from the start of the stage to its dialogue.")]
 	public float DialogueDelay = 0.5f;
+
+	[Tooltip("Said after the player's first shot of the stage (not counting those before its Dialogue ends): the panel shows for a " +
+	         "few seconds over the fight, nothing is locked. Not repeated after a checkpoint respawn.")]
+	public DialogueConfig ShotDialogue;
 
 	public bool HasMobQuota => MobQuota != null && MobQuota.Length > 0;
 

@@ -7,7 +7,7 @@ namespace ECS
 	/// <summary>
 	/// Pause menu freeze of the things that run outside ECS time: on entering <see cref="Extensions.IsWorldFrozen"/>
 	/// every playing Animator (mobs, props; not the player body — PlayerAnimator pauses itself) gets speed 0 and every
-	/// playing ParticleSystem is paused; on leaving, exactly those are restored. ECS-driven motion and timers stop via
+	/// playing ParticleSystem is paused, cars with a running engine (IdlingCar) fall silent; on leaving, exactly those are restored. ECS-driven motion and timers stop via
 	/// <see cref="Extensions.GameDeltaTime"/> / early returns. Registered last (after PauseSystem).
 	/// </summary>
 	public sealed class WorldFreezeSystem : IEcsRunSystem
@@ -24,6 +24,8 @@ namespace ECS
 			_frozen = frozen;
 			if (frozen) Freeze();
 			else Unfreeze();
+			foreach (var car in Object.FindObjectsByType<IdlingCar>(FindObjectsSortMode.None))
+				car.SetFrozen(frozen);
 		}
 
 		private void Freeze()

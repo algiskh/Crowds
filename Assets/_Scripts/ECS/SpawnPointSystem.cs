@@ -26,6 +26,8 @@ namespace ECS
 			}
 			#endregion
 
+			if (world.IsDialogueActive())
+				return; // the mobs wait (MobPathfindingSystem)
 			IterateSpawnPoints(world);
 		}
 
