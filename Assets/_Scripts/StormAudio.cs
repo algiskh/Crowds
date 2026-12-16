@@ -18,6 +18,13 @@ public sealed class StormAudio : MonoBehaviour
 	[SerializeField, BoxGroup("Gusts"), Tooltip("In the fight and when the camera leaves.")] private AudioClip _gust;
 	[SerializeField, BoxGroup("Gusts"), Range(0f, 1f)] private float _gustVolume = 0.7f;
 
+	[SerializeField, BoxGroup("Roar"), Tooltip("Something roars far away in the storm; then the soldier looks round.")] private AudioClip _roar;
+	[SerializeField, BoxGroup("Roar"), Range(0f, 1f)] private float _roarVolume = 0.9f;
+
+	[SerializeField, BoxGroup("Ending"), Tooltip("The soldiers die: a cry that fades into the storm by itself (baked into the clip) as the camera goes up.")]
+	private AudioClip _cry;
+	[SerializeField, BoxGroup("Ending"), Range(0f, 1f)] private float _cryVolume = 0.9f;
+	[SerializeField, BoxGroup("Ending"), MinValue(0f), Tooltip("Seconds from the player's death to the cry.")] private float _cryDelay = 0.9f;
 	[SerializeField, BoxGroup("Ending"), MinValue(0.1f), Tooltip("Seconds until everything but the storm is silent (MuteScene).")]
 	private float _muteTime = 2f;
 
@@ -70,7 +77,18 @@ public sealed class StormAudio : MonoBehaviour
 	public void SetStorm(float storm) => _storm = Mathf.Clamp01(storm);
 
 	public void PlayTurn() => Play(_turn, _turnVolume);
+	public void PlayRoar() => Play(_roar, _roarVolume);
 	public void PlayGust() => Play(_gust, _gustVolume);
+
+	public void PlayCry()
+	{
+		if (_cry == null)
+			return;
+		var source = MakeSource();
+		source.clip = _cry;
+		source.volume = _cryVolume;
+		source.PlayDelayed(_cryDelay);
+	}
 
 	private void Play(AudioClip clip, float volume)
 	{

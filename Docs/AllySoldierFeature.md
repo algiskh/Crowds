@@ -31,7 +31,7 @@ Without an `AllySquad` parent a soldier follows from the start. Stage gate: `All
 - Calm (no mob within `Alert Range` of the soldier or the player for `Calm Delay`): standing = full-body idle, moving =
   lowered gun. The pack has no lowered-gun run, so it is `rifle run` legs + the idle's arms on the masked UpperBody layer.
 - Combat: gun up, faces the target and strafes (`PlayerAnimator` blend trees). Target = nearest visible mob within
-  `Fire Range`; one another soldier shoots at counts as farther. Reload when the magazine is empty.
+  `Fire Range`; one another soldier shoots at counts as farther. Reload when the magazine is empty; `Reload Voice` (per soldier, empty = silent) is called out at its start.
 - Damage: mob contact (the mob's own damage/cooldown), melee strikes, enemy bullets, plus `Hit Invulnerability` seconds
   after each hit. Mobs chase the nearest of the player and living soldiers (`ZombieTargetComponent.Always`).
 - Player death: they are `FriendlyNpcComponent`, so the fail window opens over a living world — the horde goes for the

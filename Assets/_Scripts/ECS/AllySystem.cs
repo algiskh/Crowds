@@ -491,6 +491,7 @@ namespace ECS
 			if (ally.Magazine <= 0)
 			{
 				ally.ReloadTimer = gun.ReloadTime;
+				ally.View.PlayReloadVoice();
 				PlaySound(string.IsNullOrEmpty(gun.ReloadSoundId) ? "Reload" : gun.ReloadSoundId, ally.View.transform.position);
 				return;
 			}

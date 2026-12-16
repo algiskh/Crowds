@@ -5533,6 +5533,12 @@ MonoBehaviour:
   _turnVolume: 0.9
   _gust: {fileID: 8300000, guid: 7961f6f3076f7b941afccd0ae6e27856, type: 3}
   _gustVolume: 0.7
+  _roar: {fileID: 8300000, guid: fb3357c1f83687a488d7cf94002af8e1, type: 3}
+  _roarVolume: 0.9
+  _cry: {fileID: 8300000, guid: ea8fda902c886414f9abe961fb57bb7d, type: 3}
+  _cryVolume: 0.9
+  _cryDelay: 0.9
+  _muteTime: 2
 --- !u!1 &7334442507026794994
 GameObject:
   m_ObjectHideFlags: 0
@@ -7294,6 +7300,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: AllySoldier_2
       objectReference: {fileID: 0}
+    - target: {fileID: 4798132958624378172, guid: ebabfbfa705109c4caca0f5a63a5f9b8, type: 3}
+      propertyPath: _reloadVoice
+      value: 
+      objectReference: {fileID: 8300000, guid: 366ce08bfca95764090bb42e1defc8db, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7445,6 +7455,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: AllySoldier_1
       objectReference: {fileID: 0}
+    - target: {fileID: 4798132958624378172, guid: ebabfbfa705109c4caca0f5a63a5f9b8, type: 3}
+      propertyPath: _reloadVoice
+      value: 
+      objectReference: {fileID: 8300000, guid: 51f1c507de21f344287904ddbc6163c5, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

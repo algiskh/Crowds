@@ -48,6 +48,14 @@ public sealed class AllySoldier : MonoBehaviour
 	[BoxGroup("Animation"), MinValue(0.1f), Tooltip("Upper-body layer fade, weight per second.")]
 	[SerializeField] private float _layerFade = 5f;
 
+	[BoxGroup("Voice"), Tooltip("Called out at the start of every reload; each soldier of a squad has his own. Empty = silent.")]
+	[SerializeField] private AudioClip _reloadVoice;
+	[BoxGroup("Voice"), Range(0f, 1f)]
+	[SerializeField] private float _voiceVolume = 1f;
+
+	private const float VoiceDistance = 16f; // the listener hangs ~15 m over the field
+
+	private AudioSource _voice;
 	private Animator _animator;
 	private int _upperLayer = -1;
 	private float _upperWeight;
@@ -94,11 +102,30 @@ public sealed class AllySoldier : MonoBehaviour
 			_animator.SetLayerWeight(_upperLayer, _upperWeight);
 	}
 
+	public void PlayReloadVoice()
+	{
+		if (_reloadVoice == null)
+			return;
+		if (_voice == null)
+		{
+			_voice = gameObject.AddComponent<AudioSource>();
+			_voice.playOnAwake = false;
+			_voice.spatialBlend = 0.5f;
+			_voice.minDistance = VoiceDistance;
+			_voice.priority = 32; // over the shots
+		}
+		_voice.clip = _reloadVoice;
+		_voice.volume = _voiceVolume;
+		_voice.Play();
+	}
+
 	/// <summary>Calm standing pose: 0 = Rifle Idle … 1 = Rifle Idle 2 (looks around).</summary>
 	public void SetIdleVariant(float value) => _animator.SetFloat(IdleVariant, value);
 
 	public void Die(int variant)
 	{
+		if (_voice != null)
+			_voice.Stop();
 		_animator.SetInteger(DeathVariant, variant);
 		_body.SetDead(true);
 	}

@@ -4,6 +4,9 @@
   fast_steps_snow.mp3        → Assets/_Sounds/Footsteps/mob_snow_NN.wav       (the nearest zombies, one by one)
                              → Assets/_Sounds/Crowd/crowd_snow_loop.wav       (a running crowd: many runners overlaid)
   snowstorm*.mp3, snow_acceleration2.mp3 → Assets/_Sounds/Winter/*.ogg        (seamless ambience loop, two gusts)
+  inhuman_roar_intro.mp3     → Assets/_Sounds/Winter/inhuman_roar.ogg         (muffled; then the soldier looks round)
+  human_roar_intro_1.mp3     → Assets/_Sounds/Winter/human_cry.ogg            (the soldiers die; the storm swallows it)
+  reloading_voice_N.mp3      → Assets/_Sounds/Winter/reload_voice_N.ogg       (soldier N calls out that he reloads)
 
 Needs ffmpeg on PATH and numpy. Usage: python ArtSource/make_winter_sounds.py
 """
@@ -77,8 +80,8 @@ def crowd(clips, seconds=12.0, runners=16, seed=5):
     return np.tanh(out * 1.1) / 1.1  # rounds the odd spike off
 
 
-def load_stereo(name):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(fs.SRC, name), "-map", "0:a:0", "-ac", "2",
+def load_stereo(name, filters="anull"):
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(fs.SRC, name), "-map", "0:a:0", "-af", filters, "-ac", "2",
                           "-ar", str(HQ), "-f", "f32le", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
 
@@ -107,6 +110,25 @@ def gust(x, fade_out=0.7):
     return x
 
 
+def lost_in_storm(x, clear=1.0, gone=2.8, tail=0.5):
+    """A cry near by that the blizzard swallows: duller and quieter until nothing is left at `gone` seconds (the camera goes
+    up 2.6 s after the player's death, IntroLevel._flyOutDelay; the cry starts StormAudio._cryDelay after it)."""
+    x = np.concatenate([x, np.zeros((int(tail * HQ), 2))])
+    n = len(x)
+    f = np.fft.rfftfreq(n, 1 / HQ)[:, None]
+    spectrum = np.fft.rfft(x, axis=0)
+    echo = np.zeros_like(x)  # the open field answers, dull
+    far = np.fft.irfft(spectrum / (1 + (f / 900) ** 2), n, axis=0)
+    for at, gain in ((0.21, 0.35), (0.43, 0.22), (0.7, 0.12)):
+        a = int(at * HQ)
+        echo[a:] += far[:n - a] * gain
+    k = np.clip((np.arange(n) / HQ - clear) / (gone - clear), 0, 1)[:, None]
+    cuts = [4200, 1800, 800, 380]  # crossfaded one into the next
+    bands = [np.fft.irfft(spectrum / (1 + (f / c) ** 4), n, axis=0) for c in cuts]
+    out = sum(b * np.clip(1 - np.abs(k * (len(cuts) - 1) - i), 0, 1) for i, b in enumerate(bands))
+    return (out + echo) * (1 - k)
+
+
 def main():
     write("step_snow_", steps("slow_steps_snow.mp3", 0.26, 0.45, (-31.0, -23.0))[:12])
     run = steps("fast_steps_snow.mp3", 0.2, 0.4, (-60.0, 0.0))
@@ -116,6 +138,11 @@ def main():
     save_ogg("snowstorm_loop.ogg", seamless(load_stereo("snowstorm.mp3")), -22.0)
     save_ogg("snowstorm_turn.ogg", gust(load_stereo("snowstorm_acceleration.mp3")), -18.0)
     save_ogg("snowstorm_gust.ogg", gust(load_stereo("snow_acceleration2.mp3")), -17.0)
+    # Far away, through the blizzard: muffled and quiet.
+    save_ogg("inhuman_roar.ogg", gust(load_stereo("inhuman_roar_intro.mp3", "lowpass=f=650,lowpass=f=900"), 0.3), -23.0)
+    save_ogg("human_cry.ogg", lost_in_storm(load_stereo("human_roar_intro_1.mp3")), -21.0)
+    for i in (1, 2):
+        save_ogg(f"reload_voice_{i}.ogg", gust(load_stereo(f"reloading_voice_{i}.mp3", "highpass=f=120"), 0.08), -16.0)
 
 
 if __name__ == "__main__":

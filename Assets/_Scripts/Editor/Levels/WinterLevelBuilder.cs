@@ -332,6 +332,8 @@ namespace Crowds.EditorTools
 			Clip("_loop", "snowstorm_loop");
 			Clip("_turn", "snowstorm_turn");
 			Clip("_gust", "snowstorm_gust");
+			Clip("_roar", "inhuman_roar");
+			Clip("_cry", "human_cry");
 			so.ApplyModifiedPropertiesWithoutUndo();
 			if (root.TryGetComponent<IntroLevel>(out var intro))
 				SetField(intro, "_stormAudio", audio);
@@ -367,6 +369,10 @@ namespace Crowds.EditorTools
 				go.name = $"AllySoldier_{i + 1}";
 				var at = mrap.TransformPoint(spots[i].at);
 				go.transform.SetPositionAndRotation(V(at.x, at.z), mrap.rotation * Quaternion.Euler(0f, spots[i].yaw, 0f));
+				var soldier = new SerializedObject(go.GetComponent<AllySoldier>());
+				soldier.FindProperty("_reloadVoice").objectReferenceValue =
+					AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Sounds/Winter/reload_voice_{i + 1}.ogg");
+				soldier.ApplyModifiedPropertiesWithoutUndo();
 			}
 			return allySquad;
 		}

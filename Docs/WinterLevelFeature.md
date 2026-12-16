@@ -11,7 +11,7 @@ of the game starts it before the menu. First row of the campaign list; play it w
 cutscene) → **Approach** (no gun: `world.IsUnarmed()` blocks fire / melee / grenades / aiming, walking speed, floor arrows)
 → **Talk** (the dialogue `_Data/Dialogues/Intro`, `Docs/DialogueFeature.md`; the camera stays) → **Lookout** (one soldier's
 second idle, `AllySoldier.SetIdleVariant`) → **Fight** (AR, `AmmoInventoryComponent.Infinite`, the soldiers join, the horde
-starts) → **Ending** (death: `FailSequenceSystem` stands aside, the camera comes a little closer to the body (`_pushInTime`, `_pushIn`), then eases away up into the snow under
+starts) → **Ending** (death: `FailSequenceSystem` stands aside, soldiers still alive lose all their HP in `_allyDeathTime` 3 s, the second a bit later, the camera comes a little closer to the body (`_pushInTime`, `_pushIn`), then eases away up into the snow under
 `IntroEndScreen`'s white veil and the story goes straight on: the level counts as completed, `GameSession.AdvanceCampaign`,
 `LevelLauncher.Load(replayCutscene: true)` = cutscene K1, then the tunnel).
 
@@ -21,7 +21,9 @@ starts) → **Ending** (death: `FailSequenceSystem` stands aside, the camera com
 - **Blizzard** (`Blizzard` + `Snowfall.SetStorm` + ground drift quad `Crowds/Snow Drift`, full screen, so kept cheap: noise from a texture made by `Blizzard`): over `_stormTime` (40 s) more and
   faster flakes, wind streaks over the snow, thicker and lighter fog.
 - **Sound** (`StormAudio` next to `Blizzard`, clips from `ArtSource/make_winter_sounds.py` → `Assets/_Sounds/Winter`): the
-  wind loop all the time, louder with the storm; `snowstorm_turn` when the soldier looks round (Lookout);
+  wind loop all the time, louder with the storm; a muffled `inhuman_roar` after the dialogue and, `IntroLevel._roarLead` 1.3 s later, `snowstorm_turn` as the soldier looks round (Lookout);
+  `human_cry` 0.9 s after the player's death (`StormAudio._cryDelay`), while the soldiers fall (fades into the storm by itself, the fade is baked by the script to fit `_flyOutDelay`);
+  `reload_voice_1/2`: each soldier calls out his reloads in his own voice (`AllySoldier._reloadVoice`, set per instance);
   `snowstorm_gust` in the fight (`IntroLevel._gustTimes`: 8 and 20 s) and when the camera leaves. At that moment `StormAudio.MuteScene` fades out every
   other sound in 2 s (`AudioListener.volume`, which the storm's sources ignore; back to 1 when the level is unloaded).
 - **Mobs** (**Tools ▸ Crowds ▸ Content ▸ Build Intro Mobs**, `IntroMobsBuilder`): `ZombieSoldier` (SoldierUCP body, zombie

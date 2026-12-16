@@ -8,7 +8,7 @@ namespace ECS
 	///  • FlyIn    — the camera comes down to the player, controls locked.
 	///  • Approach — the unarmed player walks up to the soldiers (arrows, objective: the level's first stage).
 	///  • Talk     — the dialogue with the soldiers (DialogueSystem).
-	///  • Lookout  — one soldier looks around.
+	///  • Lookout  — a roar far away in the storm, then one soldier looks around.
 	///  • Fight    — gun in hand, infinite reserve, the soldiers join (AllySystem.Join → the next stage, the horde). The
 	///    blizzard grows; later the player freezes, so the fight always ends in death.
 	///  • Ending   — death: instead of the usual fail sequence (FailSequenceSystem stands aside) the camera leaves into the
@@ -26,7 +26,7 @@ namespace ECS
 		private IntroEndScreen _end;
 		private float _coldTimer, _storm, _lookout;
 		private int _gusts;
-		private bool _endShown, _talked, _leaving, _cameraTaken, _trailLaid;
+		private bool _endShown, _talked, _turned, _leaving, _cameraTaken, _trailLaid;
 		private Vector3 _deathCameraPos;
 		private Quaternion _deathCameraRot;
 
@@ -72,7 +72,11 @@ namespace ECS
 
 			bool dead = world.GetAsSingleton<FailSequenceComponent>().Phase != FailSequencePhase.Inactive;
 			if (dead && intro.Phase != IntroPhase.Ending)
+			{
 				Enter(ref intro, IntroPhase.Ending);
+				if (_level.StormAudio != null)
+					_level.StormAudio.PlayCry(); // the soldiers go down too (DrainAllies)
+			}
 			if (intro.JumpToFight)
 				JumpToFight(world, ref intro);
 			// The fly-in waits for the loading curtain.
@@ -116,12 +120,18 @@ namespace ECS
 					{
 						Enter(ref intro, IntroPhase.Lookout);
 						if (_level.StormAudio != null)
-							_level.StormAudio.PlayTurn();
+							_level.StormAudio.PlayRoar();
 					}
 					break;
 				case IntroPhase.Lookout:
 					FaceSoldiers(world, player.transform);
-					if (intro.Timer >= _level.LookoutTime)
+					if (!_turned && intro.Timer >= _level.RoarLead)
+					{
+						_turned = true; // he has heard it
+						if (_level.StormAudio != null)
+							_level.StormAudio.PlayTurn();
+					}
+					if (intro.Timer >= _level.RoarLead + _level.LookoutTime)
 					{
 						StartFight(world, ref intro);
 						Enter(ref intro, IntroPhase.Fight);
@@ -138,13 +148,14 @@ namespace ECS
 					}
 					break;
 				case IntroPhase.Ending:
+					DrainAllies(world, dt);
 					Ending(world, ref intro);
 					break;
 			}
 
 			if (intro.Unarmed)
 				UnarmedSystem.Walk(world, player, _level.WalkSpeed);
-			_lookout = Mathf.MoveTowards(_lookout, intro.Phase == IntroPhase.Lookout ? 1f : 0f, dt * 3f);
+			_lookout = Mathf.MoveTowards(_lookout, intro.Phase == IntroPhase.Lookout && _turned ? 1f : 0f, dt * 3f);
 			if (_level.Lookout != null)
 				_level.Lookout.SetIdleVariant(_lookout);
 			if (_level.Blizzard != null)
@@ -276,6 +287,19 @@ namespace ECS
 		}
 
 		// ------------------------------------------------------------------ ending
+
+		// Nobody outlives the player: the soldiers fall one after another before the veil closes (AllySystem lets them die).
+		private void DrainAllies(EcsWorld world, float dt)
+		{
+			var healthPool = world.GetPool<HealthComponent>();
+			float time = _level.AllyDeathTime;
+			foreach (var entity in world.Filter<AllyComponent>().Inc<HealthComponent>().End())
+			{
+				ref var health = ref healthPool.Get(entity);
+				health.CurrentHealth -= health.MaxHealth / time * dt;
+				time *= 1.4f;
+			}
+		}
 
 		private void Gust()
 		{

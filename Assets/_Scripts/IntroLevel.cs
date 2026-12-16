@@ -39,6 +39,8 @@ public sealed class IntroLevel : MonoBehaviour
 	[SerializeField] private DialogueConfig _dialogue;
 	[BoxGroup("Cutscene"), MinValue(0f), Tooltip("Pause before the dialogue: everybody turns to each other.")]
 	[SerializeField] private float _dialogueDelay = 0.7f;
+	[BoxGroup("Cutscene"), MinValue(0f), Tooltip("After the dialogue something roars in the storm; this much later the lookout turns round, s.")]
+	[SerializeField] private float _roarLead = 1.3f;
 	[BoxGroup("Cutscene"), MinValue(0f), Tooltip("The lookout looks around; then the fight starts.")]
 	[SerializeField] private float _lookoutTime = 3f;
 
@@ -53,6 +55,9 @@ public sealed class IntroLevel : MonoBehaviour
 	[SerializeField] private float _frozenSpeed = 0.5f;
 	[BoxGroup("Fight"), MinValue(0f), Tooltip("Once frozen, HP lost per second: nobody outlives the intro.")]
 	[SerializeField] private float _frozenDamage = 8f;
+
+	[BoxGroup("Fight"), MinValue(0.1f), Tooltip("After the player's death the soldiers still alive lose all their health in this time, one a bit later than the other, s. Shorter than the ending (fly-out delay + time).")]
+	[SerializeField] private float _allyDeathTime = 3f;
 
 	public AllySquad Squad => _squad;
 	public AllySoldier Lookout => _lookout;
@@ -71,6 +76,7 @@ public sealed class IntroLevel : MonoBehaviour
 	public float TalkRadius => _talkRadius;
 	public DialogueConfig Dialogue => _dialogue;
 	public float DialogueDelay => _dialogueDelay;
+	public float RoarLead => _roarLead;
 	public float LookoutTime => _lookoutTime;
 	public float StormTime => _stormTime;
 	public float[] GustTimes => _gustTimes;
@@ -78,6 +84,7 @@ public sealed class IntroLevel : MonoBehaviour
 	public float FreezeTime => _freezeTime;
 	public float FrozenSpeed => _frozenSpeed;
 	public float FrozenDamage => _frozenDamage;
+	public float AllyDeathTime => _allyDeathTime;
 
 	/// <summary>The intro has been started on this device: the game opens in the menu from now on.</summary>
 	public static bool Seen
