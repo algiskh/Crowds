@@ -122,6 +122,7 @@ namespace Crowds.EditorTools
 			BuildSquarePickup(vehicles);
 			BuildOldPickup(vehicles);
 			BuildSedan(vehicles);
+			BuildWagon(vehicles);
 			BuildMailVan(vehicles);
 			BuildIceCreamVan(vehicles);
 			BuildHumvee(vehicles);
@@ -386,6 +387,13 @@ namespace Crowds.EditorTools
 			m.BoxPair(Sw.Chrome, new Vector3(0.71f * widen + 0.06f, 1.06f, 0.76f), new Vector3(0.12f, 0.025f, 0.025f));
 			m.BoxPair(Sw.Black, new Vector3(0.71f * widen + 0.15f, 1.06f, 0.75f), new Vector3(0.1f, 0.12f, 0.06f));
 
+			// Bed ribs, stake pockets and cab stop lamp.
+			for (int i = -5; i <= 5; i++)
+				m.Box(Sw.Plastic, new(i * .145f, .505f, -1.24f), new(.053f, .022f, 1.86f));
+			foreach (float z in new[] { -.34f, -1.22f, -2.13f })
+				m.BoxPair(Sw.Black, new(.94f, belt + .004f, z), new(.054f, .014f, .11f));
+			m.Box(Sw.Tail, new(0, 1.524f, -.209f), new(.34f, .055f, .034f));
+			m.BoxPair(Sw.Chrome, new(1.105f, 1.06f, .717f), new(.084f, .096f, .01f));
 			float shift = PickupFrontZ - 2.37f;
 			m.Translate(new Vector3(0, 0, shift));
 			var mesh = SaveMesh(m, "Pickup");
@@ -647,6 +655,150 @@ namespace Crowds.EditorTools
 			}, Rust.All, "rust_steel", MudLivery), footprint);
 		}
 
+		// Local parking coordinates keep scripted wrecks and loaded pickups out of the rotation.
+		[MenuItem("Tools/Crowds/Level Tools/Place Family Wagons")]
+		public static void PlaceWagons()
+		{
+			var spots = new Dictionary<string, Vector2[]>
+			{
+				["Level_00_Highway"] = new Vector2[] { new(-25,-5), new(-70.7f,-4.6f) },
+				["Level_00_Tunnel"] = new Vector2[] { new(-19.6f,-5.3f), new(4.9f,3.9f) },
+				["Level_01"] = new Vector2[] { new(-9.9f,-20.5f) },
+				["Level_S_NightScroll"] = new Vector2[] { new(-9.9f,-20.5f) },
+				["Level_01b_TrailerPark"] = new Vector2[] { new(-79.2f,-20.7f), new(-92,-9) },
+				["Level_04_CulDeSac"] = new Vector2[] { new(-3.3f,-12) },
+				["Level_08_ColdStorage"] = new Vector2[] { new(-246.7f,24.8f), new(-219.6f,-10.8f), new(-208.9f,-10.8f) },
+				["Level_09_MainStreet"] = new Vector2[] { new(-129,18), new(-102.5f,-4.5f) },
+				["Level_10_Curfew"] = new Vector2[] { new(-10,6.5f) },
+				["Level_S_Dinery"] = new Vector2[] { new(45.9f,-41.3f), new(10.9f,23.3f), new(-35,-12),
+					new(-45.8f,-35.7f), new(27,11.5f), new(48.8f,-23.3f), new(-16.1f,41.3f), new(-56.6f,-2.8f) }
+			};
+			var wagon = AssetDatabase.LoadAssetAtPath<GameObject>($"{PrefabFolder}/Wagon_Woodland.prefab");
+			if (!wagon) throw new FileNotFoundException("Build Roadside Vehicles first.");
+			var debris = VehicleDebrisBuilder.For(wagon.GetComponent<MeshFilter>().sharedMesh);
+			foreach (var pair in spots)
+			{
+				string path = $"{VenueKit.LevelFolder}/{pair.Key}.prefab";
+				if (!File.Exists(path)) continue;
+				var root = PrefabUtility.LoadPrefabContents(path);
+				try
+				{
+					int count = 0;
+					foreach (var o in root.GetComponentsInChildren<NavMeshObstacle>(true))
+					{
+						if (!o || !(o.name.StartsWith("Sedan_") || o.name == "Pickup_Red" || o.name == "Pickup_Teal")) continue;
+						var t = o.transform;
+						var p = t.localPosition;
+						if (t.childCount != 0 || Vector3.Dot(t.up,Vector3.up) < .99f ||
+							!System.Array.Exists(pair.Value, q => Vector2.Distance(q,new Vector2(p.x,p.z)) < .18f)) continue;
+						var centre = t.TransformPoint(new Vector3(o.center.x,0,o.center.z));
+						var replacement = (GameObject)PrefabUtility.InstantiatePrefab(wagon,t.parent);
+						replacement.transform.SetPositionAndRotation(centre,t.rotation);
+						replacement.transform.SetSiblingIndex(t.GetSiblingIndex());
+						if (o.GetComponent<WreckableVehicle>())
+							SetField(replacement.AddComponent<WreckableVehicle>(), "_debris", debris);
+						Object.DestroyImmediate(o.gameObject);
+						count++;
+					}
+					if (count > 0) PrefabUtility.SaveAsPrefabAsset(root,path);
+					Debug.Log($"[Wagons] {pair.Key}: {count}");
+				}
+				finally { PrefabUtility.UnloadPrefabContents(root); }
+			}
+			AssetDatabase.SaveAssets();
+		}
+
+		private static void Wipers(VehicleMesh m, float y, float z)
+		{
+			foreach (float x in new[] { -.28f, .28f })
+				m.Box(Sw.Black, new(x, y, z), new(.48f, .021f, .024f), Quaternion.Euler(0, 3, 2));
+		}
+
+		[MenuItem("Tools/Crowds/Content/Build Roadside Vehicles")]
+		public static void RoadsideVehicles()
+		{
+			EnsureVehicleFolders();
+			BuiltMaterials.Clear();
+			var vehicles = new Dictionary<string, VehicleInfo>();
+			BuildSedan(vehicles);
+			BuildSquarePickup(vehicles);
+			BuildWagon(vehicles);
+			AssetDatabase.SaveAssets();
+		}
+
+		// Long-roof family wagon, scaled to the parking bays. Front is +Z.
+		private static void BuildWagon(Dictionary<string, VehicleInfo> vehicles)
+		{
+			var m = new VehicleMesh();
+			var front = new Arch(1.36f, .32f, .365f, 2.35f);
+			var rear = new Arch(-1.32f, .32f, .365f, 2.35f);
+			Wheels(m, .313f, .202f, .774f, 1.36f, -1.32f, .183f);
+			Chassis(m, .75f, .165f, .22f, -2.12f, 2.09f);
+			foreach (var arch in new[] { front, rear }) Tub(m, .66f, arch, .15f, .7f);
+			var body = new BodyKey[]
+			{
+				new(-2.22f, .29f, 1.01f, .82f, .776f, .065f, .045f),
+				new(-2.10f, .205f, 1.03f, .87f, .81f, .065f, .045f),
+				new(.96f, .205f, 1.03f, .87f, .81f, .065f, .045f),
+				new(2.07f, .215f, .926f, .87f, .81f, .065f, .045f),
+				new(2.21f, .29f, .91f, .82f, .77f, .065f, .045f)
+			};
+			m.BodyFlatArches(body, new[] { front, rear }, (e, _) => e == 0 ? Sw.Under : Sw.Paint,
+				Sw.Paint, Sw.Paint, Sw.Under, .66f);
+			var roof = Ring3(1.027f, .81f, 1.49f, .683f, 1.545f, .59f);
+			m.Loft(new[]
+			{
+				new Ring(-2.18f, Ring3(1.015f, .78f, 1.016f, .77f, 1.017f, .69f)),
+				new Ring(-1.90f, roof), new Ring(-1.8f, roof), new Ring(-1.09f, roof),
+				new Ring(-.99f, roof), new Ring(-.24f, roof), new Ring(-.15f, roof),
+				new Ring(.31f, roof), new Ring(.96f, Ring3(1.028f, .81f, 1.029f, .8f, 1.03f, .735f))
+			}, (i,e) => e == 0 ? null : e == 1 ? i switch
+			{
+				1 or 3 => Sw.Paint, 5 => Sw.Black, _ => Sw.Glass
+			} : e == 3 && i == 7 ? null : e == 3 && i == 0 ? Sw.Glass : Sw.Paint, null, null);
+			Windshield(m, .31f, 1.545f, .59f, .96f, 1.03f, .735f);
+			Wipers(m, 1.08f, .905f);
+			m.SkinPatchPair(Sw.Wood, body, -2.13f, 2.10f, .706f, .902f, .005f);
+			foreach (float y in new[] { .703f, .902f })
+				m.SkinPatchPair(Sw.Paint2, body, -2.13f, 2.10f, y, y + .021f, .009f);
+			m.SkinPatchPair(Sw.Chrome, body, -.94f, .98f, .28f, .34f, .008f);
+			foreach (float z in new[] { -.93f, -.195f, .89f })
+				m.SkinPatchPair(Sw.Black, body, z, z + .013f, .31f, .986f, .014f);
+			foreach (float z in new[] { -.81f, -.056f })
+				m.BoxPair(Sw.Chrome, new(.883f, .866f, z), new(.032f, .038f, .15f));
+			m.BoxPair(Sw.Chrome, new(.815f, 1.03f, -.57f), new(.028f, .034f, 3.03f));
+			m.BoxPair(Sw.Black, new(.897f, 1.079f, .669f), new(.222f, .119f, .094f));
+			m.BoxPair(Sw.Chrome, new(.932f, 1.079f, .62f), new(.136f, .092f, .009f));
+			foreach (float z in new[] { -1.66f, -.82f, .035f })
+				m.BoxPair(Sw.Black, new(.541f, 1.58f, z), new(.079f, .108f, .129f));
+			m.BoxPair(Sw.Chrome, new(.541f, 1.642f, -.82f), new(.046f, .044f, 1.92f));
+			foreach (float z in new[] { -1.51f, -.135f })
+				m.Box(Sw.Black, new(0, 1.63f, z), new(1.1f, .045f, .072f));
+			m.Box(Sw.Chrome, new(0, .731f, 2.218f), new(1.594f, .261f, .035f));
+			m.DecalPair("head_e80", new(.575f, .738f, 2.24f), new(.414f, .19f), Vector3.forward);
+			m.Box(Sw.Grille, new(0, .73f, 2.24f), new(.702f, .22f, .02f));
+			for (int i = -5; i <= 5; i++)
+				m.Box(Sw.Chrome, new(i * .061f, .73f, 2.256f), new(.019f, .22f, .016f));
+			m.DecalPair("tail_e80", new(.682f, .765f, -2.227f), new(.198f, .343f), Vector3.back);
+			m.Box(Sw.Wood, new(0, .758f, -2.226f), new(1.14f, .299f, .02f));
+			m.Box(Sw.Chrome, new(0, .931f, -2.239f), new(.35f, .052f, .026f));
+			m.Box(Sw.Tail, new(0, 1.51f, -1.93f), new(.36f, .046f, .046f));
+			foreach (float s in new[] { -1f, 1f })
+			{
+				m.Box(Sw.Chrome, new(0, .44f, s * 2.196f), new(1.763f, .24f, .223f));
+				m.Box(Sw.Black, new(0, .469f, s * 2.29f), new(1.774f, .103f, .062f));
+				m.Decal("plate_c", new(0, s > 0 ? .424f : .756f, s > 0 ? 2.325f : -2.24f), new(.32f, .154f), Vector3.forward * s);
+			}
+			const string name = "Wagon_Woodland";
+			var mesh = SaveMesh(m, name);
+			vehicles[name] = SaveVehicle(name, mesh, Variant(name, new()
+			{
+				[Sw.Paint] = new(.28f, .52f, .63f, .44f, .66f),
+				[Sw.Paint2] = new(.94f, .77f, .49f, .12f, .4f),
+				[Sw.Wood] = new(.56f, .29f, .135f, .04f, .4f)
+			}, rim: "alloy"), new Bounds(new(0, .82f, 0), new(1.8f, 1.64f, 4.65f)));
+		}
+
 		// ================================================================== '80s compact sedan (ref 3dREFS/SedanCompact)
 
 		// Measured off ArtSource/3dREFS/SedanCompact (a mid-'80s three-box compact, E80-like; scaled to 4.1 m — its
@@ -744,6 +896,11 @@ namespace Crowds.EditorTools
 			// Rusty sills over the dark sill strip, between the arches (Sedan_Silver only: Rust.Edges).
 			RustSide(m, "rust_edge_a", body, 0.004f, 0.24f, 0.17f, -0.8f, 0.9f);
 
+			m.BoxPair(Sw.Chrome, new(.87f, .95f, .542f), new(.117f, .085f, .01f));
+			m.Box(Sw.Black, new(0, 1.018f, -1.533f), new(.34f, .052f, .105f));
+			m.Box(Sw.Tail, new(0, 1.02f, -1.587f), new(.29f, .031f, .01f));
+			m.BoxPair(Sw.Black, new(.518f, .855f, 1.47f), new(.013f, .012f, 1.01f), Quaternion.Euler(10.07f, 0, 0));
+			Wipers(m, .987f, .875f);
 			var mesh = SaveMesh(m, "Sedan");
 			var footprint = new Bounds(new Vector3(0, 0.7f, 0), new Vector3(1.76f, 1.4f, 4.15f));
 			vehicles["Sedan_Red"] = SaveVehicle("Sedan_Red", mesh,
@@ -1065,8 +1222,8 @@ namespace Crowds.EditorTools
 			var m = new VehicleMesh();
 			const float r = 0.57f, w = 0.42f, wx = 1.25f, zF = 1.95f, zR = -1.95f, hw = 1.2f;
 			const float belt = 2.2f, roof = 2.95f, tail = -3.2f, nose = 3.37f;
-			var archF = new Arch(zF, 0.82f, 0.7f, 3.5f);
-			var archR = new Arch(zR, 0.82f, 0.7f, 3.5f);
+			var archF = new Arch(zF, 0.82f, 0.7f, 3.5f, flatSide: true); // the louvres and rust sit on the side above
+			var archR = new Arch(zR, 0.82f, 0.7f, 3.5f, flatSide: true);
 			Wheels(m, r, w, wx, zF, zR, 0.3f, seg: 12);
 			Chassis(m, 0.5f, 0.7f, 0.82f, -2.9f, 3.1f); // thin frame rails under the V hull
 			foreach (float z in new[] { zF, zR })

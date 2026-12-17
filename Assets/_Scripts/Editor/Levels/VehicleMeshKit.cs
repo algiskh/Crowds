@@ -83,10 +83,15 @@ namespace Crowds.EditorTools
 	internal readonly struct Arch
 	{
 		public readonly float Z, Y, Radius, Square;
+		/// <summary>
+		/// The cut doesn't lift the body's bottom chamfer with it: the side stays flat down to the arch edge. For deep
+		/// chamfers (a V hull), which would otherwise sink the side above the wheel. Only <see cref="VehicleMesh.Body"/>.
+		/// </summary>
+		public readonly bool FlatSide;
 
-		public Arch(float z, float y, float radius, float square = 2f)
+		public Arch(float z, float y, float radius, float square = 2f, bool flatSide = false)
 		{
-			Z = z; Y = y; Radius = radius; Square = square;
+			Z = z; Y = y; Radius = radius; Square = square; FlatSide = flatSide;
 		}
 
 		/// <summary>Height of the arch edge above the ground at z, or -1 outside the arch.</summary>
@@ -649,7 +654,10 @@ namespace Crowds.EditorTools
 				foreach (var a in arches)
 				{
 					float h = a.HeightAt(z);
-					if (h > 0f && Mathf.Abs(z - a.Z) < a.Radius - 0.001f) bottom = Mathf.Max(bottom, h);
+					if (h <= 0f || Mathf.Abs(z - a.Z) >= a.Radius - 0.001f || h <= bottom) continue;
+					if (a.FlatSide) // only what the cut leaves of the chamfer
+						key.ChamferBottom = Mathf.Max(0.01f, key.ChamferBottom - (h - bottom));
+					bottom = h;
 				}
 				rings.Add(new Ring(z, BodySide(key, bottom, extra)));
 			}
@@ -1093,8 +1101,8 @@ namespace Crowds.EditorTools
 		/// material using them; colours come from `base` with `overrides` on top. Returns the material.
 		/// </summary>
 		public static Material PaletteMaterial(string matFolder, string texFolder, string name,
-			Dictionary<Sw, Swatch> @base, Dictionary<Sw, Swatch> overrides, Rust rust = Rust.None, string rim = "steel",
-			params string[] liveries)
+			Dictionary<Sw, Swatch> @base, Dictionary<Sw, Swatch> overrides, Rust rust, string rim,
+			string[] liveries, Action<Texture2D, Texture2D> finishAtlas = null)
 		{
 			var albedo = LoadSource(DetailsAlbedo, false);
 			var ms = LoadSource(DetailsMS, true);
@@ -1119,6 +1127,7 @@ namespace Crowds.EditorTools
 			LayRim(albedo, ms, rim);
 			foreach (string livery in liveries)
 				LayLivery(albedo, ms, livery, s => overrides != null && overrides.TryGetValue(s, out var lo) ? lo : @base[s]);
+			finishAtlas?.Invoke(albedo, ms);
 			string albedoPath = $"{texFolder}/{name}_Albedo.png", msPath = $"{texFolder}/{name}_MS.png";
 			File.WriteAllBytes(albedoPath, albedo.EncodeToPNG());
 			File.WriteAllBytes(msPath, ms.EncodeToPNG());
@@ -1127,7 +1136,7 @@ namespace Crowds.EditorTools
 			var albedoTex = ImportPalette(albedoPath, true);
 			var msTex = ImportPalette(msPath, false);
 			// The glow map belongs to the plain atlas: a livery replaces some of its lamps.
-			var emissionTex = liveries.Length == 0 ? ImportPalette(DetailsEmission, true) : null;
+			var emissionTex = liveries.Length == 0 && finishAtlas == null ? ImportPalette(DetailsEmission, true) : null;
 
 			string matPath = $"{matFolder}/{name}.mat";
 			var mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);

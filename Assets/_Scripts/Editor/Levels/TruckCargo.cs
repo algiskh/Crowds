@@ -30,7 +30,7 @@ namespace Crowds.EditorTools
 		{
 			("Level_00_Tunnel", 2, true), ("Level_01", 1, false), ("Level_S_NightScroll", 1, false), ("Level_01b_TrailerPark", 1, false),
 			("Level_04_CulDeSac", 1, false), ("Level_05_Backyards", 1, false), ("Level_08_ColdStorage", 2, false),
-			("Level_09_MainStreet", 1, false), ("Level_10_Curfew", 1, false), ("Level_S_Dinery", 3, false),
+			("Level_09_MainStreet", 1, false), ("Level_10_Curfew", 1, false), ("Level_S_Dinery", 3, false), (DineryLevelBuilder.StoryName, 2, true),
 		};
 
 		// Pickup prefab → the bed's tail end on its floor, in the truck's frame (VehicleBuilder.BedInside, PickupFrontZ shift).
