@@ -113,7 +113,8 @@ namespace Crowds.EditorTools
 		private static readonly float[] DoorAspects = { 0.542f, 0.459f, 0.652f, 0.525f };
 		private static readonly float[] WindowAspects = { 0.753f, 0.503f, 0.527f, 0.743f, 0.510f };
 		private const int WinShutters = 0, WinSashA = 1, WinSashB = 2, WinBoarded = 3, WinCasement = 4;
-		private static Material _chainLink, _postMetal, _corrugated, _jersey, _sandbag, _signalBody, _lampRed, _lampAmber, _lampGreen;
+		internal static Material _chainLink, _postMetal;
+		private static Material _corrugated, _jersey, _sandbag, _signalBody, _lampRed, _lampAmber, _lampGreen;
 
 		[MenuItem("Tools/Crowds/Levels/Build Main Street Level")]
 		public static void Build()
@@ -1199,6 +1200,12 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>Chain-link fence a→b: galvanised posts ≤ 2.5 m apart, top rail, cut-out mesh; carves, bullets pass.</summary>
+		internal static void LoadFenceMaterials()
+		{
+			_postMetal = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/Town_PostMetal.mat");
+			_chainLink = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/Town_ChainLink.mat");
+		}
+
 		internal static void ChainFence(Transform decor, Transform solids, Vector2 a, Vector2 b, float h)
 		{
 			var d = b - a;

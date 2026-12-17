@@ -518,6 +518,17 @@ public struct FeastComponent
 }
 #endregion
 
+#region Waiting crowd
+/// <summary>A mob of a WaitingCrowd that hasn't noticed the player yet (WaitingCrowdSystem); deleted when it attacks.</summary>
+public struct WaitingMobComponent
+{
+	public bool Beats;       // at the door: hits it again and again
+	public float Timer;      // until the next blow / the end of this one
+	public float WakeDelay;  // not all of them turn in the same frame
+	public bool Struck;      // the blow of this swing has landed
+}
+#endregion
+
 #region Corpse eating
 public enum CorpseEaterState : byte
 {
@@ -1015,6 +1026,8 @@ public struct MissionComponent
 	public List<TutorialArrow> Arrows;
 	public TunnelLights Lights; // the tutorial tunnel's lamps (blackout on the last stage); null on other levels
 	public FeastPoint Feast; // a zombie eating a body on the way (the same tunnel); null on other levels
+	public WaitingCrowd Crowd; // zombies at the door of the diner; null on other levels
+	public bool DialoguePending; // the stage's dialogue is about to start (the loading curtain, its delay)
 	public TunnelCollapse Collapse; // the same tunnel's way in, caved in behind the player; null on other levels
 	public HashSet<string> CollectedKeys;
 	public HashSet<string> OpenedGates;
@@ -1675,9 +1688,9 @@ public struct BossChargeComponent
 	public float Timer;       // time left in the phase
 	public float Cooldown;    // Idle: until the next charge is allowed
 	public Vector3 Direction; // run direction (flat)
+	Celebrate, // the same in the second phase: victory dance, blobs come out
 	public float Length;      // this run: shorter or a little longer than BossCharge.Length when an obstacle ends it
 	public bool HitPlayer;    // Dash: the player was already hit by this run
 }
 #endregion
-	Celebrate, // the same in the second phase: victory dance, blobs come out
 	public bool BroodReleased; // Celebrate: the blobs are out

@@ -29,6 +29,7 @@ namespace Crowds.Bench
 	/// quit=1                    # Application.Quit() when done
 	/// stage=baseline            # stage = name|comma-separated keys:
 	/// stage=lite|post=0,shadows=0,decals=0
+	/// stage=rage|hurt=0.4        #   hurt=share: every mob down to this share of its health when the measure starts (a boss's second phase)
 	/// stage=crowd40|crowd=40    #   crowd=N keep N mobs (spawned on a ring, they walk to the player; never removed —
 	///                           #   put crowd stages last), at=x:z teleport the player, mob=Fast,
 	///                           #   settle=s / measure=s for this stage only,
@@ -170,6 +171,7 @@ namespace Crowds.Bench
 		public string Intro;            // fight | storm | ending
 		public string Wave;             // jump to this DifficultyLevel of the level's stages (with spawns=1)
 		public float Kill = -1f;        // from this second of the measure on every mob dies (the end of a wave / a boss)
+		public float Hurt = -1f;        // at the start of the measure every mob is down to this share of its health
 		public readonly List<string> PerfLines = new();
 
 		public static BenchStage Parse(string value)
@@ -192,6 +194,7 @@ namespace Crowds.Bench
 					case "intro": stage.Intro = v.ToLowerInvariant(); break;
 					case "wave": stage.Wave = v; break;
 					case "kill": stage.Kill = BenchConfig.F(v); break;
+					case "hurt": stage.Hurt = BenchConfig.F(v); break;
 					case "at":
 						var xz = v.Split(':');
 						stage.At = new Vector2(BenchConfig.F(xz[0]), BenchConfig.F(xz[1]));

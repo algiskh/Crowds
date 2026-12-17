@@ -18,6 +18,8 @@ strikes already begun go on, so still start dialogues in quiet moments. The play
 `world.StartBark(config)` shows the lines in the same panel, smaller, over the running game: no input lock, no clicks, each line goes away after
 2.5–6 s by its length. A dialogue or the player's death removes it. `DifficultyStage.ShotDialogue` = a bark after the player's first shot of
 the stage (once its `Dialogue` is over); not repeated after a checkpoint respawn. First used in the tunnel (`Tunnel_FirstShot`).
+`DifficultyStage.NearMobDialogue` = a bark once a mob `NearMobId` comes within `NearMobDistance`; `DialogueAsBark` shows the stage's `Dialogue`
+itself as a bark. Both used on the highway (`Highway_Fatman`, `Highway_Smg`).
 
 ## Controls
 

@@ -24,3 +24,4 @@ MonoBehaviour:
   _prototype:
     _lootType: 2
     _id: Pistol
+    _placedEarlier: 0

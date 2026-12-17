@@ -66,6 +66,15 @@ public class DifficultyStage
 	         "few seconds over the fight, nothing is locked. Not repeated after a checkpoint respawn.")]
 	public DialogueConfig ShotDialogue;
 
+	[Tooltip("Dialogue is shown as a bark: over the running game, nothing is locked.")]
+	public bool DialogueAsBark;
+
+	[Tooltip("A bark said once, when a live mob with this id comes within NearMobDistance of the player during the stage. " +
+	         "Not repeated after a checkpoint respawn.")]
+	public DialogueConfig NearMobDialogue;
+	public string NearMobId;
+	[MinValue(1f)] public float NearMobDistance = 12f;
+
 	public bool HasMobQuota => MobQuota != null && MobQuota.Length > 0;
 
 	public bool HasEndConditions => EndConditions != null && EndConditions.Length > 0;
@@ -153,11 +162,22 @@ public class LevelConfig : SerializedScriptableObject
 	private bool _allowBloodPools = true;
 	public bool AllowBloodPools => _allowBloodPools;
 
+	[SerializeField, BoxGroup("Decals"),
+	 Tooltip("Blood blobs rise from well-fed blood pools (BloodPoolSettings.Blob). Off = the pools stay plain blood.")]
+	private bool _allowBloodBlobs = true;
+	[SerializeField, BoxGroup("Decals"), Tooltip("No blob rises before this stage. Pools are not fed for one until then.")]
+	private DifficultyLevel _bloodBlobsFrom = DifficultyLevel.tutorial;
+	public bool BloodBlobsAt(DifficultyLevel stage) => _allowBloodBlobs && stage >= _bloodBlobsFrom;
+
 	[SerializeField, BoxGroup("Perks"),
 	 Tooltip("Campaign perk cards (LootType.PerkCard): one per wave from a mob or a crate, picking it opens the perk " +
 	         "choice. Off on tutorials; never on survival / Infinite Scroll (they get perks on every stage change).")]
 	private bool _allowPerkCards = true;
 	public bool AllowPerkCards => _allowPerkCards;
+
+	[SerializeField, BoxGroup("Perks"), Tooltip("Keep scripted weapon pickups available and in story order.")]
+	private bool _scriptedWeapons;
+	public bool ScriptedWeapons => _scriptedWeapons;
 
 	[SerializeField, BoxGroup("Checkpoints"),
 	 Tooltip("Campaign checkpoints: every stage start after the first saves the run (gun, ammo, grenades, perks, kills); " +

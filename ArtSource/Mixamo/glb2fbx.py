@@ -1,6 +1,7 @@
 # Blender (4.5+, checked on 5.2) batch script: unrigged GLB -> FBX ready for Mixamo auto-rigging. Skill: /glb-to-fbx.
 # Usage: blender -b --factory-startup --python glb2fbx.py -- <src.glb> <dst.fbx> <preview.png> [flip]
-#            [color=<tex>] [normal=<tex>]
+#            [color=<tex>] [normal=<tex>] [join]
+# join includes all clothing and accessories in one mesh for Mixamo.
 # color= / normal= replace the GLB's base colour / normal map (a reskin of the same mesh).
 # "flip" turns the result 180 deg when the facing auto-detection is fooled (cap brim, backpack); check the previews.
 # Rotates the model so it faces -Y (Mixamo front), scales it to 1.8 m, feet at origin,
@@ -13,11 +14,42 @@ flip = "flip" in args[3:]
 override = dict(a.split("=", 1) for a in args[3:] if "=" in a)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src, merge_vertices=True)
-mesh = [o for o in bpy.context.scene.objects if o.type == 'MESH'][0]
+meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+join = "join" in args[3:]
+mesh = max(meshes, key=lambda o: len(o.data.vertices)) if join else meshes[0]
 bpy.context.view_layer.objects.active = mesh
 for o in bpy.context.scene.objects:
-    o.select_set(o == mesh)
+    o.select_set(o == mesh or (join and o.type == 'MESH'))
 bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
+if join:
+    for obj in meshes:
+        layers = obj.data.uv_layers
+        if not layers:
+            continue
+        layers[0].name = "UVMap"
+        # Mixamo reads the first UV set. Keep detail colours on their own faces.
+        for index, material in enumerate(obj.data.materials):
+            shader = next((node for node in material.node_tree.nodes if node.type == 'BSDF_PRINCIPLED'), None)
+            if not shader or not shader.inputs['Base Color'].is_linked:
+                continue
+            tex = shader.inputs['Base Color'].links[0].from_node
+            if tex.type != 'TEX_IMAGE' or not tex.inputs['Vector'].is_linked:
+                continue
+            mapping = tex.inputs['Vector'].links[0].from_node
+            if mapping.type != 'UVMAP' or mapping.uv_map == layers[0].name:
+                continue
+            detail = layers[mapping.uv_map]
+            for face in obj.data.polygons:
+                if face.material_index == index:
+                    for loop in face.loop_indices:
+                        layers[0].data[loop].uv = detail.data[loop].uv
+            material.node_tree.links.remove(tex.inputs['Vector'].links[0])
+            # A normal map baked for the original layout would be misregistered.
+            if shader.inputs['Normal'].is_linked:
+                material.node_tree.links.remove(shader.inputs['Normal'].links[0])
+        layers.active_index = 0
+        layers[0].active_render = True
+    bpy.ops.object.join()
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 for o in list(bpy.context.scene.objects):
     if o != mesh:

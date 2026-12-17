@@ -146,6 +146,13 @@ namespace Crowds.EditorTools
 				Truck(0.55f, 2, (-44f, 59.6f), (-62f, 59.2f), (-84f, 59.8f), (-106f, 59.3f), (-130f, 59.6f)),
 				Truck(0.45f, 1, (-130f, 52f), (-108f, 52.6f), (-84f, 51.8f), (-60f, 52.4f), (-45f, 52f)),
 				Car(0.65f, 3, (-72f, 55f), (-79f, 56.6f), (-84f, 60.4f), (-87f, 62.4f))),
+			// The diner of the campaign: the lanes of its smaller lot, a car that braked at the entrance.
+			Single(DineryLevelBuilder.StoryName, 0f,
+				Car(0.36f, 0, (-49f, 12.4f), (-24f, 12f), (2f, 12.6f), (28f, 12.2f), (49f, 12.5f)),
+				Car(0.36f, 2, (49f, -12.4f), (26f, -12f), (-2f, -12.6f), (-26f, -12.2f), (-49f, -12.5f)),
+				Car(0.34f, 3, (-49f, -30f), (-24f, -30.4f), (0f, -29.8f), (24f, -30.4f), (49f, -29.8f)),
+				Car(0.34f, 1, (49f, 30f), (24f, 30.4f), (0f, 29.8f), (-24f, 30.4f), (-49f, 29.8f)),
+				Car(0.7f, 1, (49f, -2.6f), (40f, -3f), (32f, -3.8f), (27f, -5.6f), (23f, -8.2f))),
 			// Dinery: the lanes of the lot and the skids of the cars left in them.
 			Single("Level_S_Dinery", 0f,
 				Car(0.36f, 0, (-60f, 12.4f), (-30f, 12f), (2f, 12.6f), (30f, 12.2f), (60f, 12.5f)),

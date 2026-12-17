@@ -7,8 +7,9 @@ ArtSource/Cutscene/tv_*.mp3         -> Assets/_Sounds/Cutscene/*.ogg (mono, one 
 ArtSource/Sounds/mess_sound{1,2}.mp3 -> phone_mess.ogg (both looped, as heard from the phone's speaker)
 ArtSource/Sounds/phone_scream_1.mp3 -> phone_scream.ogg (the end of the call, from the phone's speaker)
 ArtSource/Sounds/intro_thrilling_sound_1.mp3 -> thriller.ogg (after "What the hell?")
+ArtSource/Sounds/dinery_thrilling_sound_1.mp3 -> diner_thriller.ogg; zombie_dead{1,2}.mp3 -> the moans of diner_crowd.ogg (the intro of the diner)
 ArtSource/Textures/wok.png -> Wok_Box.jpg (the unfolded carton, 256 px)
-made here: tv_static.ogg, night_crickets.ogg, phone_*.ogg, room_hum.ogg, pickup_*.ogg, sign_crunch.ogg, Wood_Panelling.jpg,
+made here: tv_static.ogg, night_crickets.ogg, phone_*.ogg, room_hum.ogg, pickup_*.ogg, sign_crunch.ogg, diner_boards.ogg, Wood_Panelling.jpg,
            Sign_NoParking.jpg, phone_jody.jpg
 ArtSource/Cutscene/pizza_box*.png  -> Pizza_Box.jpg (lid), Pizza_Inside.jpg (bottom with the crusts), 256 px
 ArtSource/Textures/{floor_wood_seamless,furniture_wood,sofa_leather,metal_ceiling} -> 512 px; cell_phone.png -> Cell_Phone.jpg (atlas, 512 px)
@@ -316,6 +317,52 @@ def crunch():
     save("sign_crunch", np.tanh(out * 1.6) * .8)
 
 
+def blows(seconds, seed, every):
+    """Fists on planks nailed over a door: a dull knock, the boards rattle after it."""
+    r = np.random.default_rng(seed)
+    n = int(seconds * SR)
+    out = np.zeros(n + SR)
+    at = .1
+    while at < seconds - .4:
+        m = int(.45 * SR)
+        t = np.arange(m) / SR
+        f = r.uniform(85, 150)
+        hit = np.sin(2 * np.pi * f * t * (1 - .25 * t)) * np.exp(-t * 19) + band(r.normal(size=m), 250, 1500) * np.exp(-t * 48) * 1.6
+        rattle = band(r.normal(size=m), 700, 3200) * (np.sin(2 * np.pi * r.uniform(24, 38) * t) > .3) * np.exp(-t * 13) * .35
+        a = int(at * SR)
+        out[a:a + m] += (hit + rattle) * r.uniform(.45, 1)
+        at += r.exponential(every) + .06
+    return out[:n]
+
+
+def diner():
+    """The crowd at the boarded door, as long as the film (T.Finish of DinerCutsceneBuilder), and the same blows from nearby."""
+    r = np.random.default_rng(31)
+    seconds = 20.6
+    n = int(seconds * SR)
+    moans = np.zeros(n + 6 * SR)
+    for name in ("zombie_dead1", "zombie_dead2"):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "ArtSource", "Sounds", name + ".mp3"), "-ac", "1",
+                              "-ar", str(SR), "-f", "f32le", "-"], capture_output=True, check=True).stdout
+        x = np.frombuffer(raw, np.float32).astype(float)
+        x /= np.sqrt(np.mean(x * x))
+        for at in np.arange(r.uniform(0, 1), seconds - 1, 1.15):
+            speed = r.uniform(.55, .82)  # low and slow
+            y = np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x)[:5 * SR]
+            edge = min(len(y) // 3, int(.3 * SR))
+            y[:edge] *= np.linspace(0, 1, edge)
+            y[-edge:] *= np.linspace(1, 0, edge)
+            a = int((at + r.uniform(0, .5)) * SR)
+            moans[a:a + len(y)] += y[:len(moans) - a] * r.uniform(.4, 1)
+    x = band(moans[:n], 90, 1700) * .07 + band(blows(seconds, 32, .22), 50, 900) * .5
+    t = np.arange(n) / SR
+    save("diner_crowd", np.tanh(x * np.clip(t / 1.5, 0, 1) * np.clip((t[-1] - t) / .3, 0, 1) * 1.2) * .8)
+    x = blows(3.6, 33, .16)
+    t = np.arange(len(x)) / SR
+    save("diner_boards", np.tanh(x * 1.1) * .7 * np.clip((t[-1] - t) / .1, 0, 1))
+    sound("diner_thriller", os.path.join("..", "Sounds", "dinery_thrilling_sound_1"), .12)
+
+
 if __name__ == "__main__":
     os.makedirs(TEX, exist_ok=True)
     os.makedirs(SND, exist_ok=True)
@@ -338,3 +385,4 @@ if __name__ == "__main__":
     phone_scream()
     pickup()
     crunch()
+    diner()

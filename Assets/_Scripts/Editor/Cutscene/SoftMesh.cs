@@ -299,7 +299,9 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>A conifer 1 m tall: a trunk and ragged tiers of branches.</summary>
-		internal Mesh Pine(int seed)
+		internal Mesh Pine(int seed) => Keep(PineShape(seed));
+
+		internal static Mesh PineShape(int seed)
 		{
 			var random = new System.Random(seed);
 			float R(float min, float max) => min + (float)random.NextDouble() * (max - min);
@@ -311,13 +313,17 @@ namespace Crowds.EditorTools
 				var centre = new Vector3(0f, y0 + (y1 - y0) * 0.2f, 0f);
 				Vector3 Rim(int k)
 				{
-					float a = k % sides * Mathf.PI * 2f / sides + seed;
+					// Stagger the whorls. Alternate hanging branch tips with short, high notches.
+					float a = k % sides * Mathf.PI * 2f / sides + seed + y0 * 13f;
 					float l = r * (1f + ragged * Mathf.Sin(k % sides * 2.4f + y0 * 40f + seed));
-					return new Vector3(Mathf.Cos(a) * l, y0 - ragged * 0.04f * Mathf.Sin(k % sides * 3.1f), Mathf.Sin(a) * l);
+					bool notch = (k % sides) % 2 != 0 && ragged > 0;
+					float y = y0 + (notch ? .19f : -.055f) * r;
+					if (notch) l *= .74f;
+					return new Vector3(Mathf.Cos(a) * l, y - ragged * .075f * Mathf.Sin(k % sides * 3.1f), Mathf.Sin(a) * l);
 				}
 				for (int i = 0; i < sides; i++)
 				{
-					Vector3 a0 = Rim(i), a1 = Rim(i + 1), tip = new(0f, y1, 0f);
+					Vector3 a0 = Rim(i), a1 = Rim(i + 1), tip = new(.016f * y1 * Mathf.Sin(seed), y1, .018f * y1 * Mathf.Cos(seed));
 					int f = v.Count;
 					v.AddRange(new[] { a0, a1, tip, a0, a1, centre });
 					uv.AddRange(new Vector2[6]);
@@ -330,9 +336,14 @@ namespace Crowds.EditorTools
 			for (int i = 0; i < tiers; i++)
 			{
 				float k = i / (float)tiers;
-				Cone(0.13f + k * 0.76f, 0.13f + k * 0.76f + Mathf.Lerp(0.27f, 0.16f, k), Mathf.Lerp(0.2f, 0.04f, k) * R(0.9f, 1.1f), 9, 0.22f);
+				Cone(0.13f + k * 0.76f, 0.13f + k * 0.76f + Mathf.Lerp(0.27f, 0.16f, k), Mathf.Lerp(0.2f, 0.04f, k) * R(0.9f, 1.1f), 12, 0.16f);
 			}
-			return Save("Pine_" + seed, v, null, uv, t);
+			var mesh = new Mesh { name = "Pine_" + seed };
+			mesh.SetVertices(v);
+			mesh.SetUVs(0, uv);
+			mesh.SetTriangles(t, 0);
+			mesh.RecalculateNormals();
+			return mesh;
 		}
 	}
 }

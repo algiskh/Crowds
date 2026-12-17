@@ -38,6 +38,8 @@ namespace Crowds.EditorTools
 		internal static readonly string[] LevelPaths =
 		{
 			"Assets/_Prefabs/Levels/Level_00_Tunnel.prefab",
+			HighwayLevelBuilder.Path,
+			DineryLevelBuilder.StoryPath,
 			"Assets/_Prefabs/Levels/Level_00_Tutorial.prefab",
 			"Assets/_Prefabs/Levels/Level_00b_Tutorial2.prefab",
 			"Assets/_Prefabs/Levels/Level_01b_TrailerPark.prefab",

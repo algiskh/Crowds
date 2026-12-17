@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: Level_CulDeSac
   m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
   _levelPrefab: {fileID: 8596341617803583806, guid: 4ca029aae089dd7439d2a64fe7e8bff8, type: 3}
+  _cutsceneBefore: 
   _displayName: "\u0422\u0443\u043F\u0438\u043A \u041C\u0435\u0439\u043F\u043B-\u041A\u043E\u0440\u0442"
   _icon: {fileID: 21300000, guid: 27733cd377e93fd4995d6fe3c4a5af0b, type: 3}

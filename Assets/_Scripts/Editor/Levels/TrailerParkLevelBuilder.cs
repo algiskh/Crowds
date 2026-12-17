@@ -31,7 +31,10 @@ namespace Crowds.EditorTools
 		private const string BossId = "FatmanBoss";
 		private const string BossPrefabPath = "Assets/_Prefabs/Mobs/FatmanBoss.prefab";
 		private const string BossConfigPath = "Assets/_Data/Mobs/FatmanBoss.asset";
-		// The fatman has no fall of his own: Toxic's "Zombie Dying" (to the knees, then on the face) is moved to his rig.
+		// Big Bob has his own model; the fatman's clips and Toxic's "Zombie Dying" (to the knees, then on the face) are moved to his rig.
+		private const string BossModelFolder = "Assets/Model/BigBobZombie";
+		private const string BossModelPath = BossModelFolder + "/BigBobZombie.fbx";
+		private const string FatmanModelPath = "Assets/Model/Fatman Zombie 1/FatmanZombie.fbx";
 		private const string BossFallPath = "Assets/_Animations/Mob/FatmanBoss_die.anim";
 		private const string BossControllerPath = "Assets/_Animations/Mob/FatmanBoss.controller";
 		private const string FatmanControllerPath = "Assets/_Animations/Mob/FatmanZombie.controller";
@@ -171,6 +174,7 @@ namespace Crowds.EditorTools
 			field.Build(l.Props, Name + "_Field");
 
 			Tufts(l);
+			VenueKit.PineBorder(l.Props, Name, XEnd, XStart, HalfZ);
 
 			var trees = new GameObject("Trees");
 			random = new System.Random(62);
@@ -540,6 +544,60 @@ namespace Crowds.EditorTools
 			});
 		}
 
+		[MenuItem("Tools/Crowds/Content/Build Trailer Park Boss")]
+		public static void BuildBossOnly()
+		{
+			bool ok = BuildBoss();
+			AssetDatabase.SaveAssets();
+			if (ok)
+				Debug.Log($"{Log} Boss built.");
+		}
+
+		private static Material BossMaterial()
+		{
+			const string path = BossModelFolder + "/BigBobZombieMaterial.mat";
+			var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+			if (m == null)
+			{
+				m = new Material(AssetDatabase.LoadAssetAtPath<Material>("Assets/Model/Fatman Zombie 1/FatmanZombieMaterial.mat"));
+				AssetDatabase.CreateAsset(m, path);
+			}
+			var color = AssetDatabase.LoadAssetAtPath<Texture2D>(BossModelFolder + "/BigBobZombie_BaseColor.jpg");
+			m.SetTexture("_BaseMap", color);
+			m.SetTexture("_MainTex", color);
+			m.SetColor("_BaseColor", Color.white);
+			m.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(BossModelFolder + "/BigBobZombie_Normal.png"));
+			EditorUtility.SetDirty(m);
+			return m;
+		}
+
+		// Puts Bob's model in place of the fatman's, at the same height (collider, hit radius and reach stay valid).
+		private static void SwapBossModel(GameObject root, RuntimeAnimatorController controller)
+		{
+			float Height(GameObject g)
+			{
+				var bounds = g.GetComponentInChildren<SkinnedMeshRenderer>(true).bounds;
+				return bounds.size.y;
+			}
+			var old = root.GetComponentInChildren<SimpleAnimator>(true).gameObject;
+			var visual = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(BossModelPath), root.transform);
+			visual.name = "BigBobZombie";
+			visual.transform.SetSiblingIndex(old.transform.GetSiblingIndex());
+			visual.transform.localPosition = Vector3.zero;
+			visual.transform.localRotation = Quaternion.identity;
+			visual.transform.localScale = Vector3.one * (Height(old) / Height(visual));
+			Object.DestroyImmediate(old);
+
+			var animator = visual.TryGetComponent<Animator>(out var a) ? a : visual.AddComponent<Animator>();
+			animator.runtimeAnimatorController = controller;
+			animator.applyRootMotion = false;
+			animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+			var simple = visual.AddComponent<SimpleAnimator>();
+			SetField(simple, "_animator", animator);
+			SetField(root.GetComponent<Mob>(), "_animator", simple);
+			Debug.Log($"{Log} Boss model: scale {visual.transform.localScale.x:0.###}.");
+		}
+
 		// FatmanStrong + Boss (name, zone) + BossCharge with its ground strip; its own config in the MobConfigHolder.
 		private static bool BuildBoss()
 		{
@@ -552,18 +610,39 @@ namespace Crowds.EditorTools
 				return false;
 			}
 
+			if (AssetDatabase.LoadAssetAtPath<GameObject>(BossModelPath) == null)
+			{
+				Debug.LogError($"{Log} {BossModelPath} is missing.");
+				return false;
+			}
+			Crowds.EditorTools.MobModelPipeline.SetupModel(BossModelPath, BossMaterial());
+
 			var fall = MobClipRetargeter.Retarget("Assets/Model/WorkerZombie/ToxicZombie.fbx",
-				"Assets/Model/WorkerZombie/ToxicZombie@Zombie Dying.fbx", "Assets/Model/Fatman Zombie 1/FatmanZombie.fbx", BossFallPath);
+				"Assets/Model/WorkerZombie/ToxicZombie@Zombie Dying.fbx", BossModelPath, BossFallPath);
 			if (fall == null)
 				return false;
 			// The fatman's controller + the fall; copied anew each time so that it follows the original (the guid stays).
 			System.IO.File.Copy(FatmanControllerPath, BossControllerPath, true);
 			AssetDatabase.ImportAsset(BossControllerPath, ImportAssetOptions.ForceUpdate);
 			var controller = AssetDatabase.LoadAssetAtPath<UnityEditor.Animations.AnimatorController>(BossControllerPath);
+			foreach (var s in controller.layers[0].stateMachine.states)
+			{
+				if (s.state.motion is not AnimationClip motion)
+					continue;
+				var own = MobClipRetargeter.Retarget(FatmanModelPath, motion, BossModelPath, $"Assets/_Animations/Mob/FatmanBoss_{s.state.name}.anim", true);
+				if (own == null)
+					return false;
+				s.state.motion = own;
+				if (s.state.name == "victory")
+					s.state.cycleOffset = 0.9f / own.length; // he stands still before he throws his arms up
+				EditorUtility.SetDirty(s.state);
+			}
 			controller.layers[0].stateMachine.AddState("die").motion = fall;
 			EditorUtility.SetDirty(controller);
 
+			// Unpacked: a variant would keep the fatman's model loaded under the boss.
 			var go = (GameObject)PrefabUtility.InstantiatePrefab(source.Prefab.gameObject);
+			PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
 			Mob prefab;
 			try
 			{
@@ -583,13 +662,17 @@ namespace Crowds.EditorTools
 				var telegraph = Strip(go.transform, "ChargeTelegraph", 0.06f);
 				var fill = Strip(telegraph.transform, "Fill", 0.005f);
 				telegraph.gameObject.SetActive(false);
-				foreach (var animator in go.GetComponentsInChildren<Animator>(true))
-					if (animator.runtimeAnimatorController != null)
-						animator.runtimeAnimatorController = controller;
+				SwapBossModel(go, controller);
 				var boss = go.AddComponent<Boss>();
 				SetField(boss, "_displayName", "Большой Боб");
 				SetField(boss, "_zoneId", LotZone);
-				SetField(boss, "_rageHealth", 0f);
+				// Second phase: after a run that hit no obstacle he celebrates and lets out two blood blobs.
+				SetField(boss, "_rageHealth", 0.5f);
+				SetField(boss, "_brood", AssetDatabase.LoadAssetAtPath<MoldBlobConfig>("Assets/_Data/Mobs/BloodBlob.asset"));
+				SetField(boss, "_broodAfterCharge", true);
+				SetField(boss, "_broodBurst", 2);
+				SetField(boss, "_broodMaxAlive", 8); // with the pieces they split into
+				SetField(boss, "_broodRadius", 2f);
 				var charge = go.AddComponent<BossCharge>();
 				SetField(charge, "_attackSounds", CombatSoundSetup.BossClips("boss_attack_"));
 				SetField(charge, "_vehicleHitSounds", CombatSoundSetup.BossClips("metal_hit"));
@@ -597,6 +680,7 @@ namespace Crowds.EditorTools
 				SetField(charge, "_telegraphRenderer", telegraph);
 				SetField(charge, "_telegraphFill", fill.transform);
 				SetField(charge, "_telegraphFillRenderer", fill);
+				StepTrackBaker.Bake(go, go.GetComponentInChildren<SimpleAnimator>(true).GetComponent<Animator>(), controller);
 				var saved = PrefabUtility.SaveAsPrefabAsset(go, BossPrefabPath, out bool ok);
 				if (!ok)
 					return false;
@@ -615,12 +699,12 @@ namespace Crowds.EditorTools
 			so.FindProperty("_health").floatValue = 5000f; // ~16 s of nonstop SMG fire, several charges in practice
 			so.FindProperty("_speed").floatValue = 3.1f;
 			so.FindProperty("_scale").floatValue = 1.2f;
-			so.FindProperty("_tint").colorValue = new Color(1f, 0.82f, 0.7f);
+			so.FindProperty("_tint").colorValue = Color.white;
 			so.FindProperty("_prefab").objectReferenceValue = prefab;
 			so.FindProperty("_possibleLoots").arraySize = 0;
-			// One boss: the skinned model, not the instanced crowd, so the cap sits on the head bone.
+			// One boss: the skinned model, not the instanced crowd. His cap is part of the model.
 			so.FindProperty("_crowdLibrary").objectReferenceValue = null;
-			so.FindProperty("_headwear").objectReferenceValue = HelmetModelBuilder.BuildTruckerCap();
+			so.FindProperty("_headwear").objectReferenceValue = null;
 			var steps = CombatSoundSetup.BossClips("boss_step_");
 			var heavySteps = so.FindProperty("_heavySteps");
 			heavySteps.arraySize = steps.Length;

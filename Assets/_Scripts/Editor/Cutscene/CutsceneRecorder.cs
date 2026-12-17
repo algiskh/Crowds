@@ -29,37 +29,65 @@ namespace Crowds.EditorTools
 		private static int _count, _lastFrame, _wait;
 		private static string _dir;
 
+		// The scene being filmed: outlives the domain reload of Play mode.
+		private static string Target
+		{
+			get => SessionState.GetString(Key + ".Target", CallCutsceneBuilder.ScenePath);
+			set => SessionState.SetString(Key + ".Target", value);
+		}
+
 		[MenuItem("Tools/Crowds/Cutscenes/Play «Звонок»")]
-		public static void Play()
+		public static void Play() => Play(CallCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Закусочная»")]
+		public static void PlayDiner() => Play(DinerCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Ночная смена»")]
+		public static void PlayNightShift() => Play(NightShiftCutsceneBuilder.ScenePath);
+
+		private static void Play(string scene)
 		{
 			if (EditorApplication.isPlayingOrWillChangePlaymode || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
 				return;
-			EditorSceneManager.OpenScene(CallCutsceneBuilder.ScenePath);
+			EditorSceneManager.OpenScene(scene);
 			EditorApplication.EnterPlaymode();
 		}
 
 		[MenuItem("Tools/Crowds/Cutscenes/Film «Звонок» (frames)")]
-		public static void Film()
+		public static void Film() => Film(CallCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Закусочная» (frames)")]
+		public static void FilmDiner() => Film(DinerCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Ночная смена» (frames)")]
+		public static void FilmNightShift() => Film(NightShiftCutsceneBuilder.ScenePath);
+
+		private static void Film(string scene)
 		{
-			if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+			if (EditorApplication.isPlayingOrWillChangePlaymode)
 				return;
-			string open = EditorSceneManager.GetActiveScene().path;
-			if (open != CallCutsceneBuilder.ScenePath || !SessionState.GetBool(Key + ".Return", false))
-				SessionState.SetString(Key + ".Scene", open); // reopened after the film
-			EditorSceneManager.OpenScene(CallCutsceneBuilder.ScenePath);
+			Target = scene;
+			// The open scenes stay as they are, unsaved changes included.
+			EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(scene);
 			SessionState.SetBool(Key, true);
 			EditorApplication.EnterPlaymode();
 		}
 
 		[MenuItem("Tools/Crowds/Cutscenes/Build and Film «Звонок»")]
-		public static void BuildAndFilm()
+		public static void BuildAndFilm() => BuildAndFilm(CallCutsceneBuilder.Build, CallCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Build and Film «Закусочная»")]
+		public static void BuildAndFilmDiner() => BuildAndFilm(DinerCutsceneBuilder.Build, DinerCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Build and Film «Ночная смена»")]
+		public static void BuildAndFilmNightShift() => BuildAndFilm(NightShiftCutsceneBuilder.Build, NightShiftCutsceneBuilder.ScenePath);
+
+		private static void BuildAndFilm(System.Action build, string scene)
 		{
 			string open = EditorSceneManager.GetActiveScene().path;
-			CallCutsceneBuilder.Build();
-			SessionState.SetBool(Key + ".Return", true);
-			SessionState.SetString(Key + ".Scene", open);
-			Film();
-			SessionState.EraseBool(Key + ".Return");
+			build();
+			SessionState.SetString(Key + ".Scene", open); // reopened after the film if the build replaced it
+			Film(scene);
 		}
 
 		[InitializeOnLoadMethod]
@@ -80,12 +108,14 @@ namespace Crowds.EditorTools
 				if (state != PlayModeStateChange.EnteredEditMode)
 					return;
 				SessionState.EraseBool(Key);
+				EditorSceneManager.playModeStartScene = null;
 				if (Application.isBatchMode)
 					EditorApplication.Exit(0);
 				Application.runInBackground = SessionState.GetBool(Key + ".Background", false);
 				EditorUtility.audioMasterMute = SessionState.GetBool(Key + ".Muted", false);
 				string before = SessionState.GetString(Key + ".Scene", "");
-				if (before.Length > 0 && before != CallCutsceneBuilder.ScenePath && File.Exists(before))
+				SessionState.EraseString(Key + ".Scene");
+				if (before.Length > 0 && before != EditorSceneManager.GetActiveScene().path && File.Exists(before))
 					EditorSceneManager.OpenScene(before);
 			};
 		}
@@ -164,7 +194,7 @@ namespace Crowds.EditorTools
 				sb.Append($"shot|{s.Name}|{F(t)}|{F(t + s.Duration)}|{(s.Outside ? 1 : 0)}\n");
 				t += s.Duration;
 			}
-			var channels = _player.Tv.Channels;
+			var channels = _player.Tv != null ? _player.Tv.Channels : System.Array.Empty<CutsceneTv.Channel>();
 			for (int i = 0; i < channels.Length; i++)
 			{
 				float end = i + 1 < channels.Length ? channels[i + 1].Time : _player.Duration;

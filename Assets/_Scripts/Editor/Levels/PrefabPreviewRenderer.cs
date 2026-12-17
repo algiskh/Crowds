@@ -78,7 +78,7 @@ namespace Crowds.EditorTools
 			Debug.Log($"[PrefabPreview] Written to {Path.GetFullPath(OutDir)}");
 		}
 
-		private static PreviewRenderUtility NewUtility(float far)
+		internal static PreviewRenderUtility NewUtility(float far)
 		{
 			var pru = new PreviewRenderUtility();
 			var cam = pru.camera;
@@ -272,7 +272,7 @@ namespace Crowds.EditorTools
 			return bounds;
 		}
 
-		private static void Blit(PreviewRenderUtility pru, Texture2D sheet, int x, int y, int w, int h)
+		internal static void Blit(PreviewRenderUtility pru, Texture2D sheet, int x, int y, int w, int h)
 		{
 			pru.BeginStaticPreview(new Rect(0, 0, w, h));
 			pru.Render(true);

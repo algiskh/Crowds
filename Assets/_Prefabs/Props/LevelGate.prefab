@@ -544,10 +544,18 @@ MonoBehaviour:
   _closeMinDistance: 4
   _closeMessage: 
   _panel: {fileID: 8106170795701917512}
+  _openEffect: {fileID: 0}
   _obstacle: {fileID: 7806881958503990175}
   _openTime: 1
   _sinkDepth: 2.4
+  _swingAngles: {x: 0, y: 0, z: 0}
+  _foldLeaves: []
   _lockedIndicator: {fileID: 2722025850728892032}
+  _openSound: {fileID: 0}
+  _closeSound: {fileID: 0}
+  _volume: 0.8
+  _soundMinDistance: 22
+  _soundMaxDistance: 70
 --- !u!208 &7806881958503990175
 NavMeshObstacle:
   m_ObjectHideFlags: 0

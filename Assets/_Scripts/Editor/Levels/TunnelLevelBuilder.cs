@@ -551,7 +551,7 @@ namespace Crowds.EditorTools
 			go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
 		}
 
-		private static Material BloodMaterial()
+		internal static Material BloodMaterial()
 		{
 			var m = Plain("Tunnel_BloodStains", "Universal Render Pipeline/Lit", new Color(1f, 1f, 1f, 0.9f));
 			m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Sprites/Blood.png"));
@@ -570,7 +570,7 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>The last frame of a death clip as a plain mesh lying on y 0, and the middle of the chest in it.</summary>
-		private static (Mesh mesh, Vector3 chest) FallenBody(string model, string clip, float scale, string name)
+		internal static (Mesh mesh, Vector3 chest) FallenBody(string model, string clip, float scale, string name)
 		{
 			var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(model));
 			try

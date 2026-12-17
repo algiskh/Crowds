@@ -29,6 +29,55 @@ namespace Crowds.EditorTools
 
 		private static Material _vestibule;
 
+		// Small batches so the opposite treeline can be culled. Keep camera-facing sides low.
+		internal static void PineBorder(Transform parent, string level, float minX, float maxX, float halfZ)
+		{
+			var random = new System.Random(934);
+			float R(float a, float b) => Mathf.Lerp(a,b,(float)random.NextDouble());
+			var shapes = new[] { SoftMesh.PineShape(1), SoftMesh.PineShape(2), SoftMesh.PineShape(3) };
+			var needles = Mat("Roadside_Pine", new Color(.105f,.236f,.184f), 0, .08f);
+			var tips = Mat("Roadside_Spruce", new Color(.165f,.314f,.217f), 0, .07f);
+			var ground = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/Tunnel_Grass.mat");
+			var root = Child(parent, "PineBorder");
+			try
+			{
+				for (int side = 0; side < 4; side++)
+				{
+					bool alongX = side < 2, near = side % 2 == 1;
+					float start = alongX ? minX - 18 : -halfZ, end = alongX ? maxX + 18 : halfZ;
+					var outward = (alongX ? Vector3.forward : Vector3.right) * (near ? 1 : -1);
+					var tangent = alongX ? Vector3.right : Vector3.forward;
+					var edge = alongX ? V(0,near ? halfZ : -halfZ) : V(near ? maxX : minX,0);
+					for (float from = start; from < end; from += 40)
+					{
+						var temp = new GameObject("Trees");
+						float span = Mathf.Min(40,end-from);
+						if (level is "Level_S_Dinery" or DineryLevelBuilder.StoryName)
+							Primitive(PrimitiveType.Cube, "Verge", temp.transform, ground,
+								edge + tangent * (from + span/2) + outward * 9f - Vector3.up * .16f,
+								Quaternion.identity, alongX ? new(span,.2f,18) : new(18,.2f,span));
+						for (float a = from + 1; a < from + span; a += R(2.4f,4.2f))
+						for (int row = 0; row < 3; row++)
+						{
+							float depth = R(3.2f,5.6f) + row * 4.1f;
+							float offset = a + R(-1,1);
+							if (depth < 6 && (alongX ? Mathf.Abs(offset % 40) < 4 || Mathf.Abs(offset % 40) > 36
+								: Mathf.Abs(Mathf.Abs(offset)-25) < 4 || Mathf.Abs(offset) < 5)) continue;
+							var tree = Child(temp.transform,"Pine");
+							tree.position = edge + outward * depth + tangent * offset - Vector3.up * .13f;
+							tree.rotation = Quaternion.Euler(R(-4,4),R(0,360),R(-4,4));
+							float h = R(4.4f,8.5f);
+							tree.localScale = new Vector3(h, near ? Mathf.Min(h,depth * .74f) : h,h);
+							tree.gameObject.AddComponent<MeshFilter>().sharedMesh = shapes[random.Next(3)];
+							tree.gameObject.AddComponent<MeshRenderer>().sharedMaterial = random.Next(3) == 0 ? tips : needles;
+						}
+						Combine(temp,root,$"{level}_Pines_{side}_{from:0}",false);
+					}
+				}
+			}
+			finally { foreach (var shape in shapes) Object.DestroyImmediate(shape); }
+		}
+
 		internal static void Init()
 		{
 			EnsureFolder(MaterialFolder);

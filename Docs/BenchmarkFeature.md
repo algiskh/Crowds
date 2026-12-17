@@ -41,7 +41,7 @@ stages re-apply their keys once the crowd has spawned, so object keys reach the 
 renderers under the scene objects of that name), `flatblood=0|1` (new stains as projectors / one flat mesh). `quality=low|medium|high` (whole run, not saved) sets the
 graphics quality (`Docs/GraphicsQuality.md`); without it the phone's own setting is measured. Stage keys besides `crowd`, `at`, `mob`: own `settle=` / `measure=`, and
 `intro=fight|storm|ending` on the story intro (the run also finds it, though it is in no level list; god mode covers the
-allied soldiers too and ends with `intro=ending`); with `spawns=1`: `wave=level7` jumps to that stage of the level, `kill=30` = from
+allied soldiers too and ends with `intro=ending`); with `spawns=1`: `wave=level7` jumps to that stage of the level, `hurt=0.45` = every mob down to that share of its health at the start of the measure, `kill=30` = from
 that second of the measure on every mob dies (ends the wave / the boss; the win of a bench run is not recorded).
 Presets: `Tools/Android/bench/*.txt` (`smoke`, `render_ab`, `post_breakdown`, `post_upscale`, `crowd`, `menu`,
 `night`, `night_breakdown`, `night_lights`, `night_range`, `toxic`, `mob_types`, `lowend_tutorial` / `lowend_night`,

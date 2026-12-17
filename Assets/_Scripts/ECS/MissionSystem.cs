@@ -8,7 +8,7 @@ namespace ECS
 	///  • on each stage start — opens LevelGates with OpenMode.OnStage for that stage, shows LevelKeyPickups whose
 	///    AppearOnStage matches, spawns StageLoot, and puts DifficultyStage.Objective into the ObjectiveBanner;
 	///  • the stage's own lines (DifficultyStage.Dialogue) a moment after its start, once the loading curtain is up, and
-	///    those after the player's first shot (ShotDialogue);
+	///    those after the player's first shot (ShotDialogue) or when a mob of some kind comes close (NearMobDialogue);
 	///  • every frame — key pickup by proximity (→ CollectedKeys), key gates open when the player brings the key,
 	///    gate/key animations; in wave mode (SpawnOnlyWhileTimer) after the spawn window the banner adds
 	///    "Осталось: N".
@@ -28,6 +28,8 @@ namespace ECS
 		private float _dialogueDelay;
 		private DialogueConfig _shotDialogue; // waits for a shot
 		private int _shots;
+		private DialogueConfig _nearMobDialogue; // waits for the mob
+		private bool _asBark;
 
 		public void Run(IEcsSystems systems)
 		{
@@ -52,8 +54,19 @@ namespace ECS
 			{
 				// Disturbed at its meal before he could say a word: nobody to talk to.
 				if (mission.Feast == null || _stage == null || !mission.Feast.Spoiled(_stage.DifficultyLevel))
-					world.StartDialogue(_dialogue);
+				{
+					if (_asBark)
+						world.StartBark(_dialogue);
+					else
+						world.StartDialogue(_dialogue);
+				}
 				_dialogue = null;
+			}
+			if (_nearMobDialogue != null && _dialogue == null && !world.IsDialogueActive() &&
+			    !world.TryGetAsSingleton<BarkComponent>(out _) && IsMobNear(world, _stage.NearMobId, _stage.NearMobDistance))
+			{
+				world.StartBark(_nearMobDialogue);
+				_nearMobDialogue = null;
 			}
 			if (_shotDialogue != null)
 			{
@@ -65,6 +78,7 @@ namespace ECS
 				}
 				_shots = shots;
 			}
+			mission.DialoguePending = _dialogue != null && !_asBark;
 			bool clean = world.IsDialogueActive() || (world.TryGetAsSingleton<IntroComponent>(out var intro) &&
 			             intro.Phase is IntroPhase.FlyIn or IntroPhase.Talk or IntroPhase.Lookout);
 			if (clean != _bannerHidden)
@@ -173,7 +187,7 @@ namespace ECS
 
 			if (mission.StageLoots != null)
 				foreach (var stageLoot in mission.StageLoots)
-					if (stageLoot != null && stageLoot.OnStage == level)
+					if (stageLoot != null && (stageLoot.OnStage == level || stageLoot.IsMissingAfter(CheckpointSession.Restoring, level)))
 						SpawnStageLoot(world, stageLoot);
 
 			if (mission.Arrows != null)
@@ -190,8 +204,13 @@ namespace ECS
 				mission.Collapse.ApplyStage(level, restored);
 			if (mission.Feast != null)
 				mission.Feast.ApplyStage(level);
+			if (mission.Crowd != null)
+				mission.Crowd.ApplyStage(level);
 			_dialogue = restored || Crowds.Bench.BenchConfig.Pending != null ? null : stage.Dialogue;
 			_dialogueDelay = stage.DialogueDelay;
+			_asBark = stage.DialogueAsBark;
+			mission.DialoguePending = _dialogue != null && !_asBark;
+			_nearMobDialogue = restored ? null : stage.NearMobDialogue;
 			_shotDialogue = restored || Crowds.Bench.BenchConfig.Pending != null ? null : stage.ShotDialogue;
 			_shots = world.GetAsSingleton<WeaponComponent>().ShotCounter;
 
@@ -202,6 +221,22 @@ namespace ECS
 				: InputHintFormatter.Format(stage.Objective, map);
 			if (!_bannerHidden)
 				_banner.SetText(_objective);
+		}
+
+		private static bool IsMobNear(EcsWorld world, string id, float distance)
+		{
+			if (!world.TryGetAsSingleton<PlayerComponent>(out var player) || player.Value == null)
+				return false;
+			var position = player.Value.transform.position;
+			var mobs = world.GetPool<MobComponent>();
+			foreach (int entity in world.Filter<MobComponent>().Inc<HealthComponent>().End())
+			{
+				ref var mob = ref mobs.Get(entity);
+				if (mob.Value != null && mob.Config != null && mob.Config.Id == id &&
+				    FlatDistance(mob.Value.transform.position, position) <= distance)
+					return true;
+			}
+			return false;
 		}
 
 		// A marker arrow floats over the key and is shown for a whole stage, which may go on after the pickup (Cold

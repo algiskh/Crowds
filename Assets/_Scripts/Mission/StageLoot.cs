@@ -14,7 +14,23 @@ public sealed class StageLoot : MonoBehaviour
 	private float _spread = 1.5f;
 	[SerializeField] private PossibleLoot[] _loot = System.Array.Empty<PossibleLoot>();
 
+	[SerializeField, Tooltip("A weapon that waits for the player through several stages: a respawn at a checkpoint of a later stage up to this " +
+	                         "one puts it back, unless the player already holds it. Not after On Stage = never.")]
+	private DifficultyLevel _waitsUntil = DifficultyLevel.tutorial;
+
 	public DifficultyLevel OnStage => _onStage;
+
+	/// <summary>The level was reloaded at a stage after the one this appears on, and the player hasn't got the weapon yet.</summary>
+	public bool IsMissingAfter(CheckpointSnapshot restored, DifficultyLevel stage)
+	{
+		if (restored == null || stage <= _onStage || stage > _waitsUntil)
+			return false;
+		foreach (var entry in _loot)
+			if (entry != null && entry.LootType == LootType.Weapon && restored.Gun != null && restored.Gun.Id == entry.Id)
+				return false;
+		return true;
+	}
+
 	public float Spread => _spread;
 	public PossibleLoot[] Loot => _loot;
 

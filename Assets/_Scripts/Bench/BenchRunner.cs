@@ -179,6 +179,8 @@ namespace Crowds.Bench
 					BeginMeasure();
 					float start = Time.realtimeSinceStartup;
 					float measure = stage.Measure > 0f ? stage.Measure : _config.Measure;
+					if (stage.Hurt >= 0f)
+						HurtMobs(stage.Hurt);
 					float nextKill = stage.Kill >= 0f ? stage.Kill : float.MaxValue;
 					float nextPicture = _config.Film > 0f ? 0f : float.MaxValue;
 					while (Time.realtimeSinceStartup - start < measure)
@@ -332,6 +334,17 @@ namespace Crowds.Bench
 			var lines = new List<string>(_config.BaseLines);
 			lines.AddRange(stage.PerfLines);
 			return lines.ToArray();
+		}
+
+		private void HurtMobs(float share)
+		{
+			if (_world == null)
+				return;
+			foreach (var e in _world.Filter<MobComponent>().Inc<HealthComponent>().End())
+			{
+				ref var health = ref _world.GetPool<HealthComponent>().Get(e);
+				health.CurrentHealth = Mathf.Min(health.CurrentHealth, health.MaxHealth * share);
+			}
 		}
 
 		private void KillLevelMobs()

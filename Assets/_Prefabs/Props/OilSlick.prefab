@@ -125,7 +125,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OilSlick
   _modifiers:
-  - rid: 8062541817676038254
+  - rid: 8062542133025833088
   _mobModifiers: []
   _linger: 0.25
   _affectsMobs: 1
@@ -136,7 +136,7 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 8062541817676038254
+    - rid: 8062542133025833088
       type: {class: SpeedModifier, ns: , asm: Assembly-CSharp}
       data:
         Id: SpeedOilSlick

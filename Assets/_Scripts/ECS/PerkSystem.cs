@@ -254,6 +254,9 @@ namespace ECS
 		private static bool Contradicts(EcsWorld world, PerkConfig perk)
 		{
 			var favorite = world.FavoriteGun();
+			if (perk.Stat is PerkStat.FavoriteWeapon or PerkStat.WeaponGrant &&
+			    world.TryGetAsSingleton<CurrentLevelConfigComponent>(out var level) && level.Value != null && level.Value.ScriptedWeapons)
+				return true;
 			return favorite != null && perk.Stat == PerkStat.WeaponGrant && perk.Gun != favorite;
 		}
 

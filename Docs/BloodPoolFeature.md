@@ -58,7 +58,7 @@ radius, not only the swallowed ones inside `NoDecalZone` (0.7) — with just the
 (≤ 10/20 in a 550-kill Dinery run). At `BloodPoolSettings.BlobFeedCount` (20)
 it gives birth: `BloodPoolSettings.Blob` (BloodBlob, **Tools ▸ Crowds ▸ Content ▸ Build Blood Blob**) rises from the centre,
 the pool keeps `BlobKeep` of its stains and shrinks at `BlobShrinkSpeed`; at most `BlobsPerPool` per pool. Null `Blob`
-= off. See Docs/MoldBlobFeature.md.
+= off. Per level: `LevelConfig._allowBloodBlobs`, `_bloodBlobsFrom` (first stage). See Docs/MoldBlobFeature.md.
 
 ## Cost
 

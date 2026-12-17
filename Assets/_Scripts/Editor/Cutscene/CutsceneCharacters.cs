@@ -72,20 +72,24 @@ namespace Crowds.EditorTools
 		// The fatman's strut on Ray: a real person's walk, its arms held off a big belly. Brought down to the sides.
 		private static void RelaxedWalk(AnimationClip strut)
 		{
-			const float armsDown = -0.52f, armsSwing = 0.8f; // muscle values: how low on average, share of the swing sideways
+			const float armsDown = -0.6f, armsSwing = 0.5f; // muscle values: how low on average, share of the swing sideways
+			const float armsStride = 0.72f; // share of the swing back and forth, of the elbow and of the shoulder's twist
 			var clip = new AnimationClip { name = "Ray_Walk", frameRate = strut.frameRate };
 			foreach (var binding in AnimationUtility.GetCurveBindings(strut))
 			{
 				var curve = AnimationUtility.GetEditorCurve(strut, binding);
-				if (binding.propertyName is "Left Arm Down-Up" or "Right Arm Down-Up")
+				string name = binding.propertyName;
+				bool down = name is "Left Arm Down-Up" or "Right Arm Down-Up";
+				if (down || name is "Left Arm Front-Back" or "Right Arm Front-Back" or "Left Arm Twist In-Out" or "Right Arm Twist In-Out"
+					    or "Left Forearm Stretch" or "Right Forearm Stretch")
 				{
 					var keys = curve.keys;
-					float mean = keys.Average(k => k.value);
+					float mean = keys.Average(k => k.value), share = down ? armsSwing : armsStride;
 					for (int i = 0; i < keys.Length; i++)
 					{
-						keys[i].value = armsDown + (keys[i].value - mean) * armsSwing;
-						keys[i].inTangent *= armsSwing;
-						keys[i].outTangent *= armsSwing;
+						keys[i].value = (down ? armsDown : mean) + (keys[i].value - mean) * share;
+						keys[i].inTangent *= share;
+						keys[i].outTangent *= share;
 					}
 					curve.keys = keys;
 				}
@@ -141,9 +145,9 @@ namespace Crowds.EditorTools
 		} + ".fbx", name);
 
 		/// <param name="avatar">Null: the clip's own skeleton makes the avatar.</param>
-		private static AnimationClip HumanClip(string path, string name, Avatar avatar, bool loop)
+		private static AnimationClip HumanClip(string path, string name, Avatar avatar, bool loop, string like = RayModel)
 		{
-			var model = (ModelImporter)AssetImporter.GetAtPath(RayModel);
+			var model = (ModelImporter)AssetImporter.GetAtPath(like);
 			var imp = (ModelImporter)AssetImporter.GetAtPath(path);
 			imp.animationType = ModelImporterAnimationType.Human;
 			imp.avatarSetup = avatar != null ? ModelImporterAvatarSetup.CopyFromOther : ModelImporterAvatarSetup.CreateFromThisModel;
@@ -271,7 +275,16 @@ namespace Crowds.EditorTools
 			cam.orthographicSize = 1.15f;
 			cam.targetTexture = rt;
 			// Post on: without it there is no intermediate texture and the decal pass throws.
-			UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam).renderPostProcessing = true;
+			var data = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(cam);
+			data.renderPostProcessing = true;
+			// Any scene may be open: neither its things nor its focus get into the picture.
+			const int layer = 31;
+			cam.cullingMask = 1 << layer;
+			data.volumeLayerMask = 0;
+			var sun = new GameObject("Sun").AddComponent<Light>();
+			sun.type = LightType.Directional;
+			sun.cullingMask = 1 << layer;
+			sun.transform.rotation = Quaternion.Euler(35f, 215f, 0f);
 			for (int row = 0; row < clips.Length; row++)
 				for (int i = 0; i < 4; i++)
 				{
@@ -285,7 +298,7 @@ namespace Crowds.EditorTools
 					var skin = go.GetComponentInChildren<SkinnedMeshRenderer>();
 					var mesh = new Mesh();
 					skin.BakeMesh(mesh, true);
-					var copy = new GameObject("Baked", typeof(MeshFilter), typeof(MeshRenderer));
+					var copy = new GameObject("Baked", typeof(MeshFilter), typeof(MeshRenderer)) { layer = layer };
 					copy.GetComponent<MeshFilter>().sharedMesh = mesh;
 					copy.GetComponent<MeshRenderer>().sharedMaterials = skin.sharedMaterials;
 					copy.transform.SetPositionAndRotation(skin.transform.position, skin.transform.rotation);
@@ -317,3 +330,4 @@ namespace Crowds.EditorTools
 		}
 	}
 }
+			Object.DestroyImmediate(sun.gameObject);

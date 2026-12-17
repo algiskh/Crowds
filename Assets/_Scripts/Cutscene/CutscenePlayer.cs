@@ -14,7 +14,7 @@ using UnityEngine.UI;
 /// a pure function of the time (<see cref="Evaluate"/>): the slider in the inspector scrubs it in edit mode, the recorder
 /// (Tools ▸ Crowds ▸ Cutscenes) films it frame by frame. Not ECS: no game runs here, like in the main menu.
 /// In the campaign it stands before a level (<see cref="LevelDefinition.CutsceneBefore"/>, <see cref="LevelLauncher"/>) and goes on into
-/// it; started on its own it ends in the menu. Built by CallCutsceneBuilder. Docs/CutsceneFeature.md.
+/// it; started on its own it ends in the menu. Built by CallCutsceneBuilder and DinerCutsceneBuilder. Docs/CutsceneFeature.md.
 /// </summary>
 public sealed class CutscenePlayer : MonoBehaviour
 {
@@ -356,7 +356,7 @@ public sealed class CutscenePlayer : MonoBehaviour
 		bool outside = IsOutside(time);
 		float end = Mathf.Clamp01((Duration - 0.1f - time) / _fadeOut), inside = outside ? _muffledVolume : 1f;
 		int index = _tv != null ? _tv.At(time) : -1;
-		bool noise = index < 0 || _tv.Channels[index].Picture == null;
+		bool noise = _tv != null && index < 0 || index >= 0 && _tv.Channels[index].Picture == null;
 		if (index != _heard)
 		{
 			_heard = index;

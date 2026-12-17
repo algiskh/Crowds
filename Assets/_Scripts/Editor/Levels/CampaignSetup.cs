@@ -7,9 +7,9 @@ namespace Crowds.EditorTools
 	/// <summary>
 	/// Campaign order + menu icons — Tools ▸ Crowds ▸ Levels ▸ Update Campaign (Order + Icons). Also run at the end of the
 	/// tutorial and suburb-level builders.
-	///  • Order: known levels by difficulty (KnownOrder: the winter intro, the tunnel, tutorial, tutorial 2, Key, Baseball, Mall, Hockey, Cul-de-sac, Backyards,
+	///  • Order: known levels by difficulty (KnownOrder: the winter intro, the tunnel, the highway, the diner, Key, the trailer park, Baseball, Mall, Hockey, Cul-de-sac, Backyards,
 	///    Main Street, Curfew, Cold Storage, Infinite Scroll as the finale) if built, then any other library entries in their current order.
-	///  • Icons: <c>Assets/Sprites/LevelIcons/&lt;Definition&gt;.png</c> (256², drawn level logos) — imported as
+	///  • Icons: <c>Assets/Sprites/LevelIcons/&lt;Definition&gt;.png</c> (512², rendered by CampaignShots) — imported as
 	///    sprites and assigned to the matching LevelDefinition. Survival levels: crops of in-game shots
 	///    (ArtSource/make_survival_icons.py), 512².
 	/// See Docs/TutorialLevelFeature.md.
@@ -22,7 +22,7 @@ namespace Crowds.EditorTools
 		internal const string IconFolder = "Assets/Sprites/LevelIcons";
 
 		// Campaign definitions in their intended order (asset names in DefinitionFolder).
-		// Campaign order by difficulty: tutorial → Key → Baseball → Mall → Hockey → suburb levels → Cold Storage →
+		// Campaign order by difficulty: story start → Key → trailer park → Baseball → Mall → Hockey → suburb levels → Cold Storage →
 		// Infinite Scroll (the finale; its night survival twin is Docs/NightScrollFeature.md).
 		private static readonly string[] KnownOrder =
 		{
@@ -79,25 +79,9 @@ namespace Crowds.EditorTools
 				if (definition == null || AssetDatabase.LoadAssetAtPath<Texture2D>(iconPath) == null)
 					continue;
 
-				if (AssetImporter.GetAtPath(iconPath) is TextureImporter importer &&
-				    (importer.textureType != TextureImporterType.Sprite || importer.mipmapEnabled ||
-				     importer.spriteImportMode != SpriteImportMode.Single))
-				{
-					importer.textureType = TextureImporterType.Sprite;
-					importer.spriteImportMode = SpriteImportMode.Single;
-					importer.mipmapEnabled = false;
-					importer.alphaIsTransparency = true;
-					importer.maxTextureSize = 256;
-					importer.textureCompression = TextureImporterCompression.Uncompressed;
-					importer.SaveAndReimport();
-				}
-
-				var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(iconPath);
+				var sprite = LoadShotIcon(iconPath);
 				if (sprite == null)
-				{
-					Debug.LogWarning($"{Log} {iconPath} is not a sprite.");
 					continue;
-				}
 				var so = new SerializedObject(definition);
 				so.FindProperty("_icon").objectReferenceValue = sprite;
 				so.ApplyModifiedPropertiesWithoutUndo();
@@ -120,7 +104,7 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		/// <summary>A survival icon: a detailed picture shown small, so 512² with mipmaps, compressed.</summary>
+		/// <summary>A level icon: a detailed picture shown small, so 512² with mipmaps, compressed.</summary>
 		internal static Sprite LoadShotIcon(string path)
 		{
 			if (AssetImporter.GetAtPath(path) is TextureImporter importer &&

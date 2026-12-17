@@ -150,6 +150,12 @@ namespace ECS
 		{
 			if (pools.Count == 0)
 				return;
+			bool blobs = s.Blob != null;
+			if (blobs && world.TryGetAsSingleton<CurrentLevelConfigComponent>(out var level) && level.Value != null)
+			{
+				var stage = world.GetAsSingleton<DifficultyComponent>().Stage;
+				blobs = level.Value.BloodBlobsAt(stage != null ? stage.DifficultyLevel : DifficultyLevel.tutorial);
+			}
 			var requestPool = world.GetPool<RequestDecalComponent>();
 			var filter = world.Filter<RequestDecalComponent>().End();
 			foreach (var entity in filter)
@@ -171,7 +177,7 @@ namespace ECS
 						pool.TargetRadius = s.RadiusFor(pool.Stains);
 						world.DelEntity(entity);
 					}
-					if (s.Blob != null && pool.Grow >= 1f && pool.Blobs < s.BlobsPerPool)
+					if (blobs && pool.Grow >= 1f && pool.Blobs < s.BlobsPerPool)
 					{
 						pool.Fed++;
 #if UNITY_EDITOR

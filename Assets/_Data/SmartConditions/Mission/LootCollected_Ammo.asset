@@ -24,3 +24,4 @@ MonoBehaviour:
   _prototype:
     _lootType: 0
     _id: 
+    _placedEarlier: 0

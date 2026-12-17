@@ -661,7 +661,7 @@ namespace Crowds.EditorTools
 		private const float TunnelWidth = 3f, TunnelHeight = VenueKit.MobPassageMinHeight, TunnelSpawnDepth = 2f;
 		private const int TunnelTiers = 2;
 		internal const string MobOnlyArea = "MobOnly";
-		private const int MobOnlyAreaIndex = 3; // first user area in Navigation ▸ Areas
+		internal const int MobOnlyAreaIndex = 3; // first user area in Navigation ▸ Areas
 
 		// [from, to] minus the holes, as (start, end) pieces.
 		private static List<(float, float)> Segments(float from, float to, List<Vector2> holes)

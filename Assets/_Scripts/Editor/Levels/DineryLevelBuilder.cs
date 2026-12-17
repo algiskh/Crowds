@@ -17,10 +17,12 @@ namespace Crowds.EditorTools
 	/// "rush hour" stage never ends — the spawn rate is at its peak, Gunners/Grenadiers/FatmanStrong join and the stage
 	/// is dry (DifficultyStage.NoLootDrops: no mob drops, no ammo fallback), so the run always ends there.
 	/// Survival best results: LevelProgress.RecordSurvival. Safe to re-run. See Docs/DineryLevelFeature.md.
+	/// The campaign level "Закусочная" is the same diner at night on a smaller lot: DineryLevelBuilder.Story.cs.
 	/// </summary>
-	public static class DineryLevelBuilder
+	public static partial class DineryLevelBuilder
 	{
-		private const string Name = "Level_S_Dinery";
+		private const string SurvivalName = "Level_S_Dinery";
+		private static string Name = SurvivalName; // the level being built: names its meshes
 		private const string AssetName = "Level_Dinery";
 		private const string DefinitionPath = "Assets/_Data/Levels/Definitions/Survival/Dinery.asset";
 		private const string SurvivalLibraryPath = "Assets/_Data/Levels/SurvivalLibrary.asset";
@@ -30,7 +32,8 @@ namespace Crowds.EditorTools
 		private const string Log = "[DineryLevelBuilder]";
 
 		// Lot bounds (inner face of the barrier) and the diner footprint (centred on the origin, entrance at +X).
-		private const float LotX = 65f, LotZ = 50f;
+		private const float SurvivalLotX = 65f, SurvivalLotZ = 50f;
+		private static float LotX = SurvivalLotX, LotZ = SurvivalLotZ;
 		private const float DinerHalfX = 9f, DinerHalfZ = 5f;
 		private const float WallHFar = 2.4f, WallHNear = 1.3f; // −X/−Z sides tall, camera-side (+X/+Z) low
 		private const float BayW = 2.7f, BayD = 5.4f;
@@ -165,6 +168,7 @@ namespace Crowds.EditorTools
 
 			// --- The diner + its apron ---
 			Diner(l.Props, paint);
+			PineBorder(l.Props, Name, -LotX, LotX, LotZ);
 			// Mobs also come out of the diner: kitchen back door and front entrance (same mob list as the gates).
 			foreach (var (area, xz) in DineryDoorSpawns.DoorSpawns)
 				Spawn(l.Spawns, area, V(xz.x, xz.y), mobs);
@@ -246,6 +250,63 @@ namespace Crowds.EditorTools
 			paint.Line(_curb, 0.04f, new Vector2(DinerHalfX + 4.5f, -DinerHalfZ - 3f), new Vector2(DinerHalfX + 4.5f, DinerHalfZ + 3f), 0.25f);
 			var root = Child(parent, "Diner");
 			root.position = V(0f, 0f);
+			DinerShell(root);
+			float L = DinerHalfX * 2f, W = DinerHalfZ * 2f, ex = DinerHalfX + 1.1f;
+
+			// Solid: body + kitchen + vestibule (carve, stop bullets).
+			var body = Child(root, "Solid_Body");
+			Solid(body.gameObject, new Vector3(0, 1.6f, 0), new Vector3(L + 0.6f, 3.2f, W + 0.6f), blocksBullets: true);
+			var kitchen = Child(root, "Solid_Kitchen");
+			Solid(kitchen.gameObject, new Vector3(-L * 0.5f - 1.2f, 1.5f, -1.2f), new Vector3(2.5f, 3f, 5.1f), blocksBullets: true);
+			var vest = Child(root, "Solid_Vestibule");
+			Solid(vest.gameObject, new Vector3(ex, 1.35f, 0), new Vector3(2.3f, 2.7f, 3.3f), blocksBullets: true);
+
+			// Behind the kitchen: two dumpsters, a grease bin and four crates (breakable, loot).
+			// Breakable steel dumpsters (Tools ▸ Crowds ▸ Content ▸ Build Dumpster): very tough, valuable loot inside.
+			DumpsterBuilder.Place(parent, To3(new Vector2(-DinerHalfX - 4.6f, 3.4f)), 90f);
+			DumpsterBuilder.Place(parent, To3(new Vector2(-DinerHalfX - 4.6f, 6.4f)), 84f);
+			var crate = AssetDatabase.LoadAssetAtPath<GameObject>(CratePrefabPath);
+			if (crate != null)
+				foreach (var (p, i) in new[] { (new Vector2(-DinerHalfX - 3.2f, -5.6f), 0), (new Vector2(-DinerHalfX - 4.6f, -6.4f), 1),
+					         (new Vector2(DinerHalfX + 3.4f, -6.3f), 2), (new Vector2(-2f, DinerHalfZ + 2.2f), 3) })
+				{
+					var c = (GameObject)PrefabUtility.InstantiatePrefab(crate, parent);
+					c.name = $"Crate_{i + 1}";
+					c.transform.SetPositionAndRotation(To3(p), Quaternion.Euler(0, 13f + i * 41f, 0));
+					c.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+				}
+		}
+
+		[MenuItem("Tools/Crowds/Level Tools/Refresh Roadside Scenery")]
+		public static void RefreshScenery()
+		{
+			Init();
+			CreateDineryMaterials();
+			foreach (string level in new[] { Name, "Level_01b_TrailerPark" })
+			{
+				string path = $"{LevelFolder}/{level}.prefab";
+				var root = PrefabUtility.LoadPrefabContents(path);
+				try
+				{
+					var props = System.Array.Find(root.GetComponentsInChildren<Transform>(true), t => t.name == "Props");
+					if (props.Find("PineBorder")) Object.DestroyImmediate(props.Find("PineBorder").gameObject);
+					if (level == Name)
+					{
+						var diner = props.Find("Diner");
+						Object.DestroyImmediate(diner.Find(Name + "_Diner").gameObject);
+						DinerShell(diner);
+						PineBorder(props,Name,-LotX,LotX,LotZ);
+					}
+					else PineBorder(props,level,-104,0,24);
+					PrefabUtility.SaveAsPrefabAsset(root,path);
+				}
+				finally { PrefabUtility.UnloadPrefabContents(root); }
+			}
+			AssetDatabase.SaveAssets();
+		}
+
+		private static void DinerShell(Transform root)
+		{
 			var temp = new GameObject("DinerTemp");
 			temp.transform.position = V(0f, 0f);
 			var t = temp.transform;
@@ -283,37 +344,14 @@ namespace Crowds.EditorTools
 			float ex = L * 0.5f + 1.1f;
 			Primitive(PrimitiveType.Cube, "Vestibule", t, _steel, new Vector3(ex, 1.35f, 0), id, new Vector3(2.2f, 2.7f, 3.2f));
 			Primitive(PrimitiveType.Cube, "Doors", t, _doorGlass, new Vector3(ex + 1.11f, 1.15f, 0), id, new Vector3(0.04f, 2.1f, 1.9f));
-			Primitive(PrimitiveType.Cube, "DoorFrame", t, _chrome, new Vector3(ex + 1.12f, 1.15f, 0), id, new Vector3(0.03f, 2.1f, 0.08f));
+			Primitive(PrimitiveType.Cube, "DoorFrame", t, _chrome, new Vector3(ex + 1.14f, 1.15f, 0), id, new Vector3(0.03f, 2.1f, 0.08f));
 			Primitive(PrimitiveType.Cube, "Awning", t, _awning, new Vector3(ex + 0.6f, 2.85f, 0), Quaternion.Euler(0, 0, -12f), new Vector3(3.2f, 0.12f, 4.2f));
-			// "OPEN" neon in the front window + a menu board by the door.
-			Primitive(PrimitiveType.Cube, "OpenSign", t, _neonPink, new Vector3(L * 0.5f + 0.04f, 2.1f, 2.6f), id, new Vector3(0.04f, 0.5f, 1.3f));
-			Primitive(PrimitiveType.Cube, "MenuBoard", t, _menuBoard, new Vector3(ex + 1.6f, 0.75f, 2.4f), Quaternion.Euler(0, 0, 8f), new Vector3(0.08f, 1.2f, 0.8f));
+			RoadsideDetails(t, ex);
 			// Roof sign: frame on two posts, "DINERY" in neon block letters facing +X (reads along +Z on screen).
 			RoofSign(t);
+			if (Name == StoryName)
+				Barricade(t, ex);
 			Combine(temp, root, $"{Name}_Diner", castShadows: true);
-
-			// Solid: body + kitchen + vestibule (carve, stop bullets).
-			var body = Child(root, "Solid_Body");
-			Solid(body.gameObject, new Vector3(0, 1.6f, 0), new Vector3(L + 0.6f, 3.2f, W + 0.6f), blocksBullets: true);
-			var kitchen = Child(root, "Solid_Kitchen");
-			Solid(kitchen.gameObject, new Vector3(-L * 0.5f - 1.2f, 1.5f, -1.2f), new Vector3(2.5f, 3f, 5.1f), blocksBullets: true);
-			var vest = Child(root, "Solid_Vestibule");
-			Solid(vest.gameObject, new Vector3(ex, 1.35f, 0), new Vector3(2.3f, 2.7f, 3.3f), blocksBullets: true);
-
-			// Behind the kitchen: two dumpsters, a grease bin and four crates (breakable, loot).
-			// Breakable steel dumpsters (Tools ▸ Crowds ▸ Content ▸ Build Dumpster): very tough, valuable loot inside.
-			DumpsterBuilder.Place(parent, To3(new Vector2(-DinerHalfX - 4.6f, 3.4f)), 90f);
-			DumpsterBuilder.Place(parent, To3(new Vector2(-DinerHalfX - 4.6f, 6.4f)), 84f);
-			var crate = AssetDatabase.LoadAssetAtPath<GameObject>(CratePrefabPath);
-			if (crate != null)
-				foreach (var (p, i) in new[] { (new Vector2(-DinerHalfX - 3.2f, -5.6f), 0), (new Vector2(-DinerHalfX - 4.6f, -6.4f), 1),
-					         (new Vector2(DinerHalfX + 3.4f, -6.3f), 2), (new Vector2(-2f, DinerHalfZ + 2.2f), 3) })
-				{
-					var c = (GameObject)PrefabUtility.InstantiatePrefab(crate, parent);
-					c.name = $"Crate_{i + 1}";
-					c.transform.SetPositionAndRotation(To3(p), Quaternion.Euler(0, 13f + i * 41f, 0));
-					c.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-				}
 		}
 
 		// 5×7 block font for the sign, rows top → bottom.
@@ -344,6 +382,85 @@ namespace Crowds.EditorTools
 			}
 		}
 
+		// Atlas coordinates in pixels from the top left. One material for all printed and embossed surfaces.
+		private static void RoadsideDetails(Transform t, float ex)
+		{
+			var mat = Mat("Diner_Roadside", Color.white, .12f, .34f);
+			var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>($"{MaterialFolder}/Diner_Roadside.png");
+			mat.SetTexture("_BaseMap", atlas);
+			mat.SetTexture("_MainTex", atlas);
+			mat.EnableKeyword("_EMISSION");
+			mat.SetTexture("_EmissionMap", atlas);
+			mat.SetColor("_EmissionColor", new Color(.22f,.19f,.15f));
+			EditorUtility.SetDirty(mat);
+			var mesh = new UvMesh();
+			Rect Tile(int x, int y, int w, int h) => new((x + 3) / 1024f, (1027 - y - h) / 1024f, (w - 6) / 1024f, (h - 6) / 1024f);
+			void Panel(Vector3 c, Vector3 u, Vector3 v, Rect uv)
+			{
+				u *= .5f;
+				v *= .5f;
+				mesh.Quad(c-u-v, c+u-v, c+u+v, c-u+v, uv, Vector3.Cross(v,u));
+			}
+			void Box(Material m, Vector3 c, Vector3 size) =>
+				Primitive(PrimitiveType.Cube, "Trim", t, m, c, Quaternion.identity, size);
+			var up = Vector3.up;
+			var right = Vector3.forward;
+			var front = Vector3.right;
+			var metal = Tile(384,384,640,128);
+			foreach (float sign in new[] { -1f, 1f })
+			{
+				// The windows stay plain: the warm band of DinerShell.
+				void Bay(Vector3 centre, Vector3 u) => Panel(centre + up * .55f, u, up * .48f, metal);
+				for (int i = 0; i < 12; i++)
+					Bay(new(-8.25f + i * 1.5f, 0, sign * 5.025f), -front * sign * 1.5f);
+				for (int i = 0; i < 8; i++)
+					Bay(new(sign * 9.025f, 0, -4.375f + i * 1.25f), right * sign * 1.25f);
+				Box(_chrome, new(0, 1.28f, sign * 5.055f), new(18.25f,.082f,.155f));
+				Box(_chrome, new(sign * 9.055f, 1.28f, 0), new(.155f,.082f,10.25f));
+				Box(_chrome, new(ex + 1.145f, 1.16f, sign * .95f), new(.084f,2.18f,.077f));
+				Box(_chrome, new(ex + 1.15f, 1.14f, sign * .48f), new(.032f,.066f,.88f));
+				Box(_chrome, new(ex + 1.2f, 1.07f, sign * .144f), new(.1f,.58f,.05f));
+				Box(_redTrim, new(ex + 1.154f, .251f, sign * .48f), new(.04f,.3f,.89f));
+			}
+			// Standing seams follow the barrel vault.
+			Vector3 Roof(float x, float angle) => new(x,3.25f + 1.217f * Mathf.Cos(angle),4.925f * Mathf.Sin(angle));
+			for (int i = 0; i < 10; i++)
+			{
+				float a = (i-5) * Mathf.PI / 10f, b = a + Mathf.PI / 10f;
+				for (int j = 0; j < 6; j++)
+				{
+					float x = (j-3) * 2.94f;
+					mesh.Quad(Roof(x,a), Roof(x+2.94f,a), Roof(x+2.94f,b), Roof(x,b), Tile(512,512,512,512), up);
+				}
+			}
+			// Canvas scallops and contrasting stripes.
+			var rot = Quaternion.Euler(0,0,-12);
+			for (int i = -5; i <= 5; i++)
+			{
+				var c = new Vector3(ex + .6f,2.85f,i * .38f);
+				var fabric = i % 2 == 0 ? _signFace : _awning;
+				if (i % 2 == 0)
+					Primitive(PrimitiveType.Cube,"Canvas",t,fabric,c + rot * up * .066f,rot,new(3.21f,.02f,.38f));
+				Box(fabric,c + rot * front * 1.607f - up * .064f,new(.065f,.244f,.38f));
+			}
+			Box(_roof, new(11.84f,.064f,0), new(1.05f,.042f,2.1f));
+			Box(_redTrim, new(12.28f,.089f,0), new(.043f,.015f,1.98f));
+			Box(_chrome, new(11.27f,2.25f,0), new(.10f,.11f,2.02f));
+			Box(_signBoard, new(9.18f,2.05f,3.22f), new(.19f,1.08f,2.4f));
+			Panel(new(9.284f,2.05f,3.22f),right * 2.32f,up * 1.02f,Tile(384,0,640,288));
+			Box(_menuBoard,new(11.43f,.93f,2.02f),new(.105f,1.48f,1.12f));
+			Panel(new(11.49f,.93f,2.02f),right * 1.1f,up * 1.46f,Tile(0,0,384,512));
+			foreach (float z in new[] { 1.46f, 2.58f })
+			{
+				Box(_redTrim,new(11.43f,.87f,z),new(.13f,1.67f,.065f));
+				Box(_roof,new(11.43f,.076f,z),new(.55f,.08f,.1f));
+			}
+			mesh.Attach(t,"Roadside",mat);
+		}
+
+		// Lit boxes by day; at night only the neon letters glow, on a dark board.
+		private static Material SignFace => Name == StoryName ? _signBoard : _signFace;
+
 		private static void RoofSign(Transform t)
 		{
 			// Local frame: forward = world −X, so local +X (reading direction) = world +Z and the face (local −Z) looks at +X.
@@ -352,7 +469,7 @@ namespace Crowds.EditorTools
 			var id = Quaternion.identity;
 			Primitive(PrimitiveType.Cube, "Board", sign, _signBoard, Vector3.zero, id, new Vector3(9f, 2.2f, 0.3f));
 			Primitive(PrimitiveType.Cube, "Border", sign, _neonRed, new Vector3(0, 0, -0.16f), id, new Vector3(9.2f, 2.4f, 0.02f));
-			Primitive(PrimitiveType.Cube, "Face", sign, _signFace, new Vector3(0, 0, -0.18f), id, new Vector3(8.8f, 2f, 0.02f));
+			Primitive(PrimitiveType.Cube, "Face", sign, SignFace, new Vector3(0, 0, -0.18f), id, new Vector3(8.8f, 2f, 0.02f));
 			NeonText(sign, "DINERY", 0.22f, -0.22f, _neonRed);
 			foreach (float x in new[] { -3f, 3f })
 				Primitive(PrimitiveType.Cube, "Post", sign, _poleMetal, new Vector3(x, -1.75f, 0.1f), id, new Vector3(0.18f, 1.6f, 0.18f));
@@ -372,7 +489,7 @@ namespace Crowds.EditorTools
 			var box = Child(t, "Box");
 			box.SetLocalPositionAndRotation(new Vector3(0, 9.3f, 0), Quaternion.LookRotation(Vector3.left));
 			Primitive(PrimitiveType.Cube, "Body", box, _signBoard, Vector3.zero, id, new Vector3(6f, 2.2f, 0.6f));
-			Primitive(PrimitiveType.Cube, "Face", box, _signFace, new Vector3(0, 0, -0.31f), id, new Vector3(5.6f, 1.8f, 0.02f));
+			Primitive(PrimitiveType.Cube, "Face", box, SignFace, new Vector3(0, 0, -0.31f), id, new Vector3(5.6f, 1.8f, 0.02f));
 			NeonText(box, "DINERY", 0.14f, -0.36f, _neonRed);
 			Primitive(PrimitiveType.Cube, "Arrow", box, _neonPink, new Vector3(0, -1.5f, -0.1f), id, new Vector3(3.5f, 0.5f, 0.3f));
 			Combine(temp, root, $"{Name}_Pylon", castShadows: true);
@@ -423,14 +540,18 @@ namespace Crowds.EditorTools
 			var cars3 = Child(parent, "ParkedCars");
 			int rowId = 0;
 			// Double rows: centre line z, x span.
+			bool story = Name == StoryName;
 			var rows = new List<(float z, float x0, float x1)>();
+			float end = LotX - 7f;
 			foreach (float s in new[] { -1f, 1f })
 			{
-				rows.Add((s * 20.5f, -58f, 58f));
-				rows.Add((s * 38.5f, -58f, 58f));
+				rows.Add((s * 20.5f, -end, end));
+				if (!story)
+					rows.Add((s * 38.5f, -end, end));
 			}
-			rows.Add((0f, 18f, 58f));
-			rows.Add((0f, -58f, -19f));
+			if (!story) // the way to the entrance is open there (StoryApproach)
+				rows.Add((0f, 18f, end));
+			rows.Add((0f, -end, -19f));
 			float[] crossAisles = { -40f, -20f, 0f, 20f, 40f };
 
 			foreach (var (zc, x0, x1) in rows)
@@ -476,7 +597,8 @@ namespace Crowds.EditorTools
 				// Mid-row light poles at the cross aisles (on the divider).
 				foreach (float a in crossAisles)
 					// Not in line with a N/S gate on the outer rows: mobs leaving the gate read as coming out of the lamp.
-					if (a > x0 + 4f && a < x1 - 4f && !DineryDoorSpawns.IsRemovedPole(new Vector2(a, zc)))
+					if (a > x0 + 4f && a < x1 - 4f && !DineryDoorSpawns.IsRemovedPole(new Vector2(a, zc)) &&
+					    !(story && Mathf.Abs(a) % 40f < 1f)) // in line with its gates
 					{
 						LightPole(poles, new Vector2(a, zc));
 						Solid(Child(parent, "Solid_PoleBase").gameObject, new Vector3(a, FloorY + 0.4f, zc), new Vector3(0.8f, 0.8f, 0.8f), blocksBullets: true);
@@ -486,6 +608,7 @@ namespace Crowds.EditorTools
 			// Lane paint: direction arrows on the main lanes and stop bars at the cross aisles.
 			foreach (float z in new[] { -29.5f, -11.5f, 11.5f, 29.5f, -46f, 46f })
 				for (float x = -50f; x <= 50f; x += 25f)
+					if (Mathf.Abs(z) < LotZ - 4f && Mathf.Abs(x) < LotX - 4f)
 					Arrow(paint, _lineWhite, new Vector2(x, z), new Vector2(Mathf.Sign(z), 0f));
 		}
 
@@ -589,7 +712,7 @@ namespace Crowds.EditorTools
 			_redTrim = Mat("Diner_RedTrim", new Color(0.75f, 0.06f, 0.08f), 0.2f, 0.6f);
 			_windowWarm = Mat("Diner_WindowWarm", new Color(0.95f, 0.8f, 0.5f), 0f, 0.8f, new Color(1.4f, 1.05f, 0.55f));
 			_roof = Mat("Diner_Roof", new Color(0.25f, 0.25f, 0.27f), 0.3f, 0.3f);
-			_doorGlass = Mat("Diner_DoorGlass", new Color(0.6f, 0.7f, 0.75f), 0.1f, 0.9f, new Color(0.7f, 0.6f, 0.4f));
+			_doorGlass = Mat("Diner_SmokedGlass", new Color(.21f, .34f, .37f), .22f, .78f, new Color(.044f, .071f, .074f));
 			_neonRed = Mat("Diner_NeonRed", new Color(1f, 0.15f, 0.15f), 0f, 0.5f, new Color(3.2f, 0.35f, 0.3f));
 			_neonPink = Mat("Diner_NeonPink", new Color(1f, 0.3f, 0.7f), 0f, 0.5f, new Color(2.6f, 0.6f, 1.7f));
 			_signBoard = Mat("Diner_SignBoard", new Color(0.08f, 0.08f, 0.1f), 0.4f, 0.4f);

@@ -109,7 +109,7 @@ namespace Crowds.EditorTools
 					var lamp = (GameObject)PrefabUtility.InstantiatePrefab(lampPrefab, street);
 					lamp.transform.position = V(x, -8.6f);
 					PointLight(street, "LampLight", new Vector3(x, FloorY + SuburbLevelsBuilder.LampHeadY - 0.3f, -8.6f + SuburbLevelsBuilder.LampHeadZ),
-						new Color(1f, 0.74f, 0.45f), 9f, 13f);
+						LampColor, 9f, 13f);
 				}
 
 			Collapse(l, random);
@@ -146,7 +146,7 @@ namespace Crowds.EditorTools
 			Combine(forest, street, Name + "_Forest", false);
 		}
 
-		private static Light PointLight(Transform parent, string name, Vector3 position, Color color, float intensity, float range)
+		internal static Light PointLight(Transform parent, string name, Vector3 position, Color color, float intensity, float range)
 		{
 			var light = Child(parent, name).gameObject.AddComponent<Light>();
 			light.transform.position = position;
@@ -297,14 +297,14 @@ namespace Crowds.EditorTools
 			PointLight(pickup, "TailGlow", default, new Color(1f, 0.12f, 0.06f), 2.4f, 4f).transform.localPosition = new Vector3(0f, 0.7f, -3.5f);
 		}
 
-		private static void Glow(Transform car, Material m, Vector3 at, float yaw, float w, float h)
+		internal static void Glow(Transform car, Material m, Vector3 at, float yaw, float w, float h)
 		{
 			var go = Primitive(PrimitiveType.Quad, "Lamp", car, m, at, Quaternion.Euler(0f, yaw, 0f), new Vector3(w, h, 1f));
 			go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 			go.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
 		}
 
-		private static void MeshChild(Transform parent, string name, Mesh mesh, Material m, Vector3 at, Quaternion rotation)
+		internal static void MeshChild(Transform parent, string name, Mesh mesh, Material m, Vector3 at, Quaternion rotation)
 		{
 			var go = Child(parent, name).gameObject;
 			go.transform.SetLocalPositionAndRotation(at, rotation);
@@ -370,22 +370,26 @@ namespace Crowds.EditorTools
 			var outdoor = line.gameObject.AddComponent<OutdoorLight>();
 			SetField(outdoor, "_lighting", lighting);
 			SetField(outdoor, "_roof", _roofRenderer);
-			SetField(outdoor, "_look", new NightLighting.Look
-			{
-				Sun = new Color(0.58f, 0.68f, 1f),
-				SunIntensity = 0.75f,
-				Sky = new Color(0.17f, 0.21f, 0.35f),
-				Equator = new Color(0.13f, 0.15f, 0.25f),
-				Ground = new Color(0.07f, 0.07f, 0.1f),
-				Fog = new Color(0.028f, 0.036f, 0.065f),
-				FogDensity = 0.013f,
-			});
+			SetField(outdoor, "_look", StreetNight);
 			EditorUtility.SetDirty(outdoor);
 		}
 
+		/// <summary>The night outside the tunnel, the same on both its ends (the next level: HighwayLevelBuilder).</summary>
+		internal static readonly NightLighting.Look StreetNight = new()
+		{
+			Sun = new Color(0.58f, 0.68f, 1f),
+			SunIntensity = 0.75f,
+			Sky = new Color(0.17f, 0.21f, 0.35f),
+			Equator = new Color(0.13f, 0.15f, 0.25f),
+			Ground = new Color(0.07f, 0.07f, 0.1f),
+			Fog = new Color(0.028f, 0.036f, 0.065f),
+			FogDensity = 0.013f,
+		};
+		internal static readonly Color LampColor = new(1f, 0.74f, 0.45f);
+
 		// ================================================================== lines (created once, then edited in the Inspector)
 
-		private static DialogueConfig RayLines(string name, params string[] lines)
+		internal static DialogueConfig RayLines(string name, params string[] lines)
 		{
 			var ray = WinterLevelBuilder.Hero();
 			var script = new (DialogueSpeaker, string)[lines.Length];

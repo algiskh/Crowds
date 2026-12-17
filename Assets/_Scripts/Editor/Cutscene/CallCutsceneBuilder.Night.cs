@@ -27,7 +27,7 @@ namespace Crowds.EditorTools
 		private static readonly List<CutscenePlayer.Line> _lines = new();
 		private static readonly List<CutscenePlayer.Noise> _noises = new();
 
-		private static CutsceneMover.Key K(float time, Vector3 position, Vector3 euler = default, bool stop = false, bool cut = false, bool go = false) =>
+		internal static CutsceneMover.Key K(float time, Vector3 position, Vector3 euler = default, bool stop = false, bool cut = false, bool go = false) =>
 			new() { Time = time, Position = position, Euler = euler, Stop = stop, Cut = cut, Go = go };
 
 		private static CutsceneMover Mover(Component thing, params CutsceneMover.Key[] keys)
@@ -165,7 +165,7 @@ namespace Crowds.EditorTools
 			ray.transform.SetLocalPositionAndRotation(seat, Quaternion.identity);
 		}
 
-		private static AvatarMask PhoneMask()
+		internal static AvatarMask PhoneMask()
 		{
 			const string path = "Assets/_Animations/Cutscene/Ray_PhoneMask.mask";
 			var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(path);

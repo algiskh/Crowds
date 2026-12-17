@@ -502,7 +502,8 @@ namespace ECS
 			// --- Weapon/muzzle ---
 			ref var muzzle = ref _world.CreateSimpleEntity<WeaponComponent>();
 			muzzle.Weapon = _player.Weapon;
-			muzzle.GunConfig = _mainHolder.GunConfigHolder.GetConfig("Pistol");
+			var startGun = _activeLevelConfig != null ? _activeLevelConfig.StartGun : null;
+			muzzle.GunConfig = startGun != null ? startGun : _mainHolder.GunConfigHolder.GetConfig("Pistol");
 			muzzle.CurrentMagazineCount = muzzle.GunConfig.MagazineCapacity;
 			ref var reloadingComponent = ref _world.GetPool<ReloadingComponent>().Add(playerEntity);
 			reloadingComponent.ReloadTime = 0;
@@ -510,7 +511,7 @@ namespace ECS
 			// --- Ammo reserve per caliber: the starting reserve goes into the starting weapon's caliber ---
 			ref var ammoInventory = ref _world.CreateSimpleEntity<AmmoInventoryComponent>();
 			ammoInventory.Ammo = new Dictionary<Caliber, int>();
-			ammoInventory.Add(muzzle.GunConfig.Caliber, _mainHolder.StartAmmo);
+			ammoInventory.Add(muzzle.GunConfig.Caliber, startGun != null && _activeLevelConfig.StartGunAmmo > 0 ? _activeLevelConfig.StartGunAmmo : _mainHolder.StartAmmo);
 
 			_weaponView.SetWeaponView(muzzle.GunConfig, ammoInventory.Get(muzzle.GunConfig.Caliber));
 
@@ -682,6 +683,7 @@ namespace ECS
 			mission.Lights = FindFirstObjectByType<TunnelLights>();
 			mission.Collapse = FindFirstObjectByType<TunnelCollapse>();
 			mission.Feast = FindFirstObjectByType<FeastPoint>();
+			mission.Crowd = FindFirstObjectByType<WaitingCrowd>();
 			mission.CollectedKeys = new HashSet<string>();
 			mission.OpenedGates = new HashSet<string>();
 		}
@@ -744,6 +746,7 @@ namespace ECS
 				.Add(new BossChargeSystem()) // mob bosses: telegraphed charge (trailer park fatman)
 				.Add(new VehicleWreckSystem()) // cars smashed by a charge: tumble off and burst
 				.Add(new CorpseEatingSystem()) // zombies eat the fallen player / allies (after the attackers, before MoveSystem)
+				.Add(new WaitingCrowdSystem()) // a crowd busy with something until the player has had his say (before MoveSystem)
 				.Add(new FeastSystem()) // the zombie of a FeastPoint eats until the player's lines wake it (before MoveSystem)
 				.Add(new MoveSystem())
 				.Add(new MobSkidSystem()) // after MoveSystem (overrides its facing), before AnimationSystem/CrowdRenderSystem

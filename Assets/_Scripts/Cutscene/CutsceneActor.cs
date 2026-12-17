@@ -108,12 +108,14 @@ public sealed class CutsceneActor : MonoBehaviour
 		Release();
 	}
 
-	public void Hold(Transform held, Transform hand, Vector3 grip, Quaternion turn, float from)
+	public void Hold(Transform held, Transform hand, Vector3 grip, Quaternion turn, float from, float fade = 0f, float to = 0f)
 	{
 		_held = held;
 		_holdingHand = hand;
 		_grip = grip;
 		_holdFrom = from;
+		_holdFade = fade;
+		_holdTo = to;
 		_gripTurn = turn;
 	}
 
@@ -139,18 +141,27 @@ public sealed class CutsceneActor : MonoBehaviour
 		// On top of the pose, in the character's own axes: the bones of different rigs point anywhere.
 		Vector3 right = transform.right, up = transform.up;
 		if (_chest != null && _breath > 0f)
-			_chest.rotation = Quaternion.AngleAxis(-_breath * (0.5f + 0.5f * Mathf.Sin(time * 1.65f)), right) * _chest.rotation;
+			_chest.rotation = Quaternion.AngleAxis(-_breath * life * (0.5f + 0.5f * Mathf.Sin(time * 1.65f)), right) * _chest.rotation;
 		if (_chest != null && curl > 0f)
 			_chest.rotation = Quaternion.AngleAxis(curl, right) * _chest.rotation;
 		if (_head != null && _headSway > 0f)
-			_head.rotation = Quaternion.AngleAxis((Mathf.PerlinNoise(time * 0.35f, 3.7f) - 0.5f) * 2f * _headSway, up) *
-			                 Quaternion.AngleAxis((Mathf.PerlinNoise(8.1f, time * 0.4f) - 0.5f) * 2f * _headSway, right) * _head.rotation;
+			_head.rotation = Quaternion.AngleAxis((Mathf.PerlinNoise(time * 0.35f, 3.7f) - 0.5f) * 2f * _headSway * life, up) *
+			                 Quaternion.AngleAxis((Mathf.PerlinNoise(8.1f, time * 0.4f) - 0.5f) * 2f * _headSway * life, right) * _head.rotation;
 		if (_hand != null && press > 0f)
 			_hand.rotation = Quaternion.AngleAxis(_press * press, right) * _hand.rotation;
 		if (_held != null && _holdingHand != null && time >= _holdFrom)
 		{
-			_holdingHand.rotation = _held.rotation * Quaternion.Inverse(_gripTurn);
-			Reach(_holdingHand, _held.position - _holdingHand.rotation * _grip);
+			float share = _holdFade > 0f ? Ease((time - _holdFrom) / _holdFade) : 1f;
+			if (_holdTo > 0f)
+				share *= _holdFade > 0f ? 1f - Ease((time - _holdTo) / _holdFade) : time < _holdTo ? 1f : 0f;
+			if (share > 0f)
+			{
+				var turn = _held.rotation * Quaternion.Inverse(_gripTurn);
+				var at = _held.position - turn * _grip;
+				var free = _holdingHand.position;
+				_holdingHand.rotation = Quaternion.Slerp(_holdingHand.rotation, turn, share);
+				Reach(_holdingHand, Vector3.Lerp(free, at, share));
+			}
 		}
 	}
 

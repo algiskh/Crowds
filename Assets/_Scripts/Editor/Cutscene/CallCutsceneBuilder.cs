@@ -102,7 +102,7 @@ namespace Crowds.EditorTools
 			return m;
 		}
 
-		private static Material Own(string name, string shader)
+		internal static Material Own(string name, string shader)
 		{
 			string path = $"{Materials}/{name}.mat";
 			var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -148,7 +148,7 @@ namespace Crowds.EditorTools
 			return go;
 		}
 
-		private static Light Lamp(string name, Transform parent, LightType type, Vector3 position, Color color, float intensity, float range, bool shadows = false)
+		internal static Light Lamp(string name, Transform parent, LightType type, Vector3 position, Color color, float intensity, float range, bool shadows = false)
 		{
 			var light = new GameObject(name).AddComponent<Light>();
 			light.transform.SetParent(parent, false);
@@ -171,7 +171,7 @@ namespace Crowds.EditorTools
 			return light;
 		}
 
-		private static void Fill<T>(SerializedProperty array, IReadOnlyList<T> items) where T : Object
+		internal static void Fill<T>(SerializedProperty array, IReadOnlyList<T> items) where T : Object
 		{
 			array.arraySize = items.Count;
 			for (int i = 0; i < items.Count; i++)
@@ -295,7 +295,7 @@ namespace Crowds.EditorTools
 		}
 
 		// The PC settings + shadows from lamps: the light of the television needs them, the game doesn't.
-		private static RenderPipelineAsset Pipeline()
+		internal static RenderPipelineAsset Pipeline()
 		{
 			if (AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(PipelinePath) == null)
 				AssetDatabase.CopyAsset("Assets/Settings/PC_RPAsset.asset", PipelinePath);
@@ -309,7 +309,7 @@ namespace Crowds.EditorTools
 			return asset;
 		}
 
-		private static VolumeProfile Profile()
+		internal static VolumeProfile Profile()
 		{
 			var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
 			if (profile == null)

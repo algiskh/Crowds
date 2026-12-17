@@ -43,6 +43,7 @@ public sealed class LevelGate : MonoBehaviour
 	private string _closeMessage = string.Empty;
 
 	[SerializeField, BoxGroup("View"), Required] private Transform _panel;
+	[SerializeField, BoxGroup("View")] private ParticleSystem _openEffect;
 	[SerializeField, BoxGroup("View")] private NavMeshObstacle _obstacle;
 	[SerializeField, BoxGroup("View"), MinValue(0.05f)] private float _openTime = 1f;
 	[SerializeField, BoxGroup("View"), Tooltip("How far the panel sinks when open.")] private float _sinkDepth = 3f;
@@ -146,6 +147,7 @@ public sealed class LevelGate : MonoBehaviour
 		if (_lockedIndicator != null)
 			_lockedIndicator.SetActive(false);
 		PlaySound(_openSound);
+		if (_openEffect != null) _openEffect.Play(true);
 	}
 
 	/// <summary>Fully open at once, silently (checkpoint restore: the gate was open when the checkpoint was taken).</summary>
