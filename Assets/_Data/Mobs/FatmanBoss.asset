@@ -26,9 +26,9 @@ MonoBehaviour:
   _deathEffectId: zombie_dead_fatman
   _crowdLibrary: {fileID: 0}
   _skidAnimationSpeed: 1
-  _tint: {r: 1, g: 0.82, b: 0.7, a: 1}
+  _tint: {r: 1, g: 1, b: 1, a: 1}
   _scale: 1.2
-  _headwear: {fileID: 7033911146353756589, guid: 71fa116783c51ca46a271ac7cbb73c74, type: 3}
+  _headwear: {fileID: 0}
   _heavyStride: 1.5
   _heavySteps:
   - {fileID: 8300000, guid: 8bc6abfb19640454fad091011447efbd, type: 3}
@@ -39,7 +39,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 04a259902b02ddc42afbee38f1890d5e, type: 3}
   - {fileID: 8300000, guid: 1e72351ee2c8f5f468aeac3ed20bf7af, type: 3}
   - {fileID: 8300000, guid: b59f358e950c3c54b8c6ef8bedff05a4, type: 3}
-  _deathAnimationTime: 3.6
+  _deathAnimationTime: 3.5666668
   _keepBody: 1
   _attackRange: 2.5
   _meleeConfig: {fileID: 11400000, guid: d73222c4e3bcfe94d8d45c553f01df34, type: 2}

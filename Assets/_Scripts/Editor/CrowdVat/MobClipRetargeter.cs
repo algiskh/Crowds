@@ -8,9 +8,10 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Moves a clip from one Mixamo rig to another with the same bone names: both models stand in the T-pose, so every bone gets
-	/// the world-space turn the source bone made from its rest pose; the hips' path is scaled by the hips' height. The whole
-	/// body is then lifted by its lowest vertex in each frame, so a fat belly lies on the floor, not in it.
-	/// For a mob that lacks a clip of its own (the fat boss's fall); a real Mixamo download beats it.
+	/// the world-space turn the source bone made from its rest pose; the hips' path is scaled by the hips' height. Arms and
+	/// legs first take the source's rest direction (auto-rigged T-poses differ: drooping arms would end up in the belly);
+	/// fingers the source lacks follow its index finger. The whole body is then lifted by its lowest vertex in each frame,
+	/// so a fat belly lies on the floor, not in it. For a mob that lacks clips of its own (the fat boss).
 	/// </summary>
 	public static class MobClipRetargeter
 	{
@@ -22,12 +23,19 @@ namespace Crowds.EditorTools
 		/// <param name="clipPath">The .anim to write (overwritten in place).</param>
 		public static AnimationClip Retarget(string sourceModel, string sourceClipFbx, string targetModel, string clipPath)
 		{
+			var motion = AssetDatabase.LoadAllAssetsAtPath(sourceClipFbx).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__"));
+			return Retarget(sourceModel, motion, targetModel, clipPath, false);
+		}
+
+		/// <param name="keepAir">true = the lowest point follows the source's (a run keeps its airborne phase);
+		/// false = the body touches the floor in every frame (a fall).</param>
+		public static AnimationClip Retarget(string sourceModel, AnimationClip motion, string targetModel, string clipPath, bool keepAir)
+		{
 			var sourceAsset = AssetDatabase.LoadAssetAtPath<GameObject>(sourceModel);
 			var targetAsset = AssetDatabase.LoadAssetAtPath<GameObject>(targetModel);
-			var motion = AssetDatabase.LoadAllAssetsAtPath(sourceClipFbx).OfType<AnimationClip>().FirstOrDefault(c => !c.name.StartsWith("__"));
 			if (sourceAsset == null || targetAsset == null || motion == null)
 			{
-				Debug.LogError($"[Retarget] Missing: {sourceModel}, {sourceClipFbx} or {targetModel}.");
+				Debug.LogError($"[Retarget] Missing: {sourceModel}, the clip or {targetModel} ({clipPath}).");
 				return null;
 			}
 
@@ -43,13 +51,15 @@ namespace Crowds.EditorTools
 					sourceBones[t.name] = t;
 				// Parents come before children in this order.
 				var pairs = target.GetComponentsInChildren<Transform>()
-					.Where(t => t != target.transform && t.name.StartsWith("mixamorig") && sourceBones.ContainsKey(t.name))
-					.Select(t => (from: sourceBones[t.name], to: t, fromRest: sourceBones[t.name].rotation, toRest: t.rotation,
-						path: AnimationUtility.CalculateTransformPath(t, target.transform))).ToList();
+					.Where(t => t != target.transform && t.name.StartsWith("mixamorig") && FindSource(t.name, sourceBones) != null)
+					.Select(t => (from: FindSource(t.name, sourceBones), to: t))
+					.Select(p => (p.from, p.to, fromRest: p.from.rotation, toRest: RestAlign(p.to, sourceBones) * p.to.rotation,
+						path: AnimationUtility.CalculateTransformPath(p.to, target.transform))).ToList();
 				var hips = pairs.First(p => p.to.name.EndsWith("Hips"));
 				Vector3 fromHips = hips.from.position, toHips = hips.to.position;
 				float ratio = toHips.y / fromHips.y;
 				var skins = target.GetComponentsInChildren<SkinnedMeshRenderer>();
+				var sourceSkins = source.GetComponentsInChildren<SkinnedMeshRenderer>();
 
 				int frames = Mathf.CeilToInt(motion.length * Fps) + 1;
 				var rotations = pairs.Select(_ => new Quaternion[frames]).ToArray();
@@ -68,15 +78,7 @@ namespace Crowds.EditorTools
 						rotations[i][f] = local;
 					}
 					hips.to.position = positions[f] = toHips + (hips.from.position - fromHips) * ratio;
-					float lowest = float.MaxValue;
-					foreach (var skin in skins)
-					{
-						skin.BakeMesh(baked, true);
-						var matrix = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
-						foreach (var v in baked.vertices)
-							lowest = Mathf.Min(lowest, matrix.MultiplyPoint3x4(v).y);
-					}
-					lift[f] = -lowest;
+					lift[f] = (keepAir ? Lowest(sourceSkins, baked) * ratio : 0f) - Lowest(skins, baked);
 				}
 
 				var clip = new AnimationClip { frameRate = Fps };
@@ -91,7 +93,7 @@ namespace Crowds.EditorTools
 						sum += lift[k];
 					var local = hips.to.parent.InverseTransformPoint(positions[f] + Vector3.up * (sum / n));
 					for (int a = 0; a < 3; a++)
-						keys[a].AddKey(new Keyframe(f / Fps, local[a]));
+						keys[a].AddKey(new Keyframe(Mathf.Min(f / Fps, motion.length), local[a]));
 				}
 				string[] axes = { "x", "y", "z", "w" };
 				for (int a = 0; a < 3; a++)
@@ -101,10 +103,13 @@ namespace Crowds.EditorTools
 					{
 						var curve = new AnimationCurve();
 						for (int f = 0; f < frames; f++)
-							curve.AddKey(new Keyframe(f / Fps, rotations[i][f][a]));
+							curve.AddKey(new Keyframe(Mathf.Min(f / Fps, motion.length), rotations[i][f][a]));
 						clip.SetCurve(pairs[i].path, typeof(Transform), "localRotation." + axes[a], curve);
 					}
 				clip.EnsureQuaternionContinuity();
+				var settings = AnimationUtility.GetAnimationClipSettings(clip);
+				settings.loopTime = AnimationUtility.GetAnimationClipSettings(motion).loopTime;
+				AnimationUtility.SetAnimationClipSettings(clip, settings);
 
 				var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
 				clip.name = Path.GetFileNameWithoutExtension(clipPath);
@@ -129,6 +134,51 @@ namespace Crowds.EditorTools
 				Object.DestroyImmediate(target);
 				Object.DestroyImmediate(baked);
 			}
+		}
+
+		// The same bone, or the index finger's one for the fingers a simpler hand rig doesn't have.
+		private static Transform FindSource(string bone, Dictionary<string, Transform> bones)
+		{
+			if (bones.TryGetValue(bone, out var found))
+				return found;
+			foreach (var finger in new[] { "Middle", "Ring", "Pinky" })
+				if (bone.Contains("Hand" + finger))
+					return bones.TryGetValue(bone.Replace("Hand" + finger, "HandIndex"), out found) ? found : null;
+			return null;
+		}
+
+		// The turn that brings a limb's rest direction to the source's; hands and fingers go with the forearm, the rest stays.
+		private static Quaternion RestAlign(Transform bone, Dictionary<string, Transform> bones)
+		{
+			for (var t = bone; t != null; t = t.parent)
+			{
+				string side = t.name.Contains("Left") ? "Left" : t.name.Contains("Right") ? "Right" : null;
+				if (side == null || t.name.EndsWith("Foot") || t.name.Contains("Toe") || t.name.EndsWith("Shoulder"))
+					return Quaternion.identity;
+				string part = t.name.Substring(t.name.IndexOf(side) + side.Length);
+				string child = part == "Arm" ? "ForeArm" : part == "ForeArm" ? "Hand" : part == "UpLeg" ? "Leg" : part == "Leg" ? "Foot" : null;
+				if (child == null)
+					continue; // hand, fingers
+				string prefix = t.name.Substring(0, t.name.Length - part.Length);
+				var tip = t.Find(prefix + child);
+				if (tip == null || !bones.TryGetValue(t.name, out var from) || !bones.TryGetValue(prefix + child, out var fromTip))
+					return Quaternion.identity;
+				return Quaternion.FromToRotation(tip.position - t.position, fromTip.position - from.position);
+			}
+			return Quaternion.identity;
+		}
+
+		private static float Lowest(SkinnedMeshRenderer[] skins, Mesh baked)
+		{
+			float lowest = float.MaxValue;
+			foreach (var skin in skins)
+			{
+				skin.BakeMesh(baked, true);
+				var matrix = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
+				foreach (var v in baked.vertices)
+					lowest = Mathf.Min(lowest, matrix.MultiplyPoint3x4(v).y);
+			}
+			return lowest;
 		}
 	}
 }

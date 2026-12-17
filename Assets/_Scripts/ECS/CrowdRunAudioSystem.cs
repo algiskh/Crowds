@@ -16,7 +16,8 @@ namespace ECS
 	/// <see cref="CrowdRunSettings.HeavyVoices"/> nearest within HeavyRadius; each frame their travelled distance
 	/// fires a low-pitched concrete footstep every stride (louder the closer, panned, ducked under the stampede) — slow
 	/// fatmen weigh little in the loops, so a couple of them used to be silent. A mob with its own recordings
-	/// (<see cref="MobConfig.HeavySteps"/>, a boss) plays those instead, at their own pitch and at full volume.
+	/// (<see cref="MobConfig.HeavySteps"/>, a boss) plays those instead, at their own pitch, at full volume and from farther
+	/// away; with a <see cref="StepTrack"/> exactly when a foot of its animation lands, whatever distance it covers.
 	/// On snow (the surface under the player) the same step-by-step voices go to the nearest zombies of any kind, with
 	/// the snow clips, in place of the runner loop; the stampede loop is the snow one.
 	/// </summary>
@@ -41,11 +42,13 @@ namespace ECS
 			public float Stride, Travelled;
 			public bool Heavy;
 			public AudioClip[] Clips; // own recordings; null = the shared ones
+			public StepTrack Track;   // own recordings only: steps by the animation; null = by distance
 			public float LastTime;
 			public Vector3 Last;
 		}
 		private const int MaxStompers = 4;
-		private const float OwnStepGap = 0.27f; // s; a charging boss covers its stride 10 times a second
+		private const float OwnStepGap = 0.27f; // s; a charging boss covers its stride 10 times a second (no StepTrack)
+		private const float OwnStepRadius = 1.6f; // × HeavyRadius: a boss is heard across his platform
 		private readonly Stomper[] _stompers = new Stomper[MaxStompers];
 		private readonly Stomper[] _scanned = new Stomper[MaxStompers];
 		private readonly float[] _scannedDistance = new float[MaxStompers];
@@ -192,8 +195,9 @@ namespace ECS
 				offset.y = 0f;
 				float sqr = offset.sqrMagnitude;
 				float stride = mob.Config.HeavyStride;
-				if (heavyMax > 0 && (stride > 0f || snowSteps) && sqr <= heavySqr)
-					KeepNearest(ref heavy, heavyMax, transform, stride > 0f ? stride : _settings.SnowStride, stride > 0f, mob.Config.HeavySteps, sqr);
+				var own = mob.Config.HeavySteps is { Length: > 0 } clips ? clips : null;
+				if (heavyMax > 0 && (stride > 0f || snowSteps) && sqr <= (own != null ? heavySqr * OwnStepRadius * OwnStepRadius : heavySqr))
+					KeepNearest(ref heavy, heavyMax, transform, stride > 0f ? stride : _settings.SnowStride, stride > 0f, own, sqr);
 				if (sqr > farSqr)
 					continue;
 				float distance = Mathf.Sqrt(sqr);
@@ -234,7 +238,8 @@ namespace ECS
 			_scanned[i].Transform = transform;
 			_scanned[i].Stride = stride;
 			_scanned[i].Heavy = isHeavy;
-			_scanned[i].Clips = own != null && own.Length > 0 ? own : null;
+			_scanned[i].Clips = own;
+			_scanned[i].Track = own != null && transform.TryGetComponent<StepTrack>(out var track) ? track : null;
 		}
 
 		// The new nearest list keeps the step progress of mobs it already had (no extra stomp on every scan).
@@ -262,6 +267,7 @@ namespace ECS
 				t.Stride = _scanned[i].Stride;
 				t.Heavy = _scanned[i].Heavy;
 				t.Clips = _scanned[i].Clips;
+				t.Track = _scanned[i].Track;
 				t.LastTime = _scanned[i].LastTime;
 				t.Travelled = _scanned[i].Travelled;
 				t.Last = _scanned[i].Last;
@@ -293,10 +299,14 @@ namespace ECS
 				if (step > 2f) // pooled and respawned elsewhere
 					continue;
 				s.Travelled += step;
-				if (s.Travelled < s.Stride)
+				if (s.Track != null ? !s.Track.Stepped() : s.Travelled < s.Stride)
 					continue;
 				var clips = s.Clips ?? shared;
-				if (s.Clips != null)
+				if (s.Track != null)
+				{
+					s.Travelled = 0f;
+				}
+				else if (s.Clips != null)
 				{
 					if (Time.time - s.LastTime < OwnStepGap)
 						continue;
@@ -311,7 +321,7 @@ namespace ECS
 				var offset = position - playerPosition;
 				offset.y = 0f;
 				float distance = offset.magnitude;
-				float r = _settings.HeavyRadius;
+				float r = s.Clips != null ? _settings.HeavyRadius * OwnStepRadius : _settings.HeavyRadius;
 				float volume = (s.Clips != null ? 1f : s.Heavy ? _settings.HeavyVolume : _settings.SnowStepVolume) * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(r * 0.25f, r, distance)))
 				               * (1f - _settings.HeavyCrowdDuck * _crowdLevel);
 				if (volume < SilentVolume)
@@ -328,7 +338,7 @@ namespace ECS
 				source.panStereo = distance > 0.01f ? Vector3.Dot(offset / distance, right) * _settings.Pan : 0f;
 				source.Play();
 				if (s.Clips != null && Crowds.Bench.BenchRunner.Active)
-					Debug.Log($"[Sfx] own step: {source.clip.name}, volume {volume:0.00}, {distance:0.0} m");
+					Debug.Log($"[Sfx] own step: {source.clip.name}, t {Time.time:0.00}, volume {volume:0.00}, {distance:0.0} m");
 			}
 		}
 

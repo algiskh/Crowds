@@ -35,6 +35,8 @@ public sealed class Boss : MonoBehaviour
 	private int _broodMaxAlive = 4;
 	[SerializeField, BoxGroup("Rage"), Min(0f), Tooltip("Distance from the boss's centre where the blobs come out (m, outside its footprint).")]
 	private float _broodRadius = 2.6f;
+	[SerializeField, BoxGroup("Rage"), Tooltip("Blobs come out only after a charge that hit no obstacle (BossCharge), BroodBurst at a time, not by the timer.")]
+	private bool _broodAfterCharge;
 
 	public string DisplayName => _displayName;
 	public string ZoneId => _zoneId;
@@ -47,6 +49,7 @@ public sealed class Boss : MonoBehaviour
 	public float BroodInterval => _broodInterval;
 	public int BroodMaxAlive => _broodMaxAlive;
 	public float BroodRadius => _broodRadius;
+	public bool BroodAfterCharge => _broodAfterCharge;
 
 #if UNITY_EDITOR
 	private void OnDrawGizmosSelected()

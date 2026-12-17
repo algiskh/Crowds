@@ -10,7 +10,8 @@ namespace ECS
 	/// The charge of a mob boss (BossChargeComponent on a melee mob with Boss + BossCharge; now the trailer park's
 	/// fatman): Idle (regular chase and swings of MeleeAttackerSystem) → Windup when the player is in range with nothing
 	/// between them: stands, the ground strip tracks the player and then locks → Dash along the strip: hits the player
-	/// once, ends at its length → Recover, or stops at a car / wall → Stun (dazed, open to fire) → Idle. A WreckableVehicle in the way is smashed (VehicleWreckSystem).
+	/// once, ends at its length → Recover, or stops at a car / wall → Stun (dazed, open to fire) → Idle.
+	/// In the second phase (Boss.RageHealth) a run that hit no obstacle ends in Celebrate: the victory dance, during which Boss.Brood comes out. A WreckableVehicle in the way is smashed (VehicleWreckSystem).
 	/// While it lasts the swing state machine is held in its Cooldown, which also keeps the mob from walking.
 	/// Registered after BossSystem (engagement) and before MoveSystem. See Docs/BossFeature.md ▸ Charge.
 	/// </summary>
@@ -106,6 +107,8 @@ namespace ECS
 						if (charge.Timer > 0f)
 							break;
 						view.HideTelegraph();
+						if (Crowds.Bench.BenchRunner.Active)
+							Debug.Log($"[Boss] run from {body.position} along {charge.Direction}, {charge.Length:0.0} m");
 						charge.Phase = BossChargePhase.Dash;
 						charge.Timer = charge.Length / view.Speed;
 						charge.HitPlayer = false;
@@ -130,6 +133,8 @@ namespace ECS
 							damage.SourcePosition = body.position;
 							Effect(world, view.ImpactEffectId, playerPos);
 						}
+						if (Crowds.Bench.BenchRunner.Active && (crashed || charge.Timer <= 0f))
+							Debug.Log($"[Boss] {(crashed ? "ran into an obstacle" : "ran free")} at {body.position}, {charge.Timer * view.Speed:0.0} m left");
 						if (crashed)
 						{
 							Effect(world, view.ImpactEffectId, body.position + charge.Direction);
@@ -147,15 +152,29 @@ namespace ECS
 						else if (charge.Timer <= 0f)
 						{
 							view.SetRunning(false);
-							charge.Phase = BossChargePhase.Recover;
-							charge.Timer = view.RecoverTime;
-							Animate(animationPool, entity, AnimationType.Idle);
+							bool celebrates = bossPool.Get(entity).Enraged;
+							charge.Phase = celebrates ? BossChargePhase.Celebrate : BossChargePhase.Recover;
+							charge.Timer = celebrates ? view.CelebrateTime : view.RecoverTime;
+							charge.BroodReleased = false;
+							Animate(animationPool, entity, celebrates && MobClips.Has(mob, crowdPool, entity, AnimationType.Victory)
+								? AnimationType.Victory : AnimationType.Idle);
 						}
 						break;
 					}
 
 					case BossChargePhase.Stun:
 					case BossChargePhase.Recover:
+					case BossChargePhase.Celebrate:
+						if (charge.Phase == BossChargePhase.Celebrate && distance > 0.1f) // to the player's face
+							body.rotation = Quaternion.RotateTowards(body.rotation, Quaternion.LookRotation(toPlayer), 360f * dt);
+						if (charge.Phase == BossChargePhase.Celebrate && !charge.BroodReleased &&
+						    charge.Timer <= view.CelebrateTime - view.BroodDelay)
+						{
+							charge.BroodReleased = true;
+							var boss = bossPool.Get(entity).View;
+							if (!failing && boss != null && boss.BroodAfterCharge)
+								BossSystem.ReleaseBrood(world, boss, playerPos, boss.BroodBurst);
+						}
 						if (charge.Timer > 0f)
 							break;
 						charge.Phase = BossChargePhase.Idle;
@@ -170,14 +189,36 @@ namespace ECS
 		private static bool IsClear(Vector3 from, Vector3 to) =>
 			NavMesh.SamplePosition(from, out var start, 1.5f, NavMesh.AllAreas) &&
 			NavMesh.SamplePosition(to, out var end, 1.5f, NavMesh.AllAreas) &&
-			!NavMesh.Raycast(start.position, end.position, out _, NavMesh.AllAreas);
+			!Blocked(start.position, end.position, out _);
+
+		// NavMesh.Raycast, but a ray running exactly along a seam of the navmesh doesn't count as stopped: the boss used to be
+		// stunned in the open. The holes of real obstacles are wider than SeamStep (they include the agent's radius).
+		private static bool Blocked(Vector3 from, Vector3 to, out Vector3 at)
+		{
+			const float SeamStep = 0.3f;
+			at = to;
+			Vector3 direction = (to - from).normalized;
+			for (int i = 0; i < 8; i++)
+			{
+				if (!NavMesh.Raycast(from, to, out var hit, NavMesh.AllAreas))
+					return false;
+				at = hit.position;
+				if (hit.distance + SeamStep >= Vector3.Distance(from, to))
+					// A short step: look past its end too.
+					return !NavMesh.SamplePosition(hit.position + direction * SeamStep, out _, 0.15f, NavMesh.AllAreas);
+				if (!NavMesh.SamplePosition(hit.position + direction * SeamStep, out var beyond, 0.15f, NavMesh.AllAreas))
+					return true;
+				from = beyond.position;
+			}
+			return true;
+		}
 
 		// The run ends at the first obstacle in its way, or after the full length. With an obstacle the length reaches into it, so
 		// that the dash always gets there before its timer is over.
 		private static float RunLength(Vector3 from, Vector3 direction, float length) =>
 			NavMesh.SamplePosition(from, out var start, 1.5f, NavMesh.AllAreas) &&
-			NavMesh.Raycast(start.position, start.position + direction * (length + CrashSlack), out var hit, NavMesh.AllAreas)
-				? hit.distance + EdgeMargin
+			Blocked(start.position, start.position + direction * (length + CrashSlack), out var at)
+				? Vector3.Distance(start.position, at) + EdgeMargin
 				: length;
 
 		// Moves along the navmesh; true = ran into its edge (a car, a wall).
@@ -186,8 +227,8 @@ namespace ECS
 			Vector3 from = body.position;
 			if (!NavMesh.SamplePosition(from, out var start, 1.5f, NavMesh.AllAreas))
 				return true;
-			bool blocked = NavMesh.Raycast(start.position, start.position + direction * step, out var hit, NavMesh.AllAreas);
-			Vector3 to = blocked ? hit.position : start.position + direction * step;
+			bool blocked = Blocked(start.position, start.position + direction * step, out var at);
+			Vector3 to = blocked ? at : start.position + direction * step;
 			body.position = new Vector3(to.x, from.y, to.z);
 			return blocked;
 		}

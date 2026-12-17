@@ -1679,3 +1679,5 @@ public struct BossChargeComponent
 	public bool HitPlayer;    // Dash: the player was already hit by this run
 }
 #endregion
+	Celebrate, // the same in the second phase: victory dance, blobs come out
+	public bool BroodReleased; // Celebrate: the blobs are out

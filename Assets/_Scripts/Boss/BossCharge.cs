@@ -22,6 +22,10 @@ public sealed class BossCharge : MonoBehaviour
 	private float _stunTime = 2.6f;
 	[SerializeField, BoxGroup("Charge"), Min(0f), Tooltip("Catches its breath after a run that hit nothing (s).")]
 	private float _recoverTime = 0.8f;
+	[SerializeField, BoxGroup("Charge"), Min(0f), Tooltip("Second phase (Boss.RageHealth): celebrates this long after such a run instead (s).")]
+	private float _celebrateTime = 2.6f;
+	[SerializeField, BoxGroup("Charge"), Min(0f), Tooltip("The blobs (Boss.BroodAfterCharge) come out this long after the celebration starts (s).")]
+	private float _broodDelay = 0.7f;
 	[SerializeField, BoxGroup("Charge"), Tooltip("Pause between charges (s), random in [x, y].")]
 	private Vector2 _cooldown = new(5f, 7.5f);
 	[SerializeField, BoxGroup("Charge"), Tooltip("Effect where it hits the player or an obstacle (EffectsHolder id).")]
@@ -53,6 +57,8 @@ public sealed class BossCharge : MonoBehaviour
 	public float CommitTime => Mathf.Min(_commitTime, _windup);
 	public float StunTime => _stunTime;
 	public float RecoverTime => _recoverTime;
+	public float CelebrateTime => _celebrateTime;
+	public float BroodDelay => Mathf.Min(_broodDelay, _celebrateTime);
 	public string ImpactEffectId => _impactEffectId;
 	public AudioClip[] AttackSounds => _attackSounds;
 	public AudioClip[] VehicleHitSounds => _vehicleHitSounds;

@@ -10,7 +10,7 @@ Built by **Tools ▸ Crowds ▸ Levels ▸ Build Trailer Park Level** (`TrailerP
 |---|---|
 | `Props/BoomBarrier.prefab` | `LevelGate` with `_swingAngles`: the panel turns up instead of sinking and stays visible |
 | `Suburb/Prop_PortaToilet.prefab` | portable toilet on the wheelie-bin plastic atlas (`LevelTextures.TrashCans`) |
-| `Mobs/FatmanBoss.prefab`, `_Data/Mobs/FatmanBoss.asset` | the boss, a copy of `FatmanStrong` (added to `MobConfigHolder`) |
+| `Mobs/FatmanBoss.prefab`, `_Data/Mobs/FatmanBoss.asset` | the boss, a copy of `FatmanStrong` with his own model `Assets/Model/BigBobZombie` (added to `MobConfigHolder`); rebuilt alone by **Content ▸ Build Trailer Park Boss** |
 
 ## Layout (runs toward −X = up the screen)
 
@@ -40,9 +40,10 @@ Built by **Tools ▸ Crowds ▸ Levels ▸ Build Trailer Park Level** (`TrailerP
 | level6 | barrier up, until the player is in the lot |
 | level7 | quota: the boss "Большой Боб" + 8 Slow |
 
+Below half health every charge that hits nothing ends with his Victory dance and two blood blobs (`Docs/BossFeature.md` ▸ Celebrate).
 Boss: 5000 HP (about 16 s of nonstop SMG fire with reloads; 1300 was too easy), speed 3.1, scale 1.2, the fatman's swing plus a **charge** (`Docs/BossFeature.md` ▸ Charge). A fence or a car in its way
-stuns it for 2.6 s, the car is smashed (`WreckableVehicle` on every car of the lot), so cover runs out; all pickups carry loot crates. Skinned, not VAT (`_crowdLibrary` empty): the cap `Cap_Trucker` sits on the head bone, and a Mixamo
-clip can go straight into the animator. `BossChargeSystem` plays Run in the windup, Sprint (Mixamo "Mutant Run") in the dash, Skid in the stun.
+stuns it for 2.6 s, the car is smashed (`WreckableVehicle` on every car of the lot), so cover runs out; all pickups carry loot crates. Skinned, not VAT (`_crowdLibrary` empty): the cap is part of the model. His clips
+(`_Animations/Mob/FatmanBoss_<state>.anim`) are the fatman's, moved to his rig by `MobClipRetargeter` on every build. `BossChargeSystem` plays Run in the windup, Sprint (Mixamo "Mutant Run") in the dash, Skid in the stun.
 
 The level ends only after the boss has fallen (3.6 s); his body stays. Sounds: own heavy steps, a roar before the charge, metal + a big explosion
 when he smashes a car, which flies apart (`Docs/BossFeature.md` ▸ Charge).

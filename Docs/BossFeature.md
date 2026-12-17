@@ -49,7 +49,7 @@ A mob boss has no health bar over its head: `MobSpawnSystem.CreateMob` hides it,
 ## Charge (mob bosses)
 
 `BossCharge` (view + tuning) next to `Boss` on a `MeleeMobConfig` mob's prefab, `BossChargeComponent`, `BossChargeSystem`
-(after `BossSystem`, before `MoveSystem`). `Idle → Windup → Dash → Recover | Stun → Idle`:
+(after `BossSystem`, before `MoveSystem`). `Idle → Windup → Dash → Recover | Stun | Celebrate → Idle`:
 
 - **Idle**: the normal chase and swings. A charge starts when the cooldown (5–7.5 s, the first after 2.5 s) is over, the player
   is 5–19 m away and nothing on the navmesh is between them.
@@ -75,12 +75,21 @@ them. Seen in Play mode (bench); a pickup with cargo being rammed is not checked
 
 **Sounds** (clips by `ArtSource/make_combat_sounds.py`, wired by `TrailerParkLevelBuilder`): a random `BossCharge._attackSounds`
 roar at the start of the windup, `_vehicleHitSounds` (metal) when he hits a car, own step recordings `MobConfig._heavySteps`
-instead of the shared low-pitched ones (`Docs/FootstepsFeature.md`).
+instead of the shared low-pitched ones, played when a foot really lands (`StepTrack`, `Docs/FootstepsFeature.md`).
 
 **Death.** `MobConfig.KeepBody` + `DeathAnimationTime`: he falls (state `die` of `FatmanBoss.controller` = the fatman's controller +
 the fall), the body stays until the level ends, and the wave counts him as alive until the fall is over (`WaveQuota.AliveRequired`), so
-the win window opens only after it. The fatman had no fall: `MobClipRetargeter` moves Toxic's "Zombie Dying" to his rig (world-space
-turns from the T-pose, lifted by the lowest vertex so the belly lies on the floor). For another mob without a clip: the same call.
+the win window opens only after it. The fatman had no fall: `MobClipRetargeter` moves Toxic's "Zombie Dying" to the rig of
+Big Bob (`Assets/Model/BigBobZombie`), and the fatman's other clips too (`keepAir`: a run keeps its airborne phase). World-space turns
+from the T-pose, arms and legs aligned to the source's T-pose first, lifted by the lowest vertex so the belly lies on the floor.
+For another mob without a clip: the same call.
+
+**Celebrate** (second phase only, `Boss ▸ Brood After Charge`): after a run that hit nothing he turns to the player, plays Victory for 2.6 s
+(`BossCharge._celebrateTime`) and 0.7 s into it lets out `Brood Burst` blood blobs (2) instead of the timer brood; none over the limit of
+alive ones (8 with split pieces). A stun gives no blobs. Seen in Play mode (bench, `hurt=0.45`).
+
+**Seams.** A navmesh raycast that runs exactly along an edge between polygons reports a hit in the open: he got stunned on flat asphalt.
+`BossChargeSystem.Blocked` ignores a hit with navmesh right behind it.
 
 While it lasts `MeleeAttackerComponent` is held in `Cooldown`: no walking, no swings. Checked on the phone, except the stun.
 

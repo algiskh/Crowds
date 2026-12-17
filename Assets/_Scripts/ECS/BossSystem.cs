@@ -17,7 +17,8 @@ namespace ECS
 	///    shrivel (BossTentacle.Die) and their entities are deleted;
 	///  • second phase (Boss.RageHealth, half the health): the tentacles strike Boss.RageAttackRate times more often and
 	///    blobs (Boss.Brood) fly out of the boss while it is engaged, capped by Boss.BroodMaxAlive. The blobs are extras
-	///    (ExtraMobComponent): the ones left behind a closed gate don't hold a later wave.
+	///    (ExtraMobComponent): the ones left behind a closed gate don't hold a later wave. With Boss.BroodAfterCharge
+	///    they come only after a successful charge (BossChargeSystem calls ReleaseBrood).
 	/// Registered with the mob attackers (after TickSystem, before MoveSystem); damage requests are packed and resolve
 	/// in DamageSystem the same frame. See Docs/BossFeature.md.
 	/// </summary>
@@ -190,17 +191,21 @@ namespace ECS
 				}
 				else if (boss.Engaged && (boss.BroodTimer -= dt) <= 0f)
 					count = 1;
-				if (count == 0 || view.Brood == null)
-					continue;
-
 				// At the cap the timer stays expired: the next blob comes as soon as one dies.
-				count = Mathf.Min(count, view.BroodMaxAlive - CountBrood(world, view.Brood));
-				if (count <= 0)
-					continue;
-				boss.BroodTimer = view.BroodInterval;
-				for (int i = 0; i < count; i++)
-					SpawnBrood(world, view, playerPos, count > 1 ? Mathf.Lerp(-60f, 60f, i / (count - 1f)) : Random.Range(-60f, 60f));
+				if (count > 0 && !view.BroodAfterCharge && ReleaseBrood(world, view, playerPos, count))
+					boss.BroodTimer = view.BroodInterval;
 			}
+		}
+
+		/// <summary>Throws out up to <paramref name="count"/> blobs on the side of the player; false = none (no brood, or the cap is reached).</summary>
+		internal static bool ReleaseBrood(EcsWorld world, Boss view, Vector3 playerPos, int count)
+		{
+			if (view.Brood == null)
+				return false;
+			count = Mathf.Min(count, view.BroodMaxAlive - CountBrood(world, view.Brood));
+			for (int i = 0; i < count; i++)
+				SpawnBrood(world, view, playerPos, count > 1 ? Mathf.Lerp(-60f, 60f, i / (count - 1f)) : Random.Range(-60f, 60f));
+			return count > 0;
 		}
 
 		// Live blobs of the brood, with the pieces they split into.
