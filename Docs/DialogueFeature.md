@@ -40,3 +40,5 @@ turning, no crosshair, no objective banner). The player's death ends the dialogu
 
 Used by the intro's `Talk` phase (`IntroLevel ▸ Dialogue`, `Docs/WinterLevelFeature.md`) and by any stage of a level:
 `DifficultyStage.Dialogue` + `DialogueDelay` (the tunnel, `Docs/TutorialLevelFeature.md`).
+
+**First bite.** `LevelConfig._firstBiteDialogue` is a bark said once, after the first hit from a mob on the level (`FirstBiteSystem`; poison doesn't count, it waits for other lines to end). Used in the tunnel: «Укусил. Он меня укусил!»

@@ -1611,6 +1611,17 @@ public struct AllyComponent
 	public int LastHitCounter;
 	public float HitReaction;
 }
+
+public enum EscortState : byte { Working, Entering, Talking, Waiting, Dead }
+
+/// <summary>The companion to be covered (ECS.EscortSystem), one per level. Health, MoveComponent and ZombieTargetComponent only while Working.</summary>
+public struct EscortComponent
+{
+	public EscortNpc View;
+	public EscortState State;
+	public Quaternion Facing;
+	public float Invulnerability;
+}
 #endregion
 
 #region Perks
@@ -1677,6 +1688,7 @@ public enum BossChargePhase : byte
 	Windup,  // stands, the ground strip tracks the player, then locks
 	Dash,    // runs along the strip
 	Recover, // ran the whole strip
+	Celebrate, // the same in the second phase: victory dance, blobs come out
 	Stun     // ran into a car / a wall
 }
 
@@ -1688,9 +1700,8 @@ public struct BossChargeComponent
 	public float Timer;       // time left in the phase
 	public float Cooldown;    // Idle: until the next charge is allowed
 	public Vector3 Direction; // run direction (flat)
-	Celebrate, // the same in the second phase: victory dance, blobs come out
 	public float Length;      // this run: shorter or a little longer than BossCharge.Length when an obstacle ends it
 	public bool HitPlayer;    // Dash: the player was already hit by this run
+	public bool BroodReleased; // Celebrate: the blobs are out
 }
 #endregion
-	public bool BroodReleased; // Celebrate: the blobs are out

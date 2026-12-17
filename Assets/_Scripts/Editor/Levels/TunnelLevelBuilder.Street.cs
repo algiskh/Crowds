@@ -415,6 +415,9 @@ namespace Crowds.EditorTools
 			"О, человек! Мужик, там въезд завалило, ты не в курсе…",
 			"Так. Ближе не надо. У меня пистолет! Не мой, но заряженный.");
 
+		private static DialogueConfig FirstBiteLines() => RayLines("Tunnel_FirstBite",
+			"Укусил. Он меня укусил!");
+
 		private static DialogueConfig FirstShotLines() => RayLines("Tunnel_FirstShot",
 			"Мистер шериф, честно: он напал на меня первым!");
 	}

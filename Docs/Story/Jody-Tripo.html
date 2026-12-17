@@ -1,0 +1,95 @@
+﻿<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Джоди · Промпт для Kimi и Tripo</title>
+<style>
+*{box-sizing:border-box}body{max-width:900px;margin:auto;padding:4vw;background:#f6f2ec;color:#271c26;font:17px/1.55 system-ui}h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.05em;line-height:1.08;margin:14px 0}b,a{color:#92204d}b{letter-spacing:.13em;font-size:13px}nav{position:sticky;top:0;background:#f6f2ec;padding:12px 0;display:flex;flex-wrap:wrap;gap:8px}button{border:none;background:#872046;color:white;font:600 16px system-ui;padding:13px 18px;border-radius:9px;cursor:pointer}button+button{background:#332936}button:hover{background:#b1255f}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;border-radius:14px;padding:clamp(14px,4vw,36px);font:16px/1.6 system-ui;margin:0 0 24px}#description{color:#43203a}output{font-size:14px;align-self:center}footer{margin-bottom:40px}a{margin-right:16px}
+footer img{display:block;width:100%;height:230px;object-fit:cover;object-position:top;border-radius:10px;margin-bottom:8px}</style>
+<b>CROWDS　 /　 KIMI × TRIPO</b>
+<h1>Джоди · Готика 2007</h1>
+<p>Прикрепи к сообщению в Kimi оба изображения ниже, выбери нужный костюм и скопируй весь запрос. Один запрос создаёт один вариант одежды. Для поля <code>--description</code> в Tripo выбери только английское описание.</p>
+<div style="display:flex"><a href="../../ArtSource/Persons/Jody/Jody_ApronSoft.png"><img width="100%" src="../../ArtSource/Persons/Jody/Jody_ApronSoft.png" alt="В фартуке"></a><a href="../../ArtSource/Persons/Jody/Jody_BlackTeeSoft.png"><img width="100%" src="../../ArtSource/Persons/Jody/Jody_BlackTeeSoft.png" alt="Без фартука"></a></div><label>Вариант для копирования <select id="look"><option>В фартуке</option><option>Без фартука</option></select></label><nav><button data-id="full">Скопировать весь запрос</button><button data-id="description">Только описание</button><output aria-live="polite"></output></nav>
+<pre id="full">Создай игровую 3D-модель Джоди через Tripo AI. Перед запуском покажи стоимость всех операций и дождись моего подтверждения. Если стоимость недоступна, сообщи об этом.
+
+ЭТАП 1. Генерация оригинальной модели
+
+На обоих изображениях одна и та же Джоди в T-позе, вид спереди. Сохрани её лицо, причёску, пропорции и стиль максимально близко к изображениям. Второй костюм нужен для сверки внешности. Не смешивай одежду и не используй --multiview, поскольку ракурс одинаковый.
+
+Используй generate --model v3.1 --texture-quality detailed. Для --image-url выбери <span id="source">Jody_ApronSoft.png (красный фартук)</span>. Передай только это изображение. Английское описание ниже используй для проверки соответствия. Если передать изображение невозможно, используй вместо --image-url параметр --description с английским описанием целиком. Не устанавливай --face-limit на первом этапе. Не используй --quad, --generate-parts и --no-texture.
+
+<span id="description" lang="en">Full-body 3D game character of Jody, a 23-year-old waitress working the night shift at an American roadside diner in 2007. Her personal style is understated classic goth. Her expression suggests she has heard every joke on the menu twice.
+
+REFERENCE DIRECTION
+All visible skin must be completely free of tattoos. No facial piercings of any kind.
+
+ART DIRECTION
+Semi-realistic adult proportions, sculpted clothing folds and hand-painted material detail. Subtle dark contour accents, soft painted highlights, muted charcoal, cherry red and aged silver. Make the copper lock, black bob and pleated skirt silhouette easy to read from a top-down camera. Keep enough contrast between adjacent black fabrics to distinguish them in dim lighting.
+
+FACE AND BUILD
+Petite athletic adult woman, 168 cm tall, about 7.5 heads tall. Slim oval face with a gently curved jawline, softly rounded chin, subtle cheekbones and light cheek shading, straight nose, warm ivory complexion with subtle freckles. Almond-shaped hazel eyes, softly smoked charcoal eyeshadow, fine black winged eyeliner, defined brows and muted deep berry lipstick. Both eyes fully visible. Slightly raised eyebrow and a restrained, crooked half-smile. Bare ears and face, no jewelry above the neck.
+
+HAIR
+Glossy jet-black bob ending just above the shoulders, gently curved ends and short, blunt, straight bangs above the eyebrows. One distinct natural ginger-copper lock on her left, beginning at the crown and running past her temple to the ends. Clearly visible from above, front and left. Smooth sculpted hair sections with finely painted strands. Keep the neck and choker visible.
+
+CHOKER AND HANDS
+A prominent snug black leather choker without spikes or studs, with one silver O-ring centered at the throat. Bare forearms and bare hands. Short, neatly shaped fingernails with glossy opaque black polish on every finger, clearly visible from above.
+
+DINER UNIFORM
+Plain black short-sleeved crew neck T-shirt tucked into a black pleated miniskirt. <span id="layer">Wear a bright cherry red full bib apron with a straight bib over this outfit. Neck loop, waist ties at back, straight hem just above the skirt hem. Exactly six small round rock pins clustered on the upper left bib and an ivory name badge reading Jody on the opposite side.</span>
+
+LEGS AND FOOTWEAR
+A matching pair of opaque black thigh-high stockings with distinct wide satin top bands. One thin cherry-red woven stripe runs around the left stocking band only (viewer right in front view). The other stocking is plain black. Leave a clearly visible strip of bare thigh between the skirt hem and each stocking top. Subtle knitted texture and soft highlights at the knees. Black leather lace-up ankle boots with rounded toes, worn edges, silver eyelets and low chunky rubber soles.
+
+TEXTURES
+Hand-painted diffuse detail, subtle wear along seams, fine fabric weave, brushed metal glints and natural skin tones. Clean base colors for dynamic lighting, no baked directional shadows.
+
+MANDATORY POSE
+Strict neutral anatomical T-pose for humanoid rigging. Upright, facing directly forward. Arms extended horizontally at shoulder height, elbows straight, palms down. Five extended, separated fingers per hand. Straight legs slightly apart, feet parallel pointing forward. Empty hands. One full character from head to toe.
+
+AVOID
+Tattoos, body art, facial piercings, nose rings, septum rings, lip rings, eyebrow jewelry, emo or scene styling, pink streaks, side-swept bangs covering an eye, teased spiky hair, striped arm warmers, gloves, jeans, full-length tights, logos, bags, weapons, bandages, exaggerated anatomy, doll-like features, fused fingers, bent elbows, A-pose, pedestal or scenery.</span>
+
+ЭТАП 2. Сохранение оригинала
+
+Сохрани исходную детализированную модель и предоставь ссылку на скачивание.
+
+ЭТАП 3. Оптимизация
+
+Для копии полученной модели используй decimate --model v2.0 --face-limit 10000. Целевой бюджет игровой модели — 10 000 треугольников. Сохрани текстуры и UV-развёртку, если инструмент поддерживает их сохранение.
+
+ЭТАП 4. Результат
+
+Предоставь две модели в формате GLB, если доступно.
+
+Jody_High.glb
+Jody_10k.glb
+
+Не выполняй автоматический риггинг. Не добавляй анимации. Сообщи фактическое количество треугольников, разрешение текстур и доступные карты материалов, если эти данные доступны.</pre>
+<footer><b>ИСХОДНЫЕ РЕФЕРЕНСЫ · ДЛЯ СРАВНЕНИЯ</b>
+<p>Фотографии открываются по клику. Для Kimi нужны только два изображения в начале страницы.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+<a href="../../ArtSource/Persons/Jody/jody_ref1.png"><img alt="Референс 1" src="../../ArtSource/Persons/Jody/jody_ref1.png">Взгляд и мимика</a>
+<a href="../../ArtSource/Persons/Jody/jody_ref2.jpg"><img alt="Референс 2" src="../../ArtSource/Persons/Jody/jody_ref2.jpg">Каре и чулки</a>
+<a href="../../ArtSource/Persons/Jody/jody_ref3.png"><img alt="Референс 3" src="../../ArtSource/Persons/Jody/jody_ref3.png">Чёлка, медный оттенок и чокер</a>
+</div>
+<p>Игровые модели</p><a href="Refs/Survivor_sheet.jpg">Survivor</a><a href="../../ArtSource/Persons/Jody/Cheerleader_sheet.jpg">Cheerleader</a><a href="../../ArtSource/Persons/Jody/FastfoodWorker_sheet.jpg">FastfoodWorker</a></footer>
+<script>
+const layer=document.getElementById("layer"),apron=layer.textContent;
+document.getElementById("look").onchange=function(){document.getElementById("source").textContent=this.selectedIndex?"Jody_BlackTeeSoft.png (чёрная футболка и красный ремень)":"Jody_ApronSoft.png (красный фартук)";layer.textContent=this.selectedIndex?"Bright cherry red leather belt with a rectangular silver buckle and metal eyelets at the skirt waistband. No apron, pins or badges.":apron};
+
+for(const button of document.querySelectorAll('button'))button.onclick=async()=>{
+ const el=document.getElementById(button.dataset.id),out=document.querySelector('output');
+ try{await navigator.clipboard.writeText(el.textContent)}
+ catch{
+ const range=document.createRange();range.selectNodeContents(el);
+ const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+ out.value='Текст выделен. Нажми Ctrl+C';return
+ }
+ out.value=button.dataset.id==='full'?'Запрос скопирован':'Описание скопировано'
+}
+</script></html>
+
+
+
+
+
+

@@ -201,6 +201,16 @@ public class LevelConfig : SerializedScriptableObject
 	private bool _startUnarmed;
 	public bool StartUnarmed => _startUnarmed;
 
+	[SerializeField, BoxGroup("Player"), Tooltip("The gun in the player's hands at the start. Empty = the pistol.")]
+	private GunConfig _startGun;
+	public GunConfig StartGun => _startGun;
+	[SerializeField, BoxGroup("Player"), MinValue(0), Tooltip("Spare rounds for Start Gun. 0 = the usual start ammo.")]
+	private int _startGunAmmo;
+	public int StartGunAmmo => _startGunAmmo;
+	[SerializeField, BoxGroup("Player"), Tooltip("Said over the game once, when the player is hurt by a mob for the first time on the level (FirstBiteSystem). Empty = nothing.")]
+	private DialogueConfig _firstBiteDialogue;
+	public DialogueConfig FirstBiteDialogue => _firstBiteDialogue;
+
 	/// <summary>Override for the bonus <paramref name="bonusId"/> on this level, or null.</summary>
 	public BonusLevelOverride GetBonusOverride(string bonusId)
 	{

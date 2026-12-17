@@ -405,7 +405,7 @@ namespace Crowds.EditorTools
 		}
 
 		// The arrow and the health bar over the head (AllyIndicator).
-		private static AllyIndicator BuildIndicator(Transform parent)
+		internal static AllyIndicator BuildIndicator(Transform parent)
 		{
 			const string barPath = "Assets/_Prefabs/HealthBarMesh.prefab", arrowPath = "Assets/_Materials/Fx/AllyArrow.mat";
 			var material = AssetDatabase.LoadAssetAtPath<Material>(arrowPath);

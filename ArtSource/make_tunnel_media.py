@@ -43,9 +43,9 @@ def signs():
         d.rounded_rectangle([8 * K, (y0 + 8) * K, 504 * K, (y1 - 8) * K], radius=18 * K, outline=line, width=6 * K)
 
     board(0, 256, green, white)
-    text(d, (30, 24, 482, 84), "WELCOME TO", white, 46)
+    text(d, (30, 24, 482, 84), "NOW LEAVING", white, 46)
     text(d, (30, 84, 482, 178), "MAPPLEBERRY", white, 84)
-    text(d, (30, 184, 482, 236), "POP. 4,180", white, 40)
+    text(d, (30, 184, 482, 236), "COME BACK SOON", white, 40)
     board(256, 384, green, white)
     text(d, (30, 270, 482, 336), "MAPPLEBERRY TUNNEL", white, 50)
     text(d, (30, 334, 482, 372), "TURN ON HEADLIGHTS", white, 28)

@@ -31,7 +31,7 @@ namespace Crowds.EditorTools
 	/// level prefab (_Prefabs/Levels/Level_02_Key), LevelDefinition (_Data/Levels/Definitions/Level_Key) inserted
 	/// as the 2nd campaign level. See Docs/KeyLevelFeature.md.
 	/// </summary>
-	public static class KeyLevelBuilder
+	public static partial class KeyLevelBuilder
 	{
 		internal const string MaterialFolder = "Assets/_Materials/Level";
 		internal const string PropFolder = "Assets/_Prefabs/Props";
@@ -105,6 +105,7 @@ namespace Crowds.EditorTools
 			var levelPrefab = BuildLevelPrefab(config, hatch, key, gate, oilSlick);
 			BuildDefinition(levelPrefab);
 			LevelSurfaces.ApplyLevel(LevelPrefabPath); // tiles, broken tiles in P2, void mask
+			FootstepSurfaceBaker.Bake(LevelPrefabPath);
 
 			AssetDatabase.SaveAssets();
 			AssetDatabase.Refresh();
@@ -119,28 +120,42 @@ namespace Crowds.EditorTools
 			var config = LoadOrCreate<LevelConfig>(LevelConfigPath);
 
 			var cleared = new[] { mobsCleared };
+			var briefed = new[] { Condition<EscortBriefedConditionWrapper>("EscortBriefed", null, null) };
 			var stages = new List<DifficultyStage>
 			{
 				Wave(DifficultyLevel.level1, 30f, rest: 3f, interSpawn: 0.6f, cleared,
-					"Платформа 1 — волна 1/2: отбейтесь от зомби"),
+					"Прикрой Джоди: она вскрывает диспетчерскую (1/2)"),
 				Wave(DifficultyLevel.level2, 40f, rest: 5f, interSpawn: 0.5f, cleared,
-					"Платформа 1 — волна 2/2"),
-				Step(DifficultyLevel.level3, 10f, new[] { inP2 },
-					"Проход на запад открыт: соберите припасы и дробовик"),
-				Wave(DifficultyLevel.level4, 35f, rest: 6f, interSpawn: 0.45f, cleared,
-					"Платформа 2 — волна 1/2: токсичные зомби"),
-				Wave(DifficultyLevel.level5, 45f, rest: 5f, interSpawn: 0.4f, cleared,
-					"Платформа 2 — волна 2/2: быстрые токсики"),
-				Step(DifficultyLevel.level6, 0f, new[] { g23Open },
-					"Подберите ключ и откройте дверь на север"),
-				Wave(DifficultyLevel.level7, 40f, rest: 4f, interSpawn: 0.45f, cleared,
-					"Платформа 3 — волна 1/2"),
-				Wave(DifficultyLevel.level8, 50f, rest: 5f, interSpawn: 0.4f, cleared,
-					"Платформа 3 — последняя волна"),
-				Step(DifficultyLevel.level9, 0f, new[] { atExit },
-					"Северный проход открыт — уходите!"),
+					"Прикрой Джоди: замок почти поддался (2/2)"),
+				Step(DifficultyLevel.level3, 0f, briefed,
+					"Заведи Джоди в диспетчерскую"),
+				Step(DifficultyLevel.level4, 10f, new[] { inP2 },
+					"Гермоворота открыты. Собери припасы в отстойнике"),
+				Wave(DifficultyLevel.level5, 35f, rest: 6f, interSpawn: 0.45f, cleared,
+					"Отстойник, волна 1/2: берегись слизи"),
+				Wave(DifficultyLevel.level6, 45f, rest: 5f, interSpawn: 0.4f, cleared,
+					"Отстойник, волна 2/2: быстрые токсики"),
+				Step(DifficultyLevel.level7, 0f, new[] { g23Open },
+					"Найди ключ и открой вторые гермоворота"),
+				Wave(DifficultyLevel.level8, 40f, rest: 4f, interSpawn: 0.45f, cleared,
+					"Насосная, волна 1/2"),
+				Wave(DifficultyLevel.level9, 50f, rest: 5f, interSpawn: 0.4f, cleared,
+					"Насосная, последняя волна"),
+				Step(DifficultyLevel.level10, 0f, new[] { atExit },
+					"Последние ворота открыты. Джоди ждёт у выхода"),
 				Step(DifficultyLevel.finish, 0f, null, null),
 			};
+			stages[0].Dialogue = ArrivalLines();
+			stages[0].DialogueDelay = 0.6f;
+			stages[4].NearMobId = MoldBlobBuilder.BigId;
+			stages[4].NearMobDistance = 11f;
+			stages[4].NearMobDialogue = SlugLines();
+			stages[6].Dialogue = KeyLines();
+			stages[6].DialogueDelay = 0.8f;
+			stages[6].DialogueAsBark = true;
+			stages[9].Dialogue = ExitLines();
+			stages[9].DialogueDelay = 0.8f;
+			stages[9].DialogueAsBark = true;
 
 			SetField(config, "_difficultyStages", stages);
 			// Ammo fallback (like the endless level): low on the current caliber and none of it around → a small pack
@@ -154,6 +169,9 @@ namespace Crowds.EditorTools
 			SetField(config, "_spawnDistance", new Vector2(7f, 45f));
 			SetField(config, "_allowedMobWeaponDrops", new[] { "Rifle", "SMG" });
 			// The speed bonus drops from mobs only from campaign level 3 (ice arena: skates) on.
+			// Straight from the diner: with its shotgun.
+			SetField(config, "_startGun", AssetDatabase.LoadAssetAtPath<GunConfig>("Assets/_Data/Weapons/ShotgunConfig.asset"));
+			SetField(config, "_startGunAmmo", 24);
 			SetField(config, "_bannedMobBonusIds", new[] { "speedup" });
 			EditorUtility.SetDirty(config);
 			return config;
@@ -238,11 +256,11 @@ namespace Crowds.EditorTools
 				// --- Gates ---
 				var gates = Child(root.transform, "Gates");
 				Gate(gate, gates, "Gate_P1_P2", new Vector3(14, FloorY, 0), 90f, GateP1P2, LevelGate.OpenMode.OnStage,
-					DifficultyLevel.level3, null, "Проход на запад открыт", ZoneP2, "Проход за спиной закрылся");
+					DifficultyLevel.level4, null, "Первые гермоворота открыты", ZoneP2, "Гермоворота за спиной закрылись");
 				Gate(gate, gates, "Gate_P2_P3", new Vector3(-17, FloorY, 12), 0f, GateP2P3, LevelGate.OpenMode.WithKey,
-					DifficultyLevel.level6, KeyId, "Дверь отперта", ZoneP3, "Дверь за спиной захлопнулась");
+					DifficultyLevel.level7, KeyId, "Вторые гермоворота открыты", ZoneP3, "Гермоворота за спиной закрылись");
 				Gate(gate, gates, "Gate_North", new Vector3(-17, FloorY, 38), 0f, GateNorth, LevelGate.OpenMode.OnStage,
-					DifficultyLevel.level9, null, "Северный проход открыт", null, null);
+					DifficultyLevel.level10, null, "Последние гермоворота открыты", null, null);
 
 				// --- Zones / start / exit marker ---
 				var mission = Child(root.transform, "Mission");
@@ -259,29 +277,29 @@ namespace Crowds.EditorTools
 				var start = Child(mission, "PlayerStart");
 				start.SetPositionAndRotation(new Vector3(38, FloorY, 0), Quaternion.Euler(0, -90, 0));
 
-				// --- Key (hidden until stage level6) ---
+				// --- Key (hidden until stage level7) ---
 				var keyInstance = (GameObject)PrefabUtility.InstantiatePrefab(key, mission);
 				keyInstance.name = "Key_P2";
 				keyInstance.transform.position = new Vector3(-8, FloorY, 2.5f);
 				var keySo = new SerializedObject(keyInstance.GetComponent<LevelKeyPickup>());
 				keySo.FindProperty("_keyId").stringValue = KeyId;
-				keySo.FindProperty("_appearOnStage").intValue = (int)DifficultyLevel.level6;
+				keySo.FindProperty("_appearOnStage").intValue = (int)DifficultyLevel.level7;
 				keySo.ApplyModifiedPropertiesWithoutUndo();
 				keyInstance.SetActive(false);
 
 				// --- Stage loot ---
 				var loot = Child(root.transform, "StageLoot");
 				StageLootPoint(loot, "P1_Start", new Vector3(33, FloorY, -3), DifficultyLevel.level1, 1f,
-					Ammo(Caliber.Mm9, 24));
+					Ammo(Caliber.Gauge12, 16));
 				StageLootPoint(loot, "P1_Wave2", new Vector3(28, FloorY, 0), DifficultyLevel.level2, 1.5f,
-					Ammo(Caliber.Mm9, 30), Health(25), Grenade());
-				StageLootPoint(loot, "P2_Breather", new Vector3(6, FloorY, 0), DifficultyLevel.level3, 2.2f,
-					Weapon("Shotgun"), Ammo(Caliber.Gauge12, 16), Ammo(Caliber.Mm9, 40), Health(30));
-				StageLootPoint(loot, "P2_KeyReward", new Vector3(-12, FloorY, -2), DifficultyLevel.level6, 1.8f,
+					Ammo(Caliber.Gauge12, 20), Health(25), Grenade());
+				StageLootPoint(loot, "P2_Breather", new Vector3(6, FloorY, 0), DifficultyLevel.level4, 2.2f,
+					Weapon("SMG"), Ammo(Caliber.Gauge12, 16), Ammo(Caliber.Mm9, 60), Health(30));
+				StageLootPoint(loot, "P2_KeyReward", new Vector3(-12, FloorY, -2), DifficultyLevel.level7, 1.8f,
 					Ammo(Caliber.Gauge12, 12), Ammo(Caliber.Mm9, 30), Health(30));
-				StageLootPoint(loot, "P3_Entry", new Vector3(-17, FloorY, 17), DifficultyLevel.level7, 1.5f,
+				StageLootPoint(loot, "P3_Entry", new Vector3(-17, FloorY, 17), DifficultyLevel.level8, 1.5f,
 					Ammo(Caliber.None, 25), Health(25), Grenade());
-				StageLootPoint(loot, "P3_LastWave", new Vector3(-17, FloorY, 27), DifficultyLevel.level8, 1.5f,
+				StageLootPoint(loot, "P3_LastWave", new Vector3(-17, FloorY, 27), DifficultyLevel.level9, 1.5f,
 					Ammo(Caliber.None, 25), Ammo(Caliber.Gauge12, 12), Health(30));
 
 				// Ammo fallback points (tag AdditionalSpawn → AdditionalLootSpawnSystem), 2 per platform; the system
@@ -316,6 +334,8 @@ namespace Crowds.EditorTools
 					h.name = $"SewerHatch_{++hatchIndex}";
 					h.transform.SetPositionAndRotation(pos, Quaternion.identity);
 				}
+
+				ControlRoom(root.transform, gates, mission, props, gate);
 
 				// --- Heating: one supply/return loop along the outer walls of P1+P2, through the dividing wall ---
 				BuildHeating(root.transform, props);
@@ -376,8 +396,9 @@ namespace Crowds.EditorTools
 				// (the only spawn points of P2).
 				var p2Waves = new[]
 				{
-					Mob("Toxic", 1, (DifficultyLevel.level4, 5.5f)),
-					Mob("FastToxic", 1, (DifficultyLevel.level5, 5.5f)),
+					Mob("Toxic", 2, (DifficultyLevel.level5, 5.5f)),
+					Mob(MoldBlobBuilder.BigId, 1, (DifficultyLevel.level5, 14f), (DifficultyLevel.level6, 16f)), // Jody's "slugs"
+					Mob("FastToxic", 2, (DifficultyLevel.level6, 5.5f)),
 				};
 				foreach (var pos in p2Hatches)
 					Spawn(spawns, "P2", pos, p2Waves);
@@ -385,9 +406,9 @@ namespace Crowds.EditorTools
 				// P3: Fast + Fatman, last wave + ToxicHelmet
 				var p3Waves = new[]
 				{
-					Mob("Fast", 4, (DifficultyLevel.level7, 4f), (DifficultyLevel.level8, 3.5f)),
-					Mob("Fatman", 1, (DifficultyLevel.level7, 10f), (DifficultyLevel.level8, 9f)),
-					Mob("ToxicHelmet", 1, (DifficultyLevel.level8, 9f)),
+					Mob("Fast", 4, (DifficultyLevel.level8, 4f), (DifficultyLevel.level9, 3.5f)),
+					Mob("Fatman", 1, (DifficultyLevel.level8, 10f), (DifficultyLevel.level9, 9f)),
+					Mob("ToxicHelmet", 1, (DifficultyLevel.level9, 9f)),
 				};
 				foreach (var (wall, inward) in P3Outlets)
 					Spawn(spawns, "P3", OutletSpawnPoint(wall, inward), p3Waves);
@@ -887,6 +908,7 @@ namespace Crowds.EditorTools
 			var first = AssetDatabase.LoadAssetAtPath<LevelDefinition>(FirstDefinitionPath);
 			if (first != null && so.FindProperty("_icon").objectReferenceValue == null)
 				so.FindProperty("_icon").objectReferenceValue = first.Icon;
+			so.FindProperty("_cutsceneBefore").stringValue = System.IO.Path.GetFileNameWithoutExtension(NightShiftCutsceneBuilder.ScenePath);
 			so.ApplyModifiedPropertiesWithoutUndo();
 			EditorUtility.SetDirty(definition);
 
@@ -1010,7 +1032,7 @@ namespace Crowds.EditorTools
 		// (point on the wall centre line, inward normal). Floor-level, mouth facing into the platform.
 		internal static readonly (Vector3, Vector3)[] P1Outlets =
 		{
-			(new Vector3(22, FloorY, 12), Vector3.back), (new Vector3(34, FloorY, 12), Vector3.back),
+			(new Vector3(26, FloorY, 12), Vector3.back), (new Vector3(36, FloorY, 12), Vector3.back), // x = 14…20.5 is the control room
 			(new Vector3(22, FloorY, -12), Vector3.forward), (new Vector3(34, FloorY, -12), Vector3.forward),
 			(new Vector3(42, FloorY, -7), Vector3.left),
 		};

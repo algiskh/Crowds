@@ -9,16 +9,17 @@ namespace Crowds.EditorTools
 	/// Characters of the cutscenes — Tools ▸ Crowds ▸ Content ▸ Build Cutscene Characters: import settings of their models
 	/// and clips + <c>_Prefabs/Npc/Ray.prefab</c> (the player's model, Humanoid, clips in Survivor/Cutscene),
 	/// <c>_Prefabs/Npc/RayHome.prefab</c> (Ray at home, his own model: ArtSource/Mixamo/SurvivorHome.fbx, plays Ray's clips) and
-	/// <c>_Prefabs/Npc/Bob.prefab</c> (the living Bob, Generic, Assets/Model/BigBob). Safe to re-run. Docs/CutsceneFeature.md.
+	/// <c>_Prefabs/Npc/Bob.prefab</c> (the living Bob, Generic, Assets/Model/BigBob) and <c>_Prefabs/Npc/Jody.prefab</c> (Humanoid, Assets/Model/Jody). Safe to re-run. Docs/CutsceneFeature.md.
 	/// </summary>
 	public static class CutsceneCharacters
 	{
 		internal const string RayPrefab = "Assets/_Prefabs/Npc/Ray.prefab", RayHomePrefab = "Assets/_Prefabs/Npc/RayHome.prefab",
-			BobPrefab = "Assets/_Prefabs/Npc/Bob.prefab";
+			BobPrefab = "Assets/_Prefabs/Npc/Bob.prefab", JodyPrefab = "Assets/_Prefabs/Npc/Jody.prefab";
 		private const string RayModel = "Assets/Model/Survivor/survivor_boy_5k.fbx", RayClips = "Assets/Model/Survivor/Cutscene/";
 		private const string RayHomeFolder = "Assets/Model/SurvivorHome/", RayHomeModel = RayHomeFolder + "SurvivorHome.fbx";
 		private const string BobFolder = "Assets/Model/BigBob/", BobModel = BobFolder + "BigBob.fbx";
-		private const float RayHeight = 1.72f, BobHeight = 1.9f;
+		private const float RayHeight = 1.72f, BobHeight = 1.9f, JodyHeight = 1.68f;
+		internal const string JodyFolder = "Assets/Model/Jody/", JodyModel = JodyFolder + "Jody.fbx";
 
 		/// <summary>Where the checks write: Unity empties Temp on quit, so a batch run passes another folder in CROWDS_OUT.</summary>
 		internal static string OutDir => System.Environment.GetEnvironmentVariable("CROWDS_OUT") ?? "Temp/Previews";
@@ -48,9 +49,61 @@ namespace Crowds.EditorTools
 			MobModelPipeline.SetupClip(BobFolder + "BigBob@Angry Point.fbx", "Bob_AngryPoint", false, false, BobModel);
 			MobModelPipeline.SetupClip(BobFolder + "BigBob@Kneeling Inspecting.fbx", "Bob_Inspecting", true, false, BobModel);
 			SavePrefab(BobModel, BobPrefab, BobHeight, idle);
+			BuildJody();
 			AssetDatabase.SaveAssets();
-			Debug.Log("[CutsceneCharacters] Ray (two outfits) and Bob built.");
+			Debug.Log("[CutsceneCharacters] Ray (two outfits), Bob and Jody built.");
 		}
+
+		/// <summary>Jody alone: the model's embedded textures unpacked, Humanoid, her own clips, the prefab.</summary>
+		[MenuItem("Tools/Crowds/Content/Build Jody")]
+		public static void BuildJody()
+		{
+			var imp = (ModelImporter)AssetImporter.GetAtPath(JodyModel);
+			const string textures = JodyFolder + "Textures";
+			if (!AssetDatabase.IsValidFolder(textures))
+			{
+				AssetDatabase.CreateFolder(JodyFolder.TrimEnd('/'), "Textures");
+				imp.ExtractTextures(textures);
+				// Inside the FBX they have no extension, and Unity doesn't take such files for pictures.
+				foreach (string file in System.IO.Directory.GetFiles(textures).Where(f => System.IO.Path.GetExtension(f).Length == 0))
+					System.IO.File.Move(file, file + ".png");
+				AssetDatabase.Refresh();
+			}
+			foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { textures }))
+			{
+				var t = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
+				bool normal = t.assetPath.ToUpperInvariant().Contains("NORMAL");
+				imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Texture2D), System.IO.Path.GetFileNameWithoutExtension(t.assetPath)),
+					AssetDatabase.LoadAssetAtPath<Texture2D>(t.assetPath));
+				if (t.maxTextureSize <= 1024 && normal == (t.textureType == TextureImporterType.NormalMap))
+					continue;
+				t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+				t.maxTextureSize = 1024;
+				t.SaveAndReimport();
+			}
+			if (imp.animationType != ModelImporterAnimationType.Human || imp.importAnimation)
+			{
+				imp.animationType = ModelImporterAnimationType.Human;
+				imp.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+				imp.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+				imp.importAnimation = false;
+			}
+			imp.SaveAndReimport();
+			var avatar = AssetDatabase.LoadAllAssetsAtPath(JodyModel).OfType<Avatar>().First();
+			foreach (var (file, name, loop) in JodyClips)
+				HumanClip($"{JodyFolder}Jody@{file}.fbx", name, avatar, loop, JodyModel);
+			SavePrefab(JodyModel, JodyPrefab, JodyHeight, Jody("Jody_Idle"));
+		}
+
+		private static readonly (string file, string name, bool loop)[] JodyClips =
+		{
+			("Idle", "Jody_Idle", true), ("Rifle Aiming Idle", "Jody_Aim", true), ("Walk", "Jody_Walk", true), ("Kiss", "Jody_Kiss", false),
+			("Dwarf Idle", "Jody_IdleTough", true), ("Yawn", "Jody_Yawn", false), ("Rummaging", "Jody_Rummage", true), ("Running Tired", "Jody_Run", true),
+			("Kneeling Idle", "Jody_Kneel", true), ("Female Sitting Pose", "Jody_Sit", false), ("Start Walking Backwards", "Jody_StepBack", false),
+			("Crawl Backwards", "Jody_Crawl", true), ("Praying", "Jody_Pray", true),
+		};
+
+		internal static AnimationClip Jody(string name) => Clip($"{JodyFolder}Jody@{JodyClips.First(c => c.name == name).file}.fbx", name);
 
 		internal static AnimationClip Clip(string fbx, string name) =>
 			AssetDatabase.LoadAllAssetsAtPath(fbx).OfType<AnimationClip>().FirstOrDefault(c => c.name == name);
@@ -261,6 +314,14 @@ namespace Crowds.EditorTools
 			Sheet(BobPrefab, new[] { Bob("Bob_Idle"), Bob("Bob_Talking"), Bob("Bob_Pointing"), Bob("Bob_AngryPoint") });
 		}
 
+		/// <summary>All of Jody's clips → Temp/Previews/Cutscene_Actors_Jody.png.</summary>
+		[MenuItem("Tools/Crowds/Debug/Render Jody Sheet")]
+		public static void RenderJody()
+		{
+			System.IO.Directory.CreateDirectory(OutDir);
+			Sheet(JodyPrefab, JodyClips.Select(c => Jody(c.name)).ToArray());
+		}
+
 		private static void Sheet(string path, AnimationClip[] clips)
 		{
 			const int w = 300, h = 400;
@@ -319,6 +380,7 @@ namespace Crowds.EditorTools
 			System.IO.File.WriteAllBytes($"{OutDir}/Cutscene_Actors_{prefab.name}.png", sheet.EncodeToPNG());
 			cam.targetTexture = null;
 			Object.DestroyImmediate(holder);
+			Object.DestroyImmediate(sun.gameObject);
 		}
 
 		/// <summary>-executeMethod entry.</summary>
@@ -330,4 +392,3 @@ namespace Crowds.EditorTools
 		}
 	}
 }
-			Object.DestroyImmediate(sun.gameObject);

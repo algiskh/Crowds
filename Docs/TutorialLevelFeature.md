@@ -1,6 +1,8 @@
 # Tutorial level "Учебный тоннель" + campaign order and level logos
 
-The first campaign level is a straight service tunnel. It teaches the basics one lesson at a time: moving, shooting,
+**Out of the campaign since 2026-12-18**, both tutorials (`CampaignSetup.Retired`): the tunnel and the highway teach the same. The levels stay in the project.
+
+A straight service tunnel. It teaches the basics one lesson at a time: moving, shooting,
 ammo, melee, poison and health, the shield (with a weapon pickup and a crowd), and the speed boost.
 
 Hints use the existing UI:
@@ -15,7 +17,7 @@ Build it with **Tools ▸ Crowds ▸ Levels ▸ Build Tutorial Level** (`Editor/
 |---|---|
 | Level prefab | `_Prefabs/Levels/Level_00_Tutorial.prefab` (+ floor mesh `Meshes/Level_00_Tutorial_Floor.asset`) |
 | Level config | `_Data/Levels/Configs/Level_Tutorial.asset` (rewritten on every run, like the Key level) |
-| Menu entry | `_Data/Levels/Definitions/Level_Tutorial.asset`, put **first** in `CampaignLevelLibrary` by `CampaignSetup` |
+| Menu entry | `_Data/Levels/Definitions/Level_Tutorial.asset`, not in `CampaignLevelLibrary` any more |
 | Arrow prefabs | `_Prefabs/Props/TutorialArrow_Floor.prefab`, `TutorialArrow_Marker.prefab` (+ meshes in `_Prefabs/Props/Meshes`) |
 | Melee-only crate | `_Data/Breakables/TutorialCrate.asset` (a copy of `Crate`, id `TutorialCrate`, 50 HP, melee only) |
 | Conditions | `_Data/SmartConditions/Mission/`: `PlayerInZone_Tut*`, `LootCollected_*`, `BreakablesCleared_TutorialCrate` |
@@ -168,7 +170,7 @@ Reusable pieces made for it:
 
 `Editor/Levels/CampaignSetup.cs` adds the menu item **Tools ▸ Crowds ▸ Levels ▸ Update Campaign (Order + Icons)**. It also runs at the end of the tutorial and suburb-level builders. It does two things:
 
-- **Order.** Levels are sorted by difficulty using `KnownOrder`: Winter (the intro) → Tunnel → Tutorial → Tutorial 2 → Trailer Park → Key → Baseball → Mall → Hockey → Cul-de-sac → Backyards → Cold Storage → Infinite Scroll (the finale). A level is included if it is built or already in the library. Any other library entries follow in their current order.
+- **Order.** Levels are sorted by difficulty using `KnownOrder`: Winter (the intro) → Tunnel → Highway → Diner → Key → Trailer Park → Baseball → Mall → Hockey → Cul-de-sac → Backyards → Cold Storage → Infinite Scroll (the finale). A level is included if it is built or already in the library. Any other library entries follow in their current order.
 - **Icons.** `Assets/Sprites/LevelIcons/<DefinitionAssetName>.png` (256², drawn logos) is imported as a single sprite (no mips, uncompressed) and assigned to the matching `LevelDefinition`. Current logos:
   - `Level_Tutorial`: a tunnel with orange chevrons and a hazard gate;
   - `LevelDefinition` (Infinite Scroll): a suburban street with an ∞ badge;

@@ -264,7 +264,7 @@ namespace Crowds.EditorTools
 				}
 			});
 
-		private static DialogueSpeaker Speaker(string path, string name, Color color, bool right) => Asset<DialogueSpeaker>(path, so =>
+		internal static DialogueSpeaker Speaker(string path, string name, Color color, bool right) => Asset<DialogueSpeaker>(path, so =>
 		{
 			so.FindProperty("_name").stringValue = name;
 			so.FindProperty("_color").colorValue = color;

@@ -26,9 +26,12 @@ namespace Crowds.EditorTools
 		// Infinite Scroll (the finale; its night survival twin is Docs/NightScrollFeature.md).
 		private static readonly string[] KnownOrder =
 		{
-			"Level_Winter", "Level_Tunnel", "Level_Tutorial", "Level_Tutorial2", "Level_TrailerPark", "Level_Key", "Level_Baseball", "Level_Mall", "Level_Hockey",
+			"Level_Winter", "Level_Tunnel", "Level_Highway", "Level_Diner", "Level_Key", "Level_TrailerPark", "Level_Baseball", "Level_Mall", "Level_Hockey",
 			"Level_CulDeSac", "Level_Backyards", "Level_MainStreet", "Level_Curfew", "Level_ColdStorage", "LevelDefinition",
 		};
+
+		// Out of the campaign: the story teaches the same on the tunnel and the highway. The levels stay in the project.
+		private static readonly string[] Retired = { "Level_Tutorial", "Level_Tutorial2" };
 
 		[MenuItem("Tools/Crowds/Levels/Update Campaign (Order + Icons)")]
 		public static void Apply()
@@ -57,7 +60,7 @@ namespace Crowds.EditorTools
 					ordered.Add(level);
 			}
 			foreach (var level in library.Levels)
-				if (level != null && !ordered.Contains(level))
+				if (level != null && !ordered.Contains(level) && System.Array.IndexOf(Retired, level.name) < 0)
 					ordered.Add(level);
 
 			var so = new SerializedObject(library);

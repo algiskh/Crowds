@@ -778,10 +778,12 @@ namespace ECS
 				// Collision and Damage Systems
 				.Add(new CollisionSystem())
 				.Add(new AllySystem()) // allied soldiers: formation, shooting, mob contact damage (mob cooldowns tick above)
+				.Add(new EscortSystem()) // the companion to be covered (Jody on the Key level): targets, contact damage, her way
 				.Add(new GrenadeProjectileSystem())
 				.Add(new ExplosionSystem())
 				.Add(new DamageSystem())
 				.Add(new MoldBlobSystem()) // after DamageSystem: splits of blobs that died this frame
+				.Add(new FirstBiteSystem()) // reads the damage events, deleted by the next one
 				.Add(new DamageFeedbackSystem())
 				.Add(new DyingMobSystem())
 				.Add(new BreakableSystem())

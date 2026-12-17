@@ -315,7 +315,12 @@ public sealed class CutscenePlayer : MonoBehaviour
 			_line = index;
 			_speaker.Text = Local(line.Speaker, line.SpeakerEn);
 			_speaker.color = line.Color;
-			_words.Text = Local(line.Text, line.TextEn);
+			string words = Local(line.Text, line.TextEn);
+			_words.Text = words;
+			// Two rows of words need a taller plate, or they run into the name.
+			float row = words.Length > 60 ? 48f : 0f;
+			_words.rectTransform.sizeDelta = new Vector2(1460f, 58f + row);
+			((RectTransform)_subtitle.transform).sizeDelta = new Vector2(1500f, 132f + row);
 		}
 		_subtitle.alpha = Mathf.Clamp01(Mathf.Min((time - line.From) / 0.15f, (line.To - time) / 0.15f));
 	}

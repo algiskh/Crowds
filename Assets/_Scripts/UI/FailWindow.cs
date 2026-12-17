@@ -141,8 +141,16 @@ public class FailWindow : MonoBehaviour
 
 	/// <param name="details">Extra lines under the kill count (survival result, rest of the wave, the killer). Empty = none.</param>
 	/// <param name="bonusDamageTaken">Strength of the campaign bonus, for its card if this death brought it.</param>
-	public void Show(int score = 0, string details = null, float bonusDamageTaken = 0.9f)
+	/// <param name="title">Instead of "ВЫ ПОГИБЛИ".</param>
+	public void Show(int score = 0, string details = null, float bonusDamageTaken = 0.9f, string title = null)
 	{
+		if (title != null)
+			foreach (var label in GetComponentsInChildren<UniText>(true))
+				if (label.name == "FailedTitle")
+				{
+					label.Text = title;
+					label.FontSize *= Mathf.Min(1f, 10f / title.Length); // one line, as wide as "ВЫ ПОГИБЛИ"
+				}
 		// Activate first: the window is inactive in the scene until the first defeat, so Awake (panel lookup, frost
 		// glass, button listeners) only runs here — the checkpoint button needs the panel.
 		gameObject.SetActive(true);

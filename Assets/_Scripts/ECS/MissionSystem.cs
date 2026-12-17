@@ -137,7 +137,7 @@ namespace ECS
 				{
 					if (gate == null)
 						continue;
-					if (!gate.IsOpen && gate.Mode == LevelGate.OpenMode.WithKey &&
+					if (!gate.IsOpen && !gate.IsSealed && gate.Mode == LevelGate.OpenMode.WithKey &&
 					    mission.CollectedKeys.Contains(gate.RequiredKey) &&
 					    FlatDistance(playerPos, gate.transform.position) <= gate.KeyOpenRadius)
 					{

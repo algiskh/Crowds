@@ -128,6 +128,10 @@ MonoBehaviour:
     Dialogue: {fileID: 11400000, guid: dd0d463925d09164cb0d6ce215924810, type: 2}
     DialogueDelay: 0.7
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 1
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -147,6 +151,10 @@ MonoBehaviour:
     Dialogue: {fileID: 11400000, guid: 974b832a4ec52164f8a3abb4f4cb5d9c, type: 2}
     DialogueDelay: 0.3
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 2
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -173,6 +181,10 @@ MonoBehaviour:
     Dialogue: {fileID: 11400000, guid: 12dfbe15f36504d4daeecb579ea5e3ec, type: 2}
     DialogueDelay: 1.7
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 3
     DifficultyTimer: 1.5
     SpeedMultiplier: 1
@@ -199,6 +211,10 @@ MonoBehaviour:
     Dialogue: {fileID: 11400000, guid: 29432468795d4134a9c90f7e4da334df, type: 2}
     DialogueDelay: 0.7
     ShotDialogue: {fileID: 11400000, guid: 440475cfe364612478fbb0eec52d7195, type: 2}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 4
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -222,6 +238,10 @@ MonoBehaviour:
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 5
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -247,6 +267,10 @@ MonoBehaviour:
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 6
     DifficultyTimer: 2
     SpeedMultiplier: 1
@@ -271,6 +295,10 @@ MonoBehaviour:
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 7
     DifficultyTimer: 3.5
     SpeedMultiplier: 1
@@ -299,6 +327,10 @@ MonoBehaviour:
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 8
     DifficultyTimer: 17.2
     SpeedMultiplier: 1.8
@@ -319,6 +351,10 @@ MonoBehaviour:
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 13
     DifficultyTimer: 0
     SpeedMultiplier: 1
@@ -335,6 +371,10 @@ MonoBehaviour:
     Dialogue: {fileID: 0}
     DialogueDelay: 0.5
     ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   _sectorMode: 1
   _activeSectorRadius: 1
   _spawnDistance: {x: 2.5, y: 42}
@@ -346,11 +386,17 @@ MonoBehaviour:
   - speedup
   - rage
   _allowBloodPools: 0
+  _allowBloodBlobs: 1
+  _bloodBlobsFrom: 0
   _allowPerkCards: 0
+  _scriptedWeapons: 0
   _allowCheckpoints: 1
   _bonusOverrides: []
   _playerBody: {fileID: 0}
   _startUnarmed: 1
+  _startGun: {fileID: 0}
+  _startGunAmmo: 0
+  _firstBiteDialogue: {fileID: 11400000, guid: de7eec6e816e1874b9d44b66ab61020a, type: 2}
   references:
     version: 2
     RefIds: []

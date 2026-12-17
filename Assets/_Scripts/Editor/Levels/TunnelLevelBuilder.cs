@@ -168,6 +168,7 @@ namespace Crowds.EditorTools
 			SetField(config, "_allowBloodPools", false); // the ice and oil lessons need a clean floor
 			SetField(config, "_allowPerkCards", false);  // lessons first
 			SetField(config, "_startUnarmed", true);     // the pistol lies at the sheriff's car
+			SetField(config, "_firstBiteDialogue", FirstBiteLines()); // K2 refers to it
 			EditorUtility.SetDirty(config);
 			return config;
 		}

@@ -87,3 +87,36 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
 | The pickup backs over the sign «No parking» | 65.2–68.8 | |
 | It leaves up the drive, Bob looks after it | 68.8–73.8 | |
 | Bob with the crooked sign, «Ну и придурок!» ("What a dumb ass!"); two ticks climb the wall of his trailer; black | 73.8–80.0 | |
+
+## Diner intro
+
+`Cutscene_Diner.unity`, 20.6 s, before «Закусочная» (`Docs/DinerLevelFeature.md`). **Tools ▸ Crowds ▸ Cutscenes ▸ Build / Play / Film / Build and Film «Закусочная»** (`DinerCutsceneBuilder`, times in `T`). The set is an instance of the level prefab with its gameplay groups and `NightLighting` off, so the level builder rebuilds the scene. The crowd is `DineryLevelBuilder.StoryCrowd`: skinned bodies taken from the mob prefabs.
+
+| Time | Shot |
+|---|---|
+| 0–7.8 | Dolly in behind Ray at the height of his hands: shotgun, lamps, neon, the crowd |
+| 7.8–11.4 | From the side: zombies beat at the boarded door |
+| 11.4–15.6 | Ray walks: «Джоди, детка, я иду» |
+| 15.6–20.6 | Over the shoulder: one zombie turns round, Ray raises the gun: «Ребята, кухня закрыта» |
+
+Sounds: `diner()` in `ArtSource/make_cutscene_media.py`. The film starts through `playModeStartScene`, so the open scenes keep their unsaved changes.
+
+K1 walk: `CutsceneCharacters.RelaxedWalk` (`armsDown`, `armsSwing`, `armsStride` = how far the arms swing).
+
+## Night shift (K2)
+
+`Cutscene_NightShift.unity`, 154.4 s, a draft, before «Запертая дверь» (`Level_Key._cutsceneBefore`, set by `Attach()` and by the level builder). **Tools ▸ Crowds ▸ Cutscenes ▸ Play / Film / Build and Film «Ночная смена»** (`NightShiftCutsceneBuilder`, the dining room in `.Room.cs`). All lines and moments are in `Script()`: a longer line moves everything after it. Text: `Docs/Story/Cutscenes.md`.
+
+| From | Shot |
+|---|---|
+| 0 | Night, the boarded front door: the muzzle in the gap |
+| 10.3 | The dining room (300 m aside in the same scene; only it or the street is in view) |
+| 18.2 / 27.3 | Jody with the shotgun / Hale on the seat with the case |
+| 43.8 | Ray's bite, the shotgun goes up again |
+| 60.2 / 90.8 | Hale's plan, he dies / they wait, he doesn't rise |
+| 102.3 / 116.1 | Dawn outside / the road, the mountain, the sewage plant |
+| 144.6 | Jody hugs Ray from behind, they leave |
+
+- Hale is a stand-in body until his model is made.
+- `CutsceneActor.Hold(…, fade, to)` and `Slump(at, upright)` were added for it. Subtitles longer than 60 characters get a taller plate (all cutscenes).
+- `CutsceneCharacters.BuildJody()`: Jody has 11 materials = 11 draw calls.

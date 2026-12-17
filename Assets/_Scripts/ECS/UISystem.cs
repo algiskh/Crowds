@@ -62,8 +62,12 @@ namespace ECS
 				if (request.WindowType is WindowType.FailWindow)
 				{
 					ref var failWindow = ref world.GetAsSingleton<FailWindowComponent>();
-					failWindow.Value.Show(fragCount.Value, DeathDetails(world),
-						world.GetAsSingleton<MainHolderComponent>().Value.PlayerConfig?.CampaignBonus.DamageTaken ?? 1f);
+					// The player is alive, the one to be covered isn't: another title, no killer line.
+					string lost = world.TryGetAsSingleton<EscortComponent>(out var escort) && escort.State == EscortState.Dead
+						? escort.View.DeathTitle
+						: null;
+					failWindow.Value.Show(fragCount.Value, lost == null ? DeathDetails(world) : null,
+						world.GetAsSingleton<MainHolderComponent>().Value.PlayerConfig?.CampaignBonus.DamageTaken ?? 1f, lost);
 				}else if (request.WindowType is WindowType.WinWindow)
 				{
 					ref var winWindow = ref world.GetAsSingleton<WinWindowComponent>();

@@ -1,6 +1,6 @@
 # Key Level ("Запертая дверь") and Mission Objects — Reference
 
-This is the 2nd campaign level, after `Assets/REFs/Layouts/LEVEL_KEY.png`. It has three platforms linked by gates, wave fights, a key, and an exit. The level sits on a small reusable "mission" layer on top of difficulty stages: gates, keys, zones, stage loot and objective text. Other scripted levels can reuse the same layer.
+This is the campaign level right after «Закусочная» (cutscene K2 plays before it): the sewage plant on the way to the trailer park. Layout after `Assets/REFs/Layouts/LEVEL_KEY.png`. It has three platforms linked by gates, wave fights, a key, and an exit. The level sits on a small reusable "mission" layer on top of difficulty stages: gates, keys, zones, stage loot and objective text. Other scripted levels can reuse the same layer.
 
 ## Building
 
@@ -10,7 +10,7 @@ Run **Tools ▸ Crowds ▸ Levels ▸ Build Key Level** (`Editor/Levels/KeyLevel
 |---|---|
 | Level prefab | `_Prefabs/Levels/Level_02_Key.prefab` (+ floor mesh `_Prefabs/Levels/Meshes/Level_02_Key_Floor.asset`) |
 | Level config | `_Data/Levels/Configs/Level_Key.asset` |
-| Menu entry | `_Data/Levels/Definitions/Level_Key.asset`, inserted as **#2** in `CampaignLevelLibrary` |
+| Menu entry | `_Data/Levels/Definitions/Level_Key.asset`, placed by `CampaignSetup` in `CampaignLevelLibrary` |
 | Props | `_Prefabs/Props/SewerHatch.prefab`, `KeyPickup.prefab`, `LevelGate.prefab`, `OilSlick.prefab` |
 | Wall-hit effect | `_Prefabs/Effects/WallSpark.prefab`, registered in `Resources/FxHolder.asset` as `wall_spark` |
 | Stage conditions | `_Data/SmartConditions/Mission/` (`MobsCleared`, `PlayerInZone_P2`, `PlayerInZone_Exit`, `GateOpened_G23`, `LowAmmoNoneAround`) |
@@ -24,17 +24,18 @@ Floor top is at y = -0.5. The whole floor is one `FloorSector` with `SectorMode.
 
 | Area | Bounds (x, z) | Contents |
 |---|---|---|
-| P1 (east) | x 14…42, z −12…12 | Start point (38, 0), facing west. 5 open wall pipes, each with a spawn point in front: north and south walls at x = 22 and 34, east wall at z = −7. |
+| P1 (east) | x 14…42, z −12…12 | Start point (38, 0), facing west. 5 open wall pipes, each with a spawn point in front: north wall at x = 26 and 36, south wall at x = 22 and 34, east wall at z = −7. The control room in the north-west corner (x 14…20.5, z 6…12). |
 | P2 (west, long hall) | x −30…14, z −12…12 | All 6 sewer hatches, mirror-symmetric about x = −8 and z = 0: (−20, ±6.5), (−8, ±8), (4, ±6.5). 5 crates on the west side. The key at (−8, 2.5). |
 | P3 (north of P2's west half) | x −30…−4, z 12…38 | 5 open wall pipes with spawn points: west and east walls at z = 20 and 31, north wall at x = −26. 3 oil slicks at (−24, 27), (−10, 23.5) and (−14, 32.5). |
 | Exit corridor | x −20…−14, z 38…48 | Exit zone at (−17, 45) with a green floor marker. |
 
 Gates:
-- `g12` sits in the P1/P2 wall at x = 14. It opens at level3 and **shuts behind the player** once they are in zone `p2` and at least 4 m from it.
+- `gctl` is the control-room door at (17.4, 6): opens at level3, shuts once the player is in zone `p2`.
+- `g12` sits in the P1/P2 wall at x = 14. It opens at level4 and **shuts behind the player** once they are in zone `p2` and at least 4 m from it.
 - `g23` sits in the P2/P3 wall at (−17, 12) and needs the key. It shuts behind the player once they are in zone `p3`.
 - `g3n` sits in the P3 north wall at (−17, 38).
 
-Zones: `p1`, `p2`, `p3` (each platform, inset about 1 m from the walls) and `exit`.
+Zones: `p1`, `p2`, `p3` (each platform, inset about 1 m from the walls) `exit` and `control` (the control room).
 
 Walls are 2.2 m high and use the Default layer. They have no colliders: the navmesh bake cuts them out, and the player's `NavMeshAgent` keeps the player on the navmesh. Every wall and every gate door carries a `BulletBlocker`, so **bullets of both teams stop on walls and closed gates**. Each hit plays `wall_spark`: the Epic Toon FX `SparkExplosion`, scaled to 0.35. The ETFX systems use Hierarchy scaling, so size, speed and spread shrink together.
 
@@ -59,23 +60,38 @@ The `Heating` root has a `NavMeshModifier` set to Ignore From Build. The boiler 
 
 | Stage | What happens | Ends when |
 |---|---|---|
-| level1 | P1 wave 1/2: Slow + Fast (a third of the slow ones are `SlowRotten`: Toxic look, no poison — see `Docs/ColdStorageLevelFeature.md`). Spawns for 30 s. 9mm ammo at the start. | All mobs are dead (`MobsCleared`). |
-| level2 | P1 wave 2/2: spawns for 40 s, denser. Ammo, health and a grenade appear. | All mobs are dead. |
-| level3 | Breather: gate `g12` opens. On P2: Shotgun, 12ga and 9mm ammo, health. | At least 10 s have passed **and** the player is on P2 (`PlayerInZone_P2`). `g12` shuts behind them. |
-| level4 | P2 wave 1/2: Toxic only, out of the 6 sewer hatches (the only P2 spawn points). 35 s, 6 s of rest at the start. | All mobs are dead. |
-| level5 | P2 wave 2/2: FastToxic only. 45 s. | All mobs are dead. |
-| level6 | The key appears with an effect, and reward loot spawns. Objective: "pick up the key, open the door". | Gate `g23` is open (the player brought the key to it). |
-| level7 | P3 wave 1/2: Fast + Fatman. Ammo for the current weapon and a grenade appear. `g23` shuts once the player is on P3. | All mobs are dead. |
-| level8 | P3 final wave: Fast + Fatman + ToxicHelmet. | All mobs are dead. |
-| level9 | Gate `g3n` opens. Objective: "leave". | The player is in the `exit` zone. |
+| level1 | Arrival dialogue. P1 wave 1/2 while Jody works at the lock: Slow + Fast (a third of the slow ones are `SlowRotten`). 30 s. | All mobs are dead (`MobsCleared`). |
+| level2 | P1 wave 2/2, denser, 40 s. Ammo, health and a grenade appear. | All mobs are dead. |
+| level3 | The control room opens, Jody walks in. | The player came in and the briefing dialogue is over (`EscortBriefed`). |
+| level4 | Breather: gate `g12` opens. On P2: SMG, 12ga and 9mm ammo, health. | At least 10 s **and** the player is on P2. `g12` shuts behind them. |
+| level5 | P2 wave 1/2: Toxic + mold blobs (Jody's "slugs"; a bark when the first one is 11 m away), 35 s. | All mobs are dead. |
+| level6 | P2 wave 2/2: FastToxic + mold blobs, 45 s. | All mobs are dead. |
+| level7 | The key and reward loot appear, Jody speaks over the loudspeaker. | Gate `g23` is open. |
+| level8 | P3 wave 1/2: Fast + Fatman. `g23` shuts once the player is on P3. | All mobs are dead. |
+| level9 | P3 final wave: Fast + Fatman + ToxicHelmet. | All mobs are dead. |
+| level10 | Gate `g3n` opens, Jody waits in the exit corridor. | The player is in the `exit` zone. |
 | finish | — | Victory (`DifficultySystem`). |
 
 Other rules:
-- **Mob weapon drops.** `LevelConfig.AllowedMobWeaponDrops = [Rifle, SMG]`. Other weapons in mob loot tables roll as "no loot". The Shotgun appears only as scripted loot on P2.
-- **Start weapon.** The player starts with the Pistol, the default start weapon.
+- **Mob weapon drops.** `LevelConfig.AllowedMobWeaponDrops = [Rifle, SMG]`. Other weapons in mob loot tables roll as "no loot". The SMG on P2 is scripted loot.
+- **Start weapon.** The Shotgun with 24 rounds, straight from the diner (`LevelConfig._startGun`).
 - **Spawn points.** Each point only has presets for its own platform's stages. On P1 and P3, zombies come out of the open wall pipes. On P2, they climb out of the sewer hatches. The P2 cooldown is 5.5 s per hatch.
 - **Spawn distance.** `LevelConfig.SpawnDistance` = 7…45 m. The default window is based on sector size and is too coarse for an arena.
 - **Ammo fallback**, the same mechanism as the endless level: `AdditionalLoot` with the condition `LowAmmoNoneAround` (`NoAmmoAroundCondition`, `_sameCaliberOnly = true`, `_lowAmmoThreshold = 3`). When the current weapon's magazine + reserve is 3 or less and no ammo of that caliber lies on the map, 10 rounds of the current caliber drop at an `AdditionalSpawn`-tagged point. There are 2 points per platform (`AmmoFallbackPoints`). `AdditionalLootSpawnSystem` picks a free point inside the player's zone.
+
+## Jody (escort NPC, reusable)
+
+`EscortNpc` (view + settings, on `_Prefabs/Npc/JodyEscort.prefab`, **Tools ▸ Crowds ▸ Content ▸ Build Jody Escort**) and `EscortSystem` (after `AllySystem`); the level part is `KeyLevelBuilder.Jody.cs`. Start the level alone: **Levels ▸ Play Key Level**.
+
+| State | What she does |
+|---|---|
+| Working | At the lock, 300 HP, a target for mobs (`ZombieTargetComponent`); healed at every new stage |
+| Entering | From `_enterStage` (level3): walks to `_waitSpot`, no longer a target |
+| Talking | The player is in zone `control`: the `_briefing` dialogue |
+| Waiting | At the desk; from `_exitStage` (level10) she stands at `_exitSpot` |
+| Dead | The level is lost, the fail window says «ДЖОДИ ПОГИБЛА» (`FailWindow.Show(title)`) |
+
+Dialogues: `_Data/Dialogues/Key_*.asset`. The builder creates them once and never overwrites them: edit the assets. Walls of the room are glass above 1 m; they stop bullets at full height.
 
 ## Mission layer (reusable)
 
@@ -107,7 +123,7 @@ Other rules:
 
 ## Not verified / limits
 
-- Not run in Play Mode yet.
+- Run in Play Mode by a script that teleports the player and kills the mobs (2026-12-18): all stages, dialogues, gates, the key, Jody's death. Not played by hand: balance, Jody's health, the respawn from a checkpoint.
 - Wave sizes come from paper math and need tuning after a playtest. Spawn cooldowns are in the builder (`p1Waves` / `p2Waves` / `p3Waves`). The fallback ammo amount is `FallbackAmmoCount` (10).
 - Grenades and explosions ignore walls.
 - If a mob stands in a doorway when its gate re-closes, the carving obstacle can push it off the navmesh. In this script the gates close only after the waves of that platform are cleared.

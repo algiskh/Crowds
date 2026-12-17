@@ -34,7 +34,7 @@ namespace Crowds.EditorTools
 		private const string IconForeground = IconFolder + "/AppIcon_Adaptive_Foreground.png";
 
 		// Scene 0 is what the app boots into.
-		private static readonly string[] Scenes = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/SampleScene.unity", CallCutsceneBuilder.ScenePath };
+		private static readonly string[] Scenes = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/SampleScene.unity", CallCutsceneBuilder.ScenePath, DinerCutsceneBuilder.ScenePath, NightShiftCutsceneBuilder.ScenePath };
 
 		[MenuItem("Tools/Crowds/Android/Apply Android Settings", priority = 0)]
 		internal static void ApplySettings()

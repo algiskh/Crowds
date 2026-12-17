@@ -38,6 +38,10 @@ public sealed class CutsceneActor : MonoBehaviour
 	[SerializeField, Tooltip("Where the thing is in the axes of the hand, m.")] private Vector3 _grip;
 	[SerializeField] private float _holdFrom;
 	[SerializeField, Tooltip("The turn of the thing in the axes of the hand.")] private Quaternion _gripTurn = Quaternion.identity;
+	[SerializeField, Min(0f), Tooltip("The hand comes to the thing (and leaves it) in so many seconds. 0 = at once.")] private float _holdFade;
+	[SerializeField, Tooltip("Lets go at this moment, s. 0 = never.")] private float _holdTo;
+	[SerializeField, HideInInspector] private float _upright;
+	[SerializeField, Tooltip("Dies sitting at this moment: the chest sinks, the head drops, no breath any more. 0 = lives.")] private float _slumpAt;
 
 	// A cue list in the graph.
 	private sealed class Track
@@ -110,13 +114,20 @@ public sealed class CutsceneActor : MonoBehaviour
 
 	public void Hold(Transform held, Transform hand, Vector3 grip, Quaternion turn, float from, float fade = 0f, float to = 0f)
 	{
+		_holdFade = fade;
+		_holdTo = to;
 		_held = held;
 		_holdingHand = hand;
 		_grip = grip;
 		_holdFrom = from;
-		_holdFade = fade;
-		_holdTo = to;
 		_gripTurn = turn;
+	}
+
+	/// <param name="upright">Until then holds the chest and the head this much higher than the clip does, degrees.</param>
+	public void Slump(float at, float upright = 0f)
+	{
+		_slumpAt = at;
+		_upright = upright;
 	}
 
 	/// <param name="press">0..1: a button of the remote is being pressed.</param>
@@ -140,6 +151,21 @@ public sealed class CutsceneActor : MonoBehaviour
 
 		// On top of the pose, in the character's own axes: the bones of different rigs point anywhere.
 		Vector3 right = transform.right, up = transform.up;
+		float slump = _slumpAt > 0f ? Ease((time - _slumpAt) / 1.7f) : 0f, life = 1f - slump;
+		if (_upright > 0f && life > 0f)
+		{
+			if (_chest != null)
+				_chest.rotation = Quaternion.AngleAxis(-_upright * life, right) * _chest.rotation;
+			if (_head != null)
+				_head.rotation = Quaternion.AngleAxis(-_upright * life, right) * _head.rotation;
+		}
+		if (slump > 0f)
+		{
+			if (_chest != null)
+				_chest.rotation = Quaternion.AngleAxis(13f * slump, right) * _chest.rotation;
+			if (_head != null) // later than the chest, a bit to the side
+				_head.rotation = Quaternion.AngleAxis(9f * slump, transform.forward) * Quaternion.AngleAxis(38f * Ease((time - _slumpAt - 0.35f) / 1.1f), right) * _head.rotation;
+		}
 		if (_chest != null && _breath > 0f)
 			_chest.rotation = Quaternion.AngleAxis(-_breath * life * (0.5f + 0.5f * Mathf.Sin(time * 1.65f)), right) * _chest.rotation;
 		if (_chest != null && curl > 0f)

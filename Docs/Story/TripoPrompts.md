@@ -55,7 +55,7 @@ Same character, exactly the same outfit, colors, proportions and T-pose, orthogr
 
 ---
 
-## Джоди (приоритет 1)
+## Джоди (готова, промпт для истории)
 
 **Рефы:** `FastfoodWorker_sheet.jpg` (фартук, рубашка), `Cheerleader_sheet.jpg` (лицо и пропорции), `Survivor_sheet.jpg` (стиль).
 Поискать самому: `2007 scene hair side bangs`, `2007 emo fashion striped arm warmers`, `studded belt skinny jeans high top sneakers`. Брать
