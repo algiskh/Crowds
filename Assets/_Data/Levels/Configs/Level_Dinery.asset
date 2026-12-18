@@ -112,11 +112,20 @@ MonoBehaviour:
     EndConditions: []
     ShowTimer: 1
     SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
     Objective: "\u041D\u043E\u0447\u043D\u0430\u044F \u0441\u043C\u0435\u043D\u0430
       \u0432 Dinery: \u043F\u0440\u043E\u0434\u0435\u0440\u0436\u0438\u0442\u0435\u0441\u044C
       \u043A\u0430\u043A \u043C\u043E\u0436\u043D\u043E \u0434\u043E\u043B\u044C\u0448\u0435"
+    ObjectiveTouch: 
     MobQuota: []
     NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 2
     DifficultyTimer: 75
     SpeedMultiplier: 1.6
@@ -125,9 +134,18 @@ MonoBehaviour:
     EndConditions: []
     ShowTimer: 1
     SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
     Objective: "\u041F\u043E\u0441\u0435\u0442\u0438\u0442\u0435\u043B\u0438 \u043F\u0440\u0438\u0431\u044B\u0432\u0430\u044E\u0442"
+    ObjectiveTouch: 
     MobQuota: []
     NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 3
     DifficultyTimer: 90
     SpeedMultiplier: 1.8
@@ -136,11 +154,20 @@ MonoBehaviour:
     EndConditions: []
     ShowTimer: 1
     SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
     Objective: "\u0422\u043E\u043B\u0441\u0442\u044F\u043A\u0438 \u0438\u0434\u0443\u0442
       \u043D\u0430 \u0437\u0430\u043F\u0430\u0445 \u0431\u0443\u0440\u0433\u0435\u0440\u043E\u0432
       \u2014 \u0434\u0440\u043E\u0431\u043E\u0432\u0438\u043A \u0443 \u0432\u0445\u043E\u0434\u0430"
+    ObjectiveTouch: 
     MobQuota: []
     NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 4
     DifficultyTimer: 90
     SpeedMultiplier: 1.8
@@ -149,11 +176,20 @@ MonoBehaviour:
     EndConditions: []
     ShowTimer: 1
     SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
     Objective: "\u0421\u0442\u0440\u0435\u043B\u043A\u0438 \u043D\u0430 \u043F\u0430\u0440\u043A\u043E\u0432\u043A\u0435!
       \u0410\u0432\u0442\u043E\u043C\u0430\u0442 \u0443 \u0437\u0430\u0434\u043D\u0435\u0439
       \u0434\u0432\u0435\u0440\u0438"
+    ObjectiveTouch: 
     MobQuota: []
     NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 5
     DifficultyTimer: 90
     SpeedMultiplier: 2
@@ -162,11 +198,20 @@ MonoBehaviour:
     EndConditions: []
     ShowTimer: 1
     SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
     Objective: "\u0413\u0440\u0430\u043D\u0430\u0442\u043E\u043C\u0451\u0442\u0447\u0438\u043A\u0438.
       \u0413\u0440\u0430\u043D\u0430\u0442\u044B \u0438 \u0430\u043F\u0442\u0435\u0447\u043A\u0438
       \u0443 \u0432\u044B\u0432\u0435\u0441\u043A\u0438"
+    ObjectiveTouch: 
     MobQuota: []
     NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 6
     DifficultyTimer: 90
     SpeedMultiplier: 2
@@ -175,11 +220,20 @@ MonoBehaviour:
     EndConditions: []
     ShowTimer: 1
     SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
     Objective: "\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 \u043F\u0440\u0438\u043F\u0430\u0441\u044B
       \u0443 \u0432\u0445\u043E\u0434\u0430. \u0421\u043A\u043E\u0440\u043E \u0447\u0430\u0441
       \u043F\u0438\u043A"
+    ObjectiveTouch: 
     MobQuota: []
     NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   - DifficultyLevel: 7
     DifficultyTimer: 36000
     SpeedMultiplier: 1
@@ -188,11 +242,20 @@ MonoBehaviour:
     EndConditions: []
     ShowTimer: 0
     SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
     Objective: "\u0427\u0410\u0421 \u041F\u0418\u041A: \u043F\u0440\u0438\u043F\u0430\u0441\u043E\u0432
       \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0431\u0443\u0434\u0435\u0442.
       \u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0432\u044B \u043F\u0440\u043E\u0434\u0435\u0440\u0436\u0438\u0442\u0435\u0441\u044C?"
+    ObjectiveTouch: 
     MobQuota: []
     NoLootDrops: 1
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
   _sectorMode: 1
   _activeSectorRadius: 1
   _spawnDistance: {x: 12, y: 75}
@@ -205,8 +268,17 @@ MonoBehaviour:
   _bannedMobAmmoCalibers: 
   _bannedMobBonusIds: []
   _allowBloodPools: 1
+  _allowBloodBlobs: 1
+  _bloodBlobsFrom: 0
   _allowPerkCards: 1
+  _scriptedWeapons: 0
+  _allowCheckpoints: 1
   _bonusOverrides: []
+  _playerBody: {fileID: 0}
+  _startUnarmed: 0
+  _startGun: {fileID: 0}
+  _startGunAmmo: 0
+  _firstBiteDialogue: {fileID: 0}
   references:
     version: 2
     RefIds: []

@@ -21,11 +21,11 @@ The lot is x −65…65 by z −50…50. The diner sits at the origin, with its 
 - **Perimeter.** A concrete sound barrier. The far sides (−X/−Z) are 2.4 m high; the camera sides (+X/+Z) are 1.3 m, so they don't hide the player.
 - **Spawns (12).** Mobs enter through 10 alley gaps, each 4 m wide: 3 on each long side (x −40/0/40) and 2 on each short side (z ±25). Each gap leads to a dark `VenueKit.MobDoor` vestibule on the MobOnly area, and has yellow keep-clear hatching in front of it. Two more spawns sit just outside the diner doors — kitchen back door (−12.5, −1.2) and front entrance (12.5, 0) — with the gates' mob list (`DineryDoorSpawns.DoorSpawns`). The outer-row light poles in line with the N/S gates (x −40/0/40, z ±38.5) are gone: mobs leaving a gate walked right past them and looked like they spawned from the lamps. `DineryDoorSpawns` holds the spawn and skipped-pole positions for the builder.
 - **Diner.**
-  - About 18 × 10 m: a steel skirt with red stripes, a plain band of warm windows with chrome mullions (no textures, no checker or neon strips: user's decision), a barrel roof with AC units (condensers on the `Town_Utility` atlas via `UtilityAtlas.Condenser`, material `Diner_ACUnit`: top-discharge: fan on top, plain riveted panels round — see `Docs/MainStreetLevelFeature.md`), a kitchen block at the back (−X) and an entrance vestibule with a red awning and an "OPEN" neon.
-  - The neon **"DINERY"** roof sign uses a 5×7 block font made of cubes. It faces +X, so it reads left to right on screen.
+  - About 18 × 10 m: a corrugated skirt with red stripes and grime along the plinth, a plain band of warm windows with chrome mullions (no textures, no checker or neon strips: user's decision), a barrel roof with AC units (condensers on the `Town_Utility` atlas via `UtilityAtlas.Condenser`, material `Diner_ACUnit`: top-discharge: fan on top, plain riveted panels round — see `Docs/MainStreetLevelFeature.md`), a kitchen block at the back (−X) and an entrance vestibule with a red canvas awning ("ALL DAY BREAKFAST" on its edge).
+  - Signs (T-011, shared with the campaign diner) come from one atlas, `Assets/Textures/Dinery/Dinery_Signs_v3.png`; `Plate` cuts each out along an outline given in atlas pixels. Lit (`Diner_SignsLit`): **DINERY** on the roof at x 6.7 facing +X, the `OPEN 24/7` oval on the window right of the door. Not lit (`Diner_SignsPrint`): the awning words, the pancakes + coffee poster on the +Z side of the vestibule (the side the camera sees). The menu board at the door is the old one (`Diner_Roadside.png`). Regions and reused textures: `ArtSource/DineryExterior.md`.
   - All the visuals are one combined mesh (`Level_S_Dinery_Diner`). Three solid boxes (body, kitchen, vestibule) carve the navmesh and stop bullets.
   - Around it: a concrete apron with curbs and grass. Behind the kitchen are 2 reinforced `Dumpster` breakables (`DumpsterBuilder.Place`, 1500 HP, valuable loot — see `Docs/MainStreetLevelFeature.md`) and 4 `Crate` breakables. Sound barrier and kitchen are textured (concrete / painted brick, `Docs/LevelSurfacesFeature.md`).
-- **Pylon sign** at (−24, 9.5): a tall pole with a lit DINERY box. Only its foot is solid.
+- **Pylon sign** at the front corner of the apron, (11, −7) (`PylonAt`): a lit coffee cup with 24/7 and an arrow to the entrance, 2.5–6.6 m up, so that the game camera (11 m up) sees it. Only its foot is solid.
 - **Parking.**
   - Double bay rows at z ±20.5 and ±38.5 (x −58…58), plus one double row on each side of the diner in the middle band. Bays are 2.7 × 5.4 m.
   - Cross aisles at x −40/−20/0/20/40. Lanes between the rows are about 7 m wide.
@@ -45,7 +45,7 @@ Stages are timed (`ShowTimer`), with no quotas. Spawning speeds up within each s
 | level2 | 1:00 | 75 s | SlowStrong | — |
 | level3 | 2:15 | 90 s | Fatman | Shotgun + 12ga + health at the entrance |
 | level4 | 3:45 | 90 s | GunnerBare | AR + ammo at the back door |
-| level5 | 5:15 | 90 s | Grenadier, FatmanStrong | 2 grenades, health, shield at the pylon |
+| level5 | 5:15 | 90 s | Grenadier, FatmanStrong | 2 grenades, health, shield on the west side of the lot |
 | level6 | 6:45 | 90 s | GunnerMob | "last order": ammo, health, grenade, rage at the entrance |
 | **level7 — rush hour** | **8:15** | endless | everything, at peak rate | none |
 
@@ -78,6 +78,6 @@ See `Docs/LevelProgressFeature.md` ▸ Survival. The best run per survival level
 
 The level hasn't been built in Unity or run in Play Mode. Check:
 - the navmesh through the alley gaps and the MobOnly vestibules;
-- the barrel roof and roof sign placement, and that the neon text reads correctly from the game camera;
+- the barrel roof and roof sign placement, and that the signs read correctly from the game camera;
 - performance with about 80 carving car obstacles;
 - the balance, especially when the ramp becomes deadly (target: most runs end between 6 and 9 min) and whether rush hour is really unbeatable with melee only.
