@@ -1402,9 +1402,10 @@ namespace Crowds.EditorTools
 		private static Vector2[] Ring3(float belt, float hwBelt, float rail, float hwRail, float roof, float hwRoof) =>
 			new[] { new Vector2(hwBelt, belt), new Vector2(hwRail, rail), new Vector2(hwRoof, roof) };
 
-		/// <summary>Four <see cref="VehicleMesh.Wheel"/>s (tyre with a shoulder, dished rim, hub cap, optional whitewall).</summary>
+		/// <summary>Four <see cref="VehicleMesh.Wheel"/>s (tyre with a shoulder, dished rim, hub cap, optional whitewall). Always with the
+		/// inner face: from low and from the side the empty tyre showed the street through it.</summary>
 		private static void Wheels(VehicleMesh m, float r, float w, float x, float zF, float zR, float rimR,
-			float whitewall = 0f, int seg = 10, bool back = false)
+			float whitewall = 0f, int seg = 10, bool back = true)
 		{
 			foreach (float z in new[] { zF, zR })
 				foreach (float side in new[] { -1f, 1f })

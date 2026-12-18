@@ -387,7 +387,7 @@ namespace Crowds.EditorTools
 			float w = 0.22f, top = r * 2f + 0.08f;
 			foreach (float z in axles)
 				foreach (float side in new[] { -1f, 1f })
-					m.Wheel(new Vector3(side * (half + 0.03f - w * 0.5f), r, z), r, w, side, Sw.Tire, r * 0.58f, seg: 16);
+					m.Wheel(new Vector3(side * (half + 0.03f - w * 0.5f), r, z), r, w, side, Sw.Tire, r * 0.58f, seg: 16, back: true);
 			// A circular opening on each end, joined by a short straight crown for tandem wheels.
 			float radius = top - r, start = Mathf.Asin((bottom - r) / radius);
 			float first = Mathf.Min(axles), last = Mathf.Max(axles);
