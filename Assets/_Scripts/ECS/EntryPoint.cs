@@ -684,6 +684,7 @@ namespace ECS
 			mission.Collapse = FindFirstObjectByType<TunnelCollapse>();
 			mission.Feast = FindFirstObjectByType<FeastPoint>();
 			mission.Crowd = FindFirstObjectByType<WaitingCrowd>();
+			mission.Tape = FindFirstObjectByType<TapeRecorder>();
 			mission.CollectedKeys = new HashSet<string>();
 			mission.OpenedGates = new HashSet<string>();
 		}

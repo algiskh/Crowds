@@ -161,7 +161,20 @@ namespace ECS
 				CameraShakeSystem.Shake(world, first ? 0.9f : 0.5f, 0.28f);
 			}
 
+			if (mission.Tape != null)
+				UpdateTape(world, mission.Tape, playerPos);
+
 			UpdateRemainingCounter(world, ref difficulty);
+		}
+
+		private void UpdateTape(EcsWorld world, TapeRecorder tape, Vector3 playerPos)
+		{
+			if (_stage != null && _dialogue == null && !world.IsDialogueActive() && Crowds.Bench.BenchConfig.Pending == null &&
+			    tape.TryPlay(playerPos, _stage.DifficultyLevel))
+				world.StartDialogue(tape.Dialogue);
+			bool active = world.TryGetAsSingleton<DialogueComponent>(out var dialogue) && dialogue.Config == tape.Dialogue;
+			var lines = tape.Dialogue.Lines;
+			tape.Tick(active, active && dialogue.Line < lines.Count && lines[dialogue.Line].Speaker == lines[0].Speaker);
 		}
 
 		public const string CollapseEffectId = "tunnel_collapse", CollapseDustId = "tunnel_dust"; // TunnelLevelBuilder

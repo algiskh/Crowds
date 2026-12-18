@@ -336,12 +336,16 @@ MonoBehaviour:
   _bannedMobBonusIds: []
   _allowBloodPools: 1
   _allowBloodBlobs: 0
+  _bloodBlobsFrom: 0
   _allowPerkCards: 1
   _scriptedWeapons: 1
   _allowCheckpoints: 1
   _bonusOverrides: []
   _playerBody: {fileID: 0}
   _startUnarmed: 0
+  _startGun: {fileID: 0}
+  _startGunAmmo: 0
+  _firstBiteDialogue: {fileID: 0}
   references:
     version: 2
     RefIds: []

@@ -414,6 +414,8 @@ namespace Crowds.EditorTools
 				if (hazard > 0) // 1 = with the engine running
 					CarDressing.Hazards(car, Mathf.Repeat(x * .37f, 1),
 						hazard == 1 ? AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/Level/car_idle_2.ogg") : null);
+				if (name == "Sedan_Red" && x == -25)
+					Tape(l, car);
 			}
 			Fx(cars, Smoke, V(-43, -6) + Vector3.up, .6f, true);
 			Fx(cars, Smoke, V(-45, 4) + Vector3.up, .8f, true);

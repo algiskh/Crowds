@@ -1027,6 +1027,7 @@ public struct MissionComponent
 	public TunnelLights Lights; // the tutorial tunnel's lamps (blackout on the last stage); null on other levels
 	public FeastPoint Feast; // a zombie eating a body on the way (the same tunnel); null on other levels
 	public WaitingCrowd Crowd; // zombies at the door of the diner; null on other levels
+	public TapeRecorder Tape; // a voice on a tape on the highway; null on other levels
 	public bool DialoguePending; // the stage's dialogue is about to start (the loading curtain, its delay)
 	public TunnelCollapse Collapse; // the same tunnel's way in, caved in behind the player; null on other levels
 	public HashSet<string> CollectedKeys;

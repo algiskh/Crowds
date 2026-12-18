@@ -23,7 +23,7 @@ namespace Crowds.EditorTools
 		private const float PistolX = 6.7f, PistolZ = 0.35f;
 		private const string SignsTexture = "Assets/Textures/Tunnel_Signs.png";
 		private const string CollapseSound = "Assets/_Sounds/Level/tunnel_collapse.ogg";
-		private const string DialogueFolder = "Assets/_Data/Dialogues";
+		internal const string DialogueFolder = "Assets/_Data/Dialogues";
 
 		private static Material _portal, _grass, _gravel, _steel, _signs, _pine, _roof, _headlight, _tailLight, _beam;
 		private static MeshRenderer _roofRenderer;
