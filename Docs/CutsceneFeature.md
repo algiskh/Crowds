@@ -95,28 +95,65 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
 | Time | Shot |
 |---|---|
 | 0–7.8 | Dolly in behind Ray at the height of his hands: shotgun, lamps, neon, the crowd |
-| 7.8–11.4 | From the side: zombies beat at the boarded door |
+| 7.8–11.4 | From the side: zombies beat at the door, one with its head (`SlowZombie@Zombie Headbutt`, only in the cutscene, `HeadbuttAt`) |
 | 11.4–15.6 | Ray walks: «Джоди, детка, я иду» |
 | 15.6–20.6 | Over the shoulder: one zombie turns round, Ray raises the gun: «Ребята, кухня закрыта» |
 
 Sounds: `diner()` in `ArtSource/make_cutscene_media.py`. The film starts through `playModeStartScene`, so the open scenes keep their unsaved changes.
 
-K1 walk: `CutsceneCharacters.RelaxedWalk` (`armsDown`, `armsSwing`, `armsStride` = how far the arms swing).
+K1 walk: `CutsceneCharacters.RelaxedWalk` (`armsDown`, `armsSwing`, `armsStride` = how far the arms swing). In the diner intro and K2
+Ray walks like in the winter intro: `CutsceneCharacters.GunWalk` = `_Animations/Player/Unarmed_Walk.anim`. In the diner intro he carries the shotgun by its forend
+(`CutsceneCharacters.CarryByForend`: fitted to the hand in one pose of a clip, nearly level, the stock behind the hip). It
+is swapped for the game grip when he raises it. In K2 the AR he found on the diner level is on his back all the time
+(`CutsceneCharacters.SlingOnBack`, on `Spine2`).
+
+K1's mug on Ray's table and the crockery of the diner come from `DinerProps` (Docs/DinerLevelFeature.md ▸ Props).
 
 ## Night shift (K2)
 
-`Cutscene_NightShift.unity`, 154.4 s, a draft, before «Запертая дверь» (`Level_Key._cutsceneBefore`, set by `Attach()` and by the level builder). **Tools ▸ Crowds ▸ Cutscenes ▸ Play / Film / Build and Film «Ночная смена»** (`NightShiftCutsceneBuilder`, the dining room in `.Room.cs`). All lines and moments are in `Script()`: a longer line moves everything after it. Text: `Docs/Story/Cutscenes.md`.
+`Cutscene_NightShift.unity`, 129.9 s, a draft, before «Запертая дверь» (`Level_Key._cutsceneBefore`, set by `Attach()` and by the level builder). **Tools ▸ Crowds ▸ Cutscenes ▸ Play / Film / Build and Film «Ночная смена»** (`NightShiftCutsceneBuilder`, the dining room in `.Room.cs`). All lines and moments are in `Script()`: a longer line moves everything after it. Text: `Docs/Story/Cutscenes.md`.
 
 | From | Shot |
 |---|---|
-| 0 | Night, the boarded front door: the muzzle in the gap |
+| 0 | Night, the front door: its −Z leaf (`DoorLeaf` of the level) opens a crack, the muzzle comes out at Ray; two dead zombies on the lot |
 | 10.3 | The dining room (300 m aside in the same scene; only it or the street is in view) |
 | 18.2 / 27.3 | Jody with the shotgun / Hale on the seat with the case |
 | 43.8 | Ray's bite, the shotgun goes up again |
 | 60.2 / 90.8 | Hale's plan, he dies / they wait, he doesn't rise |
-| 102.3 / 116.1 | Dawn outside / the road, the mountain, the sewage plant |
-| 144.6 | Jody hugs Ray from behind, they leave |
+| 102.3 / 109.5 | Dawn outside / the road, the mountain, the sewage plant |
+| 119.8 | Jody, behind Ray's right shoulder since the dawn, leans in and hugs him (`Jody_Kiss` slowed and held in its middle, long fades, then her idle from `T.Part` before they go; her left hand on his shoulder, the right one on his upper arm: `Hold` + `AddHold`), they leave |
 
-- Hale is a stand-in body until his model is made.
+- Hale: `Hale.prefab` (**Content ▸ Build Hale**, `CutsceneCharacters.BuildHale`, Humanoid from `Assets/Model/Hale`, clips `Hale_Sit`, `Hale_SitBack`,
+  `Hale_Walk`, `Hale_InjuredWalk`; sheet: **Debug ▸ Render Hale Sheet**). He sits in `Hale_Sit`, the case at his right with the right hand
+  on its lid, the left forearm on the table; the shot «Over» (from Ray's «Где их взять?» to Hale's «Я учёный…», `T.Over`–`T.Back`) shows
+  Ray once from above and behind Hale's seat (his back, the case on the right, Jody at the left edge), lit by a fill lamp shown only then; while he speaks he straightens up and turns head and chest to Ray (`CutsceneActor.LookAt`: target, spans, yaw
+  limit, raise, chest share).
+- Jody's shotgun: `CutsceneActor.Carry` with `CutsceneCharacters.LongGun`: a fist round the grip (finger joints bent from the T-pose), the left wrist always
+  on the forend; lowered = the barrel goes between the hands of `Jody_RifleIdle`, aimed = the chest turns until the barrel points at the target (Ray, the dead Hale). The spans of `Aim` repeat the times of her cues.
+- Jody with the gun lowered: `Jody_RifleIdle` while she speaks, `Jody_Tablet` ("Standing Using Touchscreen Tablet") in silences of 3 s and more
+  (legs, body, head); the arms are a layer (`ArmsMask`) that stays in `Jody_RifleIdle`. The spans come from `Lines` (`Calm()` in `Jody()`).
+  Clips added to `JodyClips` later are imported by `ImportJodyClips()` without rebuilding the prefab.
+- The booths at −Z (`Booth(…, -1f, …)`): the outer two are in the shell, the middle one (`NearBoothX`) with its crockery is in `_nearSide`, hidden
+  in the shot «Enter», which looks through there. No lamps of their own.
+- The room: plain windows (no boards, no blinds); the front pane at `DineryLevelBuilder.BrokenWindowZ` is shot out, a table turned over on
+  another one blocks it (`DinerProps.BrokenWindow`, the same pane is broken on the level); vinyl booths, formica tables, mugs, plates,
+  glass and broken plates on the floor (`Crockery()`); the front doors seen from inside, jammed with a chair under their push bars
+  (`FrontDoors()`), the +Z leaf cracked (`DinerProps.CrackedDoor`, on the level too); the empty booth's table on a snapped leg, its wall end on the bracket, the other on the floor (`BrokenTable()`); a pane
+  over it cracked round a bullet hole (`DinerProps.CrackedGlass` = middle of `Windshield_Cracks.png`); blood under Hale, on his seat,
+  drops from the door, by the window and the kitchen (`Blood()`: one mesh on `Sprites/Blood.png`).
+- Outside: four dead zombies (`Bodies()`, mob bodies in the last frame of `die`, lowered onto the lot by the lowest point of the baked
+  skin); Jody's shotgun is shown only until `T.Dawn`. Jody's bandage is not made yet (TODO in `Docs/Story/ModelsNeeded.md`).
 - `CutsceneActor.Hold(…, fade, to)` and `Slump(at, upright)` were added for it. Subtitles longer than 60 characters get a taller plate (all cutscenes).
 - `CutsceneCharacters.BuildJody()`: Jody has 11 materials = 11 draw calls.
+- `JodyModelFix` (AssetPostprocessor on `Jody.fbx`): the left apron strap of the model is mirrored with its faces inward; on import its
+  triangles are turned back (winding + normals), for both Jody prefabs.
+
+**Diner intro, the crowd.** The head-butting zombie is pushed back from the door until no vertex of it passes the door face (x 11.27) in
+any of 16 samples of its clip. Three Fast runners cross the lot to the crowd (shown from their start, run → attack → idle) and a layer of
+existing sounds (death moans from `_Sounds/Deaths`, the winter roar, `Crowd/zombie_run_loop`) makes the crowd sound bigger than it looks.
+
+**K2, the hug** is filmed from the front, off Jody's side («Hug», `T.Go` → `T.Leave + 0.9`), both faces in the frame; then «Go» from
+behind as they leave. Both arms are nearly straight and the hands lie in line with them (left around his back, right on his
+chest: «HugBack», «HugChest» on his Spine2); a spot too near her shoulder folds the elbow and the wrist. `LookAt` brings her face down to his.
+The whole part outside at dawn was cut from 51 s to about half: four lines instead of eleven, the way to Bob's park in two of them. The menu boards over the counter are textured: `Dinery_menu_1..3` (chalk, items and prices, 512 px, drawn by
+`ArtSource/make_dinery_textures.py`, material `DinerProps.MenuBoard(n)`, a little self-lit).

@@ -311,6 +311,7 @@ MonoBehaviour:
   _startUnarmed: 0
   _startGun: {fileID: 11400000, guid: 6fda9953d83ea0645b1428ac246dd0ae, type: 2}
   _startGunAmmo: 30
+  _firstBiteDialogue: {fileID: 0}
   references:
     version: 2
     RefIds: []

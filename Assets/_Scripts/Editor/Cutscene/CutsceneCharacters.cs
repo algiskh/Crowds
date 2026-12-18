@@ -9,17 +9,19 @@ namespace Crowds.EditorTools
 	/// Characters of the cutscenes — Tools ▸ Crowds ▸ Content ▸ Build Cutscene Characters: import settings of their models
 	/// and clips + <c>_Prefabs/Npc/Ray.prefab</c> (the player's model, Humanoid, clips in Survivor/Cutscene),
 	/// <c>_Prefabs/Npc/RayHome.prefab</c> (Ray at home, his own model: ArtSource/Mixamo/SurvivorHome.fbx, plays Ray's clips) and
-	/// <c>_Prefabs/Npc/Bob.prefab</c> (the living Bob, Generic, Assets/Model/BigBob) and <c>_Prefabs/Npc/Jody.prefab</c> (Humanoid, Assets/Model/Jody). Safe to re-run. Docs/CutsceneFeature.md.
+	/// <c>_Prefabs/Npc/Bob.prefab</c> (the living Bob, Generic, Assets/Model/BigBob), <c>_Prefabs/Npc/Jody.prefab</c> (Humanoid, Assets/Model/Jody) and
+	/// <c>_Prefabs/Npc/Hale.prefab</c> (Humanoid, Assets/Model/Hale). Safe to re-run. Docs/CutsceneFeature.md.
 	/// </summary>
 	public static class CutsceneCharacters
 	{
 		internal const string RayPrefab = "Assets/_Prefabs/Npc/Ray.prefab", RayHomePrefab = "Assets/_Prefabs/Npc/RayHome.prefab",
-			BobPrefab = "Assets/_Prefabs/Npc/Bob.prefab", JodyPrefab = "Assets/_Prefabs/Npc/Jody.prefab";
+			BobPrefab = "Assets/_Prefabs/Npc/Bob.prefab", JodyPrefab = "Assets/_Prefabs/Npc/Jody.prefab", HalePrefab = "Assets/_Prefabs/Npc/Hale.prefab";
 		private const string RayModel = "Assets/Model/Survivor/survivor_boy_5k.fbx", RayClips = "Assets/Model/Survivor/Cutscene/";
 		private const string RayHomeFolder = "Assets/Model/SurvivorHome/", RayHomeModel = RayHomeFolder + "SurvivorHome.fbx";
 		private const string BobFolder = "Assets/Model/BigBob/", BobModel = BobFolder + "BigBob.fbx";
-		private const float RayHeight = 1.72f, BobHeight = 1.9f, JodyHeight = 1.68f;
+		private const float RayHeight = 1.72f, BobHeight = 1.9f, JodyHeight = 1.68f, HaleHeight = 1.86f;
 		internal const string JodyFolder = "Assets/Model/Jody/", JodyModel = JodyFolder + "Jody.fbx";
+		internal const string HaleFolder = "Assets/Model/Hale/", HaleModel = HaleFolder + "Hale.fbx";
 
 		/// <summary>Where the checks write: Unity empties Temp on quit, so a batch run passes another folder in CROWDS_OUT.</summary>
 		internal static string OutDir => System.Environment.GetEnvironmentVariable("CROWDS_OUT") ?? "Temp/Previews";
@@ -50,19 +52,27 @@ namespace Crowds.EditorTools
 			MobModelPipeline.SetupClip(BobFolder + "BigBob@Kneeling Inspecting.fbx", "Bob_Inspecting", true, false, BobModel);
 			SavePrefab(BobModel, BobPrefab, BobHeight, idle);
 			BuildJody();
+			BuildHale();
 			AssetDatabase.SaveAssets();
-			Debug.Log("[CutsceneCharacters] Ray (two outfits), Bob and Jody built.");
+			Debug.Log("[CutsceneCharacters] Ray (two outfits), Bob, Jody and Hale built.");
 		}
 
 		/// <summary>Jody alone: the model's embedded textures unpacked, Humanoid, her own clips, the prefab.</summary>
 		[MenuItem("Tools/Crowds/Content/Build Jody")]
-		public static void BuildJody()
+		public static void BuildJody() => BuildPerson(JodyFolder, JodyModel, JodyPrefab, JodyHeight, "Jody", JodyClips, "Jody_Idle");
+
+		/// <summary>Hale (Assets/Model/Hale, rigged in Mixamo) the same way: K2 "Ночная смена".</summary>
+		[MenuItem("Tools/Crowds/Content/Build Hale")]
+		public static void BuildHale() => BuildPerson(HaleFolder, HaleModel, HalePrefab, HaleHeight, "Hale", HaleClips, "Hale_Sit");
+
+		// A Humanoid person of its own model: its textures unpacked from the FBX, the clips "<Name>@<file>.fbx" next to it.
+		private static void BuildPerson(string folder, string model, string prefab, float height, string person, (string file, string name, bool loop)[] clips, string rest)
 		{
-			var imp = (ModelImporter)AssetImporter.GetAtPath(JodyModel);
-			const string textures = JodyFolder + "Textures";
+			var imp = (ModelImporter)AssetImporter.GetAtPath(model);
+			string textures = folder + "Textures";
 			if (!AssetDatabase.IsValidFolder(textures))
 			{
-				AssetDatabase.CreateFolder(JodyFolder.TrimEnd('/'), "Textures");
+				AssetDatabase.CreateFolder(folder.TrimEnd('/'), "Textures");
 				imp.ExtractTextures(textures);
 				// Inside the FBX they have no extension, and Unity doesn't take such files for pictures.
 				foreach (string file in System.IO.Directory.GetFiles(textures).Where(f => System.IO.Path.GetExtension(f).Length == 0))
@@ -89,19 +99,38 @@ namespace Crowds.EditorTools
 				imp.importAnimation = false;
 			}
 			imp.SaveAndReimport();
-			var avatar = AssetDatabase.LoadAllAssetsAtPath(JodyModel).OfType<Avatar>().First();
-			foreach (var (file, name, loop) in JodyClips)
-				HumanClip($"{JodyFolder}Jody@{file}.fbx", name, avatar, loop, JodyModel);
-			SavePrefab(JodyModel, JodyPrefab, JodyHeight, Jody("Jody_Idle"));
+			var avatar = AssetDatabase.LoadAllAssetsAtPath(model).OfType<Avatar>().First();
+			foreach (var (file, name, loop) in clips)
+				HumanClip($"{folder}{person}@{file}.fbx", name, avatar, loop, model);
+			var first = clips.First(c => c.name == rest);
+			SavePrefab(model, prefab, height, Clip($"{folder}{person}@{first.file}.fbx", rest));
 		}
+
+		private static readonly (string file, string name, bool loop)[] HaleClips =
+		{
+			("Male Sitting Pose", "Hale_Sit", false), ("Male Sitting Pose (1)", "Hale_SitBack", false), ("Walking", "Hale_Walk", true),
+			("Injured Walking", "Hale_InjuredWalk", true),
+		};
+
+		internal static AnimationClip Hale(string name) => Clip($"{HaleFolder}Hale@{HaleClips.First(c => c.name == name).file}.fbx", name);
 
 		private static readonly (string file, string name, bool loop)[] JodyClips =
 		{
 			("Idle", "Jody_Idle", true), ("Rifle Aiming Idle", "Jody_Aim", true), ("Walk", "Jody_Walk", true), ("Kiss", "Jody_Kiss", false),
 			("Dwarf Idle", "Jody_IdleTough", true), ("Yawn", "Jody_Yawn", false), ("Rummaging", "Jody_Rummage", true), ("Running Tired", "Jody_Run", true),
 			("Kneeling Idle", "Jody_Kneel", true), ("Female Sitting Pose", "Jody_Sit", false), ("Start Walking Backwards", "Jody_StepBack", false),
-			("Crawl Backwards", "Jody_Crawl", true), ("Praying", "Jody_Pray", true),
+			("Crawl Backwards", "Jody_Crawl", true), ("Praying", "Jody_Pray", true), ("Rifle Idle", "Jody_RifleIdle", true),
+			("Standing Using Touchscreen Tablet", "Jody_Tablet", true),
 		};
+
+		/// <summary>Sets up the clips of the list that were added after the prefab was built; the prefab stays as it is.</summary>
+		internal static void ImportJodyClips()
+		{
+			var avatar = AssetDatabase.LoadAllAssetsAtPath(JodyModel).OfType<Avatar>().First();
+			foreach (var (file, name, loop) in JodyClips)
+				if (Jody(name) == null)
+					HumanClip($"{JodyFolder}Jody@{file}.fbx", name, avatar, loop, JodyModel);
+		}
 
 		internal static AnimationClip Jody(string name) => Clip($"{JodyFolder}Jody@{JodyClips.First(c => c.name == name).file}.fbx", name);
 
@@ -121,6 +150,9 @@ namespace Crowds.EditorTools
 
 		/// <summary>A loose walk in place (<see cref="RelaxedWalk"/>); the game's own walk without a weapon is stiff in a close-up.</summary>
 		internal static AnimationClip RayWalk => AssetDatabase.LoadAssetAtPath<AnimationClip>(WalkPath);
+
+		/// <summary>Ray's walk with the shotgun in the diner cutscenes: his walk of the winter intro (PlayerUnarmedBuilder).</summary>
+		internal static AnimationClip GunWalk => AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/_Animations/Player/Unarmed_Walk.anim");
 
 		// The fatman's strut on Ray: a real person's walk, its arms held off a big belly. Brought down to the sides.
 		private static void RelaxedWalk(AnimationClip strut)
@@ -301,6 +333,118 @@ namespace Crowds.EditorTools
 			}
 		}
 
+		/// <summary>
+		/// A gun carried in the right hand by its forend (WeaponModel.LeftHandTarget): nearly level, the muzzle a little down to the
+		/// front, the stock behind the hip, its top outward. Fitted to the hand in <paramref name="pose"/> at <paramref name="time"/>, then rides on it.
+		/// </summary>
+		internal static GameObject CarryByForend(GameObject owner, GunConfig gun, AnimationClip pose, float time)
+		{
+			var root = owner.transform;
+			Vector3 at = root.position;
+			Quaternion turn = root.rotation;
+			pose.SampleAnimation(owner, time);
+			root.SetPositionAndRotation(at, turn);
+			pose.SampleAnimation(owner, time); // the pose again with the root where it stands
+			var animator = owner.GetComponentInChildren<Animator>();
+			var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
+			var finger = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
+			Vector3 palm = finger != null ? Vector3.Lerp(hand.position, finger.position, 0.8f) : hand.position + Vector3.down * 0.07f;
+
+			var model = (GameObject)PrefabUtility.InstantiatePrefab(CutsceneWeapons.Model(gun));
+			model.transform.localScale = Vector3.one;
+			var weapon = model.GetComponent<WeaponModel>();
+			Vector3 forend = weapon.LeftHandTarget != null ? model.transform.InverseTransformPoint(weapon.LeftHandTarget.position)
+				: new Vector3(0f, 0f, weapon.Muzzle.localPosition.z * 0.6f);
+			var barrel = (root.forward * 0.96f - Vector3.up * 0.27f).normalized; // a low carry: nearly level, the stock behind the hip
+			var gunTurn = Quaternion.LookRotation(barrel, Vector3.ProjectOnPlane(root.right, barrel));
+			model.transform.SetPositionAndRotation(palm - gunTurn * (forend + Vector3.up * 0.02f), gunTurn); // the forend in the fist, a bit under the palm
+			model.transform.SetParent(hand, true);
+			return model;
+		}
+
+		/// <summary>A gun across the back, flat on it: the stock behind the left shoulder, the muzzle down, not past the hip: somebody may walk beside. Call it in the bind pose.</summary>
+		internal static GameObject SlingOnBack(GameObject owner, GunConfig gun)
+		{
+			var root = owner.transform;
+			var spine = Bone(owner, "Spine2");
+			var model = (GameObject)PrefabUtility.InstantiatePrefab(CutsceneWeapons.Model(gun));
+			var bounds = new Bounds();
+			foreach (var filter in model.GetComponentsInChildren<MeshFilter>())
+			{
+				var b = filter.sharedMesh.bounds;
+				for (int i = 0; i < 8; i++)
+				{
+					var at = filter.transform.TransformPoint(b.center + Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1)));
+					bounds.Encapsulate(model.transform.InverseTransformPoint(at));
+				}
+			}
+			// How far back the jacket reaches under the gun.
+			Vector3 middle = spine.position - root.up * 0.15f - root.right * 0.05f;
+			var skin = owner.GetComponentInChildren<SkinnedMeshRenderer>();
+			var mesh = new Mesh();
+			skin.BakeMesh(mesh, true);
+			float back = 0f;
+			foreach (var v in mesh.vertices)
+			{
+				Vector3 from = skin.transform.TransformPoint(v) - middle;
+				if (Mathf.Abs(Vector3.Dot(from, root.right)) < 0.15f && Mathf.Abs(Vector3.Dot(from, root.up)) < 0.25f)
+					back = Mathf.Max(back, -Vector3.Dot(from, root.forward));
+			}
+			Object.DestroyImmediate(mesh);
+			var turn = Quaternion.LookRotation(root.right * 0.3f - root.up * 0.954f, root.right * 0.954f + root.up * 0.3f);
+			model.transform.SetPositionAndRotation(middle - root.forward * (back + bounds.extents.x - 0.03f) - turn * bounds.center, turn);
+			model.transform.SetParent(spine, true);
+			return model;
+		}
+
+		/// <summary>
+		/// How <paramref name="owner"/> holds <paramref name="gun"/>, already in the right hand as in the game: a fist round the grip, the left hand
+		/// on the forend. Lowered it lies between the hands of <paramref name="idle"/>, aimed (in <paramref name="aim"/>) the chest turns it onto the target.
+		/// </summary>
+		internal static CutsceneActor.LongGun LongGun(GameObject owner, WeaponModel gun, AnimationClip aim, AnimationClip idle, float until, params CutsceneActor.Aim[] aims)
+		{
+			// Fingers: from the T-pose (arms along X, palms down), each joint bent toward the palm.
+			var fingers = new List<CutsceneActor.Finger>();
+			foreach (bool left in new[] { false, true })
+				foreach (var (finger, a, b, c) in new[] { ("Thumb", 30f, 35f, 35f), ("Index", 40f, 50f, 30f), ("Middle", 60f, 75f, 45f), ("Ring", 62f, 75f, 45f), ("Pinky", 65f, 75f, 45f) })
+					for (int i = 0; i < 3; i++)
+					{
+						var bone = Bone(owner, $"{(left ? "Left" : "Right")}Hand{finger}{i + 1}");
+						if (bone == null)
+							continue;
+						float angle = (i == 0 ? a : i == 1 ? b : c) * (left ? 0.6f : 1f);
+						var axis = finger == "Thumb" ? owner.transform.right : owner.transform.forward * (left ? 1f : -1f);
+						fingers.Add(new CutsceneActor.Finger { Bone = bone, Turn = Quaternion.Inverse(bone.parent.rotation) * (Quaternion.AngleAxis(angle, axis) * bone.rotation) });
+					}
+			if (fingers.Count == 0)
+				Debug.LogError($"[CutsceneCharacters] {owner.name} has no fingers.");
+
+			Transform support = Bone(owner, "LeftHand"), grip = gun.transform;
+			var held = new CutsceneActor.LongGun
+			{
+				Gun = gun.transform, Muzzle = gun.Muzzle, Forend = gun.LeftHandTarget, Left = support, To = until, Aims = aims,
+				Fingers = fingers.ToArray(), Aimed = gun.transform.localRotation,
+			};
+
+			var root = owner.transform;
+			Vector3 at = root.position;
+			Quaternion turn = root.rotation;
+			void Pose(AnimationClip clip)
+			{
+				clip.SampleAnimation(owner, 0f);
+				root.SetPositionAndRotation(at, turn);
+				clip.SampleAnimation(owner, 0f); // the pose again with the root where it stands
+			}
+			Pose(idle);
+			grip.rotation = Quaternion.FromToRotation(gun.LeftHandTarget.position - grip.position, support.position - grip.position) * grip.rotation;
+			held.Lowered = grip.localRotation;
+			grip.localRotation = held.Aimed;
+			Pose(aim);
+			held.At = root.InverseTransformPoint(gun.transform.position);
+			held.Along = root.InverseTransformDirection(gun.transform.forward);
+			return held;
+		}
+
 		internal static Transform Bone(GameObject go, string name) =>
 			go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.EndsWith(":" + name));
 
@@ -320,6 +464,14 @@ namespace Crowds.EditorTools
 		{
 			System.IO.Directory.CreateDirectory(OutDir);
 			Sheet(JodyPrefab, JodyClips.Select(c => Jody(c.name)).ToArray());
+		}
+
+		/// <summary>All of Hale's clips → Temp/Previews/Cutscene_Actors_Hale.png.</summary>
+		[MenuItem("Tools/Crowds/Debug/Render Hale Sheet")]
+		public static void RenderHale()
+		{
+			System.IO.Directory.CreateDirectory(OutDir);
+			Sheet(HalePrefab, HaleClips.Select(c => Hale(c.name)).ToArray());
 		}
 
 		private static void Sheet(string path, AnimationClip[] clips)

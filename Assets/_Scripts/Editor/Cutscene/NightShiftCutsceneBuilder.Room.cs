@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -13,6 +14,8 @@ namespace Crowds.EditorTools
 	{
 		private const float X0 = -1.5f, X1 = 9f, HalfZ = 5f, Ceiling = 2.95f, TableY = 0.765f, WallT = 0.12f;
 		private const float KitchenZ = -2.2f, KitchenW = 1.5f, KitchenH = 2.15f;
+		private const float NearBoothX = 3.2f; // the middle one of the booths at −Z
+		private const float BrokenTableX = 4.2f; // the booth without Hale: its table hangs from the wall on a broken leg
 
 		private static Transform _nearSide; // the wall at −Z: taken out when the camera looks through it
 
@@ -66,8 +69,8 @@ namespace Crowds.EditorTools
 		{
 			Material cream = Lit("Diner_WallCream", new Color(0.62f, 0.56f, 0.44f), 0.25f), red = Lit("Diner_Vinyl", new Color(0.46f, 0.035f, 0.04f), 0.55f),
 				steel = Lit("Diner_InSteel", new Color(0.5f, 0.52f, 0.55f), 0.62f, 0.6f), dark = Lit("Diner_Dark", new Color(0.05f, 0.05f, 0.055f), 0.4f),
-				white = Lit("Diner_TableTop", new Color(0.7f, 0.69f, 0.64f), 0.6f), tile = Lit("Diner_InTile", new Color(0.75f, 0.75f, 0.72f), 0.55f, 0f, LevelTextures.TileWhite, 0.8f),
-				plank = Lit("Diner_InPlank", new Color(0.36f, 0.25f, 0.15f), 0.1f), ceiling = Lit("Diner_Ceiling", new Color(0.34f, 0.32f, 0.29f), 0.1f);
+				tile = Lit("Diner_InTile", new Color(0.75f, 0.75f, 0.72f), 0.55f, 0f, LevelTextures.TileWhite, 0.8f),
+				ceiling = Lit("Diner_Ceiling", new Color(0.34f, 0.32f, 0.29f), 0.1f);
 
 			// Still things are baked into single meshes, one submesh per material.
 			var shell = new GameObject("ShellTemp").transform;
@@ -90,16 +93,14 @@ namespace Crowds.EditorTools
 			Between(shell, dark, X0 - 2f, X0 - t, 0f, Ceiling, door0 - 0.6f, door0 - 0.5f);
 			Between(shell, dark, X0 - 2f, X0 - t, 0f, Ceiling, door1 + 0.5f, door1 + 0.6f);
 			Between(shell, dark, X0 - 2f, X0 - t, Ceiling - 0.1f, Ceiling, door0 - 0.5f, door1 + 0.5f);
-			LongWall(shell, 1f, cream, red, steel, plank);
-			// The front: windows on both sides of the boarded door.
+			LongWall(shell, 1f, cream, red, steel);
+			// The front: windows on both sides of the door, nothing over them; one pane is shot out (BrokenWindow).
 			foreach (float s in new[] { -1f, 1f })
 			{
 				float z0 = s > 0f ? 1.3f : -HalfZ, z1 = s > 0f ? HalfZ : -1.3f;
 				Between(shell, red, X1, X1 + t, 0f, 0.95f, z0, z1);
 				Between(shell, cream, X1, X1 + t, 0.95f, 1.3f, z0, z1);
 				Between(shell, cream, X1, X1 + t, 2.5f, Ceiling, z0, z1);
-				for (int i = 0; i < 3; i++)
-					Soft("Board", shell, plank, V3(X1 - 0.02f, 1.5f + i * 0.4f, (z0 + z1) * 0.5f), V3(0.04f, 0.2f, 3.7f), 0.006f, V3((i - 1) * 2.2f * s, 0f, 0f));
 				for (int i = 0; i < 4; i++)
 				{
 					float z = Mathf.Lerp(z0, z1, i / 3f);
@@ -108,52 +109,192 @@ namespace Crowds.EditorTools
 				Between(shell, steel, X1, X1 + t, 0f, 2.2f, s > 0f ? 0.95f : -1.3f, s > 0f ? 1.3f : -0.95f);
 			}
 			Between(shell, cream, X1, X1 + t, 2.2f, Ceiling, -1.3f, 1.3f);
-			for (int i = 0; i < 5; i++)
-				Soft("DoorBoard", shell, plank, V3(X1 - 0.03f, 0.45f + i * 0.4f, 0f), V3(0.045f, 0.19f, 2.3f), 0.006f, V3((i * 37 % 11 - 5) * 1.4f, 0f, 0f));
-			Soft("Barricade", shell, white, V3(8.35f, 0.55f, 0.05f), V3(0.06f, 1.1f, 1.7f), 0.02f, V3(0f, 0f, 14f)); // a table top against the door
-			Counter(shell, red, steel, white, dark);
-			Booths(shell, red, steel, white);
+			Counter(shell, red, steel, DinerProps.TableTop, dark);
+			Booths(shell, DinerProps.Vinyl, steel, DinerProps.TableTop);
+			FrontDoors(shell, steel, DinerProps.Vinyl);
 			VenueKit.Combine(shell.gameObject, _room, "Cutscene_NightShift_Shell", true);
 
 			_nearSide = Child(_room, "NearSide");
 			var near = new GameObject("NearTemp").transform;
 			near.position = _room.position;
-			LongWall(near, -1f, cream, red, steel, plank);
+			LongWall(near, -1f, cream, red, steel);
+			Booth(near, NearBoothX, -1f, DinerProps.Vinyl, steel, DinerProps.TableTop); // in the way of that camera too
 			VenueKit.Combine(near.gameObject, _nearSide, "Cutscene_NightShift_Near", true);
 
+			ShelfBottles(_room);
+			TableBottles(_room, _nearSide);
 			KitchenDoors(steel, dark);
 			Lights();
+			Crockery();
+			Blood();
 		}
 
-		// A long wall with a band of windows behind boards; every third one has its blinds down.
-		private static void LongWall(Transform parent, float s, Material cream, Material red, Material steel, Material plank)
+		// The glass front doors from the inside, shut and jammed with a chair under their push bars (Jody let Ray in at the back).
+		private static void FrontDoors(Transform parent, Material steel, Material vinyl)
 		{
-			float z0 = s > 0f ? HalfZ : -HalfZ - WallT, z1 = z0 + WallT, inner = s * (HalfZ - 0.02f);
+			const float x = X1 + 0.04f, bar = 0.9f, barX = X1 - 0.045f;
+			var glass = Child(_room, "DoorGlass");
+			foreach (float s in new[] { -1f, 1f })
+			{
+				foreach (float z in new[] { 0.035f, 0.915f })
+					Soft("Stile", parent, steel, V3(x, 1.1f, s * z), V3(0.05f, 2.2f, 0.07f), 0.006f);
+				Soft("TopRail", parent, steel, V3(x, 2.15f, s * 0.475f), V3(0.05f, 0.1f, 0.88f), 0.006f);
+				Soft("Kick", parent, steel, V3(x, 0.15f, s * 0.475f), V3(0.05f, 0.3f, 0.88f), 0.006f);
+				NoShadow(Primitive(PrimitiveType.Quad, "Glass", glass, DinerProps.DoorGlass, V3(x, 1.2f, s * 0.475f), Quaternion.Euler(0f, 90f, 0f), V3(0.81f, 1.8f, 1f)));
+				if (s > 0f) // cracked, on the level too (DineryLevelBuilder.StoryDoors)
+					NoShadow(Primitive(PrimitiveType.Quad, "Cracks", glass, DinerProps.CrackedDoor, V3(x - 0.004f, 1.2f, s * 0.475f), Quaternion.Euler(0f, 90f, 0f) * Quaternion.Euler(0f, 0f, 90f), V3(1.8f, 0.81f, 1f)));
+				// The push bar across the leaf on two brackets.
+				Soft("PushBar", parent, steel, V3(barX, bar, s * 0.475f), V3(0.035f, 0.035f, 0.78f), 0.012f);
+				foreach (float z in new[] { 0.12f, 0.83f })
+					Soft("Bracket", parent, steel, V3((barX + x) * 0.5f, bar, s * z), V3(x - barX, 0.03f, 0.03f), 0.004f);
+			}
+
+			// A diner chair turned to the room, tipped back on its back legs: the top of its back under both bars.
+			const float tilt = 20f, back = 0.95f;
+			var chair = Child(parent, "Chair");
+			var turn = Quaternion.Euler(0f, -90f, 0f) * Quaternion.Euler(-tilt, 0f, 0f);
+			var pivot = V3(barX - 0.0175f - 0.015f - back * Mathf.Sin(tilt * Mathf.Deg2Rad), 0f, 0f); // the feet of the back legs
+			chair.SetLocalPositionAndRotation(pivot - turn * V3(0f, 0f, -0.18f), turn);
+			foreach (float sx in new[] { -1f, 1f })
+			{
+				foreach (float sz in new[] { -1f, 1f })
+					Tube(chair, steel, V3(sx * 0.18f, 0.22f, sz * 0.18f), 0.025f, 0.44f);
+				Tube(chair, steel, V3(sx * 0.18f, (0.44f + back) * 0.5f, -0.2f), 0.025f, back - 0.44f); // the back posts
+			}
+			Soft("Seat", chair, vinyl, V3(0f, 0.475f, 0f), V3(0.44f, 0.07f, 0.44f), 0.025f);
+			Soft("BackPad", chair, vinyl, V3(0f, 0.75f, -0.2f), V3(0.42f, 0.3f, 0.06f), 0.025f);
+			Soft("TopRail", chair, steel, V3(0f, back - 0.015f, -0.2f), V3(0.42f, 0.03f, 0.03f), 0.01f);
+		}
+
+		// Blood: under Hale and on his seat, drops of it from the door to his booth, by the broken window and the kitchen.
+		// One mesh of quads on the 4 × 4 atlas Sprites/Blood.png.
+		private static void Blood()
+		{
+			var v = new System.Collections.Generic.List<Vector3>();
+			var n = new System.Collections.Generic.List<Vector3>();
+			var uv = new System.Collections.Generic.List<Vector2>();
+			var t = new System.Collections.Generic.List<int>();
+			int k = 0;
+			void Stain(Vector3 at, Quaternion turn, float size, int cell)
+			{
+				int first = v.Count, column = cell % 4, row = cell / 4;
+				foreach (var (a, b) in new[] { (-.5f, -.5f), (-.5f, .5f), (.5f, .5f), (.5f, -.5f) })
+				{
+					v.Add(at + turn * V3(a * size, 0f, b * size));
+					n.Add(turn * Vector3.up);
+					uv.Add(new Vector2(column + .5f + a, 3 - row + .5f + b) * .25f);
+				}
+				t.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+			}
+			// On the floor every stain a little above the one before (the tiles stand 2 mm proud, the crockery decals up to 6 mm).
+			void Floor(float x, float z, float size, int cell) => Stain(V3(x, 0.0075f + 0.0004f * k++, z), Quaternion.Euler(0f, x * 83f + z * 41f, 0f), size, cell);
+			Floor(7.05f, 3.15f, 1.05f, 10);
+			Floor(7.35f, 3.55f, 0.55f, 5);
+			Floor(6.55f, 2.75f, 0.4f, 1);
+			for (int i = 0; i < 7; i++) // drops: he came in from the front, holding his side
+				Floor(Mathf.Lerp(8.2f, 6.2f, i / 6f) + 0.12f * Mathf.Sin(i * 2.1f), Mathf.Lerp(0.5f, 2.4f, i / 6f), 0.22f + 0.05f * (i % 3), 12 + i % 4);
+			Floor(8.25f, -3.05f, 0.95f, 2);
+			Floor(2.35f, -1.35f, 0.8f, 7);
+			Floor(-0.85f, -2.05f, 0.65f, 9);
+			Floor(3.6f, 3.0f, 0.6f, 6);
+			// His seat: on the cushion and running down its front.
+			Stain(V3(7.42f, 0.437f, 3.75f), Quaternion.Euler(0f, 30f, 0f), 0.42f, 3);
+			Stain(V3(7.198f, 0.3f, 3.8f), Quaternion.Euler(0f, 0f, 90f) * Quaternion.Euler(0f, 90f, 0f), 0.3f, 11);
+			var mesh = new Mesh { name = "Blood" };
+			mesh.SetVertices(v);
+			mesh.SetNormals(n);
+			mesh.SetUVs(0, uv);
+			mesh.SetTriangles(t, 0);
+			mesh.RecalculateBounds();
+			var go = Child(_room, "Blood").gameObject;
+			go.AddComponent<MeshFilter>().sharedMesh = _soft.Keep(mesh);
+			var r = go.AddComponent<MeshRenderer>();
+			r.sharedMaterial = TunnelLevelBuilder.BloodMaterial();
+			r.shadowCastingMode = ShadowCastingMode.Off;
+		}
+
+		// The pane Jody shot out (the same as on the level, DineryLevelBuilder.BrokenWindowZ), the table stood on end behind it,
+		// mugs and plates on the tables and the counter, glass and broken plates on the floor.
+		private static void Crockery()
+		{
+			DinerProps.Ensure();
+			DinerProps.BrokenWindow(_room, V3(X1, 1.3f, DineryLevelBuilder.BrokenWindowZ - 0.025f), Vector3.right, 1.13f, 1.2f, 0f, true, 3.5f);
+			var things = Child(_room, "Crockery");
+			void Mug(float x, float y, float z, float yaw) => DinerProps.Put(things, DinerProps.MugPrefab, V3(x, y, z), V3(0f, yaw, 0f));
+			void Dish(float x, float y, float z, float yaw) => DinerProps.Put(things, DinerProps.PlatePrefab, V3(x, y, z), V3(0f, yaw, 0f));
+			const float counter = 1.055f;
+			for (int i = 0; i < 3; i++) // the counter
+				Mug(1.25f + 0.1f * (i % 2), counter, 1.7f + i * 0.14f, 40f + i * 75f);
+			Mug(1.05f, counter, -0.05f, 200f);
+			Dish(1.2f, counter, 0.45f, 10f);
+			Mug(1.22f, counter + 0.017f, 0.42f, 110f);
+			// The booths: Hale's coffee by the case, a breakfast nobody finished at the other table.
+			Mug(6.95f, TableY, 3.45f, 160f);
+			Dish(6.42f, TableY, 3.6f, 30f);
+			// The breakfast of the broken table slid off with it.
+			Dish(3.92f, 0.003f, 2.95f, 80f);
+			DinerProps.Put(things, DinerProps.MugPrefab, V3(4.5f, 0.045f, 3.05f), V3(90f, 25f, 0f), "Mug"); // on its side
+			DinerProps.Put(things, DinerProps.MugPrefab, V3(3.75f, 0.002f, 2.6f), V3(0f, 140f, 0f), "Mug");
+			// A pane over it cracked round a bullet hole.
+			NoShadow(Primitive(PrimitiveType.Quad, "CrackedPane", things, DinerProps.CrackedGlass, V3(3.75f, 1.9f, HalfZ + 0.06f), Quaternion.identity, V3(1.38f, 1.2f, 1f)));
+
+			// The floor: the tiles stand 2 mm proud, every decal a little higher than the one before.
+			int n = 0;
+			void Floor(DinerProps.Decal kind, float x, float z, float yaw, float size) =>
+				DinerProps.PutDecal(things, kind, V3(x, 0.004f + 0.0005f * n++, z), yaw, size);
+			Floor(DinerProps.Decal.Plate, 2.45f, 0.65f, 30f, 0.6f);
+			Floor(DinerProps.Decal.Plate, 5.45f, 3.05f, 200f, 0.5f);
+			Floor(DinerProps.Decal.Plate, 4.3f, 2.75f, 310f, 0.55f);
+			Floor(DinerProps.Decal.Plate, 7.85f, 2.85f, 120f, 0.45f);
+			Floor(DinerProps.Decal.Glass, 3.35f, -0.6f, 15f, 0.9f);
+			Floor(DinerProps.Decal.GlassFine, 7.65f, -2.55f, 290f, 0.8f);
+			Floor(DinerProps.Decal.GlassFine, 2.2f, 2.65f, 60f, 0.6f);
+			Floor(DinerProps.Decal.GlassFine, 5.6f, -0.9f, 170f, 0.7f);
+			DinerProps.Put(things, DinerProps.PlateHalfPrefab, V3(2.7f, 0.002f, 0.35f), V3(0f, 40f, 0f), "PlateHalf");
+			DinerProps.Put(things, DinerProps.PlateHalfPrefab, V3(5.2f, 0.0192f, 3.25f), V3(180f, 160f, 0f), "PlateHalf"); // lies face down
+
+			// Across the room: what was left on the tables, the rest on the floor between the booths and before them.
+			Dish(6.7f, TableY, -3.55f, 70f);
+			Mug(7.05f, TableY, -3.8f, 250f);
+			DinerProps.Put(things, DinerProps.PlateHalfPrefab, V3(6.95f, TableY + 0.002f, -4.25f), V3(0f, 200f, 0f), "PlateHalf");
+			Mug(-0.45f, TableY, -3.6f, 20f);
+			Dish(-0.1f, TableY, -3.9f, 140f);
+			Floor(DinerProps.Decal.Plate, 5.2f, -3.15f, 75f, 0.6f);
+			Floor(DinerProps.Decal.Glass, 4.95f, -4.0f, 220f, 1f);
+			Floor(DinerProps.Decal.Plate, 6.6f, -2.85f, 15f, 0.5f);
+			Floor(DinerProps.Decal.GlassFine, 7.1f, -3.0f, 130f, 0.8f);
+			Floor(DinerProps.Decal.Plate, 1.45f, -3.7f, 260f, 0.6f);
+			Floor(DinerProps.Decal.GlassFine, 1.2f, -3.1f, 35f, 0.8f);
+			Floor(DinerProps.Decal.Glass, 3.5f, -2.8f, 100f, 0.9f);
+			DinerProps.Put(things, DinerProps.PlateHalfPrefab, V3(4.85f, 0.002f, -3.0f), V3(0f, 300f, 0f), "PlateHalf");
+			DinerProps.Put(things, DinerProps.MugPrefab, V3(5.35f, 0.045f, -3.5f), V3(90f, 70f, 0f), "Mug"); // on its side
+			// On the middle table: goes with it.
+			DinerProps.Put(_nearSide, DinerProps.PlatePrefab, V3(3.0f, TableY, -3.6f), V3(0f, 50f, 0f));
+			DinerProps.PutDecal(_nearSide, DinerProps.Decal.Plate, V3(3.3f, TableY + 0.003f, -4.1f), 160f, 0.45f);
+			DinerProps.Put(_nearSide, DinerProps.MugPrefab, V3(3.4f, TableY + 0.043f, -3.6f), V3(90f, 115f, 0f), "Mug");
+		}
+
+		// A long wall with a band of plain windows.
+		private static void LongWall(Transform parent, float s, Material cream, Material red, Material steel)
+		{
+			float z0 = s > 0f ? HalfZ : -HalfZ - WallT, z1 = z0 + WallT;
 			Between(parent, red, X0, X1, 0f, 0.95f, z0, z1);
 			Between(parent, cream, X0, X1, 0.95f, 1.3f, z0, z1);
 			Between(parent, cream, X0, X1, 2.5f, Ceiling, z0, z1);
-			var blind = Lit("Diner_Blind", new Color(0.62f, 0.58f, 0.48f), 0.2f);
 			for (int n = 0; n < 7; n++)
 			{
-				float x = X0 + n * 1.5f, at = x + 0.75f;
+				float x = X0 + n * 1.5f;
 				Between(parent, steel, x - 0.06f, x + 0.06f, 1.3f, 2.5f, z0 - 0.01f, z1 + 0.01f);
-				if (n % 3 == 1)
-					for (int i = 0; i < 20; i++)
-						Soft("Slat", parent, blind, V3(at, 1.34f + i * 0.06f, inner), V3(1.36f, 0.004f, 0.055f), 0.001f, V3(s * 40f, 0f, 0f));
-				else
-					for (int i = 0; i < 3; i++)
-						Soft("Board", parent, plank, V3(at, 1.5f + i * 0.42f + 0.05f * ((n * 5 + i * 3) % 3 - 1), inner), V3(1.62f, 0.21f, 0.04f), 0.006f,
-							V3(0f, 0f, ((n * 7 + i * 11) % 9 - 4) * 1.6f));
 			}
 		}
 
-		private static void Counter(Transform parent, Material red, Material steel, Material white, Material dark)
+		private static void Counter(Transform parent, Material red, Material steel, Material top, Material dark)
 		{
 			const float z0 = -0.7f, z1 = 3.1f, x = 1.2f, mid = (z0 + z1) * 0.5f;
 			Soft("Counter", parent, red, V3(x, 0.5f, mid), V3(0.55f, 1f, z1 - z0), 0.02f);
 			for (int i = 0; i < 3; i++)
 				Soft("Band", parent, steel, V3(x, 0.3f + i * 0.22f, mid), V3(0.57f, 0.03f, z1 - z0 + 0.02f), 0.006f);
-			Soft("Top", parent, white, V3(x, 1.03f, mid), V3(0.75f, 0.05f, z1 - z0 + 0.15f), 0.015f);
+			Soft("Top", parent, top, V3(x, 1.03f, mid), V3(0.75f, 0.05f, z1 - z0 + 0.15f), 0.015f);
 			Soft("Edge", parent, steel, V3(x, 1.03f, mid), V3(0.77f, 0.03f, z1 - z0 + 0.17f), 0.01f);
 			for (int i = 0; i < 5; i++)
 			{
@@ -163,48 +304,107 @@ namespace Crowds.EditorTools
 				Tube(parent, red, V3(x + 0.75f, 0.76f, z), 0.36f, 0.09f);
 				Tube(parent, steel, V3(x + 0.75f, 0.74f, z), 0.375f, 0.04f);
 			}
-			// On it: a coffee machine, a till knocked askew, napkins, cups.
+			// On it: a coffee machine, a till knocked askew, napkins; the mugs are props of their own (Crockery).
 			Soft("Coffee", parent, steel, V3(x - 0.1f, 1.28f, 2.6f), V3(0.36f, 0.46f, 0.42f), 0.03f);
 			Soft("CoffeeFace", parent, dark, V3(x + 0.09f, 1.2f, 2.6f), V3(0.02f, 0.22f, 0.3f), 0.006f);
 			Soft("Till", parent, dark, V3(x - 0.05f, 1.19f, -0.25f), V3(0.36f, 0.26f, 0.38f), 0.03f, V3(0f, 12f, 0f));
 			Soft("Napkins", parent, steel, V3(x + 0.15f, 1.12f, 1.1f), V3(0.1f, 0.13f, 0.12f), 0.01f);
-			for (int i = 0; i < 3; i++)
-				Tube(parent, white, V3(x + 0.05f + 0.1f * (i % 2), 1.1f, 1.7f + i * 0.13f), 0.075f, 0.09f);
-			// Back bar: a shelf with glasses, the menu boards.
+			// Back bar: a shelf with sauces, the menu boards.
 			Soft("BackBar", parent, steel, V3(X0 + 0.28f, 0.46f, 1.8f), V3(0.5f, 0.92f, 4.6f), 0.015f);
-			Material board = Lit("Diner_InMenu", new Color(0.07f, 0.085f, 0.075f), 0.15f), chalk = Glow("Diner_Chalk", new Color(0.5f, 0.48f, 0.42f));
+			// Chalk boards with the dishes and their prices (Assets/Textures/Dinery/Dinery_menu_1..3), in wooden frames.
+			Material frame = Lit("Diner_InMenu", new Color(0.16f, 0.1f, 0.06f), 0.2f);
 			for (int b = 0; b < 3; b++)
 			{
-				Soft("Menu", parent, board, V3(X0 + 0.03f, 2.35f, 0.4f + b * 1.35f), V3(0.04f, 0.72f, 1.2f), 0.01f);
-				for (int i = 0; i < 5; i++)
-					Primitive(PrimitiveType.Cube, "Chalk", parent, chalk, V3(X0 + 0.052f, 2.6f - i * 0.115f, 0.3f + b * 1.35f + 0.05f * (i * 3 % 4)), Quaternion.identity,
-						V3(0.002f, 0.022f, 0.45f + 0.1f * ((i * 5 + b) % 4)));
+				Soft("Menu", parent, frame, V3(X0 + 0.03f, 2.35f, 0.4f + b * 1.35f), V3(0.04f, 0.72f, 1.2f), 0.01f);
+				Primitive(PrimitiveType.Quad, "Board", parent, DinerProps.MenuBoard(b + 1), V3(X0 + 0.052f, 2.35f, 0.4f + b * 1.35f), Quaternion.Euler(0f, -90f, 0f),
+					V3(1.12f, 0.656f, 1f));
 			}
 			Soft("Shelf", parent, steel, V3(X0 + 0.16f, 1.5f, 1.8f), V3(0.3f, 0.03f, 4.2f), 0.006f);
-			for (int i = 0; i < 14; i++)
-				Tube(parent, i % 4 == 0 ? red : white, V3(X0 + 0.17f, 1.585f, -0.1f + i * 0.29f), 0.08f, 0.14f);
 		}
 
-		private static void Booths(Transform parent, Material red, Material steel, Material white)
+		private const string SauceFolder = "Assets/_Prefabs/Props/Diner/";
+
+		private static void TableBottles(Transform room, Transform nearSide)
 		{
-			const float z = 4.1f, depth = 1.6f;
+			var tables = Child(room, "TableBottles");
+			void Pair(Transform parent, float x, float side)
+			{
+				float yaw = side > 0 ? 0f : 180f;
+				DinerProps.Put(parent, SauceFolder + "Ketchup.prefab", V3(x - 0.02f, TableY, side * 4.68f), V3(0, yaw, 0));
+				DinerProps.Put(parent, SauceFolder + "Mustard.prefab", V3(x + 0.1f, TableY, side * 4.65f), V3(0, yaw, 0));
+			}
+			Pair(tables, 6.7f, 1f);
+			Pair(tables, -0.3f, -1f);
+			Pair(tables, 6.85f, -1f);
+			Pair(Child(nearSide, "TableBottles"), NearBoothX, -1f);
+			// Base pivot, labels up. Keep the fallen pair clear of the tilted tabletop.
+			DinerProps.Put(tables, SauceFolder + "Ketchup.prefab", V3(BrokenTableX - 0.38f, 0.033f, 2.97f), V3(90, 40, 0));
+			DinerProps.Put(tables, SauceFolder + "Mustard.prefab", V3(BrokenTableX + 0.31f, 0.033f, 3.19f), V3(90, 112, 0));
+		}
+
+		private static void ShelfBottles(Transform room)
+		{
+			var shelf = Child(room, "ShelfBottles");
+
+			for (int i = 0; i < 14; i++)
+			{
+				string prefab = i % 4 == 0 ? "Ketchup.prefab" : "Mustard.prefab";
+				DinerProps.Put(shelf, SauceFolder + prefab, V3(X0 + 0.17f, 1.515f, -0.1f + i * 0.29f), V3(0f, -90f, 0f));
+			}
+		}
+
+		private static void Booths(Transform parent, Material vinyl, Material steel, Material top)
+		{
+			Booth(parent, BrokenTableX, 1f, vinyl, steel, top);
+			Booth(parent, 6.7f, 1f, vinyl, steel, top);
+			// Across the room: these two stay out of the frame of the camera that looks through the taken-out wall.
+			Booth(parent, -0.3f, -1f, vinyl, steel, top);
+			Booth(parent, 6.85f, -1f, vinyl, steel, top);
+		}
+
+		// Two benches and a table, its end at the wall of side s.
+		private static void Booth(Transform parent, float x, float s, Material vinyl, Material steel, Material top)
+		{
+			const float depth = 1.6f;
+			float z = s * 4.1f;
 			void Bench(float x, float face) // face: the way one looks from it along X
 			{
-				Soft("Seat", parent, red, V3(x, 0.335f, z), V3(0.56f, 0.2f, depth), 0.04f);
+				Soft("Seat", parent, vinyl, V3(x, 0.335f, z), V3(0.56f, 0.2f, depth), 0.04f);
 				Soft("Plinth", parent, steel, V3(x, 0.12f, z), V3(0.5f, 0.24f, depth - 0.04f), 0.01f);
-				Soft("Back", parent, red, V3(x - face * 0.3f, 0.78f, z), V3(0.16f, 0.92f, depth), 0.05f, V3(0f, 0f, face * 7f));
+				Soft("Back", parent, vinyl, V3(x - face * 0.3f, 0.78f, z), V3(0.16f, 0.92f, depth), 0.05f, V3(0f, 0f, face * 7f));
 				Soft("Rail", parent, steel, V3(x - face * 0.36f, 1.24f, z), V3(0.1f, 0.03f, depth), 0.01f);
 			}
-			foreach (float x in new[] { 4.2f, 6.7f })
+			Bench(x - 0.79f, 1f);
+			Bench(x + 0.79f, -1f);
+			if (s > 0f && x == BrokenTableX)
 			{
-				Soft("Table", parent, white, V3(x, TableY - 0.02f, z - 0.02f), V3(0.94f, 0.04f, depth), 0.012f);
-				Soft("TableEdge", parent, steel, V3(x, TableY - 0.02f, z - 0.02f), V3(0.955f, 0.026f, depth + 0.015f), 0.008f);
-				Tube(parent, steel, V3(x, 0.37f, z), 0.1f, 0.74f);
-				Soft("Shaker", parent, steel, V3(x + 0.1f, TableY + 0.05f, 4.65f), V3(0.05f, 0.1f, 0.05f), 0.01f);
-				Soft("Ketchup", parent, red, V3(x - 0.02f, TableY + 0.08f, 4.68f), V3(0.06f, 0.16f, 0.06f), 0.02f);
-				Bench(x - 0.79f, 1f);
-				Bench(x + 0.79f, -1f);
+				BrokenTable(parent, x, z, depth, top, steel);
+				return;
 			}
+			Soft("Table", parent, top, V3(x, TableY - 0.02f, z - 0.02f * s), V3(0.94f, 0.04f, depth), 0.012f);
+			Soft("TableEdge", parent, steel, V3(x, TableY - 0.02f, z - 0.02f * s), V3(0.955f, 0.026f, depth + 0.015f), 0.008f);
+			Tube(parent, steel, V3(x, 0.37f, z), 0.1f, 0.74f);
+
+
+		}
+
+		// The leg snapped: the wall end of the top still hangs on its bracket, the other end lies on the floor; the upper half of the
+		// leg rolled into the aisle, the bottles fell.
+		private static void BrokenTable(Transform parent, float x, float z, float depth, Material top, Material steel)
+		{
+			const float thick = 0.04f;
+			float wall = z - 0.02f + depth * 0.5f, high = TableY - thick * 0.5f;
+			float tilt = Mathf.Asin((high - thick * 0.5f - 0.01f) / depth) * Mathf.Rad2Deg; // the far edge just on the floor
+			var turn = Quaternion.Euler(-tilt, 0f, 0f);
+			var middle = V3(x, high, wall) + turn * V3(0f, 0f, -depth * 0.5f);
+			Soft("Table", parent, top, middle, V3(0.94f, thick, depth), 0.012f, turn.eulerAngles);
+			Soft("TableEdge", parent, steel, middle, V3(0.955f, 0.026f, depth + 0.015f), 0.008f, turn.eulerAngles);
+			Soft("Bracket", parent, steel, V3(x, high - 0.05f, HalfZ - 0.04f), V3(0.5f, 0.06f, 0.08f), 0.01f, V3(-8f, 0f, 0f));
+			Tube(parent, steel, V3(x, 0.14f, z), 0.1f, 0.28f); // the stump
+			Soft("Break", parent, steel, V3(x, 0.285f, z), V3(0.1f, 0.02f, 0.1f), 0.004f, V3(12f, 30f, -9f));
+			Primitive(PrimitiveType.Cylinder, "Leg", parent, steel, V3(x + 0.08f, 0.052f, z - 1.35f), Quaternion.Euler(0f, 64f, 90f), V3(0.1f, 0.23f, 0.1f));
+
+
 		}
 
 		// Two leaves that swing in before Ray and settle behind him.
@@ -272,7 +472,7 @@ namespace Crowds.EditorTools
 
 		// ================================================================== outside
 
-		// The level without the game in it; a muzzle in a gap of the boarded door.
+		// The level without the game in it. The −Z leaf of the front door opens a crack, the muzzle comes out of the gap, both go back.
 		private static void Set(GameObject level, Transform outside)
 		{
 			var set = (GameObject)PrefabUtility.InstantiatePrefab(level, outside);
@@ -282,14 +482,67 @@ namespace Crowds.EditorTools
 			foreach (var crate in set.GetComponentsInChildren<Breakable>()) // loot crates in front of the camera
 				if ((crate.transform.position - RayOut).sqrMagnitude < 100f)
 					crate.gameObject.SetActive(false);
+
+			var leaf = set.GetComponentsInChildren<DoorLeaf>().FirstOrDefault(l => l.name == "Leaf_S");
+			if (leaf == null)
+				Debug.LogError($"{Log} The level has no door leaf Leaf_S: rebuild it (Levels ▸ Build Diner (Campaign)).");
+			else
+			{
+				Vector3 hinge = leaf.transform.localPosition;
+				CutsceneMover.Key Turn(float time, float angle) => K(time, hinge, new Vector3(0f, leaf.Opens * angle, 0f), stop: true);
+				Move(leaf.gameObject, Turn(0f, 0f), Turn(T.Muzzle - 0.3f, 0f), Turn(T.Muzzle - 0.05f, 33f), Turn(T.Muzzle + 0.2f, 31f),
+					Turn(T.Enter - 1.05f, 31f), Turn(T.Enter - 0.75f, 0f));
+			}
 			var gun = AssetDatabase.LoadAssetAtPath<GunConfig>("Assets/_Data/Weapons/ShotgunConfig.asset");
-			var muzzle = (GameObject)PrefabUtility.InstantiatePrefab(gun.Model.gameObject, outside);
+			var muzzle = (GameObject)PrefabUtility.InstantiatePrefab(CutsceneWeapons.Model(gun), outside);
 			muzzle.name = "Muzzle";
 			float length = gun.Model.Muzzle.localPosition.z;
-			Vector3 hidden = G(11.2f - length, 1.11f, 0.5f), seen = G(11.85f - length, 1.13f, 0.5f), turn = new(0f, 90f, 0f);
+			// In the gap at the free edge of the leaf (the door is at x = 11.21, the leaf hangs from z = −0.95 to 0): the camera is on the
+			// other side, +Z, so the open leaf doesn't hide it.
+			Vector3 hidden = G(11.1f - length, 1.18f, -0.08f), seen = G(12f - length, 1.22f, -0.08f), turn = new(0f, 90f, 0f);
 			Move(muzzle, K(0f, hidden, turn), K(T.Muzzle, hidden, turn, stop: true), K(T.Muzzle + 0.28f, seen, turn, stop: true), K(T.Enter - 1.9f, seen, turn, stop: true),
 				K(T.Enter - 1.3f, hidden, turn, stop: true));
 			Sound("Assets/_Sounds/shotgun_clock.mp3", T.Muzzle + 0.1f, 0.7f);
+		}
+
+		// Zombies shot during the night: two at the door, two where Ray and Jody stand at dawn. Bodies of the mobs' own prefabs,
+		// in the last frame of their death.
+		private static void Bodies(Transform outside)
+		{
+			var root = Child(outside, "Bodies");
+			int i = 0;
+			// sink: how much lower than the lowest point of the skin (the far one's raised arm kept it off the ground).
+			foreach (var (id, at, yaw, sink) in new[]
+			         {
+				         ("Slow", G(14.35f, 0f, -1.9f), 60f, 0f), ("SlowStrong", G(16.3f, 0f, 2.3f), 200f, 0f),
+				         ("Slow", G(-19.2f, 0f, -7.9f), 140f, 0f), ("Slow", G(-31.6f, 0f, -2.6f), -40f, 0.15f),
+			         })
+			{
+				var config = AssetDatabase.LoadAssetAtPath<MobConfig>($"Assets/_Data/Mobs/{id}.asset");
+				var actor = DinerCutsceneBuilder.Zombie(root, config, $"Body_{id}_{i++}", out var clips);
+				var body = actor.transform.parent == root ? actor.transform : actor.transform.parent;
+				body.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+				if (!clips.TryGetValue("die", out var die))
+				{
+					Debug.LogError($"{Log} {id} has no die clip.");
+					continue;
+				}
+				actor.Cues = new[] { new CutsceneActor.Cue { Clip = die, From = die.length - 0.02f } };
+				Actors.Add(actor);
+				// The last frame of the clip lies higher than the ground: down onto it by the lowest point of the skin.
+				die.SampleAnimation(actor.gameObject, die.length - 0.02f);
+				float low = float.MaxValue;
+				foreach (var skin in body.GetComponentsInChildren<SkinnedMeshRenderer>())
+				{
+					var baked = new Mesh();
+					skin.BakeMesh(baked, true);
+					foreach (var v in baked.vertices)
+						low = Mathf.Min(low, (skin.transform.position + skin.transform.rotation * v).y);
+					Object.DestroyImmediate(baked);
+				}
+				if (low < float.MaxValue)
+					body.position += Vector3.up * (FloorY + 0.04f - sink - low); // the lot's paint and decals lie a few cm up
+			}
 		}
 
 		// Beyond the fence of the lot: one mesh for the mountain, one for the plant. Nobody goes there.

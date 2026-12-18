@@ -13,7 +13,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// The intro of the level "Закусочная" — Tools ▸ Crowds ▸ Cutscenes ▸ Build «Закусочная» → Assets/Scenes/Cutscene_Diner.unity.
-	/// Ray walks up to the diner with a shotgun in his hand, a crowd beats at its boarded door. The set is the prefab of the level itself
+	/// Ray walks up to the diner with a shotgun in his hand, a crowd beats at its door, one zombie with its head. The set is the prefab of the level itself
 	/// (an instance: it follows the level), the crowd is the one the level starts with (DineryLevelBuilder.StoryCrowd). All the
 	/// times are in T. Safe to re-run, hand-made changes in the scene are lost. Docs/CutsceneFeature.md.
 	/// </summary>
@@ -111,10 +111,82 @@ namespace Crowds.EditorTools
 				actor.Cues = cues.ToArray();
 				actors.Add(actor);
 			}
+
+			// One more, right at the glass of the door, beats his head against it (only here: the level's crowd stays as it is).
+			var slow = AssetDatabase.LoadAssetAtPath<MobConfig>("Assets/_Data/Mobs/Slow.asset");
+			var butt = Zombie(root, slow, "Slow_Headbutt", out _);
+			butt.transform.SetPositionAndRotation(P(HeadbuttAt.x, 0f, HeadbuttAt.y), Quaternion.Euler(0f, -90f, 0f));
+			var headbutt = Headbutt();
+			butt.Cues = new[] { new CutsceneActor.Cue { Clip = headbutt, From = 0.4f } };
+			actors.Add(butt);
+			// Its arms reach further than its head: back off until nothing of it goes through the door in the whole clip.
+			float reach = float.MaxValue;
+			var baked = new Mesh();
+			for (int i = 0; i < 16; i++)
+			{
+				headbutt.SampleAnimation(butt.gameObject, headbutt.length * i / 16f);
+				foreach (var skin in butt.GetComponentsInChildren<SkinnedMeshRenderer>())
+				{
+					skin.BakeMesh(baked, true);
+					foreach (var v in baked.vertices)
+						reach = Mathf.Min(reach, (skin.transform.position + skin.transform.rotation * v).x);
+				}
+			}
+			Object.DestroyImmediate(baked);
+			if (reach < DoorFace)
+				butt.transform.position += Vector3.right * (DoorFace - reach);
+
+			// More of them on the way: runners across the lot that join the crowd at the door.
+			var fast = AssetDatabase.LoadAssetAtPath<MobConfig>("Assets/_Data/Mobs/Fast.asset");
+			int runners = 0;
+			foreach (var (from, to, start) in new[]
+			         {
+				         (new Vector2(21f, 11f), new Vector2(15.6f, 4.4f), 1.6f), (new Vector2(21.5f, -11f), new Vector2(16.8f, -2.8f), 3.6f),
+				         (new Vector2(21f, 13f), new Vector2(16.4f, 3.6f), 8.1f),
+			         })
+			{
+				var runner = Zombie(root, fast, $"Fast_Runner_{runners++}", out var clips);
+				const float speed = 4.3f;
+				float way = (to - from).magnitude, end = start + way / speed;
+				var turn = new Vector3(0f, Mathf.Atan2(to.x - from.x, to.y - from.y) * Mathf.Rad2Deg, 0f);
+				var body = runner.transform.parent == root ? runner.transform : runner.transform.parent; // keys are in the crowd's space
+				var mover = body.gameObject.AddComponent<CutsceneMover>();
+				mover.Keys = new[]
+				{
+					K(0f, P(from.x, 0f, from.y), turn), K(start, P(from.x, 0f, from.y), turn), K(end, P(to.x, 0f, to.y), turn, go: true),
+					K(end + 0.5f, P(to.x, 0f, to.y), new Vector3(0f, -90f, 0f), stop: true),
+				};
+				mover.Shown = new Vector2(start, 1000f);
+				movers.Add(mover);
+				var after = clips.TryGetValue("attack", out var attack) ? attack : clips["idle"];
+				runner.Cues = new[]
+				{
+					new CutsceneActor.Cue { Clip = clips["run"], From = runners * 0.31f },
+					new CutsceneActor.Cue { Clip = after, Time = end, Fade = 0.35f },
+					new CutsceneActor.Cue { Clip = clips["idle"], Time = end + after.length - 0.1f, Fade = 0.3f },
+				};
+				actors.Add(runner);
+			}
 		}
 
-		// Only the skinned body of the mob's prefab: no agent, no health bar.
-		private static CutsceneActor Zombie(Transform root, MobConfig config, string name, out Dictionary<string, AnimationClip> clips)
+		private const float DoorFace = 11.27f; // the outer face of the door leaves
+
+		/// <summary>Where the head-butting zombie stands, x and z: in front of the door (its glass is at x = 11.21).</summary>
+		private static readonly Vector2 HeadbuttAt = new(11.62f, -0.3f);
+
+		private const string SlowModel = "Assets/Model/SlowZombie/SlowZombie.fbx", HeadbuttFbx = "Assets/Model/SlowZombie/SlowZombie@Zombie Headbutt.fbx";
+
+		// The Mixamo take, imported like the other clips of the Slow model (Generic, its scale), looped.
+		private static AnimationClip Headbutt()
+		{
+			var clip = CutsceneCharacters.Clip(HeadbuttFbx, "SlowZombie_headbutt");
+			if (clip == null || !clip.isLooping)
+				clip = MobModelPipeline.SetupClip(HeadbuttFbx, "SlowZombie_headbutt", true, false, SlowModel);
+			return clip;
+		}
+
+		// Only the skinned body of the mob's prefab: no agent, no health bar. Also the dead of "Ночная смена".
+		internal static CutsceneActor Zombie(Transform root, MobConfig config, string name, out Dictionary<string, AnimationClip> clips)
 		{
 			var go = Object.Instantiate(config.Prefab.gameObject);
 			var animator = go.GetComponentsInChildren<Animator>(true).First(a => a.runtimeAnimatorController != null);
@@ -170,18 +242,26 @@ namespace Crowds.EditorTools
 			var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CutsceneCharacters.RayPrefab), outside);
 			go.name = "Ray";
 			var ray = go.GetComponent<CutsceneActor>();
-			var walk = CutsceneCharacters.RayWalk;
+			var walk = CutsceneCharacters.GunWalk; // his walk of the winter intro
 			var landings = new List<float>();
 			pace = CutsceneCharacters.Stride(go, walk, landings);
 			var aim = AssetDatabase.LoadAllAssetsAtPath("Assets/Model/Survivor/Rifle/Rifle Aiming Idle.fbx").OfType<AnimationClip>().First(c => !c.name.StartsWith("__"));
 
 			var hand = CutsceneCharacters.Bone(go, "RightHand");
 			var gun = AssetDatabase.LoadAssetAtPath<GunConfig>("Assets/_Data/Weapons/ShotgunConfig.asset");
-			var model = (GameObject)PrefabUtility.InstantiatePrefab(gun.Model.gameObject, hand);
-			// The same grip as in the game (PlayerAnimator of SampleScene).
+			// On the way he carries it by the forend; when he raises it, it is in the grip of the game (PlayerAnimator of SampleScene).
+			var carried = CutsceneCharacters.CarryByForend(go, gun, walk, walk.length * 0.25f);
+			var model = (GameObject)PrefabUtility.InstantiatePrefab(CutsceneWeapons.Model(gun), hand);
 			float scale = hand.lossyScale.x;
 			model.transform.SetLocalPositionAndRotation(new Vector3(-0.0035f, 0.05f, -0.0025f) / scale, Quaternion.Euler(274.91122f, 234.86006f, 224.41472f));
 			model.transform.localScale = Vector3.one / scale;
+			foreach (var (gunObject, shown) in new[] { (carried, new Vector2(0f, T.Raise + 0.25f)), (model, new Vector2(T.Raise + 0.25f, 1000f)) })
+			{
+				var toggle = gunObject.AddComponent<CutsceneMover>();
+				toggle.Keys = System.Array.Empty<CutsceneMover.Key>();
+				toggle.Shown = shown;
+				movers.Add(toggle);
+			}
 
 			var facing = new Vector3(0f, -90f, 0f);
 			float speed = pace;
@@ -322,6 +402,16 @@ namespace Crowds.EditorTools
 			noises.Add(Noise(Sounds + "diner_boards.ogg", T.Crowd, 0.6f));
 			noises.Add(Noise(Sounds + "diner_thriller.ogg", T.Notice + 0.35f - 2.4f, 0.75f)); // its peak, 2.4 s in, on the turn of the zombie
 			noises.Add(Noise("Assets/_Sounds/shotgun_clock.mp3", T.Raise + 0.3f, 0.7f));
+			// The crowd is bigger than what is seen: moans here and there, runners' feet, a far shriek.
+			foreach (var (path, time, loud) in new[]
+			         {
+				         ("Assets/_Sounds/Deaths/zombie_dead_2.wav", 1.6f, 0.3f), ("Assets/_Sounds/Winter/inhuman_roar.ogg", 2.7f, 0.16f),
+				         ("Assets/_Sounds/Deaths/zombie_dead_4.wav", 4.4f, 0.26f), ("Assets/_Sounds/zombie_dead.mp3", 6.6f, 0.22f),
+				         ("Assets/_Sounds/Deaths/zombie_dead_3.wav", 8.6f, 0.4f), ("Assets/_Sounds/Deaths/zombie_dead_2.wav", 10.4f, 0.32f),
+				         ("Assets/_Sounds/Deaths/zombie_dead_4.wav", 12.9f, 0.24f), ("Assets/_Sounds/Deaths/zombie_dead_3.wav", 14.8f, 0.3f),
+				         ("Assets/_Sounds/Crowd/zombie_run_loop.wav", 0.8f, 0.18f), ("Assets/_Sounds/Crowd/zombie_run_loop.wav", 8.1f, 0.22f),
+			         })
+				noises.Add(Noise(path, time, loud));
 			player.Noises = noises.ToArray();
 			EditorUtility.SetDirty(player);
 			Debug.Assert(Mathf.Abs(player.Duration - T.Finish) < 0.01f, $"{Log} The shots last {player.Duration} s, the script {T.Finish} s.");

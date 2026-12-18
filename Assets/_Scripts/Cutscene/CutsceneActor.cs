@@ -42,6 +42,53 @@ public sealed class CutsceneActor : MonoBehaviour
 	[SerializeField, Tooltip("Lets go at this moment, s. 0 = never.")] private float _holdTo;
 	[SerializeField, HideInInspector] private float _upright;
 	[SerializeField, Tooltip("Dies sitting at this moment: the chest sinks, the head drops, no breath any more. 0 = lives.")] private float _slumpAt;
+	[SerializeField, Tooltip("More hands on more things, like the one above.")] private Grip[] _grips = Array.Empty<Grip>();
+	[SerializeField, Tooltip("Head and chest turn to it in the spans of Look Times (a speaker turns to the one he talks to).")] private Transform _lookAt;
+	[SerializeField, Tooltip("Spans, s: from, to.")] private Vector2[] _lookTimes = Array.Empty<Vector2>();
+	[SerializeField, Min(0.01f)] private float _lookFade = 0.7f;
+	[SerializeField, Tooltip("At most so many degrees of turn to the side.")] private float _lookYaw = 55f;
+	[SerializeField, Tooltip("While looking the chest and the head straighten up so many degrees.")] private float _lookRaise = 12f;
+	[SerializeField, Range(0f, 1f), Tooltip("Share of the turn taken by the chest; the head does the rest.")] private float _lookChest = 0.35f;
+
+	[Serializable]
+	public struct Grip
+	{
+		public Transform Held, Hand;
+		public Vector3 At;
+		public Quaternion Turn;
+		public float From, Fade, To;
+	}
+
+	/// <summary>A long gun in both hands: lowered it lies as in her idle clip, aimed it points at the target.</summary>
+	[Serializable]
+	public sealed class LongGun
+	{
+		public Transform Gun, Muzzle, Forend, Left;
+		[Tooltip("The turn of the gun in the hand: aimed and lowered.")] public Quaternion Aimed, Lowered;
+		[Tooltip("In the aiming clip, in the axes of the character: where the grip is and where the barrel points.")] public Vector3 At, Along;
+		[Tooltip("Is in the hands until this moment, s.")] public float To;
+		public Aim[] Aims = Array.Empty<Aim>();
+		public Finger[] Fingers = Array.Empty<Finger>();
+	}
+
+	[Serializable]
+	public struct Aim
+	{
+		public Transform Target;
+		[Tooltip("Comes up from this moment for In seconds, goes down from To for Out seconds.")] public float From, In, To, Out;
+	}
+
+	/// <summary>A joint of a finger closed round the gun.</summary>
+	[Serializable]
+	public struct Finger
+	{
+		public Transform Bone;
+		public Quaternion Turn;
+	}
+
+	[SerializeField] private LongGun _long = new();
+
+	public void Carry(LongGun gun) => _long = gun;
 
 	// A cue list in the graph.
 	private sealed class Track
@@ -123,6 +170,23 @@ public sealed class CutsceneActor : MonoBehaviour
 		_gripTurn = turn;
 	}
 
+	/// <summary>One more hand on one more thing (see <see cref="Hold"/>).</summary>
+	public void AddHold(Transform held, Transform hand, Vector3 grip, Quaternion turn, float from, float fade = 0f, float to = 0f)
+	{
+		Array.Resize(ref _grips, _grips.Length + 1);
+		_grips[^1] = new Grip { Held = held, Hand = hand, At = grip, Turn = turn, From = from, Fade = fade, To = to };
+	}
+
+	public void LookAt(Transform target, Vector2[] times, float yaw = 55f, float raise = 12f, float chest = 0.35f, float fade = 0.7f)
+	{
+		_lookAt = target;
+		_lookTimes = times;
+		_lookYaw = yaw;
+		_lookRaise = raise;
+		_lookChest = chest;
+		_lookFade = fade;
+	}
+
 	/// <param name="upright">Until then holds the chest and the head this much higher than the clip does, degrees.</param>
 	public void Slump(float at, float upright = 0f)
 	{
@@ -166,6 +230,21 @@ public sealed class CutsceneActor : MonoBehaviour
 			if (_head != null) // later than the chest, a bit to the side
 				_head.rotation = Quaternion.AngleAxis(9f * slump, transform.forward) * Quaternion.AngleAxis(38f * Ease((time - _slumpAt - 0.35f) / 1.1f), right) * _head.rotation;
 		}
+		if (_lookAt != null && _head != null && life > 0f)
+		{
+			float look = 0f;
+			foreach (var span in _lookTimes)
+				look = Mathf.Max(look, Ease((time - span.x) / _lookFade) * (1f - Ease((time - span.y) / _lookFade)));
+			look *= life;
+			if (look > 0f)
+			{
+				var to = Quaternion.Inverse(transform.rotation) * (_lookAt.position - _head.position);
+				float yaw = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -_lookYaw, _lookYaw) * look, raise = _lookRaise * look;
+				if (_chest != null)
+					_chest.rotation = Quaternion.AngleAxis(yaw * _lookChest, up) * Quaternion.AngleAxis(-raise * 0.5f, right) * _chest.rotation;
+				_head.rotation = Quaternion.AngleAxis(yaw * (_chest != null ? 1f - _lookChest : 1f), up) * Quaternion.AngleAxis(-raise * 0.5f, right) * _head.rotation;
+			}
+		}
 		if (_chest != null && _breath > 0f)
 			_chest.rotation = Quaternion.AngleAxis(-_breath * life * (0.5f + 0.5f * Mathf.Sin(time * 1.65f)), right) * _chest.rotation;
 		if (_chest != null && curl > 0f)
@@ -175,20 +254,57 @@ public sealed class CutsceneActor : MonoBehaviour
 			                 Quaternion.AngleAxis((Mathf.PerlinNoise(8.1f, time * 0.4f) - 0.5f) * 2f * _headSway * life, right) * _head.rotation;
 		if (_hand != null && press > 0f)
 			_hand.rotation = Quaternion.AngleAxis(_press * press, right) * _hand.rotation;
-		if (_held != null && _holdingHand != null && time >= _holdFrom)
+		if (_long.Gun != null && time < _long.To)
+			HandleGun(time);
+		Grab(_held, _holdingHand, _grip, _gripTurn, _holdFrom, _holdFade, _holdTo, time);
+		foreach (var g in _grips)
+			Grab(g.Held, g.Hand, g.At, g.Turn, g.From, g.Fade, g.To, time);
+	}
+
+	private void HandleGun(float time)
+	{
+		var g = _long;
+		float aim = 0f;
+		Transform target = null;
+		foreach (var a in g.Aims)
 		{
-			float share = _holdFade > 0f ? Ease((time - _holdFrom) / _holdFade) : 1f;
-			if (_holdTo > 0f)
-				share *= _holdFade > 0f ? 1f - Ease((time - _holdTo) / _holdFade) : time < _holdTo ? 1f : 0f;
-			if (share > 0f)
-			{
-				var turn = _held.rotation * Quaternion.Inverse(_gripTurn);
-				var at = _held.position - turn * _grip;
-				var free = _holdingHand.position;
-				_holdingHand.rotation = Quaternion.Slerp(_holdingHand.rotation, turn, share);
-				Reach(_holdingHand, Vector3.Lerp(free, at, share));
-			}
+			float w = (a.In > 0f ? Mathf.SmoothStep(0f, 1f, (time - a.From) / a.In) : time >= a.From ? 1f : 0f) * (1f - Mathf.SmoothStep(0f, 1f, (time - a.To) / a.Out));
+			if (w > aim)
+				(aim, target) = (w, a.Target);
 		}
+		// The chest brings the arms, the head and the gun onto the target together, so no joint of the arm bends for it.
+		if (target != null && _chest != null)
+		{
+			Vector3 pivot = _chest.position, arm = transform.TransformPoint(g.At) - pivot, along = transform.TransformDirection(g.Along);
+			var turn = Quaternion.identity;
+			for (int i = 0; i < 3; i++)
+				turn = Quaternion.FromToRotation(turn * along, target.position - pivot - turn * arm) * turn;
+			_chest.rotation = Quaternion.Slerp(Quaternion.identity, turn, aim) * _chest.rotation;
+		}
+		g.Gun.localRotation = Quaternion.Slerp(g.Lowered, g.Aimed, aim);
+		// Up: the rest (the clip sways, she breathes) by the barrel itself.
+		float exact = Mathf.SmoothStep(0f, 1f, (aim - 0.8f) / 0.2f);
+		for (int i = 0; i < 3 && exact > 0f && _chest != null; i++)
+			_chest.rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(g.Gun.forward, target.position - g.Muzzle.position), exact) * _chest.rotation;
+		foreach (var f in g.Fingers)
+			f.Bone.localRotation = f.Turn;
+		Reach(g.Left, g.Forend.position);
+	}
+
+	private static void Grab(Transform held, Transform hand, Vector3 grip, Quaternion gripTurn, float from, float fade, float to, float time)
+	{
+		if (held == null || hand == null || time < from)
+			return;
+		float share = fade > 0f ? Ease((time - from) / fade) : 1f;
+		if (to > 0f)
+			share *= fade > 0f ? 1f - Ease((time - to) / fade) : time < to ? 1f : 0f;
+		if (share <= 0f)
+			return;
+		var turn = held.rotation * Quaternion.Inverse(gripTurn);
+		var at = held.position - turn * grip;
+		var free = hand.position;
+		hand.rotation = Quaternion.Slerp(hand.rotation, turn, share);
+		Reach(hand, Vector3.Lerp(free, at, share));
 	}
 
 	// The body goes from pose to pose, each foot stays where it is until its turn. Returns how much the chest leans in, degrees.

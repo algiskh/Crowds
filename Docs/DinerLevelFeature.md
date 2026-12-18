@@ -1,6 +1,6 @@
 # Закусочная
 
-Четвёртый уровень кампании, сразу за «Коротким путём». Та же закусочная, что в выживании (`Docs/DineryLevelFeature.md`), но ночью, на парковке 108 × 72 м и заколоченная изнутри. Перед уровнем идёт интро (`Docs/CutsceneFeature.md` ▸ Diner intro). После уровня, перед «Запертой дверью», идёт К2 «Ночная смена» (там же ▸ Night shift).
+Четвёртый уровень кампании, сразу за «Коротким путём». Та же закусочная, что в выживании (`Docs/DineryLevelFeature.md`), но ночью, на парковке 108 × 72 м и забаррикадированная изнутри. Перед уровнем идёт интро (`Docs/CutsceneFeature.md` ▸ Diner intro). После уровня, перед «Запертой дверью», идёт К2 «Ночная смена» (там же ▸ Night shift).
 
 | | |
 |---|---|
@@ -8,7 +8,7 @@
 | Запуск | **Levels ▸ Play Diner (Campaign)**, без меню и интро |
 | Префаб / конфиг / определение | `Level_00_Diner.prefab` / `Configs/Level_Diner.asset` / `Definitions/Level_Diner.asset` |
 
-`BuildStory` временно меняет `Name`, `LotX`, `LotZ`; по `Name == StoryName` общий код ставит доски, тёмную вывеску и меньше рядов машин.
+`BuildStory` временно меняет `Name`, `LotX`, `LotZ`; по `Name == StoryName` общий код ставит меньше рядов машин, двери отдельными створками и разбитое окно.
 
 ## Ход
 
@@ -27,7 +27,7 @@
 
 ## Толпа у дверей
 
-`WaitingCrowd` (на `Mission/CrowdAtTheDoor`): дети = места, имя = id моба, взгляд = forward; первые `_beating` бьют в доски. `WaitingCrowdSystem` (перед `FeastSystem`) создаёт мобов в начале этапа `_onStage` и держит, пока не закончится диалог этапа (`MissionComponent.DialoguePending`), кого-то не ранят или игрок не подойдёт на `_noticeDistance`. Дальше это обычные мобы, сверх квоты волны. Расстановка `StoryCrowd` общая для уровня и интро.
+`WaitingCrowd` (на `Mission/CrowdAtTheDoor`): дети = места, имя = id моба, взгляд = forward; первые `_beating` бьют в дверь. `WaitingCrowdSystem` (перед `FeastSystem`) создаёт мобов в начале этапа `_onStage` и держит, пока не закончится диалог этапа (`MissionComponent.DialoguePending`), кого-то не ранят или игрок не подойдёт на `_noticeDistance`. Дальше это обычные мобы, сверх квоты волны. Расстановка `StoryCrowd` общая для уровня и интро.
 
 ## Сгустки крови
 
@@ -36,3 +36,16 @@
 ## Не проверено
 
 Баланс волн живой игрой и частота кадров на телефоне.
+
+## Окна, двери, реквизит
+
+- Вывески, тент, постер и стойка 24/7 общие с выживанием: `Docs/DineryLevelFeature.md` ▸ Diner, задача `Docs/tasks/T-011.md`.
+- Досок на окнах и дверях нет. Одно переднее окно (`BrokenWindowZ`, z = −3.125) выбито: в раме зубья стекла (`Dinery_window_broken`), изнутри его
+  закрывает перевёрнутый стол (`DinerProps.BrokenWindow`), осколки снаружи на асфальте и цоколе (`StoryShards`, `StoryGlass`). То же окно разбито в К2.
+- Стеклянные двери — две створки на петлях (`StoryDoors`, `FrontDoors/Leaf_N`, `Leaf_S`, компонент `DoorLeaf`: так их не сливает
+  `LevelRenderOptimizer`, а К2 открывает створку `Leaf_S`). За ними тёмная плоскость: тамбур сплошной. Стекло `Leaf_N` треснуто (`DinerProps.CrackedDoor`), в К2 изнутри тоже.
+- `DinerProps` (**Tools ▸ Crowds ▸ Content ▸ Build Diner Props**): текстуры `Assets/Textures/Dinery` (256², `py -I ArtSource/make_dinery_textures.py`
+  из `ArtSource/Textures/Dinery`; там же рисуется `Dinery_window_broken`), материалы `Assets/_Materials/Diner` (винил диванов, пластик столов,
+  декали стекла и битых тарелок), префабы `_Prefabs/Props/Diner`: `Mug` (атлас `Dinery_mug`), `Plate`, `PlateHalf`. Кружка стоит и в К1.
+- Выходы с парковки — простые проёмы в шумозащитной стене: `VenueKit.MobDoor(..., frame: null)` без рамы, без жёлтой штриховки.
+- Кровь у входа (`StoryBlood`) сдвинута с прохода к двери: в К2 Рэй подходит к ней.

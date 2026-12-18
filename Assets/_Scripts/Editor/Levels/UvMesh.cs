@@ -39,6 +39,16 @@ namespace Crowds.EditorTools
 			Tri(bl, tr, tl, u0, u2, u3, outward);
 		}
 
+		/// <summary>A flat outline filled from <paramref name="hub"/>, a point that sees the whole rim.</summary>
+		public void Fan(Vector3 hub, Vector2 hubUv, Vector3[] rim, Vector2[] rimUv, Vector3 outward)
+		{
+			for (int i = 0; i < rim.Length; i++)
+			{
+				int j = (i + 1) % rim.Length;
+				Tri(hub, rim[i], rim[j], hubUv, rimUv[i], rimUv[j], outward);
+			}
+		}
+
 		/// <summary>Axis-aligned box, every face on <paramref name="uv"/> (top optional — e.g. under a textured lid).</summary>
 		public void Box(Vector3 c, Vector3 size, Rect uv, bool top = true) =>
 			Box(c, Vector3.right, Vector3.up, Vector3.forward, size * 0.5f, uv, uv, uv, top ? uv : null, uv);

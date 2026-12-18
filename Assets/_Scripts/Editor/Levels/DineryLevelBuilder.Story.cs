@@ -183,8 +183,8 @@ namespace Crowds.EditorTools
 			var mobs = StoryMobs();
 			void Alley(string side, float x, float z, Vector3 inward)
 			{
-				Spawn(l.Spawns, "Alley" + side, MobDoor(l.Props, $"Alley_{side}_{x:0}_{z:0}", V(x, z), inward, doorW, 4.5f, 2.4f, _lineYellow), mobs);
-				Hatching(paint, new Vector2(x, z) + new Vector2(inward.x, inward.z) * 1.5f, new Vector2(inward.x, inward.z), doorW);
+				// A plain gap in the barrier: no frame, no hatching.
+				Spawn(l.Spawns, "Alley" + side, MobDoor(l.Props, $"Alley_{side}_{x:0}_{z:0}", V(x, z), inward, doorW, 4.5f, 2.4f, null), mobs);
 			}
 			foreach (float x in longDoors)
 			{
@@ -199,7 +199,7 @@ namespace Crowds.EditorTools
 
 			Diner(l.Props, paint);
 			PineBorder(l.Props, Name, -LotX, LotX, LotZ);
-			PylonSign(l.Props, new Vector2(-24f, 9.5f));
+			PylonSign(l.Props, PylonAt);
 
 			var poles = new GameObject("PolesTemp");
 			Parking(l.Props, paint, LoadCars(), poles.transform);
@@ -226,6 +226,7 @@ namespace Crowds.EditorTools
 			}
 			paint.Build(l.Root.transform, $"{Name}_Paint");
 			StoryBlood(l);
+			StoryGlass(l.Props);
 
 			StoryMission(l);
 			StoryNight(l);
@@ -303,33 +304,59 @@ namespace Crowds.EditorTools
 				PointLight(lamps, "WindowLight", V(0f, s * 7f) + Vector3.up * 2f, new Color(1f, 0.78f, 0.45f), 12f, 9f);
 		}
 
-		// Boards over the doors and the windows near them, nailed on in a hurry. Local space of the diner (its floor at y = 0).
-		private static void Barricade(Transform t, float ex)
+		/// <summary>The front pane that Jody shot out, at z = <see cref="BrokenWindowZ"/>; the cutscene room has the same one.</summary>
+		internal const float BrokenWindowZ = -3.125f;
+
+		// The glass doors as two leaves on hinges (DoorLeaf: the night shift cutscene opens the −Z one a crack). Local space of
+		// the diner, its floor at y = 0; dark behind them, where the vestibule is solid.
+		private static void StoryDoors(Transform root, float ex)
 		{
-			var wood = Mat("Diner_Plank", new Color(0.42f, 0.29f, 0.17f), 0f, 0.1f);
-			LevelSurfaces.Tex(wood, LevelTextures.PalletWood, new Color(0.42f, 0.29f, 0.17f), 1.3f);
-			int n = 0;
-			// along: the direction of the board; outward: away from the wall.
-			void Board(Vector3 at, Vector3 along, Vector3 outward, float length, float tilt)
-			{
-				float width = 0.17f + 0.07f * Hash(n, 3);
-				Primitive(PrimitiveType.Cube, "Board", t, wood, at + outward * (0.03f + 0.045f * (n % 2)),
-					Quaternion.AngleAxis(tilt, outward) * Quaternion.LookRotation(along, Vector3.up), new Vector3(0.045f, width, length));
-				n++;
-			}
-			void Window(Vector3 centre, Vector3 along, Vector3 outward, float width)
-			{
-				for (int i = 0; i < 3; i++)
-					Board(centre + Vector3.up * (-0.4f + i * 0.4f + 0.08f * (Hash(n, 11) - 0.5f)), along, outward, width + 0.35f * Hash(n, 7), (Hash(n, 13) - 0.5f) * 17f);
-			}
-			for (int i = 0; i < 5; i++)
-				Board(new Vector3(ex + 1.2f, 0.45f + i * 0.4f, 0.1f * (Hash(i, 41) - 0.5f)), Vector3.forward, Vector3.right, 2.35f + 0.4f * Hash(i, 43), (Hash(i, 47) - 0.5f) * 20f);
-			Board(new Vector3(ex + 1.28f, 1.2f, 0f), Vector3.forward, Vector3.right, 2.7f, 38f);
-			foreach (float z in new[] { -4.375f, -3.1f, 4.6f })
-				Window(new Vector3(9.12f, 1.9f, z), Vector3.forward, Vector3.right, 1.2f);
+			var doors = Child(root, "FrontDoors");
+			var dark = Mat("Diner_DoorDark", new Color(0.03f, 0.024f, 0.02f), 0f, 0f);
+			Primitive(PrimitiveType.Quad, "Dark", doors, dark, new Vector3(ex + 1.103f, 1.15f, 0f), Quaternion.Euler(0f, -90f, 0f), new Vector3(1.9f, 2.1f, 1f));
 			foreach (float s in new[] { -1f, 1f })
-				foreach (float x in new[] { 8.25f, 6.75f, 3.75f, -0.75f })
-					Window(new Vector3(x, 1.9f, s * 5.1f), Vector3.right, Vector3.forward * s, 1.45f);
+			{
+				var hinge = Child(doors, s > 0f ? "Leaf_N" : "Leaf_S");
+				hinge.localPosition = new Vector3(ex + 1.11f, 0f, s * 0.95f);
+				hinge.gameObject.AddComponent<DoorLeaf>().Set(-s); // the free edge swings out, toward +X
+				var id = Quaternion.identity;
+				Primitive(PrimitiveType.Cube, "Glass", hinge, _doorGlass, new Vector3(0f, 1.15f, -s * 0.475f), id, new Vector3(0.04f, 2.1f, 0.94f));
+				Primitive(PrimitiveType.Cube, "PushBar", hinge, _chrome, new Vector3(0.04f, 1.14f, -s * 0.47f), id, new Vector3(0.032f, 0.066f, 0.88f));
+				Primitive(PrimitiveType.Cube, "Handle", hinge, _chrome, new Vector3(0.09f, 1.07f, -s * 0.806f), id, new Vector3(0.1f, 0.58f, 0.05f));
+				Primitive(PrimitiveType.Cube, "KickPlate", hinge, _redTrim, new Vector3(0.044f, 0.251f, -s * 0.47f), id, new Vector3(0.04f, 0.3f, 0.89f));
+				if (s > 0f)
+				{
+					// This leaf is cracked, from the inside too (the night shift cutscene, FrontDoors).
+					var cracks = Primitive(PrimitiveType.Quad, "Cracks", hinge, DinerProps.CrackedDoor, new Vector3(0.023f, 1.29f, -0.475f),
+						Quaternion.Euler(0f, -90f, 0f) * Quaternion.Euler(0f, 0f, 90f), new Vector3(1.78f, 0.86f, 1f));
+					cracks.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+				}
+				if (s > 0f)
+					Primitive(PrimitiveType.Cube, "Stile", hinge, _chrome, new Vector3(0.03f, 1.15f, -0.95f), id, new Vector3(0.03f, 2.1f, 0.08f));
+			}
+		}
+
+		// One front pane knocked out, a table stood on its end behind it. No boards anywhere: the windows are plain.
+		private static void StoryWindow(Transform root)
+		{
+			DinerProps.Ensure();
+			DinerProps.BrokenWindow(root, new Vector3(DinerHalfX + 0.04f, 1.3f, BrokenWindowZ), Vector3.right, 1.13f, 1.2f, 1.3f, false, 0.6f);
+		}
+
+		/// <summary>Where the glass of that pane lies outside, in the diner's space: x, z, yaw, size, fine.</summary>
+		internal static readonly (float x, float z, float yaw, float size, bool fine)[] StoryShards =
+		{
+			(9.75f, -3.05f, 20f, 1.25f, false), (10.45f, -3.45f, 130f, 0.95f, true), (9.55f, -2.55f, 250f, 0.7f, true), (10.9f, -2.8f, 75f, 0.6f, true),
+		};
+
+		private static void StoryGlass(Transform parent)
+		{
+			var root = Child(parent, "BrokenGlass");
+			int i = 0;
+			foreach (var (x, z, yaw, size, fine) in StoryShards)
+				DinerProps.PutDecal(root, fine ? DinerProps.Decal.GlassFine : DinerProps.Decal.Glass, V(x, z) + Vector3.up * (0.058f + 0.001f * i++), yaw, size, true);
+			// A few that got onto the plinth under the window.
+			DinerProps.PutDecal(root, DinerProps.Decal.GlassFine, V(DinerHalfX + 0.17f, BrokenWindowZ) + Vector3.up * 0.302f, 40f, 0.32f, true);
 		}
 
 		// Dried blood: quads with cells of the game's stain atlas (4 × 4) in one mesh.
@@ -340,7 +367,7 @@ namespace Crowds.EditorTools
 			var t = new List<int>();
 			foreach (var (x, z, size, column, row) in new[]
 			         {
-				         (13.6f, 0.6f, 2.6f, 3, 2), (14.8f, -2.1f, 2f, 2, 0), (12.9f, 3.4f, 1.8f, 1, 3), (18.3f, -6.2f, 2.4f, 0, 2), (19.8f, -4.6f, 1.6f, 1, 1),
+				         (15.4f, -3.6f, 2.4f, 3, 2), (14.8f, -2.1f, 2f, 2, 0), (12.9f, 3.4f, 1.8f, 1, 3), (18.3f, -6.2f, 2.4f, 0, 2), (19.8f, -4.6f, 1.6f, 1, 1),
 				         (26.4f, 2.2f, 2f, 2, 2), (33.5f, -1.8f, 1.9f, 0, 0), (40f, 1.4f, 1.6f, 1, 0), (30.2f, 8.8f, 2.1f, 3, 0), (-14f, 4f, 2.2f, 0, 3),
 				         (3f, 12.6f, 2f, 2, 1), (-30f, -14f, 2.1f, 1, 2),
 			         })

@@ -9,7 +9,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Survival level "Dinery" (Level_S_Dinery) — Tools ▸ Crowds ▸ Levels ▸ Build Dinery Survival Level. A huge roadside
-	/// parking lot (130 × 100 m) walled by a concrete sound barrier, with a small chrome diner (+ neon "DINERY" roof
+	/// parking lot (130 × 100 m) walled by a concrete sound barrier, with a small chrome diner (+ lit "DINERY" roof
 	/// sign) in the middle. Rows of painted bays with parked cars (VehicleBuilder prefabs), light poles, a pylon sign,
 	/// dumpsters and crates behind the diner. Zombies walk in through ten dark alley gaps in the barrier (MobOnly
 	/// vestibules). No toxic mobs.
@@ -39,7 +39,8 @@ namespace Crowds.EditorTools
 		private const float BayW = 2.7f, BayD = 5.4f;
 
 		private static Material _asphalt, _asphaltPatch, _lineWhite, _lineYellow, _lineBlue, _concrete, _curb, _grass, _barrier, _barrierCap;
-		private static Material _steel, _chrome, _redTrim, _windowWarm, _roof, _doorGlass, _neonRed, _neonPink, _signBoard, _signFace;
+		private static Material _steel, _chrome, _redTrim, _windowWarm, _roof, _doorGlass;
+		private static Material _skirt, _galvanized, _canvas, _rust, _signsLit, _signsPrint;
 		private static Material _poleMetal, _lampGlow, _dumpster, _acUnit, _menuBoard, _awning, _kitchen;
 
 		[MenuItem("Tools/Crowds/Levels/Build Dinery Survival Level")]
@@ -172,7 +173,7 @@ namespace Crowds.EditorTools
 			// Mobs also come out of the diner: kitchen back door and front entrance (same mob list as the gates).
 			foreach (var (area, xz) in DineryDoorSpawns.DoorSpawns)
 				Spawn(l.Spawns, area, V(xz.x, xz.y), mobs);
-			PylonSign(l.Props, new Vector2(-24f, 9.5f));
+			PylonSign(l.Props, PylonAt);
 
 			// --- Parking: bay rows, parked cars, light poles, lane paint ---
 			var cars = LoadCars();
@@ -206,7 +207,7 @@ namespace Crowds.EditorTools
 				Weapon("Shotgun"), Ammo(Caliber.Gauge12, 24), Health(30));
 			StageLootPoint(l.Loot, "BackDoor", V(-12.5f, 0f), DifficultyLevel.level4, 1.4f,
 				Weapon("AR"), Ammo(Caliber.None, 40), Ammo(Caliber.Gauge12, 16));
-			StageLootPoint(l.Loot, "Pylon", V(-24f, 13.5f), DifficultyLevel.level5, 1.4f,
+			StageLootPoint(l.Loot, "WestLot", V(-24f, 13.5f), DifficultyLevel.level5, 1.4f,
 				Grenade(), Grenade(), Health(40), Bonus("shield"));
 			StageLootPoint(l.Loot, "LastOrder", V(13f, 0f), DifficultyLevel.level6, 1.6f,
 				Ammo(Caliber.None, 60), Health(50), Grenade(), Bonus("rage"));
@@ -314,7 +315,7 @@ namespace Crowds.EditorTools
 			float L = DinerHalfX * 2f, W = DinerHalfZ * 2f;
 			// Body: plinth, steel skirt with a red stripe, a band of warm windows with mullions, steel fascia, barrel roof.
 			Primitive(PrimitiveType.Cube, "Plinth", t, _concrete, new Vector3(0, 0.15f, 0), id, new Vector3(L + 0.6f, 0.3f, W + 0.6f));
-			Primitive(PrimitiveType.Cube, "Skirt", t, _steel, new Vector3(0, 0.8f, 0), id, new Vector3(L, 1f, W));
+			Primitive(PrimitiveType.Cube, "Skirt", t, _skirt, new Vector3(0, 0.8f, 0), id, new Vector3(L, 1f, W));
 			Primitive(PrimitiveType.Cube, "SkirtStripe", t, _redTrim, new Vector3(0, 0.95f, 0), id, new Vector3(L + 0.04f, 0.28f, W + 0.04f));
 			Primitive(PrimitiveType.Cube, "Windows", t, _windowWarm, new Vector3(0, 1.9f, 0), id, new Vector3(L - 0.04f, 1.2f, W - 0.04f));
 			for (float x = -L * 0.5f; x <= L * 0.5f + 0.01f; x += 1.5f)
@@ -339,51 +340,31 @@ namespace Crowds.EditorTools
 				UtilityAtlas.Condenser(ac, new Vector3(x, 4.3f, z), Vector3.right, Vector3.forward, new Vector3(0.6f, 0.4f, 0.6f), topFan: true);
 				ac.Attach(t, "AC", _acUnit);
 			}
-			Primitive(PrimitiveType.Cube, "Hood", t, _chrome, new Vector3(-L * 0.5f - 1.2f, 3.5f, -1.2f), id, new Vector3(1f, 1f, 1f));
+			Primitive(PrimitiveType.Cube, "Hood", t, _galvanized, new Vector3(-L * 0.5f - 1.2f, 3.5f, -1.2f), id, new Vector3(1f, 1f, 1f));
 			// Entrance vestibule at the front (+X): steel box, glass doors, red awning.
 			float ex = L * 0.5f + 1.1f;
 			Primitive(PrimitiveType.Cube, "Vestibule", t, _steel, new Vector3(ex, 1.35f, 0), id, new Vector3(2.2f, 2.7f, 3.2f));
-			Primitive(PrimitiveType.Cube, "Doors", t, _doorGlass, new Vector3(ex + 1.11f, 1.15f, 0), id, new Vector3(0.04f, 2.1f, 1.9f));
-			Primitive(PrimitiveType.Cube, "DoorFrame", t, _chrome, new Vector3(ex + 1.14f, 1.15f, 0), id, new Vector3(0.03f, 2.1f, 0.08f));
-			Primitive(PrimitiveType.Cube, "Awning", t, _awning, new Vector3(ex + 0.6f, 2.85f, 0), Quaternion.Euler(0, 0, -12f), new Vector3(3.2f, 0.12f, 4.2f));
-			RoadsideDetails(t, ex);
-			// Roof sign: frame on two posts, "DINERY" in neon block letters facing +X (reads along +Z on screen).
-			RoofSign(t);
-			if (Name == StoryName)
-				Barricade(t, ex);
-			Combine(temp, root, $"{Name}_Diner", castShadows: true);
-		}
-
-		// 5×7 block font for the sign, rows top → bottom.
-		private static readonly Dictionary<char, string[]> Font = new()
-		{
-			['D'] = new[] { "11110", "10001", "10001", "10001", "10001", "10001", "11110" },
-			['I'] = new[] { "11111", "00100", "00100", "00100", "00100", "00100", "11111" },
-			['N'] = new[] { "10001", "11001", "10101", "10011", "10001", "10001", "10001" },
-			['E'] = new[] { "11111", "10000", "10000", "11110", "10000", "10000", "11111" },
-			['R'] = new[] { "11110", "10001", "10001", "11110", "10100", "10010", "10001" },
-			['Y'] = new[] { "10001", "10001", "01010", "00100", "00100", "00100", "00100" },
-		};
-
-		// Neon block letters of 'text' on the local XY plane (x = reading direction, y up), face toward local −Z.
-		private static void NeonText(Transform parent, string text, float pixel, float faceZ, Material neon)
-		{
-			float width = (text.Length * 6 - 1) * pixel;
-			for (int c = 0; c < text.Length; c++)
+			// The story diner's doors are leaves of their own (a cutscene opens one of them): StoryDoors.
+			bool leaves = Name == StoryName;
+			if (!leaves)
 			{
-				if (!Font.TryGetValue(text[c], out var rows))
-					continue;
-				for (int r = 0; r < rows.Length; r++)
-					for (int k = 0; k < 5; k++)
-						if (rows[r][k] == '1')
-							Primitive(PrimitiveType.Cube, "Px", parent, neon,
-								new Vector3(-width * 0.5f + (c * 6 + k + 0.5f) * pixel, (3f - r) * pixel, faceZ), Quaternion.identity,
-								new Vector3(pixel * 0.9f, pixel * 0.9f, 0.08f));
+				Primitive(PrimitiveType.Cube, "Doors", t, _doorGlass, new Vector3(ex + 1.11f, 1.15f, 0), id, new Vector3(0.04f, 2.1f, 1.9f));
+				Primitive(PrimitiveType.Cube, "DoorFrame", t, _chrome, new Vector3(ex + 1.14f, 1.15f, 0), id, new Vector3(0.03f, 2.1f, 0.08f));
+			}
+			Primitive(PrimitiveType.Cube, "Awning", t, _awning, new Vector3(ex + 0.6f, 2.85f, 0), Quaternion.Euler(0, 0, -12f), new Vector3(3.2f, 0.12f, 4.2f));
+			RoadsideDetails(t, ex, leaves);
+			RoofSign(t);
+			Combine(temp, root, $"{Name}_Diner", castShadows: true);
+			if (leaves)
+			{
+				StoryDoors(root, ex);
+				StoryWindow(root);
 			}
 		}
 
 		// Atlas coordinates in pixels from the top left. One material for all printed and embossed surfaces.
-		private static void RoadsideDetails(Transform t, float ex)
+		/// <param name="leaves">The door leaves are made apart (StoryDoors): no push bars, handles and kick plates here.</param>
+		private static void RoadsideDetails(Transform t, float ex, bool leaves)
 		{
 			var mat = Mat("Diner_Roadside", Color.white, .12f, .34f);
 			var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>($"{MaterialFolder}/Diner_Roadside.png");
@@ -405,19 +386,14 @@ namespace Crowds.EditorTools
 				Primitive(PrimitiveType.Cube, "Trim", t, m, c, Quaternion.identity, size);
 			var up = Vector3.up;
 			var right = Vector3.forward;
-			var front = Vector3.right;
-			var metal = Tile(384,384,640,128);
 			foreach (float sign in new[] { -1f, 1f })
 			{
-				// The windows stay plain: the warm band of DinerShell.
-				void Bay(Vector3 centre, Vector3 u) => Panel(centre + up * .55f, u, up * .48f, metal);
-				for (int i = 0; i < 12; i++)
-					Bay(new(-8.25f + i * 1.5f, 0, sign * 5.025f), -front * sign * 1.5f);
-				for (int i = 0; i < 8; i++)
-					Bay(new(sign * 9.025f, 0, -4.375f + i * 1.25f), right * sign * 1.25f);
+				// The windows stay plain: the warm band of DinerShell; the corrugated sheet under them is its skirt.
 				Box(_chrome, new(0, 1.28f, sign * 5.055f), new(18.25f,.082f,.155f));
 				Box(_chrome, new(sign * 9.055f, 1.28f, 0), new(.155f,.082f,10.25f));
 				Box(_chrome, new(ex + 1.145f, 1.16f, sign * .95f), new(.084f,2.18f,.077f));
+				if (leaves)
+					continue;
 				Box(_chrome, new(ex + 1.15f, 1.14f, sign * .48f), new(.032f,.066f,.88f));
 				Box(_chrome, new(ex + 1.2f, 1.07f, sign * .144f), new(.1f,.58f,.05f));
 				Box(_redTrim, new(ex + 1.154f, .251f, sign * .48f), new(.04f,.3f,.89f));
@@ -433,21 +409,11 @@ namespace Crowds.EditorTools
 					mesh.Quad(Roof(x,a), Roof(x+2.94f,a), Roof(x+2.94f,b), Roof(x,b), Tile(512,512,512,512), up);
 				}
 			}
-			// Canvas scallops and contrasting stripes.
-			var rot = Quaternion.Euler(0,0,-12);
-			for (int i = -5; i <= 5; i++)
-			{
-				var c = new Vector3(ex + .6f,2.85f,i * .38f);
-				var fabric = i % 2 == 0 ? _signFace : _awning;
-				if (i % 2 == 0)
-					Primitive(PrimitiveType.Cube,"Canvas",t,fabric,c + rot * up * .066f,rot,new(3.21f,.02f,.38f));
-				Box(fabric,c + rot * front * 1.607f - up * .064f,new(.065f,.244f,.38f));
-			}
+			Awning(t, ex);
 			Box(_roof, new(11.84f,.064f,0), new(1.05f,.042f,2.1f));
 			Box(_redTrim, new(12.28f,.089f,0), new(.043f,.015f,1.98f));
 			Box(_chrome, new(11.27f,2.25f,0), new(.10f,.11f,2.02f));
-			Box(_signBoard, new(9.18f,2.05f,3.22f), new(.19f,1.08f,2.4f));
-			Panel(new(9.284f,2.05f,3.22f),right * 2.32f,up * 1.02f,Tile(384,0,640,288));
+			// The menu by the door stays as it is: every dish and price of it.
 			Box(_menuBoard,new(11.43f,.93f,2.02f),new(.105f,1.48f,1.12f));
 			Panel(new(11.49f,.93f,2.02f),right * 1.1f,up * 1.46f,Tile(0,0,384,512));
 			foreach (float z in new[] { 1.46f, 2.58f })
@@ -456,26 +422,144 @@ namespace Crowds.EditorTools
 				Box(_roof,new(11.43f,.076f,z),new(.55f,.08f,.1f));
 			}
 			mesh.Attach(t,"Roadside",mat);
+			WallSigns(t, ex);
 		}
 
-		// Lit boxes by day; at night only the neon letters glow, on a dark board.
-		private static Material SignFace => Name == StoryName ? _signBoard : _signFace;
+		// ------------------------------------------------------------------ signs (atlas Dinery_Signs_v3, ArtSource/DineryExterior.md)
 
+		// Outlines in pixels of the 1254² atlas, from its top left; hub = a point inside that sees the whole outline.
+		private static readonly (Vector2 hub, Vector2[] rim) NameArt = (new(626f, 155f), Px(81,10, 1172,10, 1187,14, 1212,29, 1231,52, 1241,77,
+			1242,229, 1228,262, 1209,283, 1188,294, 1166,299, 80,298, 60,292, 39,279, 21,257, 12,235, 10,81, 22,50, 36,33, 53,20));
+		private static readonly (Vector2 hub, Vector2[] rim) CupArt = (new(930f, 700f), Px(952,428, 962,434, 968,450, 968,493, 989,502, 1002,516,
+			1028,525, 1044,545, 1047,573, 1039,595, 1023,613, 1023,657, 1098,658, 1111,666, 1112,754, 1109,762, 1086,769, 761,767, 753,757,
+			753,671, 759,661, 767,658, 811,657, 813,621, 837,600, 835,515, 846,502, 884,487, 888,468, 911,450, 919,430));
+		private static readonly (Vector2 hub, Vector2[] rim) ArrowArt = (new(1060f, 860f), Px(1040,783, 1051,786, 1143,858, 1138,865, 1044,935,
+			1035,933, 1033,900, 715,901, 709,897, 708,826, 713,821, 1034,821, 1034,789));
+		private static readonly (Vector2 hub, Vector2[] rim) PosterArt = (new(335f, 836f), Px(70,454, 600,454, 613,468, 613,1204, 600,1217, 70,1217, 57,1204, 57,468));
+		private static readonly (Vector2 hub, Vector2[] rim) OpenArt = (new(917f, 1077f), Oval(new(917f, 1077f), 200f, 145f, 28));
+
+		/// <summary>The roadside sign at the front corner of the apron: in front of the diner, where the camera of the game sees it.</summary>
+		private static readonly Vector2 PylonAt = new(11f, -7f);
+
+		private static Vector2[] Px(params float[] xy)
+		{
+			var points = new Vector2[xy.Length / 2];
+			for (int i = 0; i < points.Length; i++)
+				points[i] = new Vector2(xy[i * 2], xy[i * 2 + 1]);
+			return points;
+		}
+
+		private static Vector2[] Oval(Vector2 centre, float rx, float ry, int sides)
+		{
+			var points = new Vector2[sides];
+			for (int i = 0; i < sides; i++)
+				points[i] = centre + new Vector2(Mathf.Cos(2f * Mathf.PI * i / sides) * rx, Mathf.Sin(2f * Mathf.PI * i / sides) * ry);
+			return points;
+		}
+
+		private static Vector2 SignUv(Vector2 px) => new(px.x / 1254f, 1f - px.y / 1254f);
+
+		/// <summary>A sign cut out along its outline, so that the black of the atlas stays off: the picture in front, <paramref name="body"/>
+		/// on the edge and the back. <paramref name="anchor"/> (atlas pixels) comes to <paramref name="at"/>, on the front plane.</summary>
+		private static void Plate(Transform t, string name, (Vector2 hub, Vector2[] rim) art, Vector2 anchor, Vector3 at, Vector3 normal,
+			float metresPerPixel, float depth, Material picture, Material body)
+		{
+			var right = Vector3.Cross(normal, Vector3.up); // of someone looking at the sign
+			Vector3 Point(Vector2 px, float back) =>
+				at + (right * (px.x - anchor.x) - Vector3.up * (px.y - anchor.y)) * metresPerPixel - normal * back;
+			int n = art.rim.Length;
+			Vector3[] front = new Vector3[n], rear = new Vector3[n];
+			Vector2[] uv = new Vector2[n], plain = new Vector2[n];
+			for (int i = 0; i < n; i++)
+			{
+				front[i] = Point(art.rim[i], 0f);
+				rear[i] = Point(art.rim[i], depth);
+				uv[i] = SignUv(art.rim[i]);
+			}
+			UvMesh face = new(), box = new();
+			face.Fan(Point(art.hub, 0f), SignUv(art.hub), front, uv, normal);
+			box.Fan(Point(art.hub, depth), Vector2.zero, rear, plain, -normal);
+			for (int i = 0; i < n; i++)
+			{
+				int j = (i + 1) % n;
+				// Out of the outline, whichever way it runs.
+				Vector3 edge = front[j] - front[i], outward = Vector3.Cross(edge, normal);
+				if (SignedArea(art.rim) < 0f)
+					outward = -outward;
+				box.Quad(rear[i], rear[j], front[j], front[i], new Rect(0f, 0f, 1f, 1f), outward);
+			}
+			face.Attach(t, name, picture);
+			box.Attach(t, name + "_Body", body);
+		}
+
+		// Positive = clockwise as the picture is seen (its y runs down).
+		private static float SignedArea(Vector2[] rim)
+		{
+			float sum = 0f;
+			for (int i = 0; i < rim.Length; i++)
+			{
+				Vector2 a = rim[i], b = rim[(i + 1) % rim.Length];
+				sum += a.x * b.y - b.x * a.y;
+			}
+			return sum;
+		}
+
+		// "DINERY" on two posts over the front half of the roof, facing +X (reads along +Z on screen).
 		private static void RoofSign(Transform t)
 		{
-			// Local frame: forward = world −X, so local +X (reading direction) = world +Z and the face (local −Z) looks at +X.
-			var sign = Child(t, "RoofSign");
-			sign.SetLocalPositionAndRotation(new Vector3(1.5f, 5.6f, 0f), Quaternion.LookRotation(Vector3.left));
-			var id = Quaternion.identity;
-			Primitive(PrimitiveType.Cube, "Board", sign, _signBoard, Vector3.zero, id, new Vector3(9f, 2.2f, 0.3f));
-			Primitive(PrimitiveType.Cube, "Border", sign, _neonRed, new Vector3(0, 0, -0.16f), id, new Vector3(9.2f, 2.4f, 0.02f));
-			Primitive(PrimitiveType.Cube, "Face", sign, SignFace, new Vector3(0, 0, -0.18f), id, new Vector3(8.8f, 2f, 0.02f));
-			NeonText(sign, "DINERY", 0.22f, -0.22f, _neonRed);
-			foreach (float x in new[] { -3f, 3f })
-				Primitive(PrimitiveType.Cube, "Post", sign, _poleMetal, new Vector3(x, -1.75f, 0.1f), id, new Vector3(0.18f, 1.6f, 0.18f));
+			const float x = 6.7f, y = 5.68f;
+			Plate(t, "RoofSign", NameArt, NameArt.hub, new Vector3(x, y, 0f), Vector3.right, 0.0075f, 0.34f, _signsLit, _chrome);
+			foreach (float z in new[] { -2.6f, 2.6f })
+			{
+				Primitive(PrimitiveType.Cube, "Post", t, _galvanized, new Vector3(x - 0.17f, 4.5f, z), Quaternion.identity, new Vector3(0.24f, 0.7f, 0.4f));
+				Primitive(PrimitiveType.Cube, "PostFoot", t, _galvanized, new Vector3(x - 0.17f, 4.3f, z), Quaternion.identity, new Vector3(0.6f, 0.12f, 0.76f));
+			}
 		}
 
-		// Tall roadside pylon by the lot: pole + double-sided lit "DINERY" box. Solid foot only.
+		// Red canvas over the entrance: cloth on top, "ALL DAY BREAKFAST" along the front edge.
+		private static void Awning(Transform t, float ex)
+		{
+			var rot = Quaternion.Euler(0f, 0f, -12f); // of the "Awning" slab in DinerShell
+			var centre = new Vector3(ex + 0.6f, 2.85f, 0f);
+			Vector3 down = rot * Vector3.right, up = rot * Vector3.up, across = Vector3.forward * 2.1f;
+			var cloth = new UvMesh();
+			var top = centre + up * 0.064f;
+			cloth.Quad(top + down * 1.6f - across, top + down * 1.6f + across, top - down * 1.6f + across, top - down * 1.6f - across,
+				new Rect(0f, 0f, 3f, 2.286f), up); // a tile = 1.4 m
+			cloth.Attach(t, "Canvas", _canvas);
+			const float height = 0.35f;
+			var edge = centre + down * 1.6f + new Vector3(0.01f, -0.08f, 0f);
+			Primitive(PrimitiveType.Cube, "Valance", t, _awning, edge, Quaternion.identity, new Vector3(0.06f, height, 4.22f));
+			var words = new UvMesh();
+			Vector2 from = SignUv(new Vector2(21f, 417f)), to = SignUv(new Vector2(1233f, 319f));
+			var face = edge + Vector3.right * 0.034f;
+			var half = Vector3.up * height * 0.5f;
+			words.Quad(face - across - half, face + across - half, face + across + half, face - across + half,
+				Rect.MinMaxRect(from.x, from.y, to.x, to.y), Vector3.right);
+			words.Attach(t, "AllDayBreakfast", _signsPrint);
+		}
+
+		// What hangs on the walls: the breakfast poster on the side of the vestibule the camera sees, the OPEN 24/7 neon on the
+		// window right of the door (the pane shot out in the story is on the left), grime along the plinth.
+		private static void WallSigns(Transform t, float ex)
+		{
+			Plate(t, "Poster", PosterArt, PosterArt.hub, new Vector3(ex, 0.99f, 1.635f), Vector3.forward, 0.00172f, 0.04f, _signsPrint, _galvanized);
+			Plate(t, "Open247", OpenArt, OpenArt.hub, new Vector3(DinerHalfX + 0.16f, 1.9f, 3.55f), Vector3.right, 0.004f, 0.08f, _signsLit, _chrome);
+			var grime = new UvMesh();
+			const float bottom = 0.02f, top = 0.29f, tile = 1.2f, v0 = 0.02f, v1 = 0.98f;
+			float x = DinerHalfX + 0.31f, z = DinerHalfZ + 0.31f;
+			foreach (float s in new[] { -1f, 1f })
+			{
+				grime.Quad(new(-x, bottom, s * z), new(x, bottom, s * z), new(x, top, s * z), new(-x, top, s * z),
+					Rect.MinMaxRect(0f, v0, 2f * x / tile, v1), Vector3.forward * s);
+				grime.Quad(new(s * x, bottom, -z), new(s * x, bottom, z), new(s * x, top, z), new(s * x, top, -z),
+					Rect.MinMaxRect(0.37f, v0, 0.37f + 2f * z / tile, v1), Vector3.right * s);
+			}
+			grime.Attach(t, "Grime", _rust);
+		}
+
+		// Roadside sign: a cup of coffee with 24/7 and an arrow to the entrance. Low enough for the camera of the game (it is 11 m
+		// up), high enough to walk under. Solid foot only.
 		private static void PylonSign(Transform parent, Vector2 p)
 		{
 			var root = Child(parent, "PylonSign");
@@ -485,13 +569,10 @@ namespace Crowds.EditorTools
 			var t = temp.transform;
 			var id = Quaternion.identity;
 			Primitive(PrimitiveType.Cylinder, "Foot", t, _concrete, new Vector3(0, 0.4f, 0), id, new Vector3(1.2f, 0.8f, 1.2f));
-			Primitive(PrimitiveType.Cylinder, "Pole", t, _poleMetal, new Vector3(0, 4.5f, 0), id, new Vector3(0.45f, 8f, 0.45f));
-			var box = Child(t, "Box");
-			box.SetLocalPositionAndRotation(new Vector3(0, 9.3f, 0), Quaternion.LookRotation(Vector3.left));
-			Primitive(PrimitiveType.Cube, "Body", box, _signBoard, Vector3.zero, id, new Vector3(6f, 2.2f, 0.6f));
-			Primitive(PrimitiveType.Cube, "Face", box, SignFace, new Vector3(0, 0, -0.31f), id, new Vector3(5.6f, 1.8f, 0.02f));
-			NeonText(box, "DINERY", 0.14f, -0.36f, _neonRed);
-			Primitive(PrimitiveType.Cube, "Arrow", box, _neonPink, new Vector3(0, -1.5f, -0.1f), id, new Vector3(3.5f, 0.5f, 0.3f));
+			Primitive(PrimitiveType.Cylinder, "Pole", t, _poleMetal, new Vector3(0, 2.7f, 0), id, new Vector3(0.36f, 4f, 0.36f));
+			const float front = 0.36f;
+			Plate(t, "Arrow", ArrowArt, new Vector2(925f, 860f), new Vector3(front, 3.07f, 0f), Vector3.right, 0.0075f, 0.18f, _signsLit, _redTrim);
+			Plate(t, "Cup", CupArt, new Vector2(932f, 769f), new Vector3(front, 3.76f, 0f), Vector3.right, 0.0084f, 0.18f, _signsLit, _redTrim);
 			Combine(temp, root, $"{Name}_Pylon", castShadows: true);
 			var solid = Child(root, "Solid");
 			Solid(solid.gameObject, new Vector3(0, 0.4f, 0), new Vector3(1.3f, 0.8f, 1.3f), blocksBullets: true);
@@ -713,16 +794,42 @@ namespace Crowds.EditorTools
 			_windowWarm = Mat("Diner_WindowWarm", new Color(0.95f, 0.8f, 0.5f), 0f, 0.8f, new Color(1.4f, 1.05f, 0.55f));
 			_roof = Mat("Diner_Roof", new Color(0.25f, 0.25f, 0.27f), 0.3f, 0.3f);
 			_doorGlass = Mat("Diner_SmokedGlass", new Color(.21f, .34f, .37f), .22f, .78f, new Color(.044f, .071f, .074f));
-			_neonRed = Mat("Diner_NeonRed", new Color(1f, 0.15f, 0.15f), 0f, 0.5f, new Color(3.2f, 0.35f, 0.3f));
-			_neonPink = Mat("Diner_NeonPink", new Color(1f, 0.3f, 0.7f), 0f, 0.5f, new Color(2.6f, 0.6f, 1.7f));
-			_signBoard = Mat("Diner_SignBoard", new Color(0.08f, 0.08f, 0.1f), 0.4f, 0.4f);
-			_signFace = Mat("Diner_SignFace", new Color(0.95f, 0.92f, 0.8f), 0f, 0.3f, new Color(0.5f, 0.46f, 0.36f));
 			_poleMetal = Mat("Diner_PoleMetal", new Color(0.42f, 0.44f, 0.46f), 0.7f, 0.4f);
 			_lampGlow = Mat("Diner_LampGlow", new Color(1f, 0.92f, 0.75f), 0f, 0.3f, new Color(3f, 2.6f, 1.9f));
 			_dumpster = Mat("Diner_Dumpster", new Color(0.12f, 0.3f, 0.18f), 0.4f, 0.3f);
 			_acUnit = UtilityAtlas.Material("Diner_ACUnit", new Color(0.92f, 0.92f, 0.92f));
 			_menuBoard = Mat("Diner_MenuBoard", new Color(0.1f, 0.12f, 0.1f), 0f, 0.2f);
 			_awning = Mat("Diner_Awning", new Color(0.8f, 0.1f, 0.1f), 0f, 0.35f);
+			// The outside (T-011): corrugated skirt, galvanized hood and posts, awning cloth, grime, the atlas of signs lit and not.
+			DinerProps.Textures();
+			_skirt = Mat("Diner_SkirtMetal", new Color(0.74f, 0.76f, 0.78f), 0.6f, 0.5f);
+			LevelSurfaces.Tex(_skirt, LevelTextures.MetalCorrugated, new Color(0.74f, 0.76f, 0.78f), 1.5f);
+			_galvanized = Mat("Diner_Galvanized", new Color(0.6f, 0.61f, 0.62f), 0.6f, 0.4f);
+			LevelSurfaces.Tex(_galvanized, LevelTextures.MetalGalvanized, new Color(0.6f, 0.61f, 0.62f), 1.5f);
+			_canvas = Pictured("Diner_Canvas", "Dinery_Canvas", 0.1f);
+			_signsPrint = Pictured("Diner_SignsPrint", "Dinery_Signs_v3", 0.2f);
+			_signsLit = Pictured("Diner_SignsLit", "Dinery_Signs_v3", 0.3f);
+			_signsLit.EnableKeyword("_EMISSION");
+			_signsLit.SetTexture("_EmissionMap", _signsLit.GetTexture("_BaseMap"));
+			_signsLit.SetColor("_EmissionColor", Color.white * 1.1f);
+			_signsLit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+			_rust = Pictured("Diner_Grime", "Dinery_Rust", 0.05f);
+			_rust.SetFloat("_AlphaClip", 1f);
+			_rust.SetFloat("_Cutoff", 0.45f);
+			_rust.EnableKeyword("_ALPHATEST_ON");
+			_rust.SetOverrideTag("RenderType", "TransparentCutout");
+			_rust.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;
+		}
+
+		// A level material with a picture of Assets/Textures/Dinery on the UVs of the mesh.
+		private static Material Pictured(string name, string picture, float smoothness)
+		{
+			var m = Mat(name, Color.white, 0f, smoothness);
+			var map = DinerProps.Picture(picture);
+			m.SetTexture("_BaseMap", map);
+			m.SetTexture("_MainTex", map);
+			EditorUtility.SetDirty(m);
+			return m;
 		}
 	}
 }
