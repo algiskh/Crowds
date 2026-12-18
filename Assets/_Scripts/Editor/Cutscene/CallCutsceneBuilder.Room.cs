@@ -308,7 +308,9 @@ namespace Crowds.EditorTools
 			Wok(TableX - 0.1f, 0.475f, TableZ + 0.09f, -20f);
 			Wok(0.5f, 0.64f, 1.95f, -15f);
 			Wok(1.16f, 0.91f, -1.02f, 25f);
-			Can(TableX + 0.11f, 0.475f, TableZ + 0.12f, cola);
+			// His mug of the town's diner on the table (DinerProps), the handle toward him.
+			DinerProps.Ensure();
+			DinerProps.Put(root, DinerProps.MugPrefab, P(TableX + 0.11f, 0.475f, TableZ + 0.12f), P(0f, 125f, 0f), "Mug");
 			Can(-0.16f, 0f, 1.5f, cola);
 			Can(-0.38f, 0f, 0.8f, blue, true, 62f);
 			Can(-0.46f, 0.64f, 1.92f, blue);
