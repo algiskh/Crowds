@@ -148,9 +148,48 @@ Head and neck of a tough 38 year old army sergeant, neutral expression, symmetri
 
 ---
 
+## Укушенный у колонны (приоритет 2)
+
+**Роль.** Обычный горожанин, укушен, но ещё человек. Выходит к военной колонне с поднятыми руками, и его застреливают. На экране
+5–8 секунд, всегда издалека, крупных планов нет.
+
+**ТЗ**
+
+| Что | Требование |
+|---|---|
+| Кто | мужчина около 45 лет, обычное телосложение, рост 1,78 м, приехал на рыбалку или с дачи |
+| Отличие от зомби | здоровая тёплая кожа, прямая осанка, чистая светлая одежда без дыр и грязи. Зомби у нас серые и в тёмном |
+| Силуэт | рубашка навыпуск и **шорты**, голые голени: ни у кого из мобов такого быть не должно, проверить по моделям |
+| Цвет | горчично-жёлтая рубашка: единственное тёплое пятно рядом с оливковой колонной |
+| Повязка | белая, на **левом предплечье**, с небольшим красным пятном. Должна читаться издалека при поднятых руках |
+| Полигоны | 1,5–2,5 тыс. треугольников, один меш |
+| Текстура | одна 512×512, один материал, без карты нормалей |
+| Риг | T-поза, Mixamo, без костей пальцев |
+| Анимации | усталая ходьба, руки вверх, падение назад |
+| Запас | вариант текстуры с серой кожей: пригодится как новый зомби **[П]** |
+
+**Рефы:** `Survivor_sheet.jpg` (стиль).
+
+**Картинка:**
+
+```prompt
+Full body character concept of an ordinary 45 year old American man on a summer fishing trip, strict T-pose, front view, orthographic. Average build, healthy warm skin, short brown hair, worried tired face. Untucked mustard yellow short sleeve button shirt, beige knee length shorts, bare shins, white socks, light brown hiking shoes. Clean white bandage wrapped around his left forearm with a small red spot. Clean intact clothes. Empty open hands. Simple large shapes, few details. Semi-realistic stylized game character, hand painted texture, flat even lighting, plain white background.
+```
+
+**Текст:**
+
+```prompt
+Ordinary middle aged man, T-pose, average build, healthy skin, short brown hair. Mustard yellow short sleeve shirt worn untucked, beige knee length shorts, bare shins, light brown shoes, white bandage on the left forearm. Open hands. Very low poly stylized game character, simple shapes, hand painted texture, clean silhouette.
+```
+
+**Проверить:** левое предплечье — самого персонажа, а не левое на картинке. Повязка не слилась с рукавом. Если фильтр ругается на
+красное пятно, убрать его из промпта, допишу на текстуре.
+
+---
+
 ## Кого не генерировать
 
-Рэй, Пит и Линда уже есть. Мартина и людей зачистки в кадре нет.
+Рэй, Пит и Линда уже есть. Людей зачистки в кадре пока нет, ликвидаторы: `Docs/tasks/T-013.md`.
 
 ## Приёмка
 
