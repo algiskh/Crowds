@@ -332,7 +332,7 @@ namespace Crowds.EditorTools
 					cracks.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 				}
 				if (s > 0f)
-					Primitive(PrimitiveType.Cube, "Stile", hinge, _chrome, new Vector3(0.03f, 1.15f, -0.95f), id, new Vector3(0.03f, 2.1f, 0.08f));
+					Primitive(PrimitiveType.Cube, "Stile", hinge, _chrome, new Vector3(0.03f, 1.15f, -0.92f), id, new Vector3(0.03f, 2.1f, 0.06f));
 			}
 		}
 

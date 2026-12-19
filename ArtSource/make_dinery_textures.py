@@ -3,11 +3,14 @@
 Run from the repo root:  py -I ArtSource/make_dinery_textures.py
 - The pictures of ArtSource/Textures/Dinery, scaled down to 256 (alpha kept): booth vinyl, table top, plate, mug atlas,
   decals of broken glass and broken plates.
+- Dinery_Sofa_2 (plain leather of the seats and the edges of the backs): made seamless and evenly lit, its colour brought to that of
+  Dinery_Sofa_1 (the channels of the backs); Dinery_Sofa_1_Normal: the channels as round ribs plus the grain of the picture.
 - Dinery_window_broken.png, drawn here: a pane knocked out — a jagged hole in the middle, teeth of glass left in the frame,
   bright broken edges and a few cracks. One window of the diner wears it (DinerProps.BrokenWindow).
 - Dinery_menu_1..3.png (512 × 300), drawn here: the chalk menu boards over the counter, items and prices in a handwritten
   Windows font (Segoe Print), smudged chalk dust on dark green slate.
-- The outside of the diner (T-011, ArtSource/DineryExterior.md): Dinery_Signs_v3 (1024², the atlas of signs), Dinery_Canvas
+- The outside of the diner (T-011, ArtSource/DineryExterior.md): Dinery_Signs_v3 (1024², the atlas of signs), Dinery_Signs_Glow
+  (its emission: neon tubes and the letters of OPEN 24/7), Dinery_Door_Glow (the lit room through the crack of the door), Dinery_Canvas
   (512², awning cloth, tiles), Dinery_Rust (512 × 128, grime along the plinth: Assets/REFs/Textures/rusty_edge1.png, whose
   "transparent" checkerboard is painted into opaque pixels, so the mask is made here from brightness).
 Used by DinerProps (Tools ▸ Crowds ▸ Content ▸ Build Diner Props) and the diner level / cutscene builders.
@@ -50,7 +53,100 @@ def scale(name):
     small.save(os.path.join(OUT, name + ".png"))
 
 
+def blur_wrapped(a, r):
+    """Gaussian blur of a tile that repeats."""
+    h, w = a.shape[:2]
+    fy, fx = np.fft.fftfreq(h)[:, None], np.fft.fftfreq(w)[None, :]
+    k = np.exp(-2 * (math.pi * r) ** 2 * (fx ** 2 + fy ** 2))
+    if a.ndim == 3:
+        k = k[..., None]
+    return np.real(np.fft.ifft2(np.fft.fft2(a, axes=(0, 1)) * k, axes=(0, 1)))
+
+
+def leather():
+    target = np.asarray(Image.open(os.path.join(OUT, "Dinery_Sofa_1.png")).convert("RGB"), dtype=np.float32).mean((0, 1))
+    im = np.asarray(Image.open(os.path.join(SRC, "Dinery_Sofa_2.png")).convert("RGB").resize((SIZE + 48, SIZE + 48), Image.LANCZOS), dtype=np.float32)
+    # The edges run over into the other side.
+    for axis in (0, 1):
+        im = np.moveaxis(im, axis, 0)
+        t = np.linspace(0, 1, 48)[:, None, None]
+        im = np.concatenate([im[:48] * t + im[SIZE:] * (1 - t), im[48:SIZE]])
+        im = np.moveaxis(im, 0, axis)
+    im = im - (blur_wrapped(im, 26) - im.mean((0, 1))) * 0.8  # the light of the photo would show the repeats
+    im *= target / im.mean((0, 1))
+    Image.fromarray(im.clip(0, 255).astype(np.uint8)).save(os.path.join(OUT, "Dinery_Sofa_2.png"))
+
+
+def channels_normal():
+    im = np.asarray(Image.open(os.path.join(OUT, "Dinery_Sofa_1.png")).convert("L"), dtype=np.float32) / 255.0
+    # The seams are the dark lines: one per fifth of the picture, the outer one on its edge.
+    dark = im.mean(0)
+    seams = [0]
+    for k in range(1, 5):
+        c = round(k * SIZE / 5)
+        seams.append(c - 8 + int(np.argmin(dark[c - 8:c + 9])))
+    seams.append(SIZE)
+    x = np.arange(SIZE) + 0.5
+    height = np.zeros(SIZE)
+    for a, b in zip(seams, seams[1:]):
+        inside = (x > a) & (x < b)
+        u = (x[inside] - a) / (b - a) * 2 - 1
+        height[inside] = (1 - np.abs(u) ** 2.6) ** 0.6 * 13  # px: a rib is 51 px wide
+    rib = np.repeat(height[None, :], SIZE, 0)
+    grain = (im - blur_wrapped(im, 3)) * 5
+    h = blur_wrapped(rib + grain, 0.7)
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2
+    dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2
+    n = np.dstack([-dx, dy, np.ones_like(h)])  # OpenGL: green up
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    Image.fromarray(((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, "Dinery_Sofa_1_Normal.png"))
+    print("seams", seams)
+
+
+def signs_glow():
+    """Where the signs shine (Dinery_Signs_Glow, emission ×3 in the material): tubes of neon and the letters of OPEN 24/7 at
+    full, bright enough for the bloom; the painted boards at about what they had when the whole atlas glowed evenly."""
+    im = Image.open(os.path.join(SRC, "Dinery_Signs_v3.png")).convert("RGB")
+    rgb = np.asarray(im, dtype=np.float32) / 255.0
+    out = rgb * 0.62  # in linear light a third
+    h, w = rgb.shape[:2]
+    y, x = np.mgrid[0:h, 0:w] * (1254.0 / w)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+
+    def tube(where, strength, colour):
+        # A little wider than painted: seen from the camera of the game the tubes are a few pixels thin.
+        s = Image.fromarray((np.clip(strength * where, 0, 1) * 255).astype(np.uint8))
+        s = s.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.2))
+        s = np.asarray(s, dtype=np.float32)[..., None] / 255.0
+        return s, np.asarray(colour, dtype=np.float32)
+
+    oval = ((x - 917) / 205) ** 2 + ((y - 1077) / 150) ** 2 < 1
+    out[oval] = 0
+    layers = [tube(oval & (r > b), (r - 0.62) / 0.25, (1.0, 0.2, 0.17)),
+              tube(oval & (b >= r) & (b - r > 0.12), (b - 0.55) / 0.25, (0.12, 0.95, 1.0))]
+    # The red outline of the name board and of the cup: brighter than any paint of theirs.
+    name = y < 305
+    cup = (y > 425) & (y < 668) & (x > 800) & (x < 1060)
+    neon = (r > 0.9) & (r - g > 0.25) & (r - b > 0.25)
+    layers.append(tube((name | cup) & neon, np.ones_like(r), (1.0, 0.24, 0.2)))
+    for s, colour in layers:
+        out = out * (1 - s) + s * colour
+    Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, "Dinery_Signs_Glow.png"))
+
+
+def door_glow():
+    """What one sees of the lamplit room through the crack of the front door (K2): an even orange, a little deeper at the floor and at
+    the ceiling. 2 m high, its bottom = the floor."""
+    y = np.linspace(2.04, 0.1, 256)[:, None]
+    x = np.linspace(-1, 1, 32)[None, :]
+    light = (0.86 - 0.12 * ((y - 1.07) / 0.97) ** 2) * (1 - 0.08 * x ** 2)
+    rgb = light[..., None] * np.array([0.95, 0.56, 0.26])
+    Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)).save(os.path.join(OUT, "Dinery_Door_Glow.png"))
+
+
 def exterior():
+    signs_glow()
+    door_glow()
     for name, size in (("Dinery_Signs_v3", 1024), ("Dinery_Canvas", 512)):
         Image.open(os.path.join(SRC, name + ".png")).convert("RGB").resize((size, size), Image.LANCZOS).save(os.path.join(OUT, name + ".png"))
     rgb = np.asarray(Image.open("Assets/REFs/Textures/rusty_edge1.png").convert("RGB"), dtype=np.float32)
@@ -153,10 +249,16 @@ def menu_boards():
         Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)).save(os.path.join(OUT, f"Dinery_menu_{n}.png"))
 
 
+def booths():
+    leather()
+    channels_normal()
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for name in PICTURES:
         scale(name)
+    booths()
     broken_window()
     menu_boards()
     exterior()

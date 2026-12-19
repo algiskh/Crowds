@@ -53,7 +53,7 @@ namespace Crowds.EditorTools
 
 		// ================================================================== textures, materials
 
-		private static readonly string[] Repeat = { "Dinery_Sofa_1", "Dinery_table_surface", "Dinery_Canvas", "Dinery_Rust" };
+		private static readonly string[] Repeat = { "Dinery_Sofa_1", "Dinery_Sofa_1_Normal", "Dinery_Sofa_2", "Dinery_table_surface", "Dinery_Canvas", "Dinery_Rust" };
 
 		// Bigger than 256: what is read (the menu boards, the signs) or covers a lot (the awning, the plinth).
 		private static int MaxSize(string name) =>
@@ -68,6 +68,16 @@ namespace Crowds.EditorTools
 				string name = System.IO.Path.GetFileNameWithoutExtension(t.assetPath);
 				var wrap = Repeat.Contains(name) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
 				int max = MaxSize(name);
+				if (name.EndsWith("_Normal"))
+				{
+					if (t.textureType == TextureImporterType.NormalMap && t.maxTextureSize == max && t.wrapMode == wrap)
+						continue;
+					t.textureType = TextureImporterType.NormalMap;
+					t.maxTextureSize = max;
+					t.wrapMode = wrap;
+					t.SaveAndReimport();
+					continue;
+				}
 				if (t.maxTextureSize == max && t.wrapMode == wrap && t.alphaIsTransparency == t.DoesSourceTextureHaveAlpha() && t.mipmapEnabled)
 					continue;
 				t.textureType = TextureImporterType.Default;
@@ -121,7 +131,7 @@ namespace Crowds.EditorTools
 			return m;
 		}
 
-		private static Material Transparent(Material m, bool bothSides)
+		internal static Material Transparent(Material m, bool bothSides)
 		{
 			m.SetFloat("_Surface", 1f);
 			m.SetFloat("_Blend", 0f);
@@ -129,6 +139,9 @@ namespace Crowds.EditorTools
 			m.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
 			m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
 			m.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
+			// No "preserve specular": with it the shine of the lamps lay over the whole quad, also where the picture is empty, a pale blue square.
+			m.SetFloat("_BlendModePreserveSpecular", 0f);
+			m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
 			m.SetFloat("_ZWrite", 0f);
 			m.SetFloat("_Cull", bothSides ? 0f : 2f);
 			m.SetOverrideTag("RenderType", "Transparent");
@@ -138,7 +151,20 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>Red tufted vinyl of the booths: one picture = 0.9 m, five channels in it (UVs in metres).</summary>
-		internal static Material Vinyl => Lit("Dinery_BoothVinyl", "Dinery_Sofa_1", new Color(0.78f, 0.62f, 0.62f), 0.5f, 1.1f);
+		internal static Material Vinyl
+		{
+			get
+			{
+				var m = Lit("Dinery_BoothVinyl", "Dinery_Sofa_1", new Color(0.78f, 0.62f, 0.62f), 0.5f, 1.1f);
+				m.SetTexture("_BumpMap", Picture("Dinery_Sofa_1_Normal")); // the channels, round
+				m.SetFloat("_BumpScale", 1f);
+				m.EnableKeyword("_NORMALMAP");
+				return m;
+			}
+		}
+
+		/// <summary>Plain leather of the same red: the seats and the edges of the backs. One picture = 0.6 m.</summary>
+		internal static Material Leather => Lit("Dinery_BoothLeather", "Dinery_Sofa_2", new Color(0.78f, 0.62f, 0.62f), 0.45f, 1.65f);
 
 		/// <summary>Formica of the tables and the counter: one picture = 0.8 m (UVs in metres).</summary>
 		internal static Material TableTop => Lit("Dinery_TableTop", "Dinery_table_surface", new Color(0.82f, 0.8f, 0.76f), 0.55f, 1.25f);
@@ -187,7 +213,7 @@ namespace Crowds.EditorTools
 		{
 			get
 			{
-				var m = Transparent(Lit("Dinery_DoorCracked", null, new Color(0.9f, 0.95f, 1f, 0.9f), 0.9f), false);
+				var m = Transparent(Lit("Dinery_DoorCracked", null, new Color(0.9f, 0.95f, 1f, 0.9f), 0.15f), false); // smoother, the lamp over the door burns a white spot in it
 				m.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Windshield_Cracks.png"));
 				m.SetTextureScale("_BaseMap", new Vector2(1f, 0.9f));
 				m.SetTextureOffset("_BaseMap", new Vector2(0f, 0.05f));
@@ -220,11 +246,11 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>
-		/// A pane knocked out, blocked from the inside by a diner table turned over: its top fills the hole, its pedestal sticks into the
-		/// room. Inside it stands on its edge on another table pushed to the wall. <paramref name="sill"/> = the lower edge of the pane
-		/// (local, on the glass plane), <paramref name="outward"/> = out of the building, <paramref name="floor"/> = the floor inside,
-		/// below the sill. With <paramref name="inside"/> off only what is seen from the outside is made (the top in the hole).
-		/// <paramref name="lean"/>: how far the top leans back onto the frame, degrees.
+		/// A pane knocked out, blocked from the inside by the top of a diner table, its leg off: it stands on two crates pushed to the wall,
+		/// leans on the window frame and is propped by cardboard boxes. <paramref name="sill"/> = the lower edge of the pane (local, on the
+		/// glass plane), <paramref name="outward"/> = out of the building, <paramref name="floor"/> = the floor inside, below the sill. With
+		/// <paramref name="inside"/> off only what is seen from the outside is made (the top in the hole). <paramref name="lean"/>: how far
+		/// the top leans onto the frame, degrees.
 		/// </summary>
 		internal static Transform BrokenWindow(Transform parent, Vector3 sill, Vector3 outward, float width, float height, float floor, bool inside, float lean)
 		{
@@ -235,37 +261,48 @@ namespace Crowds.EditorTools
 			glass.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
 			var chrome = Lit("Dinery_TableChrome", null, new Color(0.78f, 0.79f, 0.8f), 0.85f);
 			chrome.SetFloat("_Metallic", 0.8f);
-			const float thick = 0.032f, depth = 0.05f, below = 0.765f, pole = below - thick - 0.024f;
-			float wide = width - 0.1f;
+			const float thick = 0.032f, depth = 0.05f, crate = 0.6f;
 
-			// A table: top (its upper face at y = 0 of 'at'), the pedestal down along −Y, the round foot.
-			Transform Table(string name, Transform at, float w, float d)
-			{
-				var t = Child(at, name);
-				Primitive(PrimitiveType.Cube, "Top", t, TableTop, new Vector3(0f, -thick * 0.5f, 0f), Quaternion.identity, new Vector3(w, thick, d));
-				Primitive(PrimitiveType.Cube, "Edge", t, chrome, new Vector3(0f, -thick * 0.5f, 0f), Quaternion.identity, new Vector3(w + 0.012f, thick - 0.008f, d + 0.012f));
-				Primitive(PrimitiveType.Cylinder, "Pole", t, chrome, new Vector3(0f, -thick - pole * 0.5f, 0f), Quaternion.identity, new Vector3(0.075f, pole * 0.5f, 0.075f));
-				Primitive(PrimitiveType.Cylinder, "Foot", t, chrome, new Vector3(0f, -thick - pole - 0.012f, 0f), Quaternion.identity, new Vector3(0.48f, 0.012f, 0.48f));
-				return t;
-			}
-
-			// Turned over: its top faces the window, upright, the pedestal straight into the room; it stands on its edge.
-			float stand = inside ? floor - sill.y + below : 0f, tall = height - 0.2f - stand;
-			var up = Child(root, "Turned");
-			up.SetLocalPositionAndRotation(new Vector3(0.02f, stand, depth + tall * Mathf.Sin(lean * Mathf.Deg2Rad)), Quaternion.Euler(-lean, 0f, 2f));
-			var over = Table("Table", up, wide, tall);
-			over.SetLocalPositionAndRotation(new Vector3(0f, tall * 0.5f, 0f), Quaternion.Euler(-90f, 0f, 0f)); // its top's face → −Z, out
+			// Upright, its face to the window; inside as long as the tables of the booths are, down to the crates.
+			float ground = floor - sill.y, stand = inside ? ground + crate : 0f, tall = inside ? 1.6f : height - 0.2f, slope = Mathf.Tan(lean * Mathf.Deg2Rad);
+			float wide = inside ? 0.94f : width - 0.1f, foot = depth + tall * Mathf.Sin(lean * Mathf.Deg2Rad); // how far from the wall it stands
+			var up = Child(root, "TableTop");
+			up.SetLocalPositionAndRotation(new Vector3(0.02f, stand, foot), Quaternion.Euler(-lean, 0f, 2f));
+			Primitive(PrimitiveType.Cube, "Top", up, TableTop, new Vector3(0f, tall * 0.5f, thick * 0.5f), Quaternion.identity, new Vector3(wide, tall, thick));
+			Primitive(PrimitiveType.Cube, "Edge", up, chrome, new Vector3(0f, tall * 0.5f, thick * 0.5f), Quaternion.identity, new Vector3(wide + 0.012f, tall + 0.012f, thick - 0.008f));
 			if (!inside)
-			{
-				foreach (Transform part in over.Cast<Transform>().ToArray())
-					if (part.name is not ("Top" or "Edge"))
-						Object.DestroyImmediate(part.gameObject);
 				return root;
+
+			// Its underside, to the room: bare board and the plate the leg was screwed to.
+			var board = Lit("Dinery_TableUnder", null, new Color(0.34f, 0.25f, 0.16f), 0.15f);
+			Primitive(PrimitiveType.Cube, "Under", up, board, new Vector3(0f, tall * 0.5f, thick), Quaternion.identity, new Vector3(wide - 0.05f, tall - 0.05f, 0.012f));
+			Primitive(PrimitiveType.Cube, "Plate", up, chrome, new Vector3(0f, tall * 0.5f, thick + 0.009f), Quaternion.identity, new Vector3(0.24f, 0.24f, 0.008f));
+			Primitive(PrimitiveType.Cylinder, "Socket", up, chrome, new Vector3(0f, tall * 0.5f, thick + 0.025f), Quaternion.Euler(90f, 0f, 0f), new Vector3(0.085f, 0.03f, 0.085f));
+
+			Material wood = Asset("Assets/_Materials/Crate.mat"), kraft = Asset("Assets/_Materials/Level/Mall_BoxKraft.mat"), brown = Asset("Assets/_Materials/Level/Mall_BoxKraftDark.mat");
+			foreach (float s in new[] { -1f, 1f })
+				Primitive(PrimitiveType.Cube, "Crate", root, wood, new Vector3(s * 0.315f, ground + crate * 0.5f, 0.35f + s * 0.02f), Quaternion.Euler(0f, s * 2.5f, 0f), Vector3.one * crate);
+			// On the crates, each box against the leaning top.
+			float on = 0f;
+			void Box(Material m, float x, float yaw, Vector3 size)
+			{
+				float back = foot + thick + 0.02f - slope * on + size.x * 0.5f * Mathf.Abs(Mathf.Sin(yaw * Mathf.Deg2Rad));
+				Primitive(PrimitiveType.Cube, "Box", root, m, new Vector3(x, stand + on + size.y * 0.5f, back + size.z * 0.5f), Quaternion.Euler(0f, yaw, 0f), size);
+				on += size.y;
 			}
-			// The one it stands on, pushed against the wall below the window.
-			var under = Table("Under", root, 0.9f, 0.75f);
-			under.SetLocalPositionAndRotation(new Vector3(0.06f, floor - sill.y + below, 0.4f), Quaternion.Euler(0f, 4f, 0f));
+			Box(kraft, -0.04f, 2f, new Vector3(0.7f, 0.4f, 0.4f));
+			Box(brown, 0.08f, -4f, new Vector3(0.54f, 0.34f, 0.36f));
+			Box(kraft, -0.02f, 5f, new Vector3(0.4f, 0.26f, 0.3f));
+			Primitive(PrimitiveType.Cube, "Box", root, brown, new Vector3(0.9f, ground + 0.19f, 0.34f), Quaternion.Euler(0f, 17f, 0f), new Vector3(0.5f, 0.38f, 0.42f)); // one left over
 			return root;
+		}
+
+		private static Material Asset(string path)
+		{
+			var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+			if (m == null)
+				Debug.LogError($"{Log} No material {path}.");
+			return m;
 		}
 
 		// ================================================================== meshes

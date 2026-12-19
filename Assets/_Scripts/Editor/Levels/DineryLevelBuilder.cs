@@ -40,7 +40,7 @@ namespace Crowds.EditorTools
 
 		private static Material _asphalt, _asphaltPatch, _lineWhite, _lineYellow, _lineBlue, _concrete, _curb, _grass, _barrier, _barrierCap;
 		private static Material _steel, _chrome, _redTrim, _windowWarm, _roof, _doorGlass;
-		private static Material _skirt, _galvanized, _canvas, _rust, _signsLit, _signsPrint;
+		private static Material _skirt, _galvanized, _canvas, _rust, _signsLit, _signsPrint, _signBulb;
 		private static Material _poleMetal, _lampGlow, _dumpster, _acUnit, _menuBoard, _awning, _kitchen;
 
 		[MenuItem("Tools/Crowds/Levels/Build Dinery Survival Level")]
@@ -438,6 +438,10 @@ namespace Crowds.EditorTools
 		private static readonly (Vector2 hub, Vector2[] rim) PosterArt = (new(335f, 836f), Px(70,454, 600,454, 613,468, 613,1204, 600,1217, 70,1217, 57,1204, 57,468));
 		private static readonly (Vector2 hub, Vector2[] rim) OpenArt = (new(917f, 1077f), Oval(new(917f, 1077f), 200f, 145f, 28));
 
+		// The bulbs painted on the arrow: domes of glass over them, so they light up by themselves.
+		private static readonly float[] ArrowBulbs = { 755.6f, 806.9f, 859.7f, 911.1f, 962.6f, 1014f, 1069f };
+		private const float ArrowBulbY = 858.5f;
+
 		/// <summary>The roadside sign at the front corner of the apron: in front of the diner, where the camera of the game sees it.</summary>
 		private static readonly Vector2 PylonAt = new(11f, -7f);
 
@@ -490,6 +494,22 @@ namespace Crowds.EditorTools
 			}
 			face.Attach(t, name, picture);
 			box.Attach(t, name + "_Body", body);
+		}
+
+		// A low-poly half of a ball on a sign that faces +X.
+		private static void Dome(Transform t, Vector3 at, float radius, float height)
+		{
+			const int sides = 8, rings = 3;
+			var dome = new UvMesh();
+			Vector3 P(int ring, int side)
+			{
+				float up = 0.5f * Mathf.PI * ring / rings, round = 2f * Mathf.PI * side / sides;
+				return at + new Vector3(Mathf.Sin(up) * height, Mathf.Cos(up) * radius * Mathf.Cos(round), Mathf.Cos(up) * radius * Mathf.Sin(round));
+			}
+			for (int r = 0; r < rings; r++)
+				for (int s = 0; s < sides; s++)
+					dome.Quad(P(r, s), P(r, s + 1), P(r + 1, s + 1), P(r + 1, s), new Rect(0f, 0f, 1f, 1f), (P(r, s) + P(r + 1, s + 1)) * 0.5f - at);
+			dome.Attach(t, "Bulb", _signBulb);
 		}
 
 		// Positive = clockwise as the picture is seen (its y runs down).
@@ -572,6 +592,8 @@ namespace Crowds.EditorTools
 			Primitive(PrimitiveType.Cylinder, "Pole", t, _poleMetal, new Vector3(0, 2.7f, 0), id, new Vector3(0.36f, 4f, 0.36f));
 			const float front = 0.36f;
 			Plate(t, "Arrow", ArrowArt, new Vector2(925f, 860f), new Vector3(front, 3.07f, 0f), Vector3.right, 0.0075f, 0.18f, _signsLit, _redTrim);
+			foreach (float px in ArrowBulbs)
+				Dome(t, new Vector3(front - 0.005f, 3.07f + (860f - ArrowBulbY) * 0.0075f, (px - 925f) * 0.0075f), 0.1f, 0.085f);
 			Plate(t, "Cup", CupArt, new Vector2(932f, 769f), new Vector3(front, 3.76f, 0f), Vector3.right, 0.0084f, 0.18f, _signsLit, _redTrim);
 			Combine(temp, root, $"{Name}_Pylon", castShadows: true);
 			var solid = Child(root, "Solid");
@@ -810,9 +832,11 @@ namespace Crowds.EditorTools
 			_signsPrint = Pictured("Diner_SignsPrint", "Dinery_Signs_v3", 0.2f);
 			_signsLit = Pictured("Diner_SignsLit", "Dinery_Signs_v3", 0.3f);
 			_signsLit.EnableKeyword("_EMISSION");
-			_signsLit.SetTexture("_EmissionMap", _signsLit.GetTexture("_BaseMap"));
-			_signsLit.SetColor("_EmissionColor", Color.white * 1.1f);
-			_signsLit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+			// Its own map of the light (make_dinery_textures.py): the neon tubes and the letters of OPEN 24/7 at full, the boards dim.
+			_signsLit.SetTexture("_EmissionMap", DinerProps.Picture("Dinery_Signs_Glow"));
+			_signsLit.SetColor("_EmissionColor", Color.white * 3f);
+			_signsLit.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; // with None Unity drops _EMISSION on import
+			_signBulb = Mat("Diner_SignBulb", new Color(1f, 0.86f, 0.55f), 0f, 0.3f, new Color(3.4f, 2.1f, 0.75f));
 			_rust = Pictured("Diner_Grime", "Dinery_Rust", 0.05f);
 			_rust.SetFloat("_AlphaClip", 1f);
 			_rust.SetFloat("_Cutoff", 0.45f);

@@ -103,6 +103,24 @@ namespace Crowds.EditorTools
 			return Save(name, v, n, uv, t);
 		}
 
+		/// <summary>A part of a rounded box, for two materials: the flat middles of its two sides across X, or all the rest.</summary>
+		internal Mesh Upholstered(Vector3 size, float radius, bool middles)
+		{
+			string name = $"Upholstered_{size.x:0.000}_{size.y:0.000}_{size.z:0.000}_{radius:0.000}_{middles}";
+			if (_meshes.TryGetValue(name, out var ready))
+				return ready;
+			var mesh = Object.Instantiate(RoundedBox(size, radius, 1));
+			mesh.name = name;
+			var n = mesh.normals;
+			var part = new List<int>();
+			int[] all = mesh.triangles;
+			for (int i = 0; i < all.Length; i += 3)
+				if (Mathf.Min(Mathf.Abs(n[all[i]].x), Mathf.Min(Mathf.Abs(n[all[i + 1]].x), Mathf.Abs(n[all[i + 2]].x))) > 0.99f == middles)
+					part.AddRange(new[] { all[i], all[i + 1], all[i + 2] });
+			mesh.SetTriangles(part, 0);
+			return Keep(mesh);
+		}
+
 		/// <summary>Box with a smaller bottom (a takeaway carton), open or closed, standing on y = 0.</summary>
 		internal Mesh Tapered(Vector2 bottom, Vector2 top, float height, bool lid)
 		{

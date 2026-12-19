@@ -41,11 +41,11 @@
 
 - Вывески, тент, постер и стойка 24/7 общие с выживанием: `Docs/DineryLevelFeature.md` ▸ Diner, задача `Docs/tasks/T-011.md`.
 - Досок на окнах и дверях нет. Одно переднее окно (`BrokenWindowZ`, z = −3.125) выбито: в раме зубья стекла (`Dinery_window_broken`), изнутри его
-  закрывает перевёрнутый стол (`DinerProps.BrokenWindow`), осколки снаружи на асфальте и цоколе (`StoryShards`, `StoryGlass`). То же окно разбито в К2.
+  закрывает столешница без ножки (`DinerProps.BrokenWindow`; в К2 видно, что её подпирают ящики и коробки), осколки снаружи на асфальте и цоколе (`StoryShards`, `StoryGlass`). То же окно разбито в К2.
 - Стеклянные двери — две створки на петлях (`StoryDoors`, `FrontDoors/Leaf_N`, `Leaf_S`, компонент `DoorLeaf`: так их не сливает
   `LevelRenderOptimizer`, а К2 открывает створку `Leaf_S`). За ними тёмная плоскость: тамбур сплошной. Стекло `Leaf_N` треснуто (`DinerProps.CrackedDoor`), в К2 изнутри тоже.
 - `DinerProps` (**Tools ▸ Crowds ▸ Content ▸ Build Diner Props**): текстуры `Assets/Textures/Dinery` (256², `py -I ArtSource/make_dinery_textures.py`
-  из `ArtSource/Textures/Dinery`; там же рисуется `Dinery_window_broken`), материалы `Assets/_Materials/Diner` (винил диванов, пластик столов,
+  из `ArtSource/Textures/Dinery`; там же рисуется `Dinery_window_broken`), материалы `Assets/_Materials/Diner` (винил диванов с нормалями `Dinery_Sofa_1_Normal`, дерматин сидений и краёв спинок `Dinery_Sofa_2`, пластик столов,
   декали стекла и битых тарелок), префабы `_Prefabs/Props/Diner`: `Mug` (атлас `Dinery_mug`), `Plate`, `PlateHalf`. Кружка стоит и в К1.
 - Выходы с парковки — простые проёмы в шумозащитной стене: `VenueKit.MobDoor(..., frame: null)` без рамы, без жёлтой штриховки.
 - Кровь у входа (`StoryBlood`) сдвинута с прохода к двери: в К2 Рэй подходит к ней.
