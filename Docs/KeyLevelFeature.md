@@ -60,7 +60,7 @@ The `Heating` root has a `NavMeshModifier` set to Ignore From Build. The boiler 
 
 | Stage | What happens | Ends when |
 |---|---|---|
-| level1 | Arrival dialogue. P1 wave 1/2 while Jody works at the lock: Slow + Fast (a third of the slow ones are `SlowRotten`). 30 s. | All mobs are dead (`MobsCleared`). |
+| level1 | Arrival dialogue (also why Jody left the shotgun behind: the recoil). P1 wave 1/2 while Jody works at the lock: Slow + Fast (a third of the slow ones are `SlowRotten`). 30 s. | All mobs are dead (`MobsCleared`). |
 | level2 | P1 wave 2/2, denser, 40 s. Ammo, health and a grenade appear. | All mobs are dead. |
 | level3 | The control room opens, Jody walks in. | The player came in and the briefing dialogue is over (`EscortBriefed`). |
 | level4 | Breather: gate `g12` opens. On P2: SMG, 12ga and 9mm ammo, health. | At least 10 s **and** the player is on P2. `g12` shuts behind them. |
