@@ -140,6 +140,11 @@ namespace Crowds.EditorTools
 			return mat;
 		}
 
+		/// <summary>The upper body of a calm soldier, also on the move (state Low): the gun lowered in both hands, and its mask. For Ray in the diner intro.</summary>
+		internal static (AnimationClip clip, AvatarMask mask) LowReady() => (
+			AssetDatabase.LoadAllAssetsAtPath($"{ClipFolder}/SoldierUCP@Rifle Idle.fbx").OfType<AnimationClip>().First(c => c.name == "Ally_Rifle Idle"),
+			AssetDatabase.LoadAssetAtPath<AvatarMask>(MaskPath));
+
 		// Same import as the player's clips (PlayerModelPipeline.SetupClips): the code moves the body, so horizontal motion
 		// is extracted and discarded — except a death, whose fall stays in the pose.
 		private static AnimationClip SetupClip(string file, Kind kind, Avatar avatar)

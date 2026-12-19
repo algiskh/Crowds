@@ -24,8 +24,8 @@ namespace Crowds.EditorTools
         static void Build()
         {
             var material = Palette();
-            Save("AR", Rifle(), Magazine(), material);
-            Save("Shotgun", Shotgun(), null, material);
+            Save("AR", Rifle(), Magazine(), null, material);
+            Save("Shotgun", Shotgun(), null, Pump(), material);
             AssetDatabase.SaveAssets();
             Preview();
         }
@@ -65,7 +65,7 @@ namespace Crowds.EditorTools
             return mat;
         }
 
-        static void Save(string name, VehicleMesh body, VehicleMesh mag, Material mat)
+        static void Save(string name, VehicleMesh body, VehicleMesh mag, VehicleMesh pump, Material mat)
         {
             var source = AssetDatabase.LoadAssetAtPath<GameObject>(Folder+name+".prefab");
             var go = (GameObject)PrefabUtility.InstantiatePrefab(source);
@@ -88,6 +88,13 @@ namespace Crowds.EditorTools
                 }
                 Replace("Mesh",body);
                 if (mag != null) Replace("Magazine",mag);
+                if (pump != null)
+                {
+                    // A part of its own: it slides back along the gun (CutsceneActor.LongGun).
+                    var part = new GameObject("Pump", typeof(MeshFilter), typeof(MeshRenderer));
+                    part.transform.SetParent(go.transform, false);
+                    Replace("Pump",pump);
+                }
                 // Scene roots compensate for the hand bone scale. Scale in grip space instead.
                 var weapon = go.GetComponent<WeaponModel>();
                 foreach (var point in new[] { weapon.Muzzle, weapon.LeftHandTarget })
@@ -219,17 +226,9 @@ namespace Crowds.EditorTools
             Tube(m,Black,14,575,582,6);
             Bar(m,Steel,544,21,555,39,14,9);
             m.Sphere(Mark,new(0,59,611),3.5f);
-            Hull(m,Grip,Section(234,-6,26,20,7),Section(250,-12,30,24,9),
-                Section(413,-12,30,24,9),Section(432,-6,29,21,7));
-            for(int i=0;i<19;i++)
-            {
-                float z=254+i*8.4f;
-                Hull(m,Rib,Section(z,-13,28,25,9),Section(z+4,-13,28,25,9));
-            }
             foreach (int side in new[]{-1,1})
             {
                 float x=side*21;
-                Bar(m,Black,169,17,240,17,4,7,side*14);
                 Bar(m,Dark,60,39,137,39,2,21,x);
                 Bar(m,Edge,61,40,136,40,2,14,x+side);
                 Bar(m,Black,68,35,135,35,2,4,x+2*side);
@@ -238,6 +237,20 @@ namespace Crowds.EditorTools
             }
             foreach(int z in new[]{60,137}) m.Cyl(Black,Dark,new(0,39,z),10.5f,43,Vector3.right);
             foreach(int z in new[]{6,91}) m.Cyl(Steel,Black,new(0,11,z),3.4f,44,Vector3.right);
+            return m;
+        }
+
+        static VehicleMesh Pump()
+        {
+            var m = new VehicleMesh();
+            Hull(m,Grip,Section(234,-6,26,20,7),Section(250,-12,30,24,9),
+                Section(413,-12,30,24,9),Section(432,-6,29,21,7));
+            for(int i=0;i<19;i++)
+            {
+                float z=254+i*8.4f;
+                Hull(m,Rib,Section(z,-13,28,25,9),Section(z+4,-13,28,25,9));
+            }
+            foreach (int side in new[]{-1,1}) Bar(m,Black,100,17,240,17,4,7,side*14); // into the receiver
             return m;
         }
 

@@ -81,14 +81,16 @@ namespace Crowds.EditorTools
 		{
 			var root = Child(outside, "Crowd");
 			var crowd = DineryLevelBuilder.StoryCrowd;
+			_inTheWay = Child(root, "In the way");
 			for (int i = 0; i < crowd.Length; i++)
 			{
 				var (id, x, z, yaw) = crowd[i];
 				var config = AssetDatabase.LoadAssetAtPath<MobConfig>($"Assets/_Data/Mobs/{id}.asset");
-				var actor = Zombie(root, config, $"{id}_{i}", out var clips);
+				// Those between the camera and the door are out of the second shot, the rest there beat or push.
+				var actor = Zombie(i is 0 or 6 or 9 or 11 or 12 or 13 ? _inTheWay : root, config, $"{id}_{i}", out var clips);
 				actor.transform.SetPositionAndRotation(P(x, 0f, z), Quaternion.Euler(0f, yaw, 0f));
 				var cues = new List<CutsceneActor.Cue> { new() { Clip = clips["idle"], From = i * 0.73f % clips["idle"].length } };
-				if (i < DineryLevelBuilder.StoryBeating && clips.TryGetValue("attack", out var attack))
+				if ((i < DineryLevelBuilder.StoryBeating || i is 7 or 8 or 10) && clips.TryGetValue("attack", out var attack))
 				{
 					// Blow after blow, each at its own pace.
 					float at = 0.25f * i;
@@ -142,7 +144,7 @@ namespace Crowds.EditorTools
 			foreach (var (from, to, start) in new[]
 			         {
 				         (new Vector2(21f, 11f), new Vector2(15.6f, 4.4f), 1.6f), (new Vector2(21.5f, -11f), new Vector2(16.8f, -2.8f), 3.6f),
-				         (new Vector2(21f, 13f), new Vector2(16.4f, 3.6f), 8.1f),
+				         (new Vector2(21f, 13f), new Vector2(13.6f, 2.9f), 8f),
 			         })
 			{
 				var runner = Zombie(root, fast, $"Fast_Runner_{runners++}", out var clips);
@@ -168,6 +170,8 @@ namespace Crowds.EditorTools
 				actors.Add(runner);
 			}
 		}
+
+		private static Transform _inTheWay;
 
 		private const float DoorFace = 11.27f; // the outer face of the door leaves
 
@@ -242,26 +246,31 @@ namespace Crowds.EditorTools
 			var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(CutsceneCharacters.RayPrefab), outside);
 			go.name = "Ray";
 			var ray = go.GetComponent<CutsceneActor>();
-			var walk = CutsceneCharacters.GunWalk; // his walk of the winter intro
+			// Like the soldiers of the winter intro: the legs walk, the upper body holds the gun lowered in both hands.
+			var walk = CutsceneCharacters.RayWalk;
+			var (low, upperBody) = AllySoldierBuilder.LowReady();
 			var landings = new List<float>();
 			pace = CutsceneCharacters.Stride(go, walk, landings);
 			var aim = AssetDatabase.LoadAllAssetsAtPath("Assets/Model/Survivor/Rifle/Rifle Aiming Idle.fbx").OfType<AnimationClip>().First(c => !c.name.StartsWith("__"));
 
 			var hand = CutsceneCharacters.Bone(go, "RightHand");
 			var gun = AssetDatabase.LoadAssetAtPath<GunConfig>("Assets/_Data/Weapons/ShotgunConfig.asset");
-			// On the way he carries it by the forend; when he raises it, it is in the grip of the game (PlayerAnimator of SampleScene).
-			var carried = CutsceneCharacters.CarryByForend(go, gun, walk, walk.length * 0.25f);
+			// In the grip of the game (PlayerAnimator of SampleScene).
 			var model = (GameObject)PrefabUtility.InstantiatePrefab(CutsceneWeapons.Model(gun), hand);
 			float scale = hand.lossyScale.x;
 			model.transform.SetLocalPositionAndRotation(new Vector3(-0.0035f, 0.05f, -0.0025f) / scale, Quaternion.Euler(274.91122f, 234.86006f, 224.41472f));
 			model.transform.localScale = Vector3.one / scale;
-			foreach (var (gunObject, shown) in new[] { (carried, new Vector2(0f, T.Raise + 0.25f)), (model, new Vector2(T.Raise + 0.25f, 1000f)) })
-			{
-				var toggle = gunObject.AddComponent<CutsceneMover>();
-				toggle.Keys = System.Array.Empty<CutsceneMover.Key>();
-				toggle.Shown = shown;
-				movers.Add(toggle);
-			}
+			// Raised at the one that turns round to him (the last of the crowd).
+			var (_, atX, atZ, _) = DineryLevelBuilder.StoryCrowd[^1];
+			var target = Child(outside, "AimAt");
+			target.position = P(atX, 1.35f, atZ);
+			var held = CutsceneCharacters.LongGun(go, model.GetComponent<WeaponModel>(), CutsceneCharacters.RayHold, aim, low, 1000f,
+				new CutsceneActor.Aim { Target = target, From = T.Raise, In = 0.5f, To = 1000f, Out = 1f });
+			ray.Carry(held);
+			// The soldier's clip looks down to the left; he looks at the diner.
+			var ahead = Child(go.transform, "Ahead");
+			ahead.localPosition = Quaternion.Euler(0f, 27f, 0f) * new Vector3(0f, 1.5f, 10f);
+			ray.LookAt(ahead, new[] { new Vector2(-5f, T.Raise - 0.1f) }, 40f, 16f, 0f, 0.6f);
 
 			var facing = new Vector3(0f, -90f, 0f);
 			float speed = pace;
@@ -281,6 +290,7 @@ namespace Crowds.EditorTools
 				new CutsceneActor.Cue { Clip = walk },
 				new CutsceneActor.Cue { Clip = aim, Time = T.Raise, Fade = 0.5f },
 			};
+			ray.SetLayer(upperBody, new CutsceneActor.Cue { Clip = low }, new CutsceneActor.Cue { Clip = aim, Time = T.Raise, Fade = 0.5f });
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			actors.Add(ray);
 
@@ -345,7 +355,7 @@ namespace Crowds.EditorTools
 			var so = new SerializedObject(player);
 			var shots = so.FindProperty("_shots");
 			shots.arraySize = 0;
-			void Shot(string name, float duration, Vector3 at0, Vector3 look0, Vector3 at1, Vector3 look1, float fov0, float fov1, Transform focus, float sway = 0.3f)
+			void Shot(string name, float duration, Vector3 at0, Vector3 look0, Vector3 at1, Vector3 look1, float fov0, float fov1, Transform focus, float sway = 0.3f, GameObject hidden = null)
 			{
 				int i = shots.arraySize++;
 				var s = shots.GetArrayElementAtIndex(i);
@@ -358,7 +368,7 @@ namespace Crowds.EditorTools
 				s.FindPropertyRelative("Focus").objectReferenceValue = focus;
 				s.FindPropertyRelative("Outside").boolValue = true;
 				s.FindPropertyRelative("Sway").floatValue = sway;
-				s.FindPropertyRelative("Hidden").objectReferenceValue = null;
+				s.FindPropertyRelative("Hidden").objectReferenceValue = hidden;
 			}
 			var door = Mark("Focus_Door", P(13.5f, 1.2f, 0f), Vector3.zero);
 			var rayFocus = new GameObject("Focus").transform;
@@ -368,9 +378,10 @@ namespace Crowds.EditorTools
 			// Behind Ray at the height of his hands, the camera looks up a little and comes nearer than he walks.
 			float end = FirstX - pace * T.Crowd;
 			Shot("Approach", T.Crowd, P(FirstX + 4.4f, 0.8f, 1.35f), P(FirstX - 8f, 2.05f, -0.1f), P(end + 2.1f, 0.88f, 1f), P(end - 9f, 1.95f, -0.15f), 46f, 43f, rayFocus);
-			Shot("Crowd", T.Line - T.Crowd, P(17.6f, 1.15f, -7.4f), P(12f, 1.5f, -0.4f), P(16.4f, 1.2f, -7f), P(11.8f, 1.5f, -0.2f), 44f, 42f, door);
+			Shot("Crowd", T.Line - T.Crowd, P(14.2f, 1.3f, -3.4f), P(11.75f, 1.4f, 0f), P(13.7f, 1.35f, -2.8f), P(11.7f, 1.42f, 0f), 44f, 42f, door, 0.3f, _inTheWay.gameObject);
 			float line = LineX - pace * (T.Turn - T.Line);
-			Shot("Line", T.Turn - T.Line, P(LineX - 2.6f, 1.25f, 2.5f), P(LineX - 0.2f, 1.2f, 0f), P(line - 2.4f, 1.25f, 2.3f), P(line - 0.2f, 1.22f, 0f), 38f, 37f, rayFocus, 0.35f);
+			// From his left: he walks to the left here, to the diner, as in the shots around.
+			Shot("Line", T.Turn - T.Line, P(LineX - 2.6f, 1.25f, -2.5f), P(LineX - 0.2f, 1.2f, 0f), P(line - 2.4f, 1.25f, -2.3f), P(line - 0.2f, 1.22f, 0f), 38f, 37f, rayFocus, 0.35f);
 			Shot("Turn", T.Finish - T.Turn, P(TurnX + 4.3f, 1.35f, -1.5f), P(17f, 1.25f, 0.5f), P(TurnX + 2.9f, 1.4f, -1.25f), P(17f, 1.25f, 0.7f), 38f, 36f, rayFocus);
 
 			so.FindProperty("_camera").objectReferenceValue = camera;

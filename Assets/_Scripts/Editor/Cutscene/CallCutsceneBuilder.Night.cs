@@ -23,7 +23,6 @@ namespace Crowds.EditorTools
 		private static CutsceneExhaust _exhaust;
 		private static readonly List<Vector2> _windowShares = new(); // CutsceneTv, in the order of the windows
 		private static Transform _rayFocus;                        // goes with Ray on the lawn
-		private static Vector3 _rayWalkFrom, _rayWalkTo;           // "One in the morning": he comes up to Bob
 		private static readonly List<CutscenePlayer.Line> _lines = new();
 		private static readonly List<CutscenePlayer.Noise> _noises = new();
 
@@ -193,7 +192,9 @@ namespace Crowds.EditorTools
 		private static Vector3 WallAlong => Quaternion.Euler(0f, BobTrailerYaw, 0f) * Vector3.forward;
 		private static Vector3 WallAt => BobTrailerAt + WallOut * 1.15f;
 
-		private static Vector3 MendAt => WallAt + WallOut * 3f - WallAlong * 1.95f; // Bob in the last shot
+		// Bob in the last shot: right by the sign, turned to the road after the pickup, the ticks behind his back.
+		private static Vector3 MendWay => WallOut * 0.85f + WallAlong * 0.53f;
+		private static Vector3 MendAt => WallAt + WallOut * 2.85f - WallAlong * 1.64f;
 
 		private static float Yaw(Vector3 from, Vector3 to) => Mathf.Atan2(to.x - from.x, to.z - from.z) * Mathf.Rad2Deg;
 
@@ -276,39 +277,31 @@ namespace Crowds.EditorTools
 			const float slow = T.Bob + 2.7f, stop = T.Bob + 3.15f;
 			Vector3 way = P(0.02f, 0f, 1f), halt = RayAt - way * (pace * (stop - slow) * 0.5f), turn = P(0f, Yaw(Vector3.zero, way), 0f);
 			CutsceneMover.Key Step(float time) => K(time, halt - way * (pace * (slow - time)), turn);
-			// On "One in the morning" he is on his way again, up to Bob, spreading his hands; the camera goes before him. He begins
-			// a bit behind the place where he stopped (two shots ago) and ends where the next shot of Bob doesn't see him.
-			Vector3 toBob = P(0f, Yaw(RayAt, BobAt), 0f), on = (BobAt - RayAt).normalized;
-			float walked = pace * (T.Threat - T.OneAm), ahead = Mathf.Min(1.1f, walked * 0.5f);
-			_rayWalkTo = RayAt + on * ahead;
-			_rayWalkFrom = _rayWalkTo - on * walked;
-			var entry = Mover(ray.transform, Step(T.Bob - 2f), Step(T.Bob - 1f), Step(slow), K(stop, RayAt, toBob),
-				K(T.OneAm, _rayWalkFrom, toBob, cut: true, go: true), K(T.Threat, _rayWalkTo, toBob, go: true), K(T.Threat + 0.01f, _rayWalkTo, toBob, cut: true));
+			Vector3 toBob = P(0f, Yaw(RayAt, BobAt), 0f);
+			var entry = Mover(ray.transform, Step(T.Bob - 2f), Step(T.Bob - 1f), Step(slow), K(stop, RayAt, toBob));
 			_rayFocus = new GameObject("Focus").transform;
 			_rayFocus.SetParent(ray.transform, false);
 			_rayFocus.position = ray.transform.position + Vector3.up;
 			entry.Shown = new Vector2(T.Bob, T.Crunch);
 			int sound = 0;
-			foreach (var (from, until) in new[] { (T.Bob, stop), (T.OneAm, T.Threat) })
-				for (float loop = from; loop < until; loop += walk.length)
-					foreach (float landing in landings)
-						if (loop + landing < until)
-							_noises.Add(new CutscenePlayer.Noise
-							{
-								Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Sounds/Footsteps/step_grass_0{sound++ % 8 + 1}.wav"), Time = loop + landing, Volume = 0.35f,
-							});
+			for (float loop = T.Bob; loop < stop; loop += walk.length)
+				foreach (float landing in landings)
+					if (loop + landing < stop)
+						_noises.Add(new CutscenePlayer.Noise
+						{
+							Clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/_Sounds/Footsteps/step_grass_0{sound++ % 8 + 1}.wav"), Time = loop + landing, Volume = 0.35f,
+						});
 			Debug.Log($"{Log} Ray walks {pace:0.00} m/s.");
-			// Then just stands (the end of the clip) and once shows Bob the dark street: what time it is.
-			var argue = CutsceneCharacters.Ray("Ray_Argue");
+			// Then stands on both feet (the legs of the talking clip: in the end of the arguing one he is on his toes) and once spreads his hands.
+			AnimationClip argue = CutsceneCharacters.Ray("Ray_Argue"), talk = CutsceneCharacters.Ray("Ray_Talk");
 			ray.Cues = new[]
 			{
 				new CutsceneActor.Cue { Clip = walk, Time = T.Bob },
-				new CutsceneActor.Cue { Clip = argue, Time = slow, Fade = 0.45f, From = 18.8f, Span = 1.9f },
-				new CutsceneActor.Cue { Clip = walk, Time = T.OneAm },
-				new CutsceneActor.Cue { Clip = argue, Time = T.Threat, From = 18.8f, Span = 1.9f },
+				new CutsceneActor.Cue { Clip = talk, Time = slow, Fade = 0.5f, From = 0.1f, Span = 0.5f, Rate = 0.25f, Planted = true, Step = 0.05f, Straight = 0.8f, Knees = 0.8f },
 			};
-			// The gesture itself: only his head and arms, the legs walk.
-			ray.SetLayer(PhoneMask(), new CutsceneActor.Cue { Clip = CutsceneCharacters.Ray("Ray_Talk"), Time = T.OneAm - 0.1f, From = 0.15f },
+			// Head and arms: hanging, then the gesture.
+			ray.SetLayer(PhoneMask(), new CutsceneActor.Cue { Clip = argue, Time = slow, Fade = 0.5f, From = 18.8f, Span = 1.9f },
+				new CutsceneActor.Cue { Clip = talk, Time = T.OneAm + 0.05f, Fade = 0.35f, From = 0.15f },
 				new CutsceneActor.Cue { Clip = argue, Time = T.Threat, From = 18.8f, Span = 1.9f });
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			_actors.Add(ray);
@@ -319,15 +312,30 @@ namespace Crowds.EditorTools
 			Vector3 inspect = P(-0.35f, G, 13.25f); // in the first view of the park he kneels at the rear wheel of the pickup
 			Mover(bob.transform, K(0f, inspect, P(0f, Yaw(inspect, P(-1.1f, G, 15f)), 0f)), K(T.End, BobAt, P(0f, Yaw(BobAt, RayAt), 0f), cut: true), K(T.Crunch, shout, P(0f, Yaw(shout, SignAt), 0f), cut: true),
 				K(T.Leave, after, P(0f, 5f, 0f), cut: true), K(T.Leave + 3f, after, P(0f, -12f, 0f)),
-				K(T.Tick, mend, P(0f, Yaw(mend, mended) + 14f, 0f), cut: true));
+				K(T.Tick, mend, P(0f, Yaw(Vector3.zero, MendWay), 0f), cut: true));
 			AnimationClip Bob(string clip) => CutsceneCharacters.Bob(clip);
 			Play(bob, (Bob("Bob_Inspecting"), 0f, 0f), (Bob("Bob_Idle"), T.End, 0f), (Bob("Bob_Pointing"), T.Bob + 0.5f, 0.3f), (Bob("Bob_Idle"), T.Bob + 2.8f, 0.5f), (Bob("Bob_Talking"), T.Bob + 4.6f, 0.4f),
 				(Bob("Bob_Idle"), T.Bob + 8.8f, 0.5f), (Bob("Bob_Talking"), T.Bob + 11.1f, 0.4f), (Bob("Bob_AngryPoint"), T.Bob + 13.1f, 0.4f), (Bob("Bob_Idle"), T.Bob + 15.2f, 0.5f), (Bob("Bob_Idle"), T.Crunch, 0f),
 				(Bob("Bob_Pointing"), T.Leave - 0.7f, 0f), (Bob("Bob_AngryPoint"), T.Leave + 2.6f, 0.4f), (Bob("Bob_Idle"), T.Tick, 0f));
+			// His left hand on the upper edge of the board, at its higher corner.
+			var bobRest = AssetDatabase.LoadAssetAtPath<GameObject>(CutsceneCharacters.BobPrefab);
+			var palm = Quaternion.Inverse(Quaternion.LookRotation(Vector3.left, Vector3.up)) *
+			           (Quaternion.Inverse(bobRest.transform.rotation) * CutsceneCharacters.Bone(bobRest, "LeftHand").rotation);
+			var signTurn = Quaternion.Euler(9f, BobTrailerYaw + 25f, 13f);
+			var edge = Child(root, "BobHand");
+			edge.SetPositionAndRotation(root.TransformPoint(mended + signTurn * (P(0.05f, 0.98f, 0.03f) + Quaternion.Euler(24f, 0f, 0f) * P(0f, 0.23f, -0.24f))) - MendWay * 0.1f + Vector3.up * 0.06f,
+				Quaternion.LookRotation(MendWay + Vector3.down * 0.35f, Vector3.up) * palm);
+			bob.AddHold(edge, CutsceneCharacters.Bone(bob.gameObject, "LeftHand"), Vector3.zero, Quaternion.identity, T.Tick, 0f, 0f, true);
+			PrefabUtility.RecordPrefabInstancePropertyModifications(bob);
 			_actors.Add(bob);
 
 			// The lamp on the post alone leaves their faces black.
 			Lamp("FaceLight", root, LightType.Point, P(0.4f, 2f, 12.6f), new Color(1f, 0.8f, 0.58f), 3.2f, 7f);
+			// The same warm light from the side of the camera in the two close views of the argument.
+			var near = Child(root, "Argument");
+			Lamp("OnRay", near, LightType.Point, RayAt + P(-1.9f, 2f, 1.3f), new Color(1f, 0.8f, 0.58f), 2.6f, 4f);
+			Lamp("OnBob", near, LightType.Point, BobAt + P(-0.9f, 2.1f, -1.9f), new Color(1f, 0.8f, 0.58f), 1.8f, 3.5f);
+			Only(near, T.OneAm, T.Crunch);
 			var last = Child(root, "Bob at the sign");
 			Lamp("Light", last, LightType.Point, MendAt + WallOut * 1.7f + WallAlong * 0.9f + Vector3.up * 1.9f, new Color(1f, 0.8f, 0.58f), 3f, 5f);
 			Only(last, T.Tick, 1000f);

@@ -110,6 +110,10 @@ MonoBehaviour:
     Span: 0
     Rate: 0
     Step: 0
+    Planted: 0
+    Spread: 0
+    Straight: 0
+    Knees: 0
   _layerCues: []
   _layerMask: {fileID: 0}
   _chest: {fileID: 522988262782043745}
@@ -134,6 +138,38 @@ MonoBehaviour:
   _lookYaw: 55
   _lookRaise: 12
   _lookChest: 0.35
+  _bows: []
+  _long:
+    Gun: {fileID: 0}
+    Muzzle: {fileID: 0}
+    Left: {fileID: 0}
+    Aimed: {x: 0, y: 0, z: 0, w: 0}
+    Lowered: {x: 0, y: 0, z: 0, w: 0}
+    AimedAt: {x: 0, y: 0, z: 0}
+    LoweredAt: {x: 0, y: 0, z: 0}
+    Right: {fileID: 0}
+    RightAt: {x: 0, y: 0, z: 0}
+    RightTurn: {x: 0, y: 0, z: 0, w: 1}
+    LeftAt: {x: 0, y: 0, z: 0}
+    LeftTurn: {x: 0, y: 0, z: 0, w: 1}
+    AimedElbow: {x: 0, y: 0, z: 0}
+    LoweredElbow: {x: 0, y: 0, z: 0}
+    At: {x: 0, y: 0, z: 0}
+    Along: {x: 0, y: 0, z: 0}
+    To: 0
+    Aims: []
+    Fingers: []
+    Pump: {fileID: 0}
+    Travel: 0.07
+    Racks: []
+  _rest:
+    Head: {fileID: 0}
+    From: 0
+    In: 0
+    To: 0
+    Out: 0
+    Heels: 0
+    Lean: 0
 --- !u!4 &2009522046875544006 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1852576806548013000, guid: 2327e8ed8c3a97147a693aca9ac92be3, type: 3}

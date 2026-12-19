@@ -72,6 +72,18 @@ public sealed class CutscenePlayer : MonoBehaviour
 	[SerializeField] private Color _fadeFrom = IntroEndScreen.Snow;
 	[SerializeField, Tooltip("The first seconds are nothing but that colour.")] private float _hold = 0.6f;
 	[SerializeField] private float _fadeIn = 0.9f, _fadeOut = 1.5f;
+	[SerializeField, Tooltip("Goes through black at these moments, s: time passes.")] private float[] _dips = Array.Empty<float>();
+	[SerializeField] private EarlierSky _earlier;
+
+	/// <summary>The street before a moment of the cutscene looks different (night, later dawn). Until 0 = always the same.</summary>
+	[Serializable]
+	public struct EarlierSky
+	{
+		public float Until;
+		public Light Sun;
+		public Material Skybox, SkyboxAfter;
+		public Color Sky, Equator, Ground, Fog, FogAfter;
+	}
 
 	[SerializeField, Header("Sound")] private AudioClip _switchSound;
 	[SerializeField] private AudioClip _staticSound, _nightSound;
@@ -263,7 +275,7 @@ public sealed class CutscenePlayer : MonoBehaviour
 		foreach (var s in _shots)
 			if (s.Hidden != null)
 				s.Hidden.SetActive(s.Hidden != shot.Hidden);
-		SetLight(shot.Outside);
+		SetLight(shot.Outside, time);
 		if (_tv != null)
 			_tv.Evaluate(time);
 		foreach (var mover in _movers)
@@ -288,6 +300,9 @@ public sealed class CutscenePlayer : MonoBehaviour
 			float total = Duration;
 			bool end = time > total * 0.5f;
 			float alpha = end ? Mathf.SmoothStep(0f, 1f, 1f - (total - 0.25f - time) / _fadeOut) : 1f - Mathf.SmoothStep(0f, 1f, (time - _hold) / _fadeIn);
+			foreach (float dip in _dips) // half a second, black in the middle
+				if (Mathf.Abs(time - dip) < 0.32f)
+					(alpha, end) = (Mathf.Max(alpha, Mathf.SmoothStep(0f, 1f, (0.32f - Mathf.Abs(time - dip)) / 0.22f)), true);
 			_veil.color = NeonPalette.WithAlpha(end ? Color.black : _fadeFrom, alpha);
 			_veil.enabled = alpha > 0f;
 			Subtitle(time);
@@ -325,20 +340,32 @@ public sealed class CutscenePlayer : MonoBehaviour
 		_subtitle.alpha = Mathf.Clamp01(Mathf.Min((time - line.From) / 0.15f, (line.To - time) / 0.15f));
 	}
 
-	private void SetLight(bool outside)
+	private void SetLight(bool outside, float time)
 	{
 		if (_outside != null)
 			_outside.SetActive(outside);
 		if (_inside != null)
 			_inside.SetActive(!outside);
 		if (_moon != null)
-			_moon.enabled = outside;
+			_moon.enabled = outside && time >= _earlier.Until;
 		RenderSettings.fog = outside;
 		RenderSettings.ambientMode = AmbientMode.Trilight;
 		RenderSettings.ambientSkyColor = outside ? _outsideSky : _insideAmbient;
 		RenderSettings.ambientEquatorColor = outside ? _outsideEquator : _insideAmbient;
 		RenderSettings.ambientGroundColor = outside ? _outsideGround : _insideAmbient * 0.6f;
 		_camera.clearFlags = outside ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
+		if (_earlier.Until <= 0f)
+			return;
+		bool earlier = time < _earlier.Until;
+		RenderSettings.skybox = earlier ? _earlier.Skybox : _earlier.SkyboxAfter;
+		RenderSettings.fogColor = earlier ? _earlier.Fog : _earlier.FogAfter;
+		if (_earlier.Sun != null)
+			_earlier.Sun.enabled = outside && earlier;
+		if (!outside || !earlier)
+			return;
+		RenderSettings.ambientSkyColor = _earlier.Sky;
+		RenderSettings.ambientEquatorColor = _earlier.Equator;
+		RenderSettings.ambientGroundColor = _earlier.Ground;
 	}
 
 	// ------------------------------------------------------------------ sound

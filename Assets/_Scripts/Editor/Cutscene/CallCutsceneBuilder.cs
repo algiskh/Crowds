@@ -249,8 +249,8 @@ namespace Crowds.EditorTools
 			Shot("Park", 4.4f, P(12.5f, 1.5f, -9.5f), P(-1f, 1.9f, 1.6f), P(9.4f, 1.25f, -7.2f), P(-0.8f, 1.5f, 0.6f), 44f, 40f, parkFocus, true, 0.3f);
 			// Ray only from behind or from the side, small in the frame: the models of the game aren't made for close-ups.
 			Shot("Room", 4.4f, P(-0.8f, 1.66f, -3.1f), P(0.3f, 0.95f, 1.2f), P(-0.55f, 1.54f, -2.2f), P(0.2f, 0.95f, 1.5f), 52f, 48f, tvFocus);
-			// Moves to the television: Ray is at the right edge and leaves the frame little by little.
-			Shot("Side", 5f, P(-3.2f, 1.18f, 0.98f), P(0f, 0.9f, 1.04f), P(-2.6f, 1.12f, 1.22f), P(0f, 0.92f, 1.4f), 33f, 31f, rayFocus, false, 0.2f, _leftSide.gameObject);
+			// Moves to the television and turns after Ray a little, and down: he leans back toward the right edge.
+			Shot("Side", 5f, P(-3.2f, 1.18f, 0.98f), P(0f, 0.9f, 1.04f), P(-2.6f, 1.12f, 1.22f), P(0f, 0.83f, 1.14f), 33f, 32f, rayFocus, false, 0.2f, _leftSide.gameObject);
 			Shot("SignOff", 2.8f, P(0f, ScreenY, 0.84f), screen, P(0f, ScreenY, 0.94f), screen, 40f, 40f, tvFocus, false, 0.08f);
 			Shot("End", T.Phone - T.End, P(-1.1f, 1.4f, -1.45f), P(0.12f, 0.8f, 0.9f), P(-1.2f, 1.53f, -1.8f), P(0.12f, 0.82f, 0.9f), 46f, 48f, rayFocus);
 
@@ -263,12 +263,13 @@ namespace Crowds.EditorTools
 			Shot("CallBack", T.Bob - T.CallBack, P(-0.75f, 1.4f, -1.75f), P(0.1f, 0.88f, 1.2f), P(-0.6f, 1.32f, -1.35f), P(0.06f, 0.9f, 1.2f), 45f, 42f, rayFocus);
 
 			// Bob's lawn: everybody, then Bob, Ray, Bob again (from the thighs up at the closest), the pickup.
-			Vector3 bob = BobAt, ray0 = _rayWalkFrom, ray1 = _rayWalkTo;
+			// The camera stays on one side of the line between them: Bob looks to the right, Ray to the left.
+			Vector3 bob = BobAt, stands = RayAt;
 			Transform bobFocus = Focus("Bob", bob + Vector3.up), rayOutside = _rayFocus;
 			Shot("Bob", T.Lawn - T.Bob, P(-1.9f, 1.2f, 3.5f), P(-0.9f, 0.5f, 13.4f), P(-1.8f, 1.15f, 4f), P(-1f, 0.5f, 13.4f), 41f, 39f, bobFocus, true);
 			Shot("Lawn", T.OneAm - T.Lawn, bob + P(0.5f, 1.55f, -3.9f), bob + P(0f, 1.2f, 0f), bob + P(0.45f, 1.52f, -3.6f), bob + P(0f, 1.22f, 0f), 33f, 32f, bobFocus, true);
-			Shot("OneAm", T.Threat - T.OneAm, ray0 + P(1.1f, 1.5f, 3.9f), ray0 + P(0f, 1.1f, 0f), ray1 + P(1.05f, 1.48f, 3.7f), ray1 + P(0f, 1.1f, 0f), 33f, 32f, rayOutside, true);
-			Shot("Threat", T.Crunch - T.Threat, bob + P(3.6f, 1.5f, -1.5f), bob + P(0f, 1.2f, 0.1f), bob + P(3.25f, 1.48f, -1.35f), bob + P(0f, 1.22f, 0.1f), 34f, 33f, bobFocus, true);
+			Shot("OneAm", T.Threat - T.OneAm, stands + P(-3.9f, 1.5f, 0.6f), stands + P(0f, 1.05f, 0.1f), stands + P(-3.6f, 1.48f, 0.55f), stands + P(0f, 1.07f, 0.1f), 33f, 32f, rayOutside, true);
+			Shot("Threat", T.Crunch - T.Threat, bob + P(-1.2f, 1.5f, -3.5f), bob + P(0f, 1.25f, 0f), bob + P(-1.1f, 1.48f, -3.15f), bob + P(0f, 1.27f, 0f), 33f, 32f, bobFocus, true);
 			Shot("Crunch", T.Leave - T.Crunch, P(3.1f, 0.05f, 11.4f), P(-0.2f, 0.2f, 15.4f), P(3.4f, 0.1f, 11.1f), P(0.2f, 0.15f, 15.2f), 42f, 42f, Focus("Sign", SignAt + Vector3.up * 0.6f), true, 0.15f);
 			Shot("Leave", T.Tick - T.Leave, P(0.9f, 1.1f, 8.2f), P(-0.6f, 1f, 18f), P(0.9f, 1.25f, 7.6f), P(-1.4f, 1.3f, 18f), 42f, 42f, Focus("Leave", P(-0.5f, 1f, 16f)), true);
 			// Stands still: whoever sees the tick, sees it.

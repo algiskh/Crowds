@@ -37,6 +37,7 @@ namespace Crowds.EditorTools
 			HumanClip(RayClips + "Standing Talking.fbx", "Ray_Talk", null, false); // exported for Bob: his proportions
 			RelaxedWalk(HumanClip(RayClips + "Strut Walking.fbx", "Ray_Strut", null, true));
 			SavePrefab(RayModel, RayPrefab, RayHeight, sit);
+			CalmStand(Ray("Ray_Argue"));
 			ImportRayHome();
 			var homeSkin = SkinMaterial(RayHomeFolder + "SurvivorHomeMaterial.mat",
 				"Assets/Model/Survivor/survivor_boy_5kMaterial.mat", RayHomeFolder + "SurvivorHome_BaseColor.jpg", RayHomeFolder + "SurvivorHome_Normal.png");
@@ -148,36 +149,32 @@ namespace Crowds.EditorTools
 
 		private const string WalkPath = "Assets/_Animations/Cutscene/Ray_Walk.anim";
 
-		/// <summary>A loose walk in place (<see cref="RelaxedWalk"/>); the game's own walk without a weapon is stiff in a close-up.</summary>
+		/// <summary>A loose walk in place (<see cref="RelaxedWalk"/>), Ray's in all the cutscenes; the game's own walk without a weapon is stiff and lifts the knees high.</summary>
 		internal static AnimationClip RayWalk => AssetDatabase.LoadAssetAtPath<AnimationClip>(WalkPath);
-
-		/// <summary>Ray's walk with the shotgun in the diner cutscenes: his walk of the winter intro (PlayerUnarmedBuilder).</summary>
-		internal static AnimationClip GunWalk => AssetDatabase.LoadAssetAtPath<AnimationClip>("Assets/_Animations/Player/Unarmed_Walk.anim");
 
 		// The fatman's strut on Ray: a real person's walk, its arms held off a big belly. Brought down to the sides.
 		private static void RelaxedWalk(AnimationClip strut)
 		{
 			const float armsDown = -0.6f, armsSwing = 0.5f; // muscle values: how low on average, share of the swing sideways
-			const float armsStride = 0.72f; // share of the swing back and forth, of the elbow and of the shoulder's twist
+			const float armsStride = 0.6f; // share of the swing back and forth, of the elbow and of the shoulder's twist
+			const float shoulders = 0.18f; // share of the turning of hips and chest: how far the shoulders go back and forth
+			const float palmIn = -0.12f; // the right forearm's twist on average: the palm to the thigh (the strut carries it turned forward)
 			var clip = new AnimationClip { name = "Ray_Walk", frameRate = strut.frameRate };
 			foreach (var binding in AnimationUtility.GetCurveBindings(strut))
 			{
 				var curve = AnimationUtility.GetEditorCurve(strut, binding);
 				string name = binding.propertyName;
 				bool down = name is "Left Arm Down-Up" or "Right Arm Down-Up";
-				if (down || name is "Left Arm Front-Back" or "Right Arm Front-Back" or "Left Arm Twist In-Out" or "Right Arm Twist In-Out"
+				if (name is "RootQ.y" or "Spine Twist Left-Right" or "Chest Twist Left-Right" or "UpperChest Twist Left-Right" or "Left Shoulder Front-Back" or "Right Shoulder Front-Back"
+				    or "Left Shoulder Down-Up" or "Right Shoulder Down-Up" or "Spine Left-Right" or "Chest Left-Right" or "UpperChest Left-Right")
+					Scale(curve, shoulders);
+				else if (name == "Right Forearm Twist In-Out")
+					Scale(curve, 0.5f, palmIn);
+				else if (name == "Right Hand In-Out")
+					Scale(curve, 0.5f, 0f);
+				else if (down || name is "Left Arm Front-Back" or "Right Arm Front-Back" or "Left Arm Twist In-Out" or "Right Arm Twist In-Out"
 					    or "Left Forearm Stretch" or "Right Forearm Stretch")
-				{
-					var keys = curve.keys;
-					float mean = keys.Average(k => k.value), share = down ? armsSwing : armsStride;
-					for (int i = 0; i < keys.Length; i++)
-					{
-						keys[i].value = (down ? armsDown : mean) + (keys[i].value - mean) * share;
-						keys[i].inTangent *= share;
-						keys[i].outTangent *= share;
-					}
-					curve.keys = keys;
-				}
+					Scale(curve, down ? armsSwing : armsStride, down ? armsDown : null);
 				AnimationUtility.SetEditorCurve(clip, binding, curve);
 			}
 			AnimationUtility.SetAnimationClipSettings(clip, AnimationUtility.GetAnimationClipSettings(strut));
@@ -186,6 +183,67 @@ namespace Crowds.EditorTools
 				AssetDatabase.CreateAsset(clip, WalkPath);
 			else
 				EditorUtility.CopySerialized(clip, existing);
+		}
+
+		/// <summary>Ray at rest: the calm end of his argument clip (<see cref="StandFrom"/>, <see cref="StandSpan"/>), the palms turned to the thighs.</summary>
+		internal static AnimationClip RayStand => AssetDatabase.LoadAssetAtPath<AnimationClip>(StandPath);
+
+		internal const float StandFrom = 18.8f, StandSpan = 1.9f;
+		private const string StandPath = "Assets/_Animations/Cutscene/Ray_Stand.anim";
+
+		// In the clip his palms look forward and away from him. The twist of each forearm is shifted until the palm looks at the thigh and a little back.
+		private static void CalmStand(AnimationClip argue)
+		{
+			const float back = 0.35f; // how far back the palm looks, the sine of it
+			var clip = Object.Instantiate(argue);
+			clip.name = "Ray_Stand";
+			var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RayPrefab));
+			go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+			foreach (string side in new[] { "Left", "Right" })
+			{
+				var hand = Bone(go, side + "Hand");
+				Vector3 palm = Quaternion.Inverse(Bone(AssetDatabase.LoadAssetAtPath<GameObject>(RayPrefab), side + "Hand").rotation) * Vector3.down; // T-pose
+				var binding = AnimationUtility.GetCurveBindings(clip).First(b => b.propertyName == side + " Forearm Twist In-Out");
+				var keys = AnimationUtility.GetEditorCurve(clip, binding).keys;
+				float best = 0f, least = float.MaxValue;
+				for (float shift = -1.2f; shift <= 1.2f; shift += 0.05f)
+				{
+					Set(shift);
+					clip.SampleAnimation(go, StandFrom + StandSpan * 0.5f);
+					var way = Quaternion.Inverse(go.transform.rotation) * hand.rotation * palm;
+					float off = (way - new Vector3(side == "Left" ? 0.93f : -0.93f, 0f, -back)).sqrMagnitude;
+					if (off < least)
+						(least, best) = (off, shift);
+				}
+				Set(best);
+				Debug.Log($"[CutsceneCharacters] Ray_Stand: {side} forearm twist {best:+0.00;-0.00}, off by {Mathf.Sqrt(least):0.00}.");
+
+				void Set(float shift)
+				{
+					var moved = keys.Select(k => { k.value += shift; return k; }).ToArray();
+					AnimationUtility.SetEditorCurve(clip, binding, new AnimationCurve(moved));
+				}
+			}
+			Object.DestroyImmediate(go);
+			var existing = RayStand;
+			if (existing == null)
+				AssetDatabase.CreateAsset(clip, StandPath);
+			else
+				EditorUtility.CopySerialized(clip, existing);
+		}
+
+		// The swing about its average, smaller; the average itself may move.
+		private static void Scale(AnimationCurve curve, float share, float? to = null)
+		{
+			var keys = curve.keys;
+			float mean = keys.Average(k => k.value);
+			for (int i = 0; i < keys.Length; i++)
+			{
+				keys[i].value = (to ?? mean) + (keys[i].value - mean) * share;
+				keys[i].inTangent *= share;
+				keys[i].outTangent *= share;
+			}
+			curve.keys = keys;
 		}
 
 		/// <summary>Metres per second at which the feet of a walk in place don't slide, and when they land, s of the clip.</summary>
@@ -333,35 +391,6 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		/// <summary>
-		/// A gun carried in the right hand by its forend (WeaponModel.LeftHandTarget): nearly level, the muzzle a little down to the
-		/// front, the stock behind the hip, its top outward. Fitted to the hand in <paramref name="pose"/> at <paramref name="time"/>, then rides on it.
-		/// </summary>
-		internal static GameObject CarryByForend(GameObject owner, GunConfig gun, AnimationClip pose, float time)
-		{
-			var root = owner.transform;
-			Vector3 at = root.position;
-			Quaternion turn = root.rotation;
-			pose.SampleAnimation(owner, time);
-			root.SetPositionAndRotation(at, turn);
-			pose.SampleAnimation(owner, time); // the pose again with the root where it stands
-			var animator = owner.GetComponentInChildren<Animator>();
-			var hand = animator.GetBoneTransform(HumanBodyBones.RightHand);
-			var finger = animator.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
-			Vector3 palm = finger != null ? Vector3.Lerp(hand.position, finger.position, 0.8f) : hand.position + Vector3.down * 0.07f;
-
-			var model = (GameObject)PrefabUtility.InstantiatePrefab(CutsceneWeapons.Model(gun));
-			model.transform.localScale = Vector3.one;
-			var weapon = model.GetComponent<WeaponModel>();
-			Vector3 forend = weapon.LeftHandTarget != null ? model.transform.InverseTransformPoint(weapon.LeftHandTarget.position)
-				: new Vector3(0f, 0f, weapon.Muzzle.localPosition.z * 0.6f);
-			var barrel = (root.forward * 0.96f - Vector3.up * 0.27f).normalized; // a low carry: nearly level, the stock behind the hip
-			var gunTurn = Quaternion.LookRotation(barrel, Vector3.ProjectOnPlane(root.right, barrel));
-			model.transform.SetPositionAndRotation(palm - gunTurn * (forend + Vector3.up * 0.02f), gunTurn); // the forend in the fist, a bit under the palm
-			model.transform.SetParent(hand, true);
-			return model;
-		}
-
 		/// <summary>A gun across the back, flat on it: the stock behind the left shoulder, the muzzle down, not past the hip: somebody may walk beside. Call it in the bind pose.</summary>
 		internal static GameObject SlingOnBack(GameObject owner, GunConfig gun)
 		{
@@ -401,29 +430,13 @@ namespace Crowds.EditorTools
 		/// How <paramref name="owner"/> holds <paramref name="gun"/>, already in the right hand as in the game: a fist round the grip, the left hand
 		/// on the forend. Lowered it lies between the hands of <paramref name="idle"/>, aimed (in <paramref name="aim"/>) the chest turns it onto the target.
 		/// </summary>
-		internal static CutsceneActor.LongGun LongGun(GameObject owner, WeaponModel gun, AnimationClip aim, AnimationClip idle, float until, params CutsceneActor.Aim[] aims)
+		internal static CutsceneActor.LongGun LongGun(GameObject owner, WeaponModel gun, Hold hold, AnimationClip aim, AnimationClip idle, float until, params CutsceneActor.Aim[] aims)
 		{
-			// Fingers: from the T-pose (arms along X, palms down), each joint bent toward the palm.
-			var fingers = new List<CutsceneActor.Finger>();
-			foreach (bool left in new[] { false, true })
-				foreach (var (finger, a, b, c) in new[] { ("Thumb", 30f, 35f, 35f), ("Index", 40f, 50f, 30f), ("Middle", 60f, 75f, 45f), ("Ring", 62f, 75f, 45f), ("Pinky", 65f, 75f, 45f) })
-					for (int i = 0; i < 3; i++)
-					{
-						var bone = Bone(owner, $"{(left ? "Left" : "Right")}Hand{finger}{i + 1}");
-						if (bone == null)
-							continue;
-						float angle = (i == 0 ? a : i == 1 ? b : c) * (left ? 0.6f : 1f);
-						var axis = finger == "Thumb" ? owner.transform.right : owner.transform.forward * (left ? 1f : -1f);
-						fingers.Add(new CutsceneActor.Finger { Bone = bone, Turn = Quaternion.Inverse(bone.parent.rotation) * (Quaternion.AngleAxis(angle, axis) * bone.rotation) });
-					}
-			if (fingers.Count == 0)
-				Debug.LogError($"[CutsceneCharacters] {owner.name} has no fingers.");
-
 			Transform support = Bone(owner, "LeftHand"), grip = gun.transform;
 			var held = new CutsceneActor.LongGun
 			{
-				Gun = gun.transform, Muzzle = gun.Muzzle, Forend = gun.LeftHandTarget, Left = support, To = until, Aims = aims,
-				Fingers = fingers.ToArray(), Aimed = gun.transform.localRotation,
+				Gun = gun.transform, Muzzle = gun.Muzzle, Left = support, To = until, Aims = aims,
+				Aimed = gun.transform.localRotation, AimedAt = gun.transform.localPosition, Pump = gun.transform.Find("Pump"),
 			};
 
 			var root = owner.transform;
@@ -438,12 +451,88 @@ namespace Crowds.EditorTools
 			Pose(idle);
 			grip.rotation = Quaternion.FromToRotation(gun.LeftHandTarget.position - grip.position, support.position - grip.position) * grip.rotation;
 			held.Lowered = grip.localRotation;
+			held.LoweredAt = held.AimedAt + grip.parent.InverseTransformVector(grip.rotation * hold.LowShift);
+			if (hold.LowBarrel != Vector3.zero)
+			{
+				var chest = CutsceneActor.Shoulders(Bone(owner, "LeftArm"), Bone(owner, "RightArm"));
+				grip.SetPositionAndRotation(Bone(owner, "RightArm").position + chest * hold.LowGrip, chest * Quaternion.LookRotation(hold.LowBarrel, Quaternion.AngleAxis(hold.LowRoll, hold.LowBarrel) * Vector3.up));
+				(held.Lowered, held.LoweredAt) = (grip.localRotation, grip.localPosition);
+				grip.localPosition = held.AimedAt;
+			}
 			grip.localRotation = held.Aimed;
 			Pose(aim);
 			held.At = root.InverseTransformPoint(gun.transform.position);
 			held.Along = root.InverseTransformDirection(gun.transform.forward);
+			Grasp(owner, held, hold);
 			return held;
 		}
+
+		/// <summary>The right hand on the small of the stock, behind the trigger guard. Metres and directions in the axes of the gun (right, up, forward).</summary>
+		internal struct Hold
+		{
+			internal Vector3 Knuckle, Along, Palm; // the middle knuckle; from the wrist to the knuckles; where the palm looks
+			internal Vector3 LowGrip, LowBarrel; // or: the lowered gun from the right shoulder and where its barrel points, in the axes of the shoulders
+			internal float LowRoll;
+			internal Vector3 LowShift; // the lowered gun against the place the clip gives it, so that the stock goes inside the arm
+			internal Vector3 AimElbow, LowElbow; // where the elbow points, in the axes of the character / of the shoulders
+			internal Vector3 Thumb, Index, Middle, Others; // bends of the joints, degrees
+			internal Vector3 LeftKnuckle, LeftAlong, LeftPalm, LeftThumb, LeftOthers; // the same of the left hand, under the forend
+		}
+
+		internal static void Grasp(GameObject owner, CutsceneActor.LongGun held, Hold hold)
+		{
+			// From the T-pose of the prefab: the arms along X, the palms down.
+			var rest = PrefabUtility.GetCorrespondingObjectFromOriginalSource(owner);
+			var body = rest.transform;
+			var fingers = new List<CutsceneActor.Finger>();
+			foreach (bool left in new[] { false, true })
+				foreach (var (finger, bend) in new[] { ("Thumb", hold.Thumb), ("Index", hold.Index), ("Middle", hold.Middle), ("Ring", hold.Others), ("Pinky", hold.Others) })
+					for (int i = 0; i < 3; i++)
+					{
+						string name = $"{(left ? "Left" : "Right")}Hand{finger}{i + 1}";
+						var bone = Bone(owner, name);
+						if (bone == null)
+							continue;
+						var flat = Bone(rest, name);
+						float angle = left ? (finger == "Thumb" ? hold.LeftThumb : hold.LeftOthers)[i] : bend[i];
+						var axis = finger == "Thumb" ? body.right : body.forward * (left ? 1f : -1f);
+						fingers.Add(new CutsceneActor.Finger { Bone = bone, Turn = Quaternion.Inverse(flat.parent.rotation) * (Quaternion.AngleAxis(angle, axis) * flat.rotation) });
+					}
+			if (fingers.Count == 0)
+				Debug.LogError($"[CutsceneCharacters] {owner.name} has no fingers.");
+			held.Fingers = fingers.ToArray();
+			held.Right = Bone(owner, "RightHand");
+			float size = owner.transform.lossyScale.x / body.lossyScale.x;
+			(held.RightAt, held.RightTurn) = Wrist("Right", body.right, hold.Knuckle, hold.Along, hold.Palm);
+			(held.LeftAt, held.LeftTurn) = Wrist("Left", -body.right, hold.LeftKnuckle, hold.LeftAlong, hold.LeftPalm);
+			(Vector3, Quaternion) Wrist(string side, Vector3 flat, Vector3 at, Vector3 along, Vector3 palm)
+			{
+				Transform hand = Bone(rest, side + "Hand"), knuckle = Bone(rest, side + "HandMiddle1") ?? Bone(rest, side + "HandIndex1");
+				var turn = Quaternion.LookRotation(along, -palm) * Quaternion.Inverse(Quaternion.LookRotation(flat, body.up)) * hand.rotation;
+				return (at - turn * (Quaternion.Inverse(hand.rotation) * (knuckle.position - hand.position)) * size, turn);
+			}
+			held.AimedElbow = hold.AimElbow;
+			held.LoweredElbow = hold.LowElbow;
+		}
+
+		internal static readonly Hold RayHold = new()
+		{
+			// The thumb has no bones and all the fingers are one chain (Index).
+			Knuckle = new Vector3(0.0326f, -0.0179f, -0.0568f), Along = new Vector3(-0.145f, -0.623f, 0.873f), Palm = new Vector3(-0.95f, -0.1f, -0.3f),
+			LowShift = new Vector3(-0.04f, 0f, 0.08f), AimElbow = new Vector3(1f, -0.8f, 0f), LowElbow = new Vector3(0.22f, -0.95f, -0.25f),
+			Index = new Vector3(36f, 65f, 40f),
+			LeftKnuckle = new Vector3(-0.0053f, -0.021f, 0.2957f), LeftAlong = new Vector3(0.587f, 0.107f, 0.836f), LeftPalm = new Vector3(-0.097f, 1.192f, -0.079f),
+			LeftOthers = new Vector3(23f, 50f, 15f),
+		};
+
+		internal static readonly Hold JodyHold = new()
+		{
+			Knuckle = new Vector3(0.0253f, -0.0108f, -0.0736f), Along = new Vector3(-0.353f, 0.21f, 0.881f), Palm = new Vector3(-0.866f, 0.303f, -0.439f),
+			LowGrip = new Vector3(-0.249f, -0.105f, 0.225f), LowBarrel = new Vector3(-0.8f, -0.432f, 0.416f), AimElbow = new Vector3(0.8f, -0.8f, 0f), LowElbow = new Vector3(0.66f, -0.75f, -0.02f),
+			Thumb = new Vector3(35f, 11f, 5f), Index = new Vector3(10f, 8f, 0f), Middle = new Vector3(52f, 32f, 70f), Others = new Vector3(48f, 46f, 53f),
+			LeftKnuckle = new Vector3(0.0062f, -0.0324f, 0.2318f), LeftAlong = new Vector3(0.642f, 0.027f, 0.826f), LeftPalm = new Vector3(-0.637f, 1.548f, -0.528f),
+			LeftThumb = new Vector3(27f, 32f, 6f), LeftOthers = new Vector3(49f, 59f, 13f),
+		};
 
 		internal static Transform Bone(GameObject go, string name) =>
 			go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.EndsWith(":" + name));

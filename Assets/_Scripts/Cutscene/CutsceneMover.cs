@@ -71,6 +71,16 @@ public sealed class CutsceneMover : MonoBehaviour
 		return position + rotation * local;
 	}
 
+	/// <summary>The last moment up to <paramref name="time"/> when it jumped instead of going; minus infinity if it never did.</summary>
+	public float LastCut(float time)
+	{
+		float last = float.NegativeInfinity;
+		foreach (var key in _keys)
+			if (key.Cut && key.Time <= time)
+				last = key.Time;
+		return last;
+	}
+
 	private void Place(float time, out Vector3 position, out Vector3 euler)
 	{
 		int i = 0;
