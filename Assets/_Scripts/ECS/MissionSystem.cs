@@ -30,6 +30,7 @@ namespace ECS
 		private int _shots;
 		private DialogueConfig _nearMobDialogue; // waits for the mob
 		private bool _asBark;
+		private ConvoyTraffic _convoy; // the army column (Docs/RoadChapter.md); null on other levels
 
 		public void Run(IEcsSystems systems)
 		{
@@ -96,6 +97,10 @@ namespace ECS
 				_stage = stage;
 				_shownRemaining = -1;
 				OnStageStart(world, ref mission, stage);
+				if (_convoy == null && mission.Zones is { Count: > 0 } && mission.Zones[0] != null)
+					_convoy = mission.Zones[0].GetComponentInParent<ConvoyTraffic>();
+				if (_convoy != null)
+					_convoy.Stage(stage.DifficultyLevel);
 			}
 
 			bool paused = world.TryGetAsSingleton<PauseStateComponent>(out var pause) && pause.IsPaused;
@@ -103,8 +108,20 @@ namespace ECS
 				foreach (var gate in mission.Gates)
 					if (gate != null)
 						gate.SetPaused(paused);
+			if (_convoy != null)
+				_convoy.SetPaused(paused);
 			if (paused)
 				return;
+
+			if (_convoy != null)
+			{
+				bool talking = _dialogue != null || world.IsDialogueActive();
+				_convoy.Talking(talking);
+				_convoy.Tick(Time.deltaTime);
+				if (world.TryGetAsSingleton<PlayerComponent>(out var listener) && listener.Value != null &&
+				    _convoy.Remark(listener.Value.transform.position, !talking && !world.TryGetAsSingleton<BarkComponent>(out _)) is { } remark)
+					world.StartBark(remark);
+			}
 			float dt = Time.deltaTime;
 
 			if (!world.TryGetAsSingleton<PlayerComponent>(out var player) || player.Value == null)

@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 /// and draw them all with <see cref="Draw"/> — one instanced draw call per 1023 blobs. Shader
 /// <c>Resources/BlobShadow.shader</c> ("Crowds/Blob Shadow": opacity / softness), material
 /// <c>Resources/BlobShadowMaterial.mat</c> (instancing on: keeps the shader's instancing variant in builds).
-/// Used by ECS.BlobShadowSystem (gameplay mobs) and MenuBackdrop (menu walkers). See Docs/BlobShadowFeature.md.
+/// Used by ECS.BlobShadowSystem (gameplay mobs), MenuBackdrop (menu walkers) and ConvoyTraffic (the army column). See Docs/BlobShadowFeature.md.
 /// </summary>
 public static class BlobShadows
 {
@@ -45,6 +45,13 @@ public static class BlobShadows
 	{
 		float size = radius * 2f;
 		matrices.Add(Matrix4x4.TRS(new Vector3(feet.x, feet.y + Lift, feet.z), Quaternion.identity, new Vector3(size, 1f, size)));
+	}
+
+	/// <summary>Queues an oval blob, <paramref name="size"/> = its full width and length (a vehicle).</summary>
+	public static void Add(List<Matrix4x4> matrices, Vector3 ground, Quaternion rotation, Vector2 size)
+	{
+		ground.y += Lift;
+		matrices.Add(Matrix4x4.TRS(ground, rotation, new Vector3(size.x, 1f, size.y)));
 	}
 
 	public static void Draw(List<Matrix4x4> matrices, int layer = 0)

@@ -208,6 +208,74 @@ namespace Crowds.EditorTools
 			return gun;
 		}
 
+		// ------------------------------------------------------------------ a soldier of the scenery
+
+		internal const string PatrolPath = "Assets/_Prefabs/Npc/PatrolSoldier.prefab";
+		private const float PatrolRate = 1.6f; // the clip is a stroll
+		private const string PatrolController = "Assets/_Animations/Npc/PatrolSoldier.controller";
+
+		/// <summary>
+		/// The same soldier without the companion (AllySystem, navigation, health bar): four plain states (idle, walk, aim, fire)
+		/// and a layer with the idle's arms over them, the gun lowered, for whoever moves him (ConvoyTraffic turns it off for the shot). Returns the ground speed of his walk, m/s.
+		/// </summary>
+		internal static float BuildPatrol()
+		{
+			var avatar = AssetDatabase.LoadAllAssetsAtPath(ModelPath).OfType<Avatar>().First();
+			var walk = SetupClip("walking", Kind.Loop, avatar);
+			AnimationClip Ready(string file) => AssetDatabase.LoadAllAssetsAtPath($"{ClipFolder}/{file}.fbx").OfType<AnimationClip>()
+				.First(c => c.name == "Ally_" + file.Replace("SoldierUCP@", ""));
+			var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(PatrolController);
+			if (c == null)
+				c = AnimatorController.CreateAnimatorControllerAtPath(PatrolController);
+			var machine = c.layers[0].stateMachine;
+			foreach (var s in machine.states)
+				machine.RemoveState(s.state);
+			foreach (var (name, clip) in new[] { ("idle", Ready("SoldierUCP@Rifle Idle")), ("walk", walk), ("aim", Ready("rifle aiming idle")), ("fire", Ready("firing rifle")) })
+			{
+				var state = machine.AddState(name);
+				state.motion = clip;
+				state.speed = name == "walk" ? PatrolRate : 1f;
+			}
+			if (c.layers.Length < 2)
+				c.AddLayer("LowArms");
+			var layers = c.layers;
+			layers[1].avatarMask = LowReady().mask;
+			layers[1].defaultWeight = 1f;
+			c.layers = layers;
+			var arms = c.layers[1].stateMachine;
+			foreach (var s in arms.states)
+				arms.RemoveState(s.state);
+			arms.AddState("low").motion = LowReady().clip;
+			EditorUtility.SetDirty(c);
+
+			var root = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath));
+			try
+			{
+				PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+				root.name = "PatrolSoldier";
+				Object.DestroyImmediate(root.GetComponent<AllySoldier>());
+				Object.DestroyImmediate(root.GetComponent<NavMeshAgent>());
+				Object.DestroyImmediate(root.GetComponentInChildren<AllyIndicator>(true).gameObject);
+				var view = root.GetComponentInChildren<PlayerAnimator>();
+				view.Animator.runtimeAnimatorController = c;
+				var so = new SerializedObject(view);
+				Strings(so.FindProperty("_freeBarrelStates"), "idle", "walk");
+				so.ApplyModifiedPropertiesWithoutUndo();
+				so = new SerializedObject(root.GetComponentInChildren<WeaponHandIK>());
+				so.FindProperty("_stateLayer").stringValue = "";
+				so.ApplyModifiedPropertiesWithoutUndo();
+				float speed = PatrolRate * CutsceneCharacters.Stride(view.gameObject, walk, new List<float>());
+				Ready("SoldierUCP@Rifle Idle").SampleAnimation(view.gameObject, 0f);
+				PrefabUtility.SaveAsPrefabAsset(root, PatrolPath);
+				Debug.Log($"{Log} {PatrolPath}: walk {speed:0.00} m/s.");
+				return speed;
+			}
+			finally
+			{
+				Object.DestroyImmediate(root);
+			}
+		}
+
 		// ------------------------------------------------------------------ controller
 
 		private static AnimatorController BuildController(Dictionary<string, AnimationClip> clips, AvatarMask mask)
@@ -342,63 +410,7 @@ namespace Crowds.EditorTools
 			var root = new GameObject(Path.GetFileNameWithoutExtension(prefabPath));
 			try
 			{
-				var body = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath), root.transform);
-				body.name = "Body";
-				var bounds = Bounds(body);
-				body.transform.localScale = Vector3.one * (TargetHeight / Mathf.Max(0.01f, bounds.size.y));
-				bounds = Bounds(body);
-				body.transform.position += Vector3.up * -bounds.min.y;
-
-				var animator = body.GetComponent<Animator>();
-				if (animator == null)
-					animator = body.AddComponent<Animator>();
-				animator.runtimeAnimatorController = controller;
-				animator.avatar = avatar;
-				animator.applyRootMotion = false;
-				animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // the muzzle must be right off screen too
-
-				var view = body.AddComponent<PlayerAnimator>();
-				var ik = body.AddComponent<WeaponHandIK>();
-				var hand = body.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == RightHandBone);
-				if (hand == null)
-					Debug.LogError($"{Log} Bone '{RightHandBone}' not found — no gun.");
-
-				var so = new SerializedObject(ik);
-				so.FindProperty("_animator").objectReferenceValue = animator;
-				so.FindProperty("_stateLayer").stringValue = PlayerAnimator.UpperBodyLayer;
-				Strings(so.FindProperty("_disabledStates"), "Reload_Rifle", "Death_0", "Death_1");
-				so.ApplyModifiedPropertiesWithoutUndo();
-
-				so = new SerializedObject(view);
-				so.FindProperty("_animator").objectReferenceValue = animator;
-				so.FindProperty("_weaponBone").objectReferenceValue = hand;
-				so.FindProperty("_leftHandIK").objectReferenceValue = ik;
-				so.FindProperty("_runClipSpeed").floatValue = RunClipSpeed;
-				so.FindProperty("_rifleReloadClipLength").floatValue = reloadLength;
-				// The gun's pose in a Mixamo right hand, as tuned on the player.
-				so.FindProperty("_weaponLocalPosition").vector3Value = new Vector3(-0.0035f, 0.05f, -0.0025f);
-				so.FindProperty("_weaponLocalEuler").vector3Value = new Vector3(274.91122f, 234.86006f, 224.41472f);
-				Strings(so.FindProperty("_freeBarrelStates"), "Low", "Reload_Rifle", "Death_0", "Death_1");
-				so.ApplyModifiedPropertiesWithoutUndo();
-
-				var agent = root.AddComponent<NavMeshAgent>();
-				agent.radius = 0.4f;
-				agent.height = TargetHeight;
-				agent.acceleration = 14f;
-				agent.angularSpeed = 0f;
-				agent.stoppingDistance = 0.1f;
-				agent.autoBraking = false;
-				agent.avoidancePriority = 60; // gives way to the player and the mobs (50)
-				agent.enabled = false;        // AllySystem enables it on the baked navmesh
-
-				var soldier = root.AddComponent<AllySoldier>();
-				so = new SerializedObject(soldier);
-				so.FindProperty("_body").objectReferenceValue = view;
-				so.FindProperty("_agent").objectReferenceValue = agent;
-				so.FindProperty("_gun").objectReferenceValue = gun;
-				so.FindProperty("_indicator").objectReferenceValue = BuildIndicator(root.transform);
-				so.ApplyModifiedPropertiesWithoutUndo();
-
+				Assemble(root, modelPath, controller, avatar, gun, reloadLength);
 				PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out bool ok);
 				if (!ok)
 					Debug.LogError($"{Log} Failed to save {prefabPath}");
@@ -407,6 +419,67 @@ namespace Crowds.EditorTools
 			{
 				Object.DestroyImmediate(root);
 			}
+		}
+
+		/// <summary>The soldier's parts on an empty root: body with the gun hand and IK, agent, AllySoldier, indicator. Also the base of the liquidators.</summary>
+		internal static void Assemble(GameObject root, string modelPath, AnimatorController controller, Avatar avatar, GunConfig gun, float reloadLength)
+		{
+			var body = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath), root.transform);
+			body.name = "Body";
+			var bounds = Bounds(body);
+			body.transform.localScale = Vector3.one * (TargetHeight / Mathf.Max(0.01f, bounds.size.y));
+			bounds = Bounds(body);
+			body.transform.position += Vector3.up * -bounds.min.y;
+
+			var animator = body.GetComponent<Animator>();
+			if (animator == null)
+				animator = body.AddComponent<Animator>();
+			animator.runtimeAnimatorController = controller;
+			animator.avatar = avatar;
+			animator.applyRootMotion = false;
+			animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; // the muzzle must be right off screen too
+
+			var view = body.AddComponent<PlayerAnimator>();
+			var ik = body.AddComponent<WeaponHandIK>();
+			var hand = body.GetComponentsInChildren<Transform>(true).FirstOrDefault(x => x.name == RightHandBone);
+			if (hand == null)
+				Debug.LogError($"{Log} Bone '{RightHandBone}' not found — no gun.");
+
+			var so = new SerializedObject(ik);
+			so.FindProperty("_animator").objectReferenceValue = animator;
+			so.FindProperty("_stateLayer").stringValue = PlayerAnimator.UpperBodyLayer;
+			Strings(so.FindProperty("_disabledStates"), "Reload_Rifle", "Death_0", "Death_1");
+			so.ApplyModifiedPropertiesWithoutUndo();
+
+			so = new SerializedObject(view);
+			so.FindProperty("_animator").objectReferenceValue = animator;
+			so.FindProperty("_weaponBone").objectReferenceValue = hand;
+			so.FindProperty("_leftHandIK").objectReferenceValue = ik;
+			so.FindProperty("_runClipSpeed").floatValue = RunClipSpeed;
+			so.FindProperty("_rifleReloadClipLength").floatValue = reloadLength;
+			// The gun's pose in a Mixamo right hand, as tuned on the player.
+			so.FindProperty("_weaponLocalPosition").vector3Value = new Vector3(-0.0035f, 0.05f, -0.0025f);
+			so.FindProperty("_weaponLocalEuler").vector3Value = new Vector3(274.91122f, 234.86006f, 224.41472f);
+			Strings(so.FindProperty("_freeBarrelStates"), "Low", "Reload_Rifle", "Death_0", "Death_1");
+			so.ApplyModifiedPropertiesWithoutUndo();
+
+			var agent = root.AddComponent<NavMeshAgent>();
+			agent.radius = 0.4f;
+			agent.height = TargetHeight;
+			agent.acceleration = 14f;
+			agent.angularSpeed = 0f;
+			agent.stoppingDistance = 0.1f;
+			agent.autoBraking = false;
+			agent.avoidancePriority = 60; // gives way to the player and the mobs (50)
+			agent.enabled = false;        // AllySystem enables it on the baked navmesh
+
+			var soldier = root.AddComponent<AllySoldier>();
+			so = new SerializedObject(soldier);
+			so.FindProperty("_body").objectReferenceValue = view;
+			so.FindProperty("_agent").objectReferenceValue = agent;
+			so.FindProperty("_gun").objectReferenceValue = gun;
+			so.FindProperty("_indicator").objectReferenceValue = BuildIndicator(root.transform);
+			so.ApplyModifiedPropertiesWithoutUndo();
 		}
 
 		// The arrow and the health bar over the head (AllyIndicator).

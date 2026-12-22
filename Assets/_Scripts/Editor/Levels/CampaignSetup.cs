@@ -26,7 +26,7 @@ namespace Crowds.EditorTools
 		// Infinite Scroll (the finale; its night survival twin is Docs/NightScrollFeature.md).
 		private static readonly string[] KnownOrder =
 		{
-			"Level_Winter", "Level_Tunnel", "Level_Highway", "Level_Diner", "Level_Key", "Level_TrailerPark", "Level_Baseball", "Level_Mall", "Level_Hockey",
+			"Level_Winter", "Level_Tunnel", "Level_Highway", "Level_Diner", "Level_Key", "Level_TrailerPark", "Level_Convoy", "Level_Baseball", "Level_Mall", "Level_Hockey",
 			"Level_CulDeSac", "Level_Backyards", "Level_MainStreet", "Level_Curfew", "Level_ColdStorage", "LevelDefinition",
 		};
 

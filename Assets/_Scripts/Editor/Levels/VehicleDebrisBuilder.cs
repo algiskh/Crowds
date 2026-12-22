@@ -61,7 +61,7 @@ namespace Crowds.EditorTools
 			}
 
 			// Wheels: round in side view, on the ground, narrow. Rims and hubs lie inside their boxes.
-			var wheels = shells.Values.Where(b => b.min.y < bounds.min.y + 0.06f && b.size.y is > 0.45f and < 1.1f &&
+			var wheels = shells.Values.Where(b => b.min.y < bounds.min.y + 0.06f && b.size.y is > 0.45f and < 1.35f && // up to those of an MRAP
 			                                      Mathf.Abs(b.size.y - b.size.z) < 0.08f && b.size.x < 0.5f).ToList();
 			for (int i = 0; i < wheels.Count; i++)
 			{

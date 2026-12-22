@@ -15,6 +15,7 @@ The point is performance. Each skinned or VAT mob body used to be drawn again in
 | `MobSpawnSystem.SetupNewInstance` | Calls `BlobShadows.DisableRealShadows(mob)` on every new instance and on the pool prewarm, after the helmet is attached, so body, weapon and helmet all stop casting. |
 | `CrowdRenderSystem` | VAT draws use `ShadowCastingMode.Off`. The frustum-cull margin went from 3.5 m to 1.5 m, because there is no longer a shadow that could reach into the view. |
 | `MenuBackdrop` | VAT walkers draw without shadows. `DisableMobShadows` turns casting off on the skinned walkers and the posers, and `DrawBlobShadows` puts a blob under each walker and poser every frame. VAT radius = lane `Width`/2 × scale; skinned walkers use 0.62 m, posers (Fatmen) 1.2 m. |
+| `ConvoyTraffic` | The army column and its infantry on Level_Convoy: `LateUpdate` queues a disc per soldier and an oval per vehicle (`Add(list, ground, rotation, size)`), also while paused. |
 
 ## Tuning
 

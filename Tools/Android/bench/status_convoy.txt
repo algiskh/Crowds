@@ -1,0 +1,16 @@
+# Level_Convoy: is it playable on the phone? Low quality, no 30 fps cap. The column drives by all the time.
+level=Level_Convoy
+quality=low
+warmup=8
+settle=3
+measure=8
+pin=1
+mob=Fast
+base=fps=60
+stage=start
+stage=gate|at=8:-12
+stage=gate-noshadows|at=8:-12,shadows=0
+stage=pickup|at=9.5:6
+stage=pickup-nolights|at=9.5:6,lights=0
+stage=gate-crowd|at=8:-12,crowd=30
+stage=pickup-crowd|at=9.5:6,crowd=30
