@@ -18,6 +18,13 @@ public class MoldBlobConfig : MobConfig
 	[SerializeField, Min(0.1f), Tooltip("Metres travelled per bounce.")]
 	private float _stride = 1.1f;
 
+	[SerializeField, Range(0.3f, 1f), Tooltip("Height of the body against a ball (a heavy one sags and spreads a little). 1 = a ball.")]
+	private float _flatten = 1f;
+
+	[SerializeField, Min(0f), Tooltip("Surfacing: stands still and grows from flat to full height for so long, s (a boss out of an oil puddle). " +
+		"0 = the usual quick grow-in.")]
+	private float _riseTime;
+
 	[Title("Mold blob: trail")]
 	[SerializeField, Tooltip("Sticky toxic puddle left behind (player only). Null = no trail.")]
 	private MoldTrail _trail;
@@ -26,7 +33,7 @@ public class MoldBlobConfig : MobConfig
 	[SerializeField, Min(0.1f)] private float _trailRadius = 0.7f;
 
 	[Title("Mold blob: sound")]
-	[SerializeField, Tooltip("SoundHolder id of the squelch played while rolling (and on death). Empty = silent.")]
+	[SerializeField, Tooltip("SoundHolder id of the squelch played while rolling. Empty = silent.")]
 	private string _soundId = "blob_squelch";
 	[SerializeField, Tooltip("Extra pause after a squelch ends before the next one, s (random min..max).")]
 	private Vector2 _soundGap = new(0.5f, 2.5f);
@@ -42,10 +49,16 @@ public class MoldBlobConfig : MobConfig
 	private bool _popGas;
 	[SerializeField, Min(0.1f)] private float _gasRadius = 1.8f;
 	[SerializeField, Min(0.1f)] private float _gasLifetime = 3f;
+	[SerializeField, Min(0), Tooltip("Extra death effects in a ring at the edge of the body (a big one needs more than one splash).")]
+	private int _deathSplashes;
 
 	public float BodyRadius => _bodyRadius;
 	public float Wobble => _wobble;
 	public float Stride => _stride;
+	public float Flatten => _flatten;
+	/// <summary>Width of the flattened body against a ball.</summary>
+	public float Spread => 1f + (1f - _flatten) * 0.3f;
+	public float RiseTime => _riseTime;
 	public MoldTrail Trail => _trail;
 	public float TrailInterval => _trailInterval;
 	public float TrailLifetime => _trailLifetime;
@@ -59,4 +72,5 @@ public class MoldBlobConfig : MobConfig
 	public bool PopGas => _popGas;
 	public float GasRadius => _gasRadius;
 	public float GasLifetime => _gasLifetime;
+	public int DeathSplashes => _deathSplashes;
 }

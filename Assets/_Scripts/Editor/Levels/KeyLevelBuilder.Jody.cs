@@ -85,6 +85,9 @@ namespace Crowds.EditorTools
 		private static DialogueConfig KeyLines() => Talk("Key",
 			(true, "Раз-раз. Громкая связь работает! Вторые ворота на ключе. Он где-то рядом с тобой."));
 
+		private static DialogueConfig BossLines() => Talk("Boss",
+			(false, "Не зря просят не смывать всякий шлак в унитаз."));
+
 		private static DialogueConfig ExitLines() => Talk("Exit",
 			(true, "Последние открыла! Я уже у выхода, прошла служебным ходом."),
 			(false, "Там был служебный ход?!"));
@@ -123,6 +126,7 @@ namespace Crowds.EditorTools
 			gates.Find("Gate_Control").localScale = new Vector3(RoomDoorW / GateWidth, 1f, 0.6f);
 
 			// The desk along the dividing wall: screens, lamps, the button.
+			const float deskZ = 7.85f, deskL = 3.2f;
 			Material steel = Mat("Level_ControlSteel", new Color(0.28f, 0.33f, 0.36f), 0.4f, 0.4f), dark = Mat("Level_ControlDark", new Color(0.05f, 0.06f, 0.07f), 0.1f, 0.5f),
 				screen = Mat("Level_ControlScreen", new Color(0.05f, 0.2f, 0.18f), 0f, 0.6f, new Color(0.15f, 0.95f, 0.75f) * 1.3f),
 				amber = Mat("Level_ControlAmber", new Color(0.4f, 0.25f, 0.05f), 0f, 0.5f, new Color(1f, 0.6f, 0.1f) * 1.8f),
@@ -130,17 +134,17 @@ namespace Crowds.EditorTools
 			var temp = new GameObject("ControlTemp").transform;
 			void Box(Material m, float x, float y, float z, float sx, float sy, float sz, float roll = 0f) =>
 				Primitive(PrimitiveType.Cube, "Box", temp, m, new Vector3(x, FloorY + y, z), Quaternion.Euler(0f, 0f, roll), new Vector3(sx, sy, sz));
-			Box(steel, 14.95f, 0.45f, 9f, 0.9f, 0.9f, 4.4f);
-			Box(dark, 15.05f, 0.95f, 9f, 0.85f, 0.06f, 4.4f, -12f);
-			for (int i = 0; i < 4; i++)
+			Box(steel, 14.95f, 0.45f, deskZ, 0.9f, 0.9f, deskL);
+			Box(dark, 15.05f, 0.95f, deskZ, 0.85f, 0.06f, deskL, -12f);
+			for (int i = 0; i < 3; i++)
 			{
-				float z = 7.4f + i * 1.07f;
+				float z = deskZ + (i - 1) * 1.05f;
 				Box(dark, 14.65f, 1.45f, z, 0.12f, 0.66f, 0.96f, 12f);
 				Box(screen, 14.73f, 1.45f, z, 0.02f, 0.54f, 0.84f, 12f);
 				for (int k = 0; k < 4; k++)
 					Box(k == i ? red : amber, 15.2f, 0.97f, z - 0.3f + k * 0.2f, 0.07f, 0.05f, 0.07f, -12f);
 			}
-			Primitive(PrimitiveType.Cylinder, "Button", temp, red, new Vector3(15.28f, FloorY + 1f, 9f), Quaternion.identity, new Vector3(0.22f, 0.12f, 0.22f));
+			Primitive(PrimitiveType.Cylinder, "Button", temp, red, new Vector3(15.28f, FloorY + 1f, deskZ), Quaternion.identity, new Vector3(0.22f, 0.12f, 0.22f));
 			Box(steel, 19.8f, 0.95f, 11f, 0.9f, 1.9f, 0.7f); // lockers
 			Box(steel, 18.8f, 0.95f, 11f, 0.9f, 1.9f, 0.7f);
 			Box(dark, 19.8f, 1.5f, 10.64f, 0.5f, 0.05f, 0.02f);
@@ -152,7 +156,7 @@ namespace Crowds.EditorTools
 
 			Zone(mission, ZoneControl, new Vector3(17.3f, FloorY, 8.8f), new Vector3(5.8f, 2f, 5f));
 			var wait = Child(mission, "Jody_Wait");
-			wait.SetPositionAndRotation(new Vector3(16.1f, FloorY, 9f), Quaternion.Euler(0f, -90f, 0f));
+			wait.SetPositionAndRotation(new Vector3(16.1f, FloorY, deskZ), Quaternion.Euler(0f, -90f, 0f));
 			var exit = Child(mission, "Jody_Exit");
 			exit.SetPositionAndRotation(new Vector3(-18.4f, FloorY, 43.2f), Quaternion.Euler(0f, 165f, 0f));
 
@@ -165,7 +169,7 @@ namespace Crowds.EditorTools
 			jody.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
 			var so = new SerializedObject(jody.GetComponent<EscortNpc>());
 			so.FindProperty("_enterStage").intValue = (int)DifficultyLevel.level3;
-			so.FindProperty("_exitStage").intValue = (int)DifficultyLevel.level10;
+			so.FindProperty("_exitStage").intValue = (int)DifficultyLevel.level11;
 			so.FindProperty("_waitSpot").objectReferenceValue = wait;
 			so.FindProperty("_exitSpot").objectReferenceValue = exit;
 			so.FindProperty("_roomZone").stringValue = ZoneControl;

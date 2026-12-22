@@ -1,0 +1,14 @@
+# Level_Key: is it playable on the phone? Low quality, no 30 fps cap. The boss: key_boss.txt.
+level=Level_Key
+quality=low
+warmup=8
+settle=3
+measure=8
+pin=1
+mob=Toxic+Slow
+base=fps=60
+stage=p1|at=30:-3
+stage=p2|at=0:0
+stage=p2-noshadows|at=0:0,shadows=0
+stage=p3|at=-18:20
+stage=p1-crowd|at=30:-3,crowd=25

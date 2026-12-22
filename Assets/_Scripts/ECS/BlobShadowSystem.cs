@@ -44,6 +44,8 @@ namespace ECS
 				if (cull && !InView(feet))
 					continue;
 				float radius = BlobShadows.RadiusFor(mob.Config != null ? mob.Config.Prefab : mob.Value);
+				if (mob.Config is MoldBlobConfig blob) // one prefab, sizes by config
+					radius *= blob.Scale;
 				BlobShadows.Add(_matrices, feet, radius);
 			}
 			BlobShadows.Draw(_matrices);

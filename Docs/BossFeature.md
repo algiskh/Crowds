@@ -93,6 +93,14 @@ alive ones (8 with split pieces). A stun gives no blobs. Seen in Play mode (benc
 
 While it lasts `MeleeAttackerComponent` is held in `Cooldown`: no walking, no swings. Checked on the phone, except the stun.
 
+## Spilling mobs (`BossSpill`)
+
+`BossSpill` (tuning on the boss's prefab), `BossSpillComponent`, `BossSpillSystem` (after `DamageSystem`, before `MoldBlobSystem`). Every 10 % of
+health lost throws out 2 `Toxic`, while fewer than 10 of them are alive; below 25 % 10 `MoldBlobSmall` come out once. They fly out
+with a hop and count toward clearing the wave. In the same finale 2 `MoldBlobSmall` pour out of every `BossPipe` (a marker at the mouth of
+an open wall pipe, +Z = out; the Key level puts one at each of the 5 pipes of P3), and `FinaleLoot` drops around the boss: 60 × 9 mm, 16 shells,
+40 HP, a grenade. A boss killed in one hit from above 25 % skips the finale. Used by the blob boss of the Key level (Docs/MoldBlobFeature.md).
+
 ## Second phase (`Boss ▸ Rage`)
 
 From 50 % health (`RageHealth`), while the player is on the platform:

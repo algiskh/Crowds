@@ -14,6 +14,7 @@ namespace Crowds.EditorTools
 	/// - Tools ▸ Crowds ▸ Content ▸ Build Blood Blob: red clotted ball with a meat chunk and a bone, red trail (slow only),
 	///   BloodBlob → 2 BloodBlobSmall; no level spawns — it rises from blood pools (BloodPoolSettings.Blob on the
 	///   DecalsConfigHolder).
+	/// - Tools ▸ Crowds ▸ Content ▸ Build Blob Boss: the huge mold blob of "Запертая дверь" (BossId; also called by KeyLevelBuilder).
 	/// Each generates the lumpy ball mesh (noise-displaced icosphere + spots + junk, merged by PartsMerger), a mottled
 	/// texture, the trail puddle texture/material/prefab, the mob prefab (from Mob.prefab: Body ▸ Ball instead of the
 	/// skinned model, sphere collider), configs, MobConfigHolder entries; both import the squelch sound
@@ -73,7 +74,7 @@ namespace Crowds.EditorTools
 			Spot = new Color(0.78f, 0.86f, 0.42f), SpotEmission = new Color(0.12f, 0.16f, 0.02f), SpotSmoothness = 0.3f,
 			TrailCentre = new Color(0.5f, 0.75f, 0.14f), TrailRim = new Color(0.26f, 0.38f, 0.07f),
 			TrailSpeck = new Color(0.78f, 0.92f, 0.35f),
-			Junk = Junk.Mold, Toxic = true, DeathEffect = "zombie_dead_poison",
+			Junk = Junk.Mold, Toxic = true, DeathEffect = CombatSoundSetup.MoldBlobDeath,
 			Big = (240f, 2.2f, 12f), Small = (70f, 3.4f, 6f), SmallGasRadius = 1.6f,
 		};
 
@@ -85,7 +86,7 @@ namespace Crowds.EditorTools
 			Spot = new Color(0.22f, 0.02f, 0.03f), SpotEmission = Color.black, SpotSmoothness = 0.85f, // dark clots
 			TrailCentre = new Color(0.55f, 0.03f, 0.03f), TrailRim = new Color(0.28f, 0.0f, 0.01f),
 			TrailSpeck = new Color(0.7f, 0.1f, 0.08f),
-			Junk = Junk.Meat, Toxic = false, DeathEffect = "zombie_dead",
+			Junk = Junk.Meat, Toxic = false, DeathEffect = CombatSoundSetup.BloodBlobDeath,
 			Big = (200f, 2.4f, 10f), Small = (60f, 3.6f, 5f), SmallGasRadius = 1.2f,
 		};
 
@@ -123,6 +124,160 @@ namespace Crowds.EditorTools
 			Debug.Log($"{Log} {BloodBigId} + {BloodSmallId} built; assigned to {holders} blood pool setting(s).");
 		}
 
+		internal const string BossId = "MoldBlobBoss";
+		private const string BossPrefabPath = "Assets/_Prefabs/Mobs/MoldBlobBoss.prefab", BossConfigPath = "Assets/_Data/Mobs/MoldBlobBoss.asset";
+		private const float BossScale = 3.2f; // Ø 3.5 m
+		private const float BossFlatten = 0.65f; // 2.3 m high
+
+		/// <summary>
+		/// The mold blob grown huge: MoldBlob.prefab + Boss + BossSpill (toxic zombies as it loses health, small blobs at the end),
+		/// oily skin, sagging (Flatten), with helmets, small dumpsters and toxic waste bags stuck in it (<see cref="BlobJunk"/>), surfaces for a
+		/// while (MoldBlobConfig.RiseTime). At 25 % health also blobs out of the pipes and supplies (BossSpill). Its platform is <paramref name="zone"/>.
+		/// </summary>
+		internal static MoldBlobConfig BuildBoss(string zone)
+		{
+			if (AssetDatabase.LoadAssetAtPath<GameObject>(Mold.Prefab) == null)
+				BuildVariant(Mold);
+			var albedo = AssetDatabase.LoadAssetAtPath<Texture2D>($"{Mold.Folder}/{Mold.Name}_Albedo.png");
+			var skin = LitMaterial($"{Mold.Folder}/{Mold.Name}_Boss.mat", new Color(0.62f, 0.66f, 0.55f), albedo, 0.86f, 0.1f, new Color(0.02f, 0.05f, 0.01f));
+			var plain = AssetDatabase.LoadAssetAtPath<Material>($"{Mold.Folder}/{Mold.Name}.mat");
+
+			var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Mold.Prefab));
+			GameObject prefab;
+			try
+			{
+				go.name = BossId;
+				foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+					if (System.Array.IndexOf(r.sharedMaterials, plain) >= 0)
+						r.sharedMaterials = System.Array.ConvertAll(r.sharedMaterials, m => m == plain ? skin : m);
+				go.transform.Find("Collider").localPosition = new Vector3(0f, Radius * BossFlatten, 0f);
+				BossJunk(go.transform);
+				var boss = go.AddComponent<Boss>();
+				KeyLevelBuilder.SetField(boss, "_displayName", "Большой засор");
+				KeyLevelBuilder.SetField(boss, "_zoneId", zone);
+				KeyLevelBuilder.SetField(boss, "_rageHealth", 0f);
+				var spill = go.AddComponent<BossSpill>();
+				KeyLevelBuilder.SetField(spill, "_mob", AssetDatabase.LoadAssetAtPath<MobConfig>("Assets/_Data/Mobs/Toxic.asset"));
+				KeyLevelBuilder.SetField(spill, "_finale", AssetDatabase.LoadAssetAtPath<MobConfig>(Mold.SmallConfig));
+				KeyLevelBuilder.SetField(spill, "_pipeMob", AssetDatabase.LoadAssetAtPath<MobConfig>(Mold.SmallConfig));
+				KeyLevelBuilder.SetField(spill, "_finaleLoot", new[]
+				{
+					KeyLevelBuilder.Ammo(Caliber.Mm9, 60), KeyLevelBuilder.Ammo(Caliber.Gauge12, 16), KeyLevelBuilder.Health(40), KeyLevelBuilder.Grenade(),
+				});
+				KeyLevelBuilder.SetField(spill, "_effectId", Mold.DeathEffect);
+				prefab = PrefabUtility.SaveAsPrefabAsset(go, BossPrefabPath);
+			}
+			finally
+			{
+				Object.DestroyImmediate(go);
+			}
+
+			var trail = AssetDatabase.LoadAssetAtPath<GameObject>(Mold.TrailPrefab).GetComponent<MoldTrail>();
+			// hitRadius: see BuildVariant (0.45 × 3.2 + 0.5 = 1.94).
+			var config = Config(Mold, BossConfigPath, BossId, prefab, trail, (3500f, 1.7f, 20f), BossScale, hitRadius: 2.2f,
+				wobble: 0.1f, stride: 3f, splitInto: null, popGas: true);
+			var so = new SerializedObject(config);
+			so.FindProperty("_hitCooldown").floatValue = 0.9f;
+			so.FindProperty("_flatten").floatValue = BossFlatten;
+			so.FindProperty("_riseTime").floatValue = 2.6f;
+			so.FindProperty("_gasRadius").floatValue = 3.2f;
+			so.FindProperty("_gasLifetime").floatValue = 4f;
+			so.FindProperty("_deathSplashes").intValue = 6;
+			so.FindProperty("_possibleLoots").arraySize = 0;
+			so.ApplyModifiedPropertiesWithoutUndo();
+			EditorUtility.SetDirty(config);
+			EliteGrenadierRevolverBuilder.AddToArray(MobHolderPath, "_mobConfigs", config);
+			AssetDatabase.SaveAssets();
+			return config;
+		}
+
+		// What the plant has flushed: each piece is one renderer, sunk into the ball by some metres of its height.
+		private static void BossJunk(Transform root)
+		{
+			const string prefabs = "Assets/_Prefabs/";
+			var holder = new GameObject("Junk").transform;
+			holder.SetParent(root, false);
+			holder.localPosition = new Vector3(0f, Radius, 0f); // = the centre of the unsquashed ball
+			var pieces = new List<Transform>();
+
+			// scale: of the model in metres; the holder is under the root, scaled by BossScale.
+			void Stick(GameObject model, Vector3 dir, float yaw, float tilt, float scale, float sunk)
+			{
+				dir = dir.normalized;
+				var piece = new GameObject(model.name).transform;
+				piece.SetParent(holder, false);
+				model.transform.SetParent(piece, false);
+				model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+				var bounds = model.GetComponent<MeshFilter>().sharedMesh.bounds;
+				model.transform.localPosition = new Vector3(-bounds.center.x, -bounds.min.y - sunk / scale, -bounds.center.z);
+				var renderer = model.GetComponent<MeshRenderer>();
+				renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+				renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes;
+				piece.localScale = Vector3.one * (scale / BossScale);
+				piece.SetLocalPositionAndRotation(OnSurface(Mold.Seed, dir, 0f), Quaternion.FromToRotation(Vector3.up, dir) * Quaternion.Euler(tilt, yaw, 0f));
+				pieces.Add(piece);
+			}
+
+			// The renderer of a prefab as an object of its own, without the prefab's components.
+			GameObject Copy(string path, string child)
+			{
+				var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabs + path);
+				var source = prefab == null ? null : (child == null ? prefab.transform : prefab.transform.Find(child))?.GetComponentInChildren<MeshRenderer>(true);
+				if (source == null)
+				{
+					Debug.LogWarning($"{Log} {prefabs}{path} not found: the boss goes without it.");
+					return null;
+				}
+				var copy = new GameObject(prefab.name);
+				copy.AddComponent<MeshFilter>().sharedMesh = source.GetComponent<MeshFilter>().sharedMesh;
+				copy.AddComponent<MeshRenderer>().sharedMaterials = source.sharedMaterials;
+				return copy;
+			}
+
+			foreach (var (path, child, dir, yaw, tilt, scale, sunk) in new[]
+			         {
+				         ("Headwear/HardHat_Construction.prefab", (string)null, new Vector3(0.3f, 1f, -0.5f), 40f, 20f, 1.4f, 0.06f),
+				         ("Headwear/HardHat_Construction.prefab", null, new Vector3(-0.8f, -0.5f, 0.3f), 160f, -25f, 1.4f, 0.06f),
+				         ("Headwear/Helmet_PASGT.prefab", null, new Vector3(-0.6f, 0.4f, 0.8f), 250f, 15f, 1.4f, 0.06f),
+				         ("Breakables/Dumpster.prefab", "Intact", new Vector3(0.9f, 0.45f, 0.4f), 30f, 25f, 0.5f, 0.35f),
+				         ("Breakables/Dumpster.prefab", "Intact", new Vector3(-0.3f, -0.6f, -0.9f), 110f, -20f, 0.5f, 0.35f),
+			         })
+			{
+				var model = Copy(path, child);
+				if (model != null)
+					Stick(model, dir, yaw, tilt, scale, sunk);
+			}
+
+			var meshes = new List<Mesh>();
+			var bag = new GameObject("WasteBag");
+			SuburbLevelsBuilder.WasteBag(bag, meshes, 0.34f, 0.28f, 0.82f, 3);
+			foreach (var part in bag.GetComponentsInChildren<MeshRenderer>())
+				part.transform.SetParent(bag.transform, true); // PartsMerger takes direct children only
+			PartsMerger.Merge(bag.transform, $"{Mold.Folder}/{BossId}_Bag.asset", null, ownChild: false);
+			foreach (var mesh in meshes)
+				Object.DestroyImmediate(mesh);
+			foreach (var (dir, yaw, tilt) in new[]
+			         {
+				         (new Vector3(-0.9f, 0.5f, -0.3f), 20f, 20f), (new Vector3(0.2f, 0.3f, 1f), 200f, -25f),
+				         (new Vector3(0.6f, -0.6f, -0.5f), 90f, 15f), (new Vector3(0.4f, -0.8f, 0.6f), 300f, -10f),
+			         })
+			{
+				var copy = Object.Instantiate(bag);
+				copy.name = bag.name;
+				Stick(copy, dir, yaw, tilt, 0.95f, 0.28f);
+			}
+			Object.DestroyImmediate(bag);
+
+			var junk = holder.gameObject.AddComponent<BlobJunk>();
+			KeyLevelBuilder.SetField(junk, "_body", root.Find("Body"));
+			KeyLevelBuilder.SetField(junk, "_ball", root.Find("Body/Ball"));
+			KeyLevelBuilder.SetField(junk, "_pieces", pieces.ToArray());
+			KeyLevelBuilder.SetField(junk, "_bodyRatio", BossFlatten / (1f + (1f - BossFlatten) * 0.3f)); // MoldBlobConfig.Spread
+		}
+
+		[MenuItem("Tools/Crowds/Content/Build Blob Boss")]
+		private static void BuildKeyBoss() => BuildBoss(KeyLevelBuilder.ZoneP3);
+
 		/// <summary>Batch mode: -executeMethod Crowds.EditorTools.MoldBlobBuilder.BuildFromCommandLine</summary>
 		public static void BuildFromCommandLine()
 		{
@@ -152,9 +307,11 @@ namespace Crowds.EditorTools
 			var trail = TrailPrefab(v, trailMat);
 			var prefab = BlobPrefab(v, body, spots, junkA, junkB);
 
-			var small = Config(v, v.SmallConfig, v.SmallId, prefab, trail, v.Small, scale: 0.65f, hitRadius: 0.55f,
+			// hitRadius > 0.45 × scale + 0.5: the agents of the blob and the player push each other apart at that distance,
+			// so a smaller radius never touches (the blobs did no damage).
+			var small = Config(v, v.SmallConfig, v.SmallId, prefab, trail, v.Small, scale: 0.65f, hitRadius: 1f,
 				wobble: 0.18f, stride: 0.8f, splitInto: null, popGas: true);
-			var big = Config(v, v.BigConfig, v.BigId, prefab, trail, v.Big, scale: 1.3f, hitRadius: 0.9f,
+			var big = Config(v, v.BigConfig, v.BigId, prefab, trail, v.Big, scale: 1.3f, hitRadius: 1.3f,
 				wobble: 0.14f, stride: 1.2f, splitInto: small, popGas: false);
 			EliteGrenadierRevolverBuilder.AddLoot(v.BigConfig, LootAmmo, "", 0.35f);
 			EliteGrenadierRevolverBuilder.AddLoot(v.BigConfig, LootHealth, "", 0.08f);

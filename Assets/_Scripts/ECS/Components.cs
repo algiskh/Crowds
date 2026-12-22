@@ -1625,6 +1625,12 @@ public struct EscortComponent
 	public Quaternion Facing;
 	public float Invulnerability;
 }
+
+/// <summary>A mob standing at the companion and hitting her (ECS.EscortAttackSystem).</summary>
+public struct EscortAttackerComponent
+{
+	public Scene.Animation.AnimationType Clip; // Run = left to MobSwingSystem
+}
 #endregion
 
 #region Perks
@@ -1683,6 +1689,14 @@ public struct BossTentacleComponent
 	public float Timer;      // time left in the phase
 	public float Cooldown;   // Idle: until the next strike is allowed
 	public Vector3 Direction; // strike direction (flat)
+}
+
+/// <summary>Per-entity: a boss that throws out mobs as it loses health (BossSpill view). See BossSpillSystem.</summary>
+public struct BossSpillComponent
+{
+	public BossSpill View;
+	public float NextAt;   // share of health at which the next mobs come out
+	public bool Finished;  // the finale is out
 }
 
 public enum BossChargePhase : byte

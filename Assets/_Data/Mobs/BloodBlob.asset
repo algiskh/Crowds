@@ -16,7 +16,7 @@ MonoBehaviour:
   _health: 200
   _speed: 2.4
   _damage: 10
-  _collisionRadius: 0.9
+  _collisionRadius: 1.3
   _hitCooldown: 0.6
   _prefab: {fileID: 3939239858327872026, guid: 23175c2695fff584ebddb307f4018198, type: 3}
   _possibleLoots:
@@ -38,13 +38,16 @@ MonoBehaviour:
   _targetType: 1
   _attackModifiers: []
   _damageDecals: []
-  _deathEffectId: zombie_dead
+  _deathEffectId: blob_dead_blood
   _crowdLibrary: {fileID: 0}
   _skidAnimationSpeed: 1
   _tint: {r: 1, g: 1, b: 1, a: 1}
   _scale: 1.3
   _headwear: {fileID: 0}
+  _heavyStride: 0
+  _heavySteps: []
   _deathAnimationTime: 0
+  _keepBody: 0
   _bodyRadius: 0.55
   _wobble: 0.14
   _stride: 1.2

@@ -39,15 +39,21 @@ Zones: `p1`, `p2`, `p3` (each platform, inset about 1 m from the walls) `exit` a
 
 Walls are 2.2 m high and use the Default layer. They have no colliders: the navmesh bake cuts them out, and the player's `NavMeshAgent` keeps the player on the navmesh. Every wall and every gate door carries a `BulletBlocker`, so **bullets of both teams stop on walls and closed gates**. Each hit plays `wall_spark`: the Epic Toon FX `SparkExplosion`, scaled to 0.35. The ETFX systems use Hierarchy scaling, so size, speed and spread shrink together.
 
-**Heating decor (P1 + P2).** The outer walls of P1 and P2 form one rectangle, and a single heating circuit runs inside it along the walls:
+**Heating decor (P1 + P2).** The outer walls of P1 and P2 form one rectangle, and the heating runs inside it along three of them (none on the north wall: the service door and the key gate are there):
 - Two lines: supply (rusty red, 1.55 m high) and return (steel, 1.1 m high).
-- The lines pass through the P1/P2 wall, with collars on both sides.
-- Over the key gate `g23` they climb on risers and bridge above the door.
+- From the boiler over the entrance door (risers and a bridge), along the south wall through the P1/P2 wall, up the west wall and into it at z = 9; collars where they enter a wall.
 - It is kept simple: plain runs and elbows, with no flanges, brackets or radiators.
 - One valve on the supply line near the boiler.
-- A boiler on the P1 east wall at (40.85, 5), with a flue. The loop's east run passes through it.
+- A boiler on the P1 east wall at (40.85, 5), with a flue. The pipes start in it.
 
 The `Heating` root has a `NavMeshModifier` set to Ignore From Build. The boiler sits under `Props` with no modifier, so the bake cuts it out and agents walk around it. Pipes have no colliders and don't block bullets.
+
+**Doors (`KeyLevelBuilder.Doors.cs`), scenery only.** Closed doors mark the way in (no sign; the P1 east wall at (42, 0); the heating pipes
+bridge over it) and the way out (EXIT sign, the end of the exit corridor, (−17, 48)); signs `Assets/Textures/Door_Signs.png`, drawn by `ArtSource/make_sign_textures.py`. The
+green service door of Main Street (`Town_Doors`) is in the north wall of P1 at x = 23, between the control room and the first open pipe: Jody's way to the exit.
+
+**CCTV.** `CctvCamera.prefab` × 8, small, on wall brackets 1.85 m above the floor, only on the faces the game camera sees: both sides of `g12`, `g23`, `g3n`, near the entrance and the exit. The prefab's root lies on the wall, +Z away from it. `CctvSystem` (after `MissionSystem`) turns the heads after the
+player, the lamp is red from level4, when Jody sits down at the screens.
 
 **Open wall pipes (P1, P3).** Each is a 1 m drain pipe sticking 0.8 m out of the wall at floor level: a shell, a lip, a black mouth, and a slimy puddle in front. The pipes are solid in the bake, so agents walk around them. A spawn point sits 2.4 m from the wall centre line, in front of each mouth. These are the only spawn points on P1 and P3.
 
@@ -69,7 +75,8 @@ The `Heating` root has a `NavMeshModifier` set to Ignore From Build. The boiler 
 | level7 | The key and reward loot appear, Jody speaks over the loudspeaker. | Gate `g23` is open. |
 | level8 | P3 wave 1/2: Fast + Fatman. `g23` shuts once the player is on P3. | All mobs are dead. |
 | level9 | P3 final wave: Fast + Fatman + ToxicHelmet. | All mobs are dead. |
-| level10 | Gate `g3n` opens, Jody waits in the exit corridor. | The player is in the `exit` zone. |
+| level10 | **Boss** «Большой засор» (`MoldBlobBoss`) surfaces from one of the oil slicks and spills toxic zombies; Ray: «Не зря просят не смывать всякий шлак в унитаз» (bark, `Key_Boss.asset`). Extra loot on P3. | The boss and everything it spilled are dead. |
+| level11 | Gate `g3n` opens, Jody waits in the exit corridor. | The player is in the `exit` zone. |
 | finish | — | Victory (`DifficultySystem`). |
 
 Other rules:
@@ -81,6 +88,8 @@ Other rules:
 
 ## Jody (escort NPC, reusable)
 
+**Zombies at her.** `EscortAttackSystem` (after `CorpseEatingSystem`, before `MoveSystem`): a mob that has reached her while she is a target stops, faces her and hits her standing (Slow, Fast: the arm swings of `MobSwingSystem`) or bites (toxic ones: `Eat`, or Idle, which is their biting clip). It lets go when the player is closer. Visual and movement only, the damage is still `EscortSystem.Contacts`. Melee and ranged mobs, ticks and blobs are left alone.
+
 `EscortNpc` (view + settings, on `_Prefabs/Npc/JodyEscort.prefab`, **Tools ▸ Crowds ▸ Content ▸ Build Jody Escort**) and `EscortSystem` (after `AllySystem`); the level part is `KeyLevelBuilder.Jody.cs`. Start the level alone: **Levels ▸ Play Key Level**.
 
 | State | What she does |
@@ -88,7 +97,7 @@ Other rules:
 | Working | At the lock, 300 HP, a target for mobs (`ZombieTargetComponent`); healed at every new stage |
 | Entering | From `_enterStage` (level3): walks to `_waitSpot`, no longer a target |
 | Talking | The player is in zone `control`: the `_briefing` dialogue |
-| Waiting | At the desk; from `_exitStage` (level10) she stands at `_exitSpot` |
+| Waiting | At the desk; from `_exitStage` (level11) she stands at `_exitSpot` |
 | Dead | The level is lost, the fail window says «ДЖОДИ ПОГИБЛА» (`FailWindow.Show(title)`) |
 
 Dialogues: `_Data/Dialogues/Key_*.asset`. The builder creates them once and never overwrites them: edit the assets. Walls of the room are glass above 1 m; they stop bullets at full height.
@@ -124,6 +133,7 @@ Dialogues: `_Data/Dialogues/Key_*.asset`. The builder creates them once and neve
 ## Not verified / limits
 
 - Run in Play Mode by a script that teleports the player and kills the mobs (2026-12-18): all stages, dialogues, gates, the key, Jody's death. Not played by hand: balance, Jody's health, the respawn from a checkpoint.
+- The boss stage ran in Play Mode by itself (**Debug ▸ Check Blob Boss In Play Mode**, 2026-12-20). Its balance (3500 HP) was not played by hand.
 - Wave sizes come from paper math and need tuning after a playtest. Spawn cooldowns are in the builder (`p1Waves` / `p2Waves` / `p3Waves`). The fallback ammo amount is `FallbackAmmoCount` (10).
 - Grenades and explosions ignore walls.
 - If a mob stands in a doorway when its gate re-closes, the carving obstacle can push it off the navmesh. In this script the gates close only after the waves of that platform are cleared.

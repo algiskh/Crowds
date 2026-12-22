@@ -743,6 +743,7 @@ namespace ECS
 				.Add(new AdditionalLootSpawnSystem())
 				.Add(new LevelEventSystem())
 				.Add(new MissionSystem())
+				.Add(new CctvSystem()) // security cameras turn after the player
 				.Add(new CheckpointSystem()) // saves the run at each stage start after the first; restores it after an ad respawn
 				// Mob systems
 				.Add(new MobSpawnSystem())
@@ -760,6 +761,7 @@ namespace ECS
 				.Add(new BossChargeSystem()) // mob bosses: telegraphed charge (trailer park fatman)
 				.Add(new VehicleWreckSystem()) // cars smashed by a charge: tumble off and burst
 				.Add(new CorpseEatingSystem()) // zombies eat the fallen player / allies (after the attackers, before MoveSystem)
+				.Add(new EscortAttackSystem()) // zombies at the companion (Jody) stand and hit / bite her (before MoveSystem)
 				.Add(new WaitingCrowdSystem()) // a crowd busy with something until the player has had his say (before MoveSystem)
 				.Add(new FeastSystem()) // the zombie of a FeastPoint eats until the player's lines wake it (before MoveSystem)
 				.Add(new MoveSystem())
@@ -796,6 +798,7 @@ namespace ECS
 				.Add(new GrenadeProjectileSystem())
 				.Add(new ExplosionSystem())
 				.Add(new DamageSystem())
+				.Add(new BossSpillSystem()) // a boss throws out mobs as it loses health (right after the damage)
 				.Add(new MoldBlobSystem()) // after DamageSystem: splits of blobs that died this frame
 				.Add(new FirstBiteSystem()) // reads the damage events, deleted by the next one
 				.Add(new DamageFeedbackSystem())

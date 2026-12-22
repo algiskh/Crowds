@@ -121,7 +121,9 @@ namespace ECS
 					var spawnRequestEntity = world.NewEntity();
 					ref var spawnRequest = ref spawnRequestPool.Add(spawnRequestEntity);
 					spawnRequest.Config = mobConfig;
-					spawnRequest.SpawnPoint = spawnPoint.Value.transform;
+					spawnRequest.SpawnPoint = mobConfig is MoldBlobConfig { RiseTime: > 0f }
+						? MostVisible(world, filter, spawnConfig.MobId, spawnPoint.Value.transform, playerPos, minDistance)
+						: spawnPoint.Value.transform;
 
 
 					// DifficultyTimer counts DOWN: t = 1 at the stage start (base cooldown) → 0 at its end
@@ -140,6 +142,30 @@ namespace ECS
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// A boss that surfaces for a while must be seen doing it: of all the points for this mob the one nearest to the middle of
+		/// the screen, not right at the player.
+		/// </summary>
+		private static Transform MostVisible(EcsWorld world, EcsFilter points, string mobId, Transform fallback, Vector3 playerPos, float minDistance)
+		{
+			if (!world.TryGetAsSingleton<CameraComponent>(out var camera) || camera.Value == null)
+				return fallback;
+			var pool = world.GetPool<SpawnPointComponent>();
+			float best = float.MaxValue;
+			foreach (var entity in points)
+			{
+				var point = pool.Get(entity).Value;
+				if (!System.Array.Exists(System.Linq.Enumerable.ToArray(point.SpawnConfigs), c => c.MobId == mobId) ||
+				    playerPos.DistanceTo(point.transform.position) < minDistance)
+					continue;
+				Vector3 view = camera.Value.WorldToViewportPoint(point.transform.position);
+				float off = view.z > 0f ? new Vector2(view.x - 0.5f, view.y - 0.5f).sqrMagnitude : float.MaxValue;
+				if (off < best)
+					(best, fallback) = (off, point.transform);
+			}
+			return fallback;
 		}
 
 		/// <summary>

@@ -1,0 +1,11 @@
+# Level_Key: the blob boss on the third platform, then below a quarter of his health (small blobs burst out and pour from the pipes).
+level=Level_Key
+quality=low
+warmup=8
+settle=3
+measure=8
+pin=1
+spawns=1
+base=fps=60
+stage=boss|at=-18:20,wave=level10,settle=10
+stage=boss-rage|at=-18:20,hurt=0.24,settle=2,measure=12

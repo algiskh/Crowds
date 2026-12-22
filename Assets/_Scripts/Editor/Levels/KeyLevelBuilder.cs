@@ -19,8 +19,9 @@ namespace Crowds.EditorTools
 	///                                   hatches (symmetric, double as spawn points); crates on the west side;
 	///                                   key appears after wave 2.
 	///   P3 north x[-30,-4] z[12,38]  — key gate G23 (x=-17, z=12), shuts behind the player; Fast+Fatman, last wave
-	///                                   + ToxicHelmet.
-	///   Exit     x[-20,-14] z[38,48] — gate G3N (z=38) opens after P3; reaching the exit zone wins.
+	///                                   + ToxicHelmet; then the boss, a huge mold blob
+	///                                   surfacing from an oil slick (MoldBlobBuilder.BuildBoss).
+	///   Exit     x[-20,-14] z[38,48] — gate G3N (z=38) opens after the boss; reaching the exit zone wins.
 	/// Walls and closed gates stop bullets (BulletBlocker). Ammo fallback: when the current caliber runs low and none
 	/// of it lies around, a small ammo pack drops on the player's platform (AdditionalLoot + NoAmmoAroundCondition,
 	/// zone-aware points). Spawns: P1/P3 — big open wall pipes, P2 — the sewer hatches. 3 oil slicks on P3 slow
@@ -101,6 +102,7 @@ namespace Crowds.EditorTools
 				prototype.FindPropertyRelative("_lowAmmoThreshold").intValue = 3;
 			});
 
+			MoldBlobBuilder.BuildBoss(ZoneP3);
 			var config = BuildLevelConfig(mobsCleared, inP2, atExit, g23Open, lowAmmo);
 			var levelPrefab = BuildLevelPrefab(config, hatch, key, gate, oilSlick);
 			BuildDefinition(levelPrefab);
@@ -141,7 +143,9 @@ namespace Crowds.EditorTools
 					"Насосная, волна 1/2"),
 				Wave(DifficultyLevel.level9, 50f, rest: 5f, interSpawn: 0.4f, cleared,
 					"Насосная, последняя волна"),
-				Step(DifficultyLevel.level10, 0f, new[] { atExit },
+				VenueKit.Quota(DifficultyLevel.level10, 2.5f, 0.5f, mobsCleared,
+					"Из масла лезет что-то огромное. Прочисти этот засор", (MoldBlobBuilder.BossId, 1)),
+				Step(DifficultyLevel.level11, 0f, new[] { atExit },
 					"Последние ворота открыты. Джоди ждёт у выхода"),
 				Step(DifficultyLevel.finish, 0f, null, null),
 			};
@@ -153,9 +157,13 @@ namespace Crowds.EditorTools
 			stages[6].Dialogue = KeyLines();
 			stages[6].DialogueDelay = 0.8f;
 			stages[6].DialogueAsBark = true;
-			stages[9].Dialogue = ExitLines();
-			stages[9].DialogueDelay = 0.8f;
-			stages[9].DialogueAsBark = true;
+			// The boss: said as soon as it starts to surface.
+			stages[9].NearMobId = MoldBlobBuilder.BossId;
+			stages[9].NearMobDistance = 60f;
+			stages[9].NearMobDialogue = BossLines();
+			stages[10].Dialogue = ExitLines();
+			stages[10].DialogueDelay = 0.8f;
+			stages[10].DialogueAsBark = true;
 
 			SetField(config, "_difficultyStages", stages);
 			// Ammo fallback (like the endless level): low on the current caliber and none of it around → a small pack
@@ -260,7 +268,7 @@ namespace Crowds.EditorTools
 				Gate(gate, gates, "Gate_P2_P3", new Vector3(-17, FloorY, 12), 0f, GateP2P3, LevelGate.OpenMode.WithKey,
 					DifficultyLevel.level7, KeyId, "Вторые гермоворота открыты", ZoneP3, "Гермоворота за спиной закрылись");
 				Gate(gate, gates, "Gate_North", new Vector3(-17, FloorY, 38), 0f, GateNorth, LevelGate.OpenMode.OnStage,
-					DifficultyLevel.level10, null, "Последние гермоворота открыты", null, null);
+					DifficultyLevel.level11, null, "Последние гермоворота открыты", null, null);
 
 				// --- Zones / start / exit marker ---
 				var mission = Child(root.transform, "Mission");
@@ -301,6 +309,8 @@ namespace Crowds.EditorTools
 					Ammo(Caliber.None, 25), Health(25), Grenade());
 				StageLootPoint(loot, "P3_LastWave", new Vector3(-17, FloorY, 27), DifficultyLevel.level9, 1.5f,
 					Ammo(Caliber.None, 25), Ammo(Caliber.Gauge12, 12), Health(30));
+				StageLootPoint(loot, "P3_Boss", new Vector3(-18, FloorY, 20), DifficultyLevel.level10, 2f,
+					Ammo(Caliber.None, 40), Ammo(Caliber.Gauge12, 20), Ammo(Caliber.Mm9, 60), Health(40), Grenade());
 
 				// Ammo fallback points (tag AdditionalSpawn → AdditionalLootSpawnSystem), 2 per platform; the system
 				// picks a free one inside the player's zone.
@@ -336,14 +346,24 @@ namespace Crowds.EditorTools
 				}
 
 				ControlRoom(root.transform, gates, mission, props, gate);
+				Doors(root.transform, props);
+				Cameras(root.transform);
 
-				// --- Heating: one supply/return loop along the outer walls of P1+P2, through the dividing wall ---
+				// --- Heating: supply/return along the east, south and west walls of P1+P2, through the dividing wall ---
 				BuildHeating(root.transform, props);
 
 				// --- Big open pipes (Ø1 m) in the walls of P1 and P3: mob spawns sit in front of them ---
 				int outletIndex = 0;
 				foreach (var (wall, inward) in Concat2(P1Outlets, P3Outlets))
 					Outlet(props, $"OpenPipe_{++outletIndex}", wall, inward);
+				// Those of P3 pour out blobs when the boss is nearly dead (BossSpill).
+				var pipes = Child(root.transform, "BossPipes");
+				foreach (var (wall, inward) in P3Outlets)
+				{
+					var mouth = Child(pipes, $"BossPipe_{pipes.childCount + 1}");
+					mouth.SetPositionAndRotation(wall + inward * (OutletLength + 0.45f), Quaternion.LookRotation(inward));
+					mouth.gameObject.AddComponent<BossPipe>();
+				}
 
 				// --- Oil slicks on P3 (slow the player and mobs by 25% while on them) ---
 				int slickIndex = 0;
@@ -412,6 +432,9 @@ namespace Crowds.EditorTools
 				};
 				foreach (var (wall, inward) in P3Outlets)
 					Spawn(spawns, "P3", OutletSpawnPoint(wall, inward), p3Waves);
+				// The boss surfaces from an oil slick (one the player isn't standing at: SpawnDistance).
+				foreach (var (pos, _, _, _) in P3OilSlicks)
+					Spawn(spawns, "Boss", pos, new[] { Mob(MoldBlobBuilder.BossId, 1f, (DifficultyLevel.level10, 1f)) });
 
 				// --- LevelRoot wiring ---
 				var so = new SerializedObject(levelRoot);
@@ -1110,10 +1133,10 @@ namespace Crowds.EditorTools
 
 		// ================================================================== heating pipes (P1 + P2 decor)
 
-		// The outer walls of P1+P2 form one rectangle; the heating loop runs inside it along the walls.
-		internal const float HeatX0 = -30f, HeatX1 = 42f, HeatZ0 = -12f, HeatZ1 = 12f;
-		internal const float DividerX = 14f;           // P1/P2 wall: the loop passes through it (north and south)
-		internal const float DoorG23X = -17f;          // key gate in the north wall: the pipes bridge over it
+		// The outer walls of P1+P2 form one rectangle; the heating runs inside it along three of them (none on the north wall:
+		// the service door and the key gate are there).
+		internal const float HeatX0 = -30f, HeatX1 = 42f, HeatZ0 = -12f;
+		internal const float DividerX = 14f;           // P1/P2 wall: the pipes pass through it at the south wall
 		internal const float PipeRadius = 0.085f;
 
 		internal readonly struct PipeLine
@@ -1131,9 +1154,9 @@ namespace Crowds.EditorTools
 		}
 
 		/// <summary>
-		/// Decor only (no colliders, excluded from the bake): a supply + return pipe loop around P1 and P2 — one heating
-		/// circuit fed by a boiler on the P1 east wall, passing through the P1/P2 wall (collars on both sides) and
-		/// bridging over the key gate. Kept deliberately simple: plain runs + elbows, one valve at the boiler.
+		/// Decor only (no colliders, excluded from the bake): a supply + return pipe from the boiler on the P1 east wall, over the
+		/// entrance, along the south wall through the P1/P2 wall (collars on both sides) and up the west wall, into which it goes.
+		/// Kept deliberately simple: plain runs + elbows, one valve at the boiler.
 		/// The boiler is solid (kept in the bake, so the navmesh goes around it).
 		/// </summary>
 		internal static void BuildHeating(Transform levelRoot, Transform props)
@@ -1146,42 +1169,42 @@ namespace Crowds.EditorTools
 			foreach (var line in new[] { supply, ret })
 			{
 				var lineRoot = Child(heating, line.Material == _pipeSupply ? "Supply" : "Return");
-				var points = LoopPoints(line);
-				for (int i = 0; i < points.Count; i++)
+				var points = HeatingPoints(line);
+				for (int i = 0; i < points.Count - 1; i++)
 				{
-					var a = points[i];
-					var b = points[(i + 1) % points.Count];
-					PipeSegment(lineRoot, a, b, PipeRadius, line.Material);
-					Joint(lineRoot, a, PipeRadius, line.Material);
+					PipeSegment(lineRoot, points[i], points[i + 1], PipeRadius, line.Material);
+					if (i > 0) // the first one is inside the boiler
+						Joint(lineRoot, points[i], PipeRadius, line.Material);
 				}
-				// Collars where the loop goes through the P1/P2 wall.
-				foreach (float z in new[] { HeatZ1 - line.Inset, HeatZ0 + line.Inset })
-					foreach (float side in new[] { -1f, 1f })
-						Primitive(PrimitiveType.Cylinder, "WallCollar", lineRoot, _hatchRim,
-							new Vector3(DividerX + side * (WallThickness * 0.5f + 0.03f), FloorY + line.Height, z),
-							Quaternion.Euler(0, 0, 90), new Vector3(PipeRadius * 3.2f, 0.06f, PipeRadius * 3.2f));
+				// Collars where the pipe goes through the P1/P2 wall and into the west one.
+				void Collar(float x, float z) => Primitive(PrimitiveType.Cylinder, "WallCollar", lineRoot, _hatchRim, new Vector3(x, FloorY + line.Height, z),
+					Quaternion.Euler(0, 0, 90), new Vector3(PipeRadius * 3.2f, 0.06f, PipeRadius * 3.2f));
+				foreach (float side in new[] { -1f, 1f })
+					Collar(DividerX + side * (WallThickness * 0.5f + 0.03f), HeatZ0 + line.Inset);
+				Collar(HeatX0 + WallThickness * 0.5f + 0.03f, HeatEndZ);
 			}
 
 			// One valve on the supply line next to the boiler.
-			Valve(heating, new Vector3(HeatX1 - supply.Inset, FloorY + supply.Height, 7.5f), Vector3.left);
+			Valve(heating, new Vector3(HeatX1 - supply.Inset, FloorY + supply.Height, 3.1f), Vector3.left);
 
-			Boiler(props, new Vector3(HeatX1 - 1.15f, FloorY, 5f));
+			Boiler(props, new Vector3(HeatX1 - 1.15f, FloorY, BoilerZ));
 		}
 
-		// Closed loop (clockwise from the NE corner) inset from the outer walls; on the north wall it hops over the
-		// key gate (riser → bridge → riser).
-		internal static List<Vector3> LoopPoints(PipeLine line)
+		private const float BoilerZ = 5f, HeatEndZ = 9f;
+
+		// From the boiler over the entrance (riser → bridge → riser), along the south wall, up the west wall and into it.
+		private static List<Vector3> HeatingPoints(PipeLine line)
 		{
 			float y = FloorY + line.Height, yb = FloorY + line.BridgeHeight, d = line.Inset;
-			float x0 = HeatX0 + d, x1 = HeatX1 - d, z0 = HeatZ0 + d, z1 = HeatZ1 - d;
-			float bridgeE = DoorG23X + GateWidth * 0.5f + 0.7f, bridgeW = DoorG23X - GateWidth * 0.5f - 0.7f;
+			float x0 = HeatX0 + d, x1 = HeatX1 - d, z0 = HeatZ0 + d;
+			const float door = SealedDoorWidth * 0.5f + 0.6f; // over the entrance in the east wall
 			return new List<Vector3>
 			{
-				new(x1, y, z1),
-				new(bridgeE, y, z1), new(bridgeE, yb, z1), new(bridgeW, yb, z1), new(bridgeW, y, z1),
-				new(x0, y, z1),
-				new(x0, y, z0),
+				new(x1, y, BoilerZ),
+				new(x1, y, door), new(x1, yb, door), new(x1, yb, -door), new(x1, y, -door),
 				new(x1, y, z0),
+				new(x0, y, z0),
+				new(x0, y, HeatEndZ), new(HeatX0, y, HeatEndZ),
 			};
 		}
 
@@ -1218,8 +1241,7 @@ namespace Crowds.EditorTools
 			Primitive(PrimitiveType.Cube, "Spoke2", root, _valve, Vector3.zero, Quaternion.identity, new Vector3(0.025f, 2f * r, 0.025f));
 		}
 
-		// Upright boiler on the P1 east wall: tank, dome, base, flue to the wall. The loop's east run
-		// passes through it. Solid for the navmesh bake (no NavMeshModifier) → mobs and the player walk around it.
+		// Upright boiler on the P1 east wall: tank, dome, base, flue to the wall. The pipes start in it. Solid for the navmesh bake (no NavMeshModifier) → mobs and the player walk around it.
 		internal static void Boiler(Transform parent, Vector3 floorPos)
 		{
 			var root = Child(parent, "Boiler");
@@ -1258,7 +1280,7 @@ namespace Crowds.EditorTools
 			}
 			material.enableInstancing = true;
 			AssetDatabase.CreateAsset(material, path);
-			return material;
+			return OrderSurfaces.Dress(material);
 		}
 
 		// ================================================================== generic helpers

@@ -152,6 +152,8 @@ namespace ECS
 				BossSystem.Register(world, mobEntity, boss);
 				if (mob.TryGetComponent<BossCharge>(out var charge) && mobConfig is MeleeMobConfig)
 					BossChargeSystem.Register(world, mobEntity, charge);
+				if (mob.TryGetComponent<BossSpill>(out var spill))
+					BossSpillSystem.Register(world, mobEntity, spill);
 			}
 
 			// Not needed to clear a wave (MobsClearedCondition / the "Осталось" counter skip it).

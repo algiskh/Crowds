@@ -306,6 +306,31 @@ MonoBehaviour:
     NearMobId: 
     NearMobDistance: 12
   - DifficultyLevel: 10
+    DifficultyTimer: 2.5
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 2.5
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
+    Objective: "\u0418\u0437 \u043C\u0430\u0441\u043B\u0430 \u043B\u0435\u0437\u0435\u0442
+      \u0447\u0442\u043E-\u0442\u043E \u043E\u0433\u0440\u043E\u043C\u043D\u043E\u0435.
+      \u041F\u0440\u043E\u0447\u0438\u0441\u0442\u0438 \u044D\u0442\u043E\u0442 \u0437\u0430\u0441\u043E\u0440"
+    ObjectiveTouch: 
+    MobQuota:
+    - MobId: MoldBlobBoss
+      Count: 1
+    NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 11400000, guid: da49e417f749a564e9e423690048049c, type: 2}
+    NearMobId: MoldBlobBoss
+    NearMobDistance: 60
+  - DifficultyLevel: 11
     DifficultyTimer: 0
     SpeedMultiplier: 1
     InterSpawnCooldown: 0.5
@@ -368,6 +393,7 @@ MonoBehaviour:
   _startUnarmed: 0
   _startGun: {fileID: 11400000, guid: 6fda9953d83ea0645b1428ac246dd0ae, type: 2}
   _startGunAmmo: 24
+  _firstBiteDialogue: {fileID: 0}
   references:
     version: 2
     RefIds: []

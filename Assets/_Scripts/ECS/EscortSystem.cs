@@ -7,7 +7,7 @@ namespace ECS
 	/// <summary>
 	/// The companion the player covers (<see cref="EscortNpc"/>, one per level):
 	///  • Working  — at the lock; mobs go for the nearest of her and the player (<see cref="ZombieTargetComponent.Always"/>)
-	///    and hit her by contact. Each new stage she catches her breath: full health. Her death fails the level.
+	///    and hit her by contact, standing at her (EscortAttackSystem). Each new stage she catches her breath: full health. Her death fails the level.
 	///  • Entering — from EnterStage: walks to WaitSpot, nobody's target any more.
 	///  • Talking  — the player is in the room as well: the briefing.
 	///  • Waiting  — safe until the end; at ExitStage she stands at ExitSpot.
@@ -16,7 +16,8 @@ namespace ECS
 	/// </summary>
 	public sealed class EscortSystem : IEcsInitSystem, IEcsRunSystem
 	{
-		private const float ContactSlack = 0.2f, TurnSpeed = 360f, ArriveDistance = 0.35f;
+		internal const float ContactSlack = 0.2f;
+		private const float TurnSpeed = 360f, ArriveDistance = 0.35f;
 
 		private bool _frozen;
 		private DifficultyStage _stage;

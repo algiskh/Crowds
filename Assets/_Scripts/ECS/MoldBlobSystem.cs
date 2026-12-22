@@ -14,9 +14,10 @@ namespace ECS
 	///   is dropped; it pops in, holds, then shrinks away;
 	/// - death (MoldSplitRequestComponent from DamageSystem): SplitCount smaller blobs around the corpse, or a gas cloud
 	///   (the same zone, bigger) for the smallest ones;
-	/// - sound: a squelch (MoldBlobConfig.SoundId) every clip length + SoundGap while rolling and one on death, through
-	///   SfxPlayer (clustered), at most <see cref="MaxSquelches"/> at once so a crowd of blobs doesn't eat the voices;
-	/// - grow-in: a fresh blob (split piece, blood blob rising from a pool) scales up over <see cref="GrowIn"/> s.
+	/// - sound: a squelch (MoldBlobConfig.SoundId) every clip length + SoundGap while rolling, through SfxPlayer
+	///   (clustered; the death splat is the sound of the death effect), at most <see cref="MaxSquelches"/> at once so a crowd of blobs doesn't eat the voices;
+	/// - grow-in: a fresh blob (split piece, blood blob rising from a pool) scales up over <see cref="GrowIn"/> s; one with a
+	///   RiseTime (a boss) stands still and grows from a flat puddle upward, harmless until it is out.
 	/// </summary>
 	public sealed class MoldBlobSystem : IEcsRunSystem
 	{
@@ -74,8 +75,28 @@ namespace ECS
 
 				var cfg = blob.Config;
 				var root = mob.transform;
+				float before = blob.Age;
 				blob.Age += dt;
 				float grow = blob.Age < GrowIn ? Mathf.SmoothStep(0.2f, 1f, blob.Age / GrowIn) : 1f;
+				float growY = grow;
+				if (cfg.RiseTime > 0f)
+				{
+					float k = Mathf.Clamp01(blob.Age / cfg.RiseTime);
+					grow = Mathf.Lerp(0.55f, 1f, Mathf.Sqrt(k));
+					growY = Mathf.Lerp(0.02f, 1f, Mathf.SmoothStep(0f, 1f, k));
+					bool rising = k < 1f;
+					if (before < cfg.RiseTime)
+					{
+						world.GetPool<MoveComponent>().Get(entity).Speed = rising ? 0f : cfg.Speed;
+						if (rising)
+							mobPool.Get(entity).Cooldown = 0.2f; // no contact damage yet
+					}
+					if (dt > 0f && (before <= 0f || (before < cfg.RiseTime && !rising)))
+					{
+						Squelch(cfg, root.position);
+						Splash(world, cfg, root.position + Vector3.up * 0.2f);
+					}
+				}
 
 				// Fly-out of a split piece: slides out of the corpse (kept on the navmesh) with a hop.
 				float hop = 0f;
@@ -104,8 +125,10 @@ namespace ECS
 				float amount = distance > 0.0005f ? cfg.Wobble : cfg.Wobble * 0.5f;
 				float sy = 1f - amount * s;
 				float sxz = 1f + amount * 0.6f * s;
-				blob.Body.localScale = new Vector3(sxz, sy, sxz) * grow;
-				blob.Body.localPosition = new Vector3(0f, cfg.BodyRadius * sy * grow + hop, 0f);
+				sxz *= grow * cfg.Spread;
+				sy *= growY * cfg.Flatten;
+				blob.Body.localScale = new Vector3(sxz, sy, sxz);
+				blob.Body.localPosition = new Vector3(0f, cfg.BodyRadius * sy + hop, 0f);
 
 				// Roll about the horizontal axis across the movement.
 				if (blob.Ball != null && distance > 0.0005f)
@@ -151,9 +174,14 @@ namespace ECS
 				if (cfg == null)
 					continue;
 
+				for (int i = 0; i < cfg.DeathSplashes; i++)
+				{
+					float angle = i * Mathf.PI * 2f / cfg.DeathSplashes;
+					Splash(world, cfg, request.Position + new Vector3(Mathf.Cos(angle), 0.6f, Mathf.Sin(angle)) * (cfg.BodyRadius * cfg.Scale * 0.8f));
+				}
+
 				if (cfg.PopGas && cfg.Trail != null)
 					Spawn(cfg.Trail, request.Position, cfg.GasRadius, cfg.GasLifetime);
-				Squelch(cfg, request.Position);
 
 				if (cfg.SplitInto == null || cfg.SplitCount <= 0)
 					continue;
@@ -177,6 +205,13 @@ namespace ECS
 					piece.Age = GrowIn * 0.4f; // already a bit grown: it was inside the big one
 				}
 			}
+		}
+
+		private static void Splash(EcsWorld world, MoldBlobConfig cfg, Vector3 position)
+		{
+			ref var fx = ref world.CreateSimpleEntity<RequestEffectComponent>();
+			fx.EffectId = cfg.DeathEffectId;
+			fx.Position = position;
 		}
 
 		/// <summary>The mob is not needed to clear a wave (ExtraMobComponent).</summary>
