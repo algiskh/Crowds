@@ -71,7 +71,12 @@ public class MainMenuController : MonoBehaviour
 	private Game.Settings.SettingsMenu _settingsMenu;
 	#endregion
 
+	private const int CurtainFrames = 3;          // drawn under the curtain at least
+	private const float CurtainSmoothFrame = 0.1f; // s: a frame this short = the backdrop is uploaded and compiled
+	private const float CurtainMaxWait = 3f;       // s
+
 	private GameMode _currentMode;
+	private bool _launching; // a level is being loaded: the curtain is its business now
 	private readonly List<LevelSelectButton> _buttons = new();
 	private readonly List<string> _levelIds = new();
 
@@ -92,6 +97,7 @@ public class MainMenuController : MonoBehaviour
 			_versionText.Text = $"v{Application.version}";
 		RefreshBestRun();
 		ShowMainPage();
+		LiftCurtainAsync(this.GetCancellationTokenOnDestroy()).Forget();
 
 		// Benchmark requested through bench.txt (Docs/BenchmarkFeature.md): straight into the level, no clicks.
 		if (Crowds.Bench.BenchConfig.TryConsume() && !Crowds.Bench.BenchConfig.Pending.Launched)
@@ -103,6 +109,22 @@ public class MainMenuController : MonoBehaviour
 		// The very first launch: the story intro before the menu. It leads on into the campaign by itself (LevelLauncher).
 		if (!IntroLevel.Seen && _campaignLibrary != null && _campaignLibrary.Intro != null)
 			Play(_campaignLibrary.Intro);
+	}
+
+	// After the preloader the menu comes from under the loading curtain: it goes once the 3D backdrop has been drawn and the
+	// first heavy frames (texture uploads, shaders) are over. Without a curtain (back from a level) nothing happens.
+	private async UniTaskVoid LiftCurtainAsync(System.Threading.CancellationToken token)
+	{
+		if (LoadingScreen.Instance == null)
+			return;
+		float start = Time.realtimeSinceStartup;
+		for (int frame = 0; frame < CurtainFrames ||
+		     Time.unscaledDeltaTime > CurtainSmoothFrame && Time.realtimeSinceStartup - start < CurtainMaxWait; frame++)
+			await UniTask.WaitForEndOfFrame(this, token);
+		if (_launching)
+			return;
+		BootLog.Ready("menu");
+		LoadingScreen.HideAndDestroy();
 	}
 
 	private void StartBenchmark(Crowds.Bench.BenchConfig bench)
@@ -350,6 +372,7 @@ public class MainMenuController : MonoBehaviour
 			return;
 		}
 
+		_launching = true;
 		var library = _currentMode == GameMode.Survival ? _survivalLibrary : _campaignLibrary;
 		int index = -1;
 		if (library != null)

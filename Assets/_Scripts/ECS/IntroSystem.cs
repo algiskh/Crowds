@@ -74,6 +74,7 @@ namespace ECS
 			if (dead && intro.Phase != IntroPhase.Ending)
 			{
 				Enter(ref intro, IntroPhase.Ending);
+				BootAssets.BeginCampaign(); // first launch: the preloader came here without the campaign library
 				if (_level.StormAudio != null)
 					_level.StormAudio.PlayCry(); // the soldiers go down too (DrainAllies)
 			}
@@ -319,7 +320,8 @@ namespace ECS
 			float t = Mathf.Clamp01((intro.Timer - _level.FlyOutDelay) / _level.FlyOutTime);
 			_storm = Mathf.Max(_storm, t);
 			_end.SetVeil(Color.Lerp(FogColor, IntroEndScreen.Snow, t), Mathf.SmoothStep(0f, 1f, (t - 0.45f) / 0.5f));
-			if (t >= 1f && !_endShown)
+			// On a slow phone the library may need longer than the fly-out: the veil simply stays.
+			if (t >= 1f && !_endShown && BootAssets.CampaignReady())
 			{
 				_endShown = true;
 				CheckEndSystem.RecordCampaignWin(world);

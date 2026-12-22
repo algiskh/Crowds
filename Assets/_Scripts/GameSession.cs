@@ -39,5 +39,15 @@ public static class GameSession
 		return true;
 	}
 
+	/// <summary>The library of a level that was started without the menu (<see cref="BootAssets"/>).</summary>
+	public static void AttachLibrary(LevelLibrary library)
+	{
+		int index = -1;
+		for (int i = 0; i < library.Count && index < 0; i++)
+			if (library.Get(i) == SelectedLevel)
+				index = i;
+		Select(SelectedMode, SelectedLevel, index, library);
+	}
+
 	public static void Clear() => SelectedLevel = null;
 }

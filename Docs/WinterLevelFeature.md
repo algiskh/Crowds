@@ -34,8 +34,8 @@ starts) → **Ending** (death: `FailSequenceSystem` stands aside, soldiers still
   stops and plays `AnimationType.Eat` (Toxic's "Zombie Biting" take). Only mobs whose view has the clip: Slow / SlowStrong, these two and
   FastToxic. The dead player's NavMeshAgent is switched off, so the body isn't pushed; mobs that can't reach the body through
   the crowd stand idle. Dead players no longer take contact hits.
-- **First launch**: `LevelLibrary.Intro` (campaign library, set by the level builder) is started by `MainMenuController`
-  while `IntroLevel.Seen` (PlayerPrefs `intro.v1.seen`) is unset. Delete the key to see it again. The menu's Play button skips it once any campaign level is completed.
+- **First launch**: `LevelLibrary.Intro` (campaign library, set by the level builder) is started by the preloader without loading the menu
+  (`Docs/LoadingScreenFeature.md` ▸ Preloader; by `MainMenuController` when Play mode starts from `MainMenu`) while `IntroLevel.Seen` (PlayerPrefs `intro.v1.seen`) is unset. Delete the key to see it again. The menu's Play button skips it once any campaign level is completed.
 - **Names**: Рэй (the player), Дойл (sergeant), Пит (private); the same `Speaker_Hero` speaks in the tunnel.
 
 ## What's in it

@@ -26,6 +26,23 @@ gameplay scene loads → EntryPoint.Awake:
 `Update` runs `_systems.Run()` **only after `_initialized`** — the world doesn't tick until the level
 is built.
 
+## Preloader (first scene of the build, T-008)
+
+`Assets/Scenes/Preloader.unity` = scene 0: a camera in `NeonPalette.Background` and `Boot/Preloader.cs`, no references to game assets, so
+the curtain is up right after Unity's splash (same colour, `AndroidBuild.ApplySplash`) and not after the heavy `MainMenu` has loaded.
+Built by **Tools ▸ Crowds ▸ Content ▸ Build Preloader** (`PreloaderBuilder`: scene, `Resources/Boot`, scene order, splash colour).
+
+- **Normal launch**: curtain → one drawn frame → `LoadSceneAsync(MainMenu)` with progress. `MainMenuController.LiftCurtainAsync` lifts the
+  curtain once at least 3 frames were drawn and the last one took < 0.1 s (backdrop uploaded), 3 s at most.
+- **First launch** (`IntroLevel.Seen` unset, no `bench.txt`): straight into the intro, the menu is not loaded. The level comes from
+  `Resources/Boot/Intro` (`BootAssetRef`, that level only). `GameSession.SelectedLibrary` is then empty; `IntroSystem` loads the campaign
+  library (`Resources/Boot/Campaign`, every level behind it) on the player's death and its white veil waits for it (`BootAssets`).
+  `AndroidBuild` refreshes both references from `CampaignLevelLibrary` before each build.
+- `MainMenuController` keeps its own first-launch check for Play mode started from `MainMenu`.
+- **`[Boot]` log** (`BootLog`): "preloader on screen" and "menu ready" / "level ready", seconds since engine start and, on Android, since
+  process start.
+- `LoadingScreen.Show()` during the fade-out brings the curtain back (a level started while the menu's curtain was leaving).
+
 ## Why the boot had to become async
 
 The old boot did everything in one synchronous `EntryPoint.Awake` (`LoadLevel` → `SetupSpawnData`

@@ -42,7 +42,10 @@ public sealed class LoadingScreen : MonoBehaviour
     public static void Show()
     {
         if (Instance != null)
+        {
+            Instance.CancelHide(); // a new load began while the curtain was fading out
             return;
+        }
 
         var go = new GameObject("LoadingScreen");
         DontDestroyOnLoad(go);
@@ -247,6 +250,17 @@ public sealed class LoadingScreen : MonoBehaviour
         _hiding = true;
         ApplyProgress(1f);
         StartCoroutine(FadeOutRoutine());
+    }
+
+    private void CancelHide()
+    {
+        if (!_hiding)
+            return;
+
+        StopAllCoroutines();
+        _hiding = false;
+        _group.alpha = 1f;
+        ApplyProgress(0f);
     }
 
     private IEnumerator FadeOutRoutine()

@@ -211,9 +211,10 @@ namespace ECS
 				// 5) Give a frame for the systems to work (camera positioning, etc.) and wait for the end of
 				//    the frame — the level is already rendered by the camera. Then smoothly lift the curtain.
 				await UniTask.Yield(PlayerLoopTiming.Update, token);
-				await UniTask.WaitForEndOfFrame(this, token);
+				await RenderBoundary(token);
 				completed = true;
 				LoadingScreen.HideAndDestroy();
+				BootLog.Ready("level");
 				// Benchmark run requested from the menu (bench.txt, Docs/BenchmarkFeature.md).
 				Crowds.Bench.BenchRunner.StartIfPending(_world, _player.transform);
 				Analytics.LevelStarted(_activeLevel, GameSession.SelectedMode,
@@ -234,6 +235,16 @@ namespace ECS
 			}
 		}
 
+		private UniTask RenderBoundary(CancellationToken token)
+		{
+#if UNITY_EDITOR
+			// Batch-mode Play tests do not dispatch the WaitForEndOfFrame coroutine.
+			if (Application.isBatchMode)
+				return UniTask.Yield(PlayerLoopTiming.LastPostLateUpdate, token);
+#endif
+			return UniTask.WaitForEndOfFrame(this, token);
+		}
+
 		private async UniTask WaitForShaderCompilation(CancellationToken token)
 		{
 #if UNITY_EDITOR
@@ -245,7 +256,7 @@ namespace ECS
 			while (UnityEditor.ShaderUtil.anythingCompiling && Time.realtimeSinceStartup - start < timeout)
 				await UniTask.Yield(PlayerLoopTiming.Update, token);
 			// One more rendered frame with the compiled shaders before the curtain lifts.
-			await UniTask.WaitForEndOfFrame(this, token);
+			await RenderBoundary(token);
 #else
 			await UniTask.CompletedTask;
 #endif
