@@ -1,5 +1,5 @@
 # Render toggles one by one on a still, empty scene (no level spawns, god mode), A/B twice for thermal drift.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=3
 measure=10

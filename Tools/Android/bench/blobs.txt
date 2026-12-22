@@ -1,5 +1,5 @@
 # Blob shadows visible on device? A few mobs on a ring; screenshot before they reach the player.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=6
 settle=0.3
 measure=0.5

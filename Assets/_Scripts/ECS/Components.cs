@@ -860,6 +860,7 @@ public struct RequestUILogComponent
 	public string Message;
 	// Text colour; alpha 0 (default) = the log slot's own colour.
 	public Color Color;
+	public float Lifetime; // seconds on the screen; 0 = UILogView's default
 }
 #endregion
 

@@ -1,5 +1,5 @@
 # Quick check that the bench pipeline works: Tutorial, two short stages (~40 s).
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=5
 settle=2
 measure=6

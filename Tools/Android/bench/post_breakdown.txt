@@ -1,5 +1,5 @@
 # What inside post-processing costs the frame (Tutorial, still scene): camera AA modes, then volume effects one by one.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=3
 measure=8

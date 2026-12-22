@@ -1,5 +1,5 @@
 # Current state per factor (2026-12-05): lights, decals, shadows, post, textures, resolution, then a mixed crowd.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=3
 measure=6

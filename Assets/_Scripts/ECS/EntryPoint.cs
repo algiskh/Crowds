@@ -817,6 +817,7 @@ namespace ECS
 				.Add(new GrenadeWarningSystem()) // danger circles where enemy grenades land
 				.Add(new AimVisualizerSystem())
 				.Add(new UISystem())
+				.Add(new FirstHintSystem()) // one-time hints: poisonous zombies, shield, rage (log lines)
 				.Add(new UILogSystem())
 				.Add(new MinimapSystem()) // baked pixel minimap (finite levels): player, keys, closed gates
 				.Add(new PerkSystem()) // run perks between stages (survival / Infinite Scroll): pauses for the cards

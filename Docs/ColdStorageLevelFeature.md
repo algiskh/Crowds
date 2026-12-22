@@ -20,7 +20,7 @@ Prerequisites. Each one is optional, but without it the level loses that content
 - the Key level props (gate, key, hatch, oil slick): created if missing;
 - the Mall pallets (**Build Mall Level**): crates are used in their place;
 - the street vehicles (**Build Street Vehicles**): without them the parking is empty;
-- the tutorial marker arrow (**Build Tutorial Level**): without it there is no arrow over the key;
+- the tutorial marker arrow (made by **Build Tunnel Level**): without it there is no arrow over the key;
 - the MobOnly navmesh area (**Build Hockey Level**): needed for the parking doors.
 
 ## Warehouse fridge (new prefab)

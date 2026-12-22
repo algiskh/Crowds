@@ -1,5 +1,5 @@
 # Decal budget A/B (2026-12-05): a crowd chewing on the god-mode player piles blood stains; Tutorial has no blood pools.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=2
 measure=8

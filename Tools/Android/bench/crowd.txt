@@ -1,5 +1,5 @@
 # Crowd scaling: 0 → 20 → 40 → 80 mobs around the player (god mode), then the cheap render settings with 80.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=4
 measure=10

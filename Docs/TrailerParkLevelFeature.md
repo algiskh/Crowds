@@ -1,6 +1,6 @@
 # Campaign level "Трейлер-парк" (Level_01b_TrailerPark)
 
-The first level after the tutorial: an open trailer park on grass, three waves, a boom barrier, a parking lot with a
+The sixth campaign level, after "Запертая дверь" (planned as the first after the tutorial, so its waves are light): an open trailer park on grass, three waves, a boom barrier, a parking lot with a
 boss. Plan: `Docs/tasks/T-009.md`. References: `Assets/REFs/Props/trailer*.jpg`.
 
 Built by **Tools ▸ Crowds ▸ Levels ▸ Build Trailer Park Level** (`TrailerParkLevelBuilder`, on `VenueKit`). Run

@@ -1,6 +1,6 @@
-# Low-end candidates without gameplay changes (Level_Tutorial): see-through cut off (no discard on floors/walls),
+# Low-end candidates without gameplay changes (Level_Tunnel): see-through cut off (no discard on floors/walls),
 # one mip level down, HDR off, lower render scale. Two passes (A B A B) for noise.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=3
 measure=6

@@ -1,5 +1,5 @@
 # Post on, TAA off: which part of the remaining post cost is the FSR upscale / HDR (Tutorial, still scene).
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=3
 measure=8

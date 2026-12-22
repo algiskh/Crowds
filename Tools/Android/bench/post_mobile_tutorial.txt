@@ -1,5 +1,5 @@
 # Which part of the post pass costs on mobile (2026-12-05): HDR, FXAA, volume effects, the pass itself.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=3
 measure=6

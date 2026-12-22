@@ -1,5 +1,5 @@
 # Mobile post off + MSAA (2026-12-05): new default (no post, MSAA 1) vs MSAA 2/4 vs the old post+FXAA.
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=8
 settle=3
 measure=6

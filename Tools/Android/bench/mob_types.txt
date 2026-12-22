@@ -1,5 +1,5 @@
 # Cost per mob type: +10 mobs of each type in turn (mobs stay, so each stage's delta = that type).
-level=Level_Tutorial
+level=Level_Tunnel
 warmup=6
 settle=3
 measure=6

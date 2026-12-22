@@ -65,7 +65,7 @@ namespace Crowds.EditorTools
 		private const string CardIconPath = "Assets/Sprites/Bonuses/PerkCard.png";
 		private static readonly string[] TutorialConfigs =
 		{
-			"Assets/_Data/Levels/Configs/Level_Tunnel.asset", "Assets/_Data/Levels/Configs/Level_Tutorial.asset", "Assets/_Data/Levels/Configs/Level_Tutorial2.asset",
+			"Assets/_Data/Levels/Configs/Level_Tunnel.asset",
 		};
 
 		private const string FlameIconPath = "Assets/Sprites/Perks/Flame.png"; // ArtSource/make_perk_icons.py

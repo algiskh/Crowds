@@ -6,7 +6,7 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Campaign order + menu icons — Tools ▸ Crowds ▸ Levels ▸ Update Campaign (Order + Icons). Also run at the end of the
-	/// tutorial and suburb-level builders.
+	/// level builders.
 	///  • Order: known levels by difficulty (KnownOrder: the winter intro, the tunnel, the highway, the diner, Key, the trailer park, Baseball, Mall, Hockey, Cul-de-sac, Backyards,
 	///    Main Street, Curfew, Cold Storage, Infinite Scroll as the finale) if built, then any other library entries in their current order.
 	///  • Icons: <c>Assets/Sprites/LevelIcons/&lt;Definition&gt;.png</c> (512², rendered by CampaignShots) — imported as
@@ -29,9 +29,6 @@ namespace Crowds.EditorTools
 			"Level_Winter", "Level_Tunnel", "Level_Highway", "Level_Diner", "Level_Key", "Level_TrailerPark", "Level_Baseball", "Level_Mall", "Level_Hockey",
 			"Level_CulDeSac", "Level_Backyards", "Level_MainStreet", "Level_Curfew", "Level_ColdStorage", "LevelDefinition",
 		};
-
-		// Out of the campaign: the story teaches the same on the tunnel and the highway. The levels stay in the project.
-		private static readonly string[] Retired = { "Level_Tutorial", "Level_Tutorial2" };
 
 		[MenuItem("Tools/Crowds/Levels/Update Campaign (Order + Icons)")]
 		public static void Apply()
@@ -60,7 +57,7 @@ namespace Crowds.EditorTools
 					ordered.Add(level);
 			}
 			foreach (var level in library.Levels)
-				if (level != null && !ordered.Contains(level) && System.Array.IndexOf(Retired, level.name) < 0)
+				if (level != null && !ordered.Contains(level))
 					ordered.Add(level);
 
 			var so = new SerializedObject(library);

@@ -13,7 +13,7 @@ namespace Crowds.Bench
 	/// <see cref="BenchRunner"/> then runs the stages and writes <c>files/bench/</c>. Format, one <c>key=value</c> per line,
 	/// <c>#</c> comments:
 	/// <code>
-	/// level=Level_Tutorial      # LevelDefinition asset name (campaign or survival library), or "menu"
+	/// level=Level_Tunnel        # LevelDefinition asset name (campaign or survival library), or "menu"
 	/// warmup=8                  # s after the level is ready, before the first stage
 	/// settle=3                  # s after each stage's changes, before measuring
 	/// measure=10                # s measured per stage

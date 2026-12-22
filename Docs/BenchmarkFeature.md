@@ -6,7 +6,7 @@ change something → repeat. Investigation log and past numbers: `Docs/MobilePer
 
 ## How a run works
 
-1. The host pushes a config to `/sdcard/Android/data/com.ciprosoft.crowds/files/bench.txt` and launches the app
+1. The host pushes a config to `/sdcard/Android/data/com.misharee.crowds/files/bench.txt` and launches the app
    (`Tools/Android/bench.sh`).
 2. `MainMenuController.Start` → `BenchConfig.TryConsume()` reads and **deletes** the file (the next normal launch is a
    normal game), finds the level by `LevelDefinition.Id` (asset name) in the campaign or survival library and plays it
