@@ -10,7 +10,7 @@ public interface IRewardedAdsProvider
 }
 
 /// <summary>
-/// Service-agnostic rewarded video facade (first user: the perk reroll, Docs/PerkFeature.md). No SDK yet: in the
+/// Service-agnostic rewarded video facade (first user: the perk reroll, Docs/PerkFeature.md). Android installs YandexRewarded at startup. In the
 /// Editor and development builds the default <see cref="StubRewardedAdsProvider"/> grants the reward at once and logs
 /// it, so the flow can be tested; a release build without a network gets <see cref="NoRewardedAdsProvider"/> (never
 /// ready, never rewards — no free rewards in the store build, ad buttons hide via <see cref="HasNetwork"/>).
@@ -24,6 +24,7 @@ public static class RewardedAds
 
 	private static IRewardedAdsProvider _provider = DefaultProvider();
 	private static bool _showing;
+	private static string _lastPlacement;
 
 	public static bool IsShowing => _showing;
 	/// <summary>A provider that can ever show a video is plugged in (false: release build without an ad SDK).</summary>
@@ -49,6 +50,7 @@ public static class RewardedAds
 			return;
 		}
 		_showing = true;
+		_lastPlacement = placement;
 		Analytics.Track("ad_rewarded_show", new() { ["placement"] = placement });
 		_provider.Show(placement, rewarded =>
 		{
@@ -62,6 +64,21 @@ public static class RewardedAds
 			onDone?.Invoke(rewarded);
 		});
 	}
+
+	/// <summary>
+	/// Revenue of one rewarded impression, for a provider whose network reports it (AdMob OnAdPaid, T-018): one
+	/// `ad_revenue` event next to `ad_rewarded_result`, routed to AppMetrica / AppsFlyer ad revenue when they run
+	/// (Docs/AnalyticsFeature.md ▸ Ad revenue). The placement is the one being / last shown. Don't call it for Yandex
+	/// ads while AppMetrica is active: the Yandex SDK reports its revenue to AppMetrica itself.
+	/// </summary>
+	public static void ReportRevenue(double value, string currency, string precision = null, string network = null,
+		string adUnitId = null) =>
+		Analytics.ReportAdRevenue(new AdRevenueEvent(_lastPlacement, "rewarded", value, currency, precision, network, adUnitId));
+
+	/// <summary><see cref="ReportRevenue"/> for networks that report micros (AdMob AdValue.Value).</summary>
+	public static void ReportRevenueMicros(long valueMicros, string currency, string precision = null, string network = null,
+		string adUnitId = null) =>
+		ReportRevenue(valueMicros / 1_000_000d, currency, precision, network, adUnitId);
 }
 
 /// <summary>Editor / development builds without an ad network: always ready, the reward is granted immediately.</summary>

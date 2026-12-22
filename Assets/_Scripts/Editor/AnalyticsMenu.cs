@@ -24,5 +24,29 @@ namespace Crowds.EditorTools
 			if (EditorUtility.DisplayDialog("Analytics", "Forget the local analytics stats and install id?", "Reset", "Cancel"))
 				Analytics.ResetLocalData();
 		}
+
+		/// <summary>Selects Resources/AnalyticsSettings.asset (service keys, per-store switches), creating it if missing.</summary>
+		[MenuItem("Tools/Crowds/Debug/Analytics/Settings Asset")]
+		private static void SelectSettings()
+		{
+			var settings = AssetDatabase.LoadAssetAtPath<AnalyticsSettings>(AnalyticsSettings.AssetPath);
+			if (settings == null)
+			{
+				settings = ScriptableObject.CreateInstance<AnalyticsSettings>();
+				AssetDatabase.CreateAsset(settings, AnalyticsSettings.AssetPath);
+				AssetDatabase.SaveAssets();
+				Debug.Log($"[Analytics] created {AnalyticsSettings.AssetPath}: fill in the keys (empty = service off).");
+			}
+			Selection.activeObject = settings;
+			EditorGUIUtility.PingObject(settings);
+		}
+
+		/// <summary>Forgets the stored consent answer (AnalyticsConsent) on this machine.</summary>
+		[MenuItem("Tools/Crowds/Debug/Analytics/Reset Consent")]
+		private static void ResetConsent()
+		{
+			AnalyticsConsent.Reset();
+			Debug.Log("[Analytics] consent state: " + AnalyticsConsent.State);
+		}
 	}
 }

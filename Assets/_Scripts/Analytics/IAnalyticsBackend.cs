@@ -22,6 +22,56 @@ public interface IAnalyticsBackend
 	void Flush();
 }
 
+/// <summary>
+/// Optional: a backend with a dedicated ad revenue API (AppMetrica AdRevenue, AppsFlyer logAdRevenue). Backends without
+/// it get <see cref="Analytics.ReportAdRevenue"/> as a plain `ad_revenue` event.
+/// </summary>
+public interface IAdRevenueBackend
+{
+	void TrackAdRevenue(AdRevenueEvent revenue);
+}
+
+/// <summary>One paid ad impression (Docs/AnalyticsFeature.md ▸ Ad revenue).</summary>
+public readonly struct AdRevenueEvent
+{
+	/// <summary>Where the ad was shown: perk_reroll, checkpoint_respawn…</summary>
+	public readonly string Placement;
+	/// <summary>Ad format: rewarded.</summary>
+	public readonly string Format;
+	/// <summary>Revenue in currency units (not micros).</summary>
+	public readonly double Value;
+	/// <summary>ISO 4217 code: USD, RUB…</summary>
+	public readonly string Currency;
+	/// <summary>How exact the value is, as the network reports it (AdMob: estimated / publisher_provided / precise).</summary>
+	public readonly string Precision;
+	public readonly string Network;
+	public readonly string AdUnitId;
+
+	public AdRevenueEvent(string placement, string format, double value, string currency, string precision = null,
+		string network = null, string adUnitId = null)
+	{
+		Placement = placement ?? string.Empty;
+		Format = format ?? string.Empty;
+		Value = value;
+		Currency = currency;
+		Precision = precision;
+		Network = network;
+		AdUnitId = adUnitId;
+	}
+
+	/// <summary>The `ad_revenue` event parameters for backends without an ad revenue API.</summary>
+	public Dictionary<string, object> ToParameters() => new()
+	{
+		["placement"] = Placement,
+		["format"] = Format,
+		["value"] = Value,
+		["currency"] = Currency ?? string.Empty,
+		["precision"] = Precision ?? string.Empty,
+		["network"] = Network ?? string.Empty,
+		["ad_unit"] = AdUnitId ?? string.Empty,
+	};
+}
+
 /// <summary>Prints every event to the Console — the default in the Editor and development builds.</summary>
 public sealed class ConsoleAnalyticsBackend : IAnalyticsBackend
 {

@@ -115,6 +115,9 @@ public static class Analytics
 
 		StartSession();
 		AnalyticsLifecycle.Create();
+
+		// AppMetrica / AppsFlyer for this store, when keys, SDK and consent allow (the events above are replayed to them).
+		AnalyticsServices.Register();
 	}
 
 	private static double Now => Time.realtimeSinceStartupAsDouble;
@@ -387,6 +390,33 @@ public static class Analytics
 		backend.SetUserProperty("launches", _stats.Launches.ToString());
 		backend.SetUserProperty("campaign_furthest", (_stats.FurthestCampaignIndex + 1).ToString());
 		backend.SetUserProperty("longest_session_s", ((int)_stats.LongestSessionSeconds).ToString());
+		backend.SetUserProperty("store", AnalyticsServices.StoreName);
+	}
+
+	/// <summary>
+	/// A paid ad impression (the ad network's revenue callback, via <see cref="RewardedAds.ReportRevenue"/>).
+	/// Backends with an ad revenue API (<see cref="IAdRevenueBackend"/>) get it there, the rest as an `ad_revenue` event.
+	/// Ignored for a negative / non-finite value or no currency.
+	/// </summary>
+	public static void ReportAdRevenue(AdRevenueEvent revenue)
+	{
+		if (!_booted || !(revenue.Value >= 0) || double.IsInfinity(revenue.Value) || string.IsNullOrEmpty(revenue.Currency))
+			return;
+		Dictionary<string, object> parameters = null;
+		foreach (var backend in Backends)
+		{
+			try
+			{
+				if (backend is IAdRevenueBackend adRevenue)
+					adRevenue.TrackAdRevenue(revenue);
+				else
+					backend.Track("ad_revenue", parameters ??= revenue.ToParameters());
+			}
+			catch (Exception e)
+			{
+				Debug.LogWarning($"[Analytics] {backend.GetType().Name}.TrackAdRevenue failed: {e.Message}");
+			}
+		}
 	}
 
 	private static string ModeName(GameMode mode) => mode == GameMode.Survival ? "survival" : "campaign";
