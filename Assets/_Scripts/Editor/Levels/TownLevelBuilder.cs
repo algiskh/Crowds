@@ -110,7 +110,7 @@ namespace Crowds.EditorTools
 		private const float StencilRow = 0.25f; // Town_Stencils: 4 rows
 		private const string StencilsTexture = "Assets/Textures/Town_Stencils.png";
 		// Town_Doors / Town_Windows cells (ArtSource/make_level_textures.py DOORS / WINDOWS): width / height of each photo.
-		private static readonly float[] DoorAspects = { 0.542f, 0.459f, 0.652f, 0.525f };
+		internal static readonly float[] DoorAspects = { 0.542f, 0.459f, 0.652f, 0.525f };
 		private static readonly float[] WindowAspects = { 0.753f, 0.503f, 0.527f, 0.743f, 0.510f };
 		private const int WinShutters = 0, WinSashA = 1, WinSashB = 2, WinBoarded = 3, WinCasement = 4;
 		internal static Material _chainLink, _postMetal;
@@ -131,6 +131,7 @@ namespace Crowds.EditorTools
 			LevelRenderOptimizer.Optimize(PrefabPath); // shadows off on flat/tiny, static merge, minimap
 			FootstepSurfaceBaker.Bake(PrefabPath); // asphalt / concrete / dirt
 			TireTracks.Apply(PrefabPath);
+			WallArt.Apply(PrefabPath); // graffiti, posters
 			TruckCargo.Apply(PrefabPath);
 			CampaignSetup.Apply();
 			AssetDatabase.SaveAssets();
@@ -1101,7 +1102,7 @@ namespace Crowds.EditorTools
 		}
 
 		// Quad from a one-row atlas of <paramref name="cells"/> equal cells (Town_Doors / Town_Windows).
-		private static void AtlasQuad(Transform t, Material material, Vector3 o, Vector3 a, Vector3 n, float s, float y, float d,
+		internal static void AtlasQuad(Transform t, Material material, Vector3 o, Vector3 a, Vector3 n, float s, float y, float d,
 			float w, float h, int cell, int cells)
 		{
 			Quad(t, material == _doorsAtlas ? "Door" : "Window", material, new Rect((float)cell / cells, 0f, 1f / cells, 1f),
@@ -1477,7 +1478,7 @@ namespace Crowds.EditorTools
 		}
 
 		// Concrete jersey barrier (2 m): wide foot + tapered top, carves and stops bullets.
-		private static void Jersey(Transform root, Transform decor, Vector2 p, float yaw)
+		internal static void Jersey(Transform root, Transform decor, Vector2 p, float yaw)
 		{
 			var rot = Quaternion.Euler(0f, yaw, 0f);
 			var c = new Vector3(p.x, FloorY, p.y);
@@ -1893,7 +1894,7 @@ namespace Crowds.EditorTools
 			LevelSurfaces.Tex(_roofTar, LevelTextures.Concrete, new Color(0.36f, 0.355f, 0.34f), 3f);
 
 			_glassShop = Mat(P + "GlassShop", new Color(0.16f, 0.2f, 0.24f), 0.2f, 0.92f, new Color(0.08f, 0.07f, 0.05f));
-			LevelSurfaces.Tex(_glassShop, LevelTextures.GlassFrosted, new Color(0.16f, 0.2f, 0.24f), 1.5f);
+			OrderSurfaces.Dress(_glassShop); // shop window picture
 			_glassWin = Mat(P + "GlassWindow", new Color(0.1f, 0.12f, 0.15f), 0.2f, 0.9f);
 			_glassLit = Mat(P + "GlassLit", new Color(0.9f, 0.75f, 0.45f), 0f, 0.6f, new Color(1.1f, 0.8f, 0.4f));
 			_frameWhite = Mat(P + "FrameWhite", new Color(0.86f, 0.85f, 0.8f), 0f, 0.3f);
@@ -1901,7 +1902,7 @@ namespace Crowds.EditorTools
 			_frameGreen = Mat(P + "FrameGreen", new Color(0.12f, 0.25f, 0.18f), 0.1f, 0.3f);
 			_doorMetal = Mat(P + "DoorMetal", new Color(0.18f, 0.3f, 0.24f), 0.5f, 0.35f);
 			_shutter = Mat(P + "Shutter", new Color(0.55f, 0.56f, 0.57f), 0.5f, 0.35f);
-			LevelTextures.Apply(_shutter, LevelTextures.MetalCorrugated, LevelTextures.TintFor(LevelTextures.MetalCorrugated, new Color(0.55f, 0.56f, 0.57f)));
+			OrderSurfaces.Dress(_shutter);
 			_awnRed = Mat(P + "AwningRed", new Color(0.62f, 0.1f, 0.1f), 0f, 0.3f);
 			_awnGreen = Mat(P + "AwningGreen", new Color(0.12f, 0.36f, 0.22f), 0f, 0.3f);
 			_awnBlue = Mat(P + "AwningBlue", new Color(0.14f, 0.26f, 0.5f), 0f, 0.3f);

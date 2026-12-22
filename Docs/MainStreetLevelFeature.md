@@ -195,3 +195,15 @@ The level works without these; each one would replace a flat colour:
 
 **Exit fence:** the exit road block (`Barricade` with `gateHalf > 0`, also Curfew) has a 2.6 m chain-link fence over the
 jersey line on both sides of the gate and along the sides of the apron.
+
+## Wall art
+
+Graffiti and torn posters on the alley walls and at the crossroads: `WallArt` (**Tools ▸ Crowds ▸ Level Tools ▸ Apply Wall
+Art**; called by the level builder after the tire tracks, safe to re-run without a rebuild).
+
+- One table per level: wall (only +X and +Z walls face the camera), wanted place, picture, size, tilt. The picture slides up
+  to 4 m along the wall to the nearest spot with bare wall behind it and nothing within 1.6 m in front; graffiti may also
+  shrink and go low, under the barred windows. No room → left out with a `[WallArt]` warning.
+- Green arrows point −X: the way through the alleys to the crossroads.
+- Atlas `Assets/Textures/Order/Wall_Art.png` (graffiti + posters, `make_order_textures.py`), one cut-out material
+  `Town_WallArt`, one mesh per 24 m of wall, no shadows, not in the navmesh.

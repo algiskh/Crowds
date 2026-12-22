@@ -903,6 +903,7 @@ namespace Crowds.EditorTools
 			mesh.CombineMeshes(subs.ToArray(), false, false);
 			mesh.RecalculateBounds();
 			foreach (var s in subs) Object.DestroyImmediate(s.mesh);
+			OrderSurfaces.FitMesh(mesh, mats);
 			mesh = SaveMesh(mesh, $"{MeshFolder}/{name}.asset");
 
 			var go = new GameObject(name);
@@ -1087,7 +1088,7 @@ namespace Crowds.EditorTools
 			m.SetFloat("_Smoothness", smoothness);
 			m.enableInstancing = true;
 			EditorUtility.SetDirty(m);
-			return m;
+			return OrderSurfaces.Dress(m);
 		}
 	}
 }

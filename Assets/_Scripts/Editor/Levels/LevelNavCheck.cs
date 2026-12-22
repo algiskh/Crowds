@@ -44,7 +44,7 @@ namespace Crowds.EditorTools
 			Debug.Log($"[LevelNavCheck]\n{report}");
 		}
 
-		private static string Check(string prefabPath, bool gatesClosed)
+		internal static string Check(string prefabPath, bool gatesClosed)
 		{
 			var sb = new StringBuilder();
 			sb.AppendLine($"level={prefabPath}");

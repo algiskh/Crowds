@@ -121,9 +121,10 @@ namespace Crowds.EditorTools
 				Debug.LogWarning($"[LevelTextures] {path} not found — the material stays untextured.");
 				return null;
 			}
-			int maxSize = path is TownSigns or TownDoors or TownWindows or TownSewer or WarningAtlas or TrashCans or TownUtility ? 1024 :
+			bool order = path.StartsWith(Folder + "/Order/"); // ordered textures (OrderSurfaces): already at their size
+			int maxSize = order ? path.EndsWith("/Wall_Art.png") ? 1024 : 512 : path is TownSigns or TownDoors or TownWindows or TownSewer or WarningAtlas or TrashCans or TownUtility ? 1024 :
 				path is Ice or Snow or CardboardMarked or Concrete or Asphalt or TileWhite or TileBroken or BrickRed or Dumpster or TireTracks ? 512 : 256;
-			var alpha = path == TireTracks ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
+			var alpha = path == TireTracks || order && path.EndsWith(".png") ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None;
 			bool dirty = importer.textureType != TextureImporterType.Default || importer.maxTextureSize != maxSize ||
 			             !importer.mipmapEnabled || importer.wrapMode != TextureWrapMode.Repeat ||
 			             importer.textureCompression != TextureImporterCompression.Compressed || importer.anisoLevel != 1 ||

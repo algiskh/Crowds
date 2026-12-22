@@ -127,6 +127,7 @@ namespace Crowds.EditorTools
 
 			// --- Field paint (one decal-receiving mesh) ---
 			PaintField(l.Root.transform);
+			RoadChapter.Stadium(l.Props);
 
 			// --- Venue outside the walls (visual) ---
 			foreach (float s in new[] { -1f, 1f })
@@ -220,6 +221,24 @@ namespace Crowds.EditorTools
 			// On-deck circles in front of the dugouts.
 			foreach (float s in new[] { -1f, 1f })
 				g.Ring(_chalk, 0.05f, new Vector2(29f, 12f * s), 0.75f, 0.85f, 24);
+			// Cleat scuffs in the clay and coaching boxes outside the foul lines.
+			var rng = new System.Random(271);
+			foreach (var patch in new[] { b1, b2, b3, mound, Home })
+			for (int i = 0; i < 38; i++)
+			{
+				var dir = Dir(rng.Next(360));
+				var at = patch + dir * (.54f + .94f * (float)rng.NextDouble());
+				g.Line(_dirtDark, .047f, at, at + dir * (.07f + .19f * (float)rng.NextDouble()), .055f);
+			}
+			foreach (float side in new[] { -1f, 1f })
+			{
+				var dir = new Vector2(-1, side).normalized;
+				var offset = new Vector2(1, side).normalized;
+				var a = Home + dir * 16 + offset * 3;
+				g.Line(_chalk, .05f, a, a + dir * 5, .09f);
+				foreach (float d in new[] {0f,5f})
+					g.Line(_chalk,.05f,a+dir*d,a+dir*d+offset*1.6f,.09f);
+			}
 			g.Build(root, $"{Name}_Paint");
 		}
 

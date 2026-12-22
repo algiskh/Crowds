@@ -921,6 +921,8 @@ namespace Crowds.EditorTools
 			Primitive(PrimitiveType.Cube, "LogoBand", vm, _vendingWhite, new Vector3(0, top, 0.78f), id, new Vector3(w - 0.08f, 0.012f, 0.16f));
 			Primitive(PrimitiveType.Cube, "Dispenser", vm, _speaker, new Vector3(-0.05f, top, -0.72f), id, new Vector3(0.6f, 0.012f, 0.22f));
 
+			OrderSurfaces.VendingFront(vm, w, h, l);
+
 			// Spilled cans (decor, ignored by the bake).
 			var cans = Child(vm, "Cans");
 			cans.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;

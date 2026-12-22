@@ -31,7 +31,7 @@ Pillow + numpy).
 **Street materials** (`LevelSurfaces.ApplyStreet`, table `StreetMaterials`;
 also run by `ApplyMaterials`, `SuburbBuilder` and `BaseballLevelBuilder`, which reset these colours): `Suburb_Asphalt`
 (Asphalt 3 m), `Suburb_Sidewalk`/`Curb`/`Driveway`/`PoolCoping`/`Soil` and `Diner_Curb` (Concrete), `Suburb_Gravel`
-(Asphalt 1.2 m), `Suburb_Brick` (Brick_Red), `Suburb_FenceWood`/`FenceWoodDark`/`PorchWood` (Wood_PaintedWhite tinted
+(Asphalt 1.2 m), `Suburb_Brick` (Brick_Red), `Suburb_PorchWood` (Wood_PaintedWhite tinted
 brown), `Suburb_ShedRed` (corrugated), `Ball_Dirt` (Concrete), `Ball_WarningTrack` (Asphalt), `Ball_Concrete`. Dinery:
 `Diner_SoundBarrier`/`Diner_BarrierCap` (Concrete 2.5/1.5 m), kitchen block `Diner_KitchenBrick`.
 
@@ -50,6 +50,39 @@ size, so the wrap is seamless. It is reset to zero in `OnDisable`, so gameplay n
 
 Tree bark: `Bark.jpg` (256, greyscale, from `REFs/Textures/bark-texture-seamless.jpg`), on `Suburb_Bark` (all suburb
 trees) and `Grave_Bark` (bare trees of Slow Swarms and the trailer park), 1.4 m per tile.
+
+## Ordered textures
+
+The 57 pictures of `Docs/TextureOrder.html` (`ArtSource/Textures/Order`) for surfaces that used to be one flat colour.
+
+1. `py -I ArtSource/make_order_textures.py [Name ...]` → `Assets/Textures/Order` (256 px; sheets 512, vending front 256×512).
+   Grey pictures get an even brightness, visible seams are blended, words are written on the posters, the rink boards and the
+   vending machine. `Paint_Road` is opaque on purpose (worn spots = dark grey): a discard is dear on phones.
+2. **Tools ▸ Crowds ▸ Level Tools ▸ Apply Ordered Textures** (`OrderSurfaces`): one table, material → texture, UV mode, metres,
+   average colour to keep. Safe to re-run after changing the table or a picture; no level rebuild needed.
+
+| UV mode | How | Used for |
+|---|---|---|
+| `World` | `_CROWDS_WORLD_UV` | seamless textures on things that stand still |
+| `Mesh` | the mesh's own UVs | cutscene boxes (UVs in metres), gates, seats, moving trucks |
+| `Box` | metric box UVs written into the mesh | URP Lit pines, shelf decks (alpha clip needs the same UVs in every pass) |
+| `Picture` | every face larger than `MinWidth` × `MinHeight` gets the whole picture upright, the rest a calm patch | windows, doors, fridges, containers, boards, awnings |
+| `Plank` | each face gets a random board of the texture | privacy fences |
+
+`Box`, `Picture` and `Plank` rewrite the UVs of baked mesh assets. Rebuilds keep the look: `LevelRenderOptimizer.Optimize`,
+`SuburbBuilder.Bake` and the cutscene builders call `FitMeshes` / `FitMesh`, and the material makers (`Mat`, `SMat`, `PMat`,
+cutscene `Lit` / `Plain`) call `Dress`.
+
+`Window_House`, `Window_Lit` and `Shop_Display` are plain panes (no frames or rooms in the picture: the frames are geometry);
+`Window_Lit` tiles. `Arena_Entrance` is cropped to the double door.
+
+Different from the order: `Shop_Display` is on `Town_GlassShop`, not on the small door and transom glass; `Mall_FreezerBody` has the wall panel, not a door; the hazard stripes are separate yellow and black boxes, so they
+got `Metal_Painted_Worn`.
+
+`Graffiti_Sheet` + `Posters_Sheet` are joined into `Wall_Art.png` and placed on Main Street by `WallArt` (`Docs/MainStreetLevelFeature.md`
+▸ Wall art).
+
+Made but not placed yet: `Hazard_Worn`, `Asphalt_Cracks`, `Floor_Stains`, `Leaves_Litter` (2×2 cells with alpha).
 
 ## Tire tracks
 

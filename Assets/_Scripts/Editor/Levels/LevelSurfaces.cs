@@ -37,8 +37,6 @@ namespace Crowds.EditorTools
 		private const float VoidPlaneDrop = 0.6f, VoidPlaneMargin = 80f;
 		internal static readonly Color VoidColor = new(0.02f, 0.02f, 0.025f, 1f);
 
-		internal const string TutorialPath = "Assets/_Prefabs/Levels/Level_00_Tutorial.prefab";
-		internal const string Tutorial2Path = "Assets/_Prefabs/Levels/Level_00b_Tutorial2.prefab";
 		internal const string KeyPath = "Assets/_Prefabs/Levels/Level_02_Key.prefab";
 		internal const string MallPath = "Assets/_Prefabs/Levels/Level_07_Mall.prefab";
 		internal const string ColdStoragePath = "Assets/_Prefabs/Levels/Level_08_ColdStorage.prefab";
@@ -59,11 +57,7 @@ namespace Crowds.EditorTools
 		{
 			// Road tunnel: its own asphalt and tiled walls stay.
 			new() { Path = TunnelLevelBuilder.PrefabPath, Floor = FloorKind.Keep, Void = true },
-			// Tutorial: the toxic lane between the two collapsed blocks (hazard bands at its ends).
-			new() { Path = TutorialPath, Floor = FloorKind.Tile, ToxicRooms = new[] { R(-76.6f, -65.4f, -5f, 5f) }, Void = true },
 			// Key: P2, the long hall with the six hatches.
-			// Tutorial 2: broken tiles in the toxic-zombie room R3.
-			new() { Path = Tutorial2Path, Floor = FloorKind.Tile, ToxicRooms = new[] { R(-120f, -84f, -5f, 5f) }, Void = true },
 			new() { Path = KeyPath, Floor = FloorKind.Tile, ToxicRooms = new[] { R(-30f, 14f, -12f, 12f) }, Void = true },
 			new() { Path = MallPath, Floor = FloorKind.StoreTile, Void = true },
 			// Cold Storage: P4, the service corridor with the hatches. P6 parking: asphalt via Cold_ParkingFloor.
@@ -126,7 +120,7 @@ namespace Crowds.EditorTools
 			_tileBroken = Mat("Surface_TileBroken", new Color(0.55f, 0.53f, 0.48f), 0f, 0.15f);
 			Tex(_tileBroken, LevelTextures.TileBroken, new Color(0.55f, 0.55f, 0.55f), 4f);
 
-			// Concrete walls (Key, Tutorial, Cold Storage) and concrete props.
+			// Concrete walls (Key, Cold Storage) and concrete props.
 			_wall = Mat("Level_Wall", new Color(0.46f, 0.45f, 0.42f), 0f, 0.15f);
 			Tex(_wall, LevelTextures.Concrete, new Color(0.46f, 0.45f, 0.42f), 3f);
 			Tex(Mat("Level_WallCap", new Color(0.30f, 0.30f, 0.29f), 0f, 0.2f), LevelTextures.Concrete,
@@ -191,8 +185,6 @@ namespace Crowds.EditorTools
 			("Assets/_Materials/Suburb/Suburb_Gravel.mat", LevelTextures.Asphalt, new Color(0.56f, 0.54f, 0.5f), 1.2f),
 			("Assets/_Materials/Suburb/Suburb_Soil.mat", LevelTextures.Concrete, new Color(0.3f, 0.24f, 0.18f), 2f),
 			("Assets/_Materials/Suburb/Suburb_Brick.mat", LevelTextures.BrickRed, new Color(0.56f, 0.26f, 0.19f), 2f),
-			("Assets/_Materials/Suburb/Suburb_FenceWood.mat", LevelTextures.WoodPaintedWhite, new Color(0.58f, 0.42f, 0.29f), 1.5f),
-			("Assets/_Materials/Suburb/Suburb_FenceWoodDark.mat", LevelTextures.WoodPaintedWhite, new Color(0.43f, 0.31f, 0.21f), 1.5f),
 			("Assets/_Materials/Suburb/Suburb_PorchWood.mat", LevelTextures.WoodPaintedWhite, new Color(0.55f, 0.45f, 0.35f), 1.5f),
 			("Assets/_Materials/Suburb/Suburb_ShedRed.mat", LevelTextures.MetalCorrugated, new Color(0.55f, 0.16f, 0.13f), 1.5f),
 			("Assets/_Materials/Suburb/Suburb_Hedge.mat", LevelTextures.Hedge, new Color(0.15f, 0.33f, 0.13f), 1.2f),

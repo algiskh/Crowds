@@ -11,8 +11,8 @@ namespace Crowds.EditorTools
 	/// Survival level "Dinery" (Level_S_Dinery) — Tools ▸ Crowds ▸ Levels ▸ Build Dinery Survival Level. A huge roadside
 	/// parking lot (130 × 100 m) walled by a concrete sound barrier, with a small chrome diner (+ lit "DINERY" roof
 	/// sign) in the middle. Rows of painted bays with parked cars (VehicleBuilder prefabs), light poles, a pylon sign,
-	/// dumpsters and crates behind the diner. Zombies walk in through ten dark alley gaps in the barrier (MobOnly
-	/// vestibules). No toxic mobs.
+	/// dumpsters and crates behind the diner. Zombies walk in through ten gaps in the barrier (MobOnly
+	/// strips of asphalt outside). No toxic mobs.
 	/// Difficulty is an endless ramp: six timed stages (8:15 in total) add heavier mobs and faster spawns, then the
 	/// "rush hour" stage never ends — the spawn rate is at its peak, Gunners/Grenadiers/FatmanStrong join and the stage
 	/// is dry (DifficultyStage.NoLootDrops: no mob drops, no ammo fallback), so the run always ends there.
@@ -42,6 +42,8 @@ namespace Crowds.EditorTools
 		private static Material _steel, _chrome, _redTrim, _windowWarm, _roof, _doorGlass;
 		private static Material _skirt, _galvanized, _canvas, _rust, _signsLit, _signsPrint, _signBulb;
 		private static Material _poleMetal, _lampGlow, _dumpster, _acUnit, _menuBoard, _awning, _kitchen;
+
+		private const float AlleyDepth = 6.5f; // the strip outside a gap: up to the second row of PineBorder
 
 		[MenuItem("Tools/Crowds/Levels/Build Dinery Survival Level")]
 		public static void Build()
@@ -138,7 +140,7 @@ namespace Crowds.EditorTools
 			var l = Begin(Name, new Rect(-LotX - 1f, -LotZ - 1f, LotX * 2f + 2f, LotZ * 2f + 2f), _asphalt);
 			var paint = new GroundPainter();
 
-			// --- Sound barrier with 10 alley gaps; a dark MobOnly vestibule behind each ---
+			// --- Sound barrier with 10 plain gaps; a MobOnly strip of asphalt to the trees behind each ---
 			const float doorW = 4f;
 			float[] longDoors = { -40f, 0f, 40f };
 			float[] shortDoors = { -25f, 25f };
@@ -154,15 +156,15 @@ namespace Crowds.EditorTools
 			var mobs = Mobs();
 			foreach (float x in longDoors)
 			{
-				Spawn(l.Spawns, "AlleyS", MobDoor(l.Props, $"Alley_S_{x:0}", V(x, -LotZ), Vector3.forward, doorW, 4.5f, 2.4f, _lineYellow), mobs);
-				Spawn(l.Spawns, "AlleyN", MobDoor(l.Props, $"Alley_N_{x:0}", V(x, LotZ), Vector3.back, doorW, 4.5f, 2.4f, _lineYellow), mobs);
+				Spawn(l.Spawns, "AlleyS", FenceGap(l.Props, $"Alley_S_{x:0}", V(x, -LotZ), Vector3.forward, doorW, AlleyDepth, _asphalt), mobs);
+				Spawn(l.Spawns, "AlleyN", FenceGap(l.Props, $"Alley_N_{x:0}", V(x, LotZ), Vector3.back, doorW, AlleyDepth, _asphalt), mobs);
 				Hatching(paint, new Vector2(x, -LotZ + 1.5f), new Vector2(0f, 1f), doorW);
 				Hatching(paint, new Vector2(x, LotZ - 1.5f), new Vector2(0f, -1f), doorW);
 			}
 			foreach (float z in shortDoors)
 			{
-				Spawn(l.Spawns, "AlleyW", MobDoor(l.Props, $"Alley_W_{z:0}", V(-LotX, z), Vector3.right, doorW, 4.5f, 2.4f, _lineYellow), mobs);
-				Spawn(l.Spawns, "AlleyE", MobDoor(l.Props, $"Alley_E_{z:0}", V(LotX, z), Vector3.left, doorW, 4.5f, 2.4f, _lineYellow), mobs);
+				Spawn(l.Spawns, "AlleyW", FenceGap(l.Props, $"Alley_W_{z:0}", V(-LotX, z), Vector3.right, doorW, AlleyDepth, _asphalt), mobs);
+				Spawn(l.Spawns, "AlleyE", FenceGap(l.Props, $"Alley_E_{z:0}", V(LotX, z), Vector3.left, doorW, AlleyDepth, _asphalt), mobs);
 				Hatching(paint, new Vector2(-LotX + 1.5f, z), new Vector2(1f, 0f), doorW);
 				Hatching(paint, new Vector2(LotX - 1.5f, z), new Vector2(-1f, 0f), doorW);
 			}

@@ -145,6 +145,7 @@ MonoBehaviour:
   _debrisVisual: {fileID: 6760415335166801484}
   _effectPoints:
   - {fileID: 5714250311462850284}
+  _onVehicle: 0
   _overrideLoot: 0
   _lootTable: []
   _lootCount: 1

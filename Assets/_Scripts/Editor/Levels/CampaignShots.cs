@@ -54,7 +54,7 @@ namespace Crowds.EditorTools
 			frame.SetPixels(pixels);
 		}
 
-		static void Shot(string id, float x, float z, float distance, float pitch = 43, float yaw = -123)
+		internal static void Shot(string id, float x, float z, float distance, float pitch = 43, float yaw = -123)
 		{
 			string name = id == "LevelDefinition" ? id : "Level_" + id;
 			var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>($"{VenueKit.DefinitionFolder}/{name}.asset");

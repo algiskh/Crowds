@@ -183,8 +183,7 @@ namespace Crowds.EditorTools
 			var mobs = StoryMobs();
 			void Alley(string side, float x, float z, Vector3 inward)
 			{
-				// A plain gap in the barrier: no frame, no hatching.
-				Spawn(l.Spawns, "Alley" + side, MobDoor(l.Props, $"Alley_{side}_{x:0}_{z:0}", V(x, z), inward, doorW, 4.5f, 2.4f, null), mobs);
+				Spawn(l.Spawns, "Alley" + side, FenceGap(l.Props, $"Alley_{side}_{x:0}_{z:0}", V(x, z), inward, doorW, AlleyDepth, _asphalt), mobs);
 			}
 			foreach (float x in longDoors)
 			{

@@ -47,5 +47,5 @@
 - `DinerProps` (**Tools ▸ Crowds ▸ Content ▸ Build Diner Props**): текстуры `Assets/Textures/Dinery` (256², `py -I ArtSource/make_dinery_textures.py`
   из `ArtSource/Textures/Dinery`; там же рисуется `Dinery_window_broken`), материалы `Assets/_Materials/Diner` (винил диванов с нормалями `Dinery_Sofa_1_Normal`, дерматин сидений и краёв спинок `Dinery_Sofa_2`, пластик столов,
   декали стекла и битых тарелок), префабы `_Prefabs/Props/Diner`: `Mug` (атлас `Dinery_mug`), `Plate`, `PlateHalf`. Кружка стоит и в К1.
-- Выходы с парковки — простые проёмы в шумозащитной стене: `VenueKit.MobDoor(..., frame: null)` без рамы, без жёлтой штриховки.
+- Выходы с парковки — простые проёмы в шумозащитной стене: `VenueKit.FenceGap`, без тёмных тамбуров, рамы и жёлтой штриховки.
 - Кровь у входа (`StoryBlood`) сдвинута с прохода к двери: в К2 Рэй подходит к ней.

@@ -40,8 +40,6 @@ namespace Crowds.EditorTools
 			"Assets/_Prefabs/Levels/Level_00_Tunnel.prefab",
 			HighwayLevelBuilder.Path,
 			DineryLevelBuilder.StoryPath,
-			"Assets/_Prefabs/Levels/Level_00_Tutorial.prefab",
-			"Assets/_Prefabs/Levels/Level_00b_Tutorial2.prefab",
 			"Assets/_Prefabs/Levels/Level_01b_TrailerPark.prefab",
 			"Assets/_Prefabs/Levels/Level_02_Key.prefab",
 			"Assets/_Prefabs/Levels/Level_03_Hockey.prefab",
@@ -110,6 +108,7 @@ namespace Crowds.EditorTools
 				int before = root.GetComponentsInChildren<MeshRenderer>(true).Length;
 				int shadowsOff = CullShadows(root);
 				int merged = Merge(root, levelName, out int groups);
+				OrderSurfaces.FitMeshes(root); // picture / box UVs of the ordered textures (Docs/LevelSurfacesFeature.md)
 				PrefabUtility.SaveAsPrefabAsset(root, path);
 				int after = root.GetComponentsInChildren<MeshRenderer>(true).Length;
 				Debug.Log($"{Log} {levelName}: renderers {before} → {after} ({merged} merged into {groups}), " +
@@ -187,14 +186,14 @@ namespace Crowds.EditorTools
 				sources.Add(r);
 			}
 
-			// Only worth it where more than one renderer ends up in a group.
+			// Only worth it where more than one renderer ends up in a group, or where a lone cube needs its own UVs.
 			int mergedSources = 0;
 			var container = $"{MeshFolder}/{levelName}_StaticMerged.asset";
 			var parent = root.transform.Find(MergedRootName);
 			var keep = new HashSet<MeshRenderer>();
 			var worth = new List<GroupKey>();
 			foreach (var key in order)
-				if (groups[key].Count > 1)
+				if (groups[key].Count > 1 || OrderSurfaces.NeedsOwnMesh(groups[key][0].mesh, key.Material))
 					worth.Add(key);
 			if (worth.Count == 0)
 				return 0;

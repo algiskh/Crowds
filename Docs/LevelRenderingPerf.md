@@ -37,7 +37,8 @@ for Hockey, Baseball and Dinery, and through `LevelSurfaces.ApplyLevel` for the 
 
    The source GameObjects stay where they were, without their MeshFilter and MeshRenderer. The merged renderers go
    under `StaticMerged`, and their meshes into `Assets/_Prefabs/Levels/Meshes/<Level>_StaticMerged.asset`. A group
-   with one renderer is left alone. The 16 m cells keep frustum culling useful.
+   with one renderer is left alone, except a lone cube whose ordered texture repeats along it (`OrderSurfaces.NeedsOwnMesh`):
+   it gets a baked mesh, because the shared cube would show one stretched picture (the 18 m rink boards). The 16 m cells keep frustum culling useful.
 
 ## Runtime
 

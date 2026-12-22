@@ -339,6 +339,27 @@ namespace Crowds.EditorTools
 			return root.TransformPoint(new Vector3(0, 0, depth * 0.6f));
 		}
 
+		/// <summary>
+		/// A plain way through a fence: no walls, no roof, only a strip of <paramref name="ground"/> on the MobOnly area from the
+		/// wall line outward (mobs come in, the player can't go out). The wall must leave the gap. Returns the spawn position at
+		/// the far end of the strip.
+		/// </summary>
+		internal static Vector3 FenceGap(Transform parent, string name, Vector3 wallPoint, Vector3 inward, float width, float depth, Material ground)
+		{
+			var root = Child(parent, name);
+			root.SetPositionAndRotation(new Vector3(wallPoint.x, FloorY, wallPoint.z), Quaternion.LookRotation(-inward));
+			float z0 = -WallThickness * 0.5f;
+			var floor = Primitive(PrimitiveType.Cube, "Floor", root, ground, new Vector3(0f, -0.04f, (z0 + depth) * 0.5f), Quaternion.identity,
+				new Vector3(width, 0.12f, depth - z0)); // down to the verge outside, which lies lower
+			var renderer = floor.GetComponent<MeshRenderer>();
+			renderer.renderingLayerMask = FloorRenderingLayers;
+			renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			var modifier = floor.AddComponent<NavMeshModifier>();
+			modifier.overrideArea = true;
+			modifier.area = HockeyLevelBuilder.MobOnlyAreaIndex;
+			return root.TransformPoint(new Vector3(0f, 0f, depth - 1f));
+		}
+
 		/// <summary>Solid prop root: carving obstacle (+ optional bullet blocker) over a local box; excluded from the bake.</summary>
 		internal static void Solid(GameObject go, Vector3 center, Vector3 size, bool blocksBullets)
 		{

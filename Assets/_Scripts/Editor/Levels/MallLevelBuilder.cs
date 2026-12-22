@@ -55,6 +55,7 @@ namespace Crowds.EditorTools
 		private static Material _floor, _wallMat, _wallTrim, _upright, _beam, _deck, _pallet, _kraft, _kraftDark, _whiteBox, _wrapBlue;
 		private static Material _redBox, _column, _guard, _paintYellow, _paintRed, _counter, _belt, _register, _freezer, _freezerGlow;
 		private static Material _forklift, _black, _cartMetal, _sign, _glass;
+		private static Material _freezerGlass, _freezerCracks; // doors that stand open: only glass, the goods are in the case
 		private static Material _freezerDead, _freezerSign, _frost, _iceFrost, _iceGlaze;
 
 		[MenuItem("Tools/Crowds/Levels/Build Mall Level")]
@@ -339,7 +340,16 @@ namespace Crowds.EditorTools
 					float a = 35f + h % 30;
 					var rot = Quaternion.Euler(0, a, 0);
 					var hinge = new Vector3(xc - w * 0.5f, 1.1f, front - 0.02f);
-					Primitive(PrimitiveType.Cube, "GlassDoorOpen", root, _freezerDead, hinge + rot * Vector3.right * (w * 0.5f), rot, new Vector3(w, 1.8f, 0.03f));
+					GlassPane(root, hinge + rot * Vector3.right * (w * 0.5f), rot, new Vector2(w, 1.8f), h / 7 % 2 == 0);
+					Primitive(PrimitiveType.Cube, "Inside", root, _black, new Vector3(xc, 1.1f, front - 0.005f), id, new Vector3(w, 1.8f, 0.01f));
+					for (int s = 0; s < 3; s++)
+					{
+						float y = 0.75f + s * 0.42f;
+						Primitive(PrimitiveType.Cube, "Shelf", root, _frost, new Vector3(xc, y, front - 0.04f), id, new Vector3(w - 0.04f, 0.03f, 0.08f));
+						for (int b = 0; b < 3; b++)
+							if (Hash(seed, i, s, b) % 3 != 0)
+								Goods(root, new Vector3(xc + (b - 1) * w * 0.31f, y + 0.13f, front - 0.05f), new Vector3(w * 0.26f, 0.22f, 0.08f), Hash(seed, i, b, s + 20));
+					}
 					Primitive(PrimitiveType.Cube, "FrostMound", root, _frost, new Vector3(xc, 0.35f, front - 0.25f), Quaternion.Euler(8f, h % 40 - 20f, 4f),
 						new Vector3(w * 0.9f, 0.7f, 0.7f));
 				}
@@ -371,6 +381,25 @@ namespace Crowds.EditorTools
 			Solid(solid.gameObject, new Vector3(0, WallCaseH * 0.5f, 0), new Vector3(len + 0.1f, WallCaseH, WallCaseDepth + 0.1f), blocksBullets: true);
 		}
 
+		// A door or a lid that stands open: a pane of frosted glass in a thin frame, whole or cracked. Local XY is its plane.
+		private static void GlassPane(Transform root, Vector3 at, Quaternion turn, Vector2 size, bool cracked)
+		{
+			const float frame = 0.05f;
+			Primitive(PrimitiveType.Cube, "Glass", root, _freezerGlass, at, turn, new Vector3(size.x - frame, size.y - frame, 0.012f));
+			if (cracked)
+				Primitive(PrimitiveType.Cube, "Cracks", root, _freezerCracks, at, turn, new Vector3(size.x - frame, size.y - frame, 0.02f));
+			foreach (float s in new[] { -0.5f, 0.5f })
+			{
+				Primitive(PrimitiveType.Cube, "FrameV", root, _freezer, at + turn * new Vector3(s * (size.x - frame), 0f, 0f), turn, new Vector3(frame, size.y, 0.035f));
+				Primitive(PrimitiveType.Cube, "FrameH", root, _freezer, at + turn * new Vector3(0f, s * (size.y - frame), 0f), turn, new Vector3(size.x - 2f * frame, frame, 0.035f));
+			}
+		}
+
+		// A frozen pack left in an open case.
+		private static void Goods(Transform root, Vector3 at, Vector3 size, int hash) =>
+			Primitive(PrimitiveType.Cube, "Pack", root, (hash % 4) switch { 0 => _whiteBox, 1 => _redBox, 2 => _wrapBlue, _ => _kraft }, at,
+				Quaternion.Euler(0f, hash % 11 - 5f, 0f), size);
+
 		// Island of back-to-back chest freezers (coffin cases) along X: glass lids, some slid open with frost bulging out.
 		private static void ChestIsland(Transform visuals, Transform solids, float z, float x0, float x1, int seed)
 		{
@@ -391,7 +420,11 @@ namespace Crowds.EditorTools
 					if (h % 4 == 1)
 					{
 						// Lid slid half open; the frost inside has grown over the rim.
-						Primitive(PrimitiveType.Cube, "LidOpen", root, _freezerDead, new Vector3(xc + cw * 0.35f, IslandH + 0.05f, zc), id, lidSize);
+						GlassPane(root, new Vector3(xc + cw * 0.35f, IslandH + 0.06f, zc), Quaternion.Euler(90f, 0f, 0f), new Vector2(lidSize.x, lidSize.z), h / 7 % 2 == 0);
+						Primitive(PrimitiveType.Cube, "Inside", root, _black, new Vector3(xc, IslandH + 0.005f, zc), id, new Vector3(lidSize.x, 0.01f, lidSize.z));
+						for (int b = 0; b < 4; b++)
+							Goods(root, new Vector3(xc + (b % 2 * 0.36f + 0.02f) * cw, IslandH + 0.015f, zc + (b / 2 - 0.5f) * lidSize.z * 0.48f),
+								new Vector3(cw * 0.28f, 0.05f, lidSize.z * 0.4f), Hash(seed, i, b, s > 0 ? 31 : 30));
 						Primitive(PrimitiveType.Cube, "FrostMound", root, _frost, new Vector3(xc - cw * 0.15f, IslandH + 0.08f, zc), Quaternion.Euler(0, h % 30 - 15f, 6f),
 							new Vector3(cw * 0.6f, 0.3f, IslandW * 0.45f));
 					}
@@ -732,6 +765,15 @@ namespace Crowds.EditorTools
 			_cartMetal = Mat("Mall_CartMetal", new Color(0.6f, 0.62f, 0.65f), 0.7f, 0.5f);
 			_sign = Mat("Mall_SignRed", new Color(0.82f, 0.1f, 0.12f), 0f, 0.4f, new Color(0.3f, 0.02f, 0.02f));
 			_freezerDead = Mat("Mall_FreezerDead", new Color(0.32f, 0.4f, 0.46f), 0.1f, 0.9f, new Color(0.05f, 0.08f, 0.1f));
+			_freezerGlass = DinerProps.Transparent(Mat("Mall_FreezerGlass", new Color(0.8f, 0.92f, 1f, 0.45f), 0f, 0.85f), false);
+			LevelTextures.Apply(_freezerGlass, LevelTextures.GlassFrosted, new Color(0.8f, 0.92f, 1f, 0.45f));
+			_freezerGlass.SetFloat("_Smoothness", 0.35f); // smoother, the sun burns a white spot in the lying lids
+			_freezerCracks = DinerProps.Transparent(Mat("Mall_FreezerCracks", Color.white, 0f, 0.15f), false);
+			// Not through LevelTextures: its import settings would drop the alpha.
+			_freezerCracks.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Windshield_Cracks.png"));
+			_freezerCracks.SetColor("_BaseColor", new Color(0.9f, 0.95f, 1f, 0.9f));
+			_freezerCracks.SetTextureScale("_BaseMap", new Vector2(0.58f, 1f)); // the square middle of the picture
+			_freezerCracks.SetTextureOffset("_BaseMap", new Vector2(0.21f, 0f));
 			_freezerSign = Mat("Mall_FreezerSignBlue", new Color(0.12f, 0.35f, 0.75f), 0f, 0.4f, new Color(0.05f, 0.15f, 0.4f));
 			_frost = Mat("Mall_Frost", new Color(0.9f, 0.95f, 1f), 0f, 0.35f, new Color(0.08f, 0.1f, 0.12f));
 			_iceFrost = Mat("Mall_IceFrost", new Color(0.78f, 0.88f, 0.95f), 0f, 0.55f);

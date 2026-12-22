@@ -56,7 +56,7 @@ namespace Crowds.EditorTools
 		private const float PointClearance = 0.7f; // spawn/loot points must be this far from obstacles
 
 		private static Material _fenceWood, _fenceWoodDark, _metalDark, _metalGalv, _poolWater, _poolWaterDeep, _poolTile;
-		private static Material _shedRed, _bark, _leaf, _leafAlt, _trampMat, _trampPad, _swingFrame, _orange, _lampGlow;
+		private static Material _shedRed, _bark, _trampMat, _trampPad, _swingFrame, _orange, _lampGlow;
 		private static Material _amberGlow, _mailBlack, _flagRed, _gravel, _signRed;
 		private static Material _hazYellow, _hazBag, _hazBlack, _hazOrange, _biohazard;
 
@@ -1297,15 +1297,25 @@ namespace Crowds.EditorTools
 			return mesh;
 		}
 
-		// Boxy tree: trunk + a cluster of turned cubes. The trunk carves the navmesh.
+		[MenuItem("Tools/Crowds/Content/Build Pine Prop")]
+		public static void RebuildTree()
+		{
+			CreateMaterials();
+			BuildTree();
+			AssetDatabase.SaveAssets();
+		}
+
+		// A pine (SoftMesh.PineShape, the wood of the other levels). The trunk carves the navmesh.
 		private static GameObject BuildTree()
 		{
 			var t = SB.Temp("Prop_Tree");
-			SB.Box(t, _bark, new Vector3(0, 1.1f, 0), new Vector3(0.38f, 2.2f, 0.38f));
-			SB.Box(t, _leaf, new Vector3(0, 3.0f, 0), new Vector3(2.9f, 1.9f, 2.9f), Quaternion.Euler(0, 15f, 0));
-			SB.Box(t, _leafAlt, new Vector3(0.3f, 4.2f, -0.2f), new Vector3(2.1f, 1.5f, 2.1f), Quaternion.Euler(0, 40f, 0));
-			SB.Box(t, _leaf, new Vector3(-0.8f, 3.4f, 0.7f), new Vector3(1.7f, 1.4f, 1.7f), Quaternion.Euler(0, -20f, 0));
-			SB.Box(t, _leafAlt, new Vector3(0.9f, 3.2f, 0.8f), new Vector3(1.5f, 1.2f, 1.5f), Quaternion.Euler(0, 5f, 0));
+			var shape = SoftMesh.PineShape(2);
+			var pine = new GameObject("Pine");
+			pine.transform.SetParent(t.transform, false);
+			pine.transform.localPosition = Vector3.down * 0.06f;
+			pine.transform.localScale = Vector3.one * 4.9f;
+			pine.AddComponent<MeshFilter>().sharedMesh = shape;
+			pine.AddComponent<MeshRenderer>().sharedMaterial = Mat("Roadside_Pine", new Color(0.105f, 0.236f, 0.184f), 0f, 0.08f);
 			return BakeProp(t, "Prop_Tree", castShadows: true, go =>
 			{
 				var o = go.AddComponent<NavMeshObstacle>();
@@ -1667,6 +1677,19 @@ namespace Crowds.EditorTools
 			return prefab;
 		}
 
+		/// <summary>One waste bag for another builder (the blob boss), standing at the origin of <paramref name="t"/>. The caller bakes it and destroys the mesh.</summary>
+		internal static void WasteBag(GameObject t, List<Mesh> meshes, float w, float d, float h, int seed)
+		{
+			static Material Saved(string name) => AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Materials/Suburb/{name}.mat");
+			if (_hazBag == null)
+				_hazBag = Saved("Suburb_HazmatBag");
+			if (_hazBlack == null)
+				_hazBlack = Saved("Suburb_HazmatBlack");
+			if (_biohazard == null)
+				_biohazard = Saved("Suburb_Biohazard");
+			Bag(t, meshes, Vector3.zero, Quaternion.identity, w, d, h, seed);
+		}
+
 		// One waste bag under t: base centre at pos, label on its local +X face.
 		private static void Bag(GameObject t, List<Mesh> meshes, Vector3 pos, Quaternion rot, float w, float d, float h, int seed)
 		{
@@ -1886,8 +1909,6 @@ namespace Crowds.EditorTools
 			_poolTile = PMat("Suburb_PoolCoping", new Color(0.9f, 0.9f, 0.86f), 0f, 0.3f);
 			_shedRed = PMat("Suburb_ShedRed", new Color(0.55f, 0.16f, 0.13f), 0f, 0.2f);
 			_bark = PMat("Suburb_Bark", new Color(0.32f, 0.22f, 0.15f), 0f, 0.05f);
-			_leaf = PMat("Suburb_Leaf", new Color(0.2f, 0.42f, 0.16f), 0f, 0.1f);
-			_leafAlt = PMat("Suburb_LeafAlt", new Color(0.28f, 0.5f, 0.2f), 0f, 0.1f);
 			_trampMat = PMat("Suburb_RubberBlack", new Color(0.06f, 0.06f, 0.07f), 0f, 0.3f);
 			_trampPad = PMat("Suburb_TrampolinePad", new Color(0.15f, 0.35f, 0.78f), 0f, 0.3f);
 			_swingFrame = PMat("Suburb_SwingFrame", new Color(0.16f, 0.45f, 0.24f), 0.4f, 0.45f);
@@ -1956,7 +1977,7 @@ namespace Crowds.EditorTools
 			}
 			m.enableInstancing = true;
 			EditorUtility.SetDirty(m);
-			return m;
+			return OrderSurfaces.Dress(m);
 		}
 	}
 }
