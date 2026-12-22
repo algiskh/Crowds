@@ -5,7 +5,7 @@ using UnityEngine.UI;
 /// <summary>
 /// UI view of the player's grenade counter.
 /// The whole widget is shown when there's at least one grenade;
-/// the numeric counter ("x3") is shown only when there's more than one grenade.
+/// the numeric counter ("x3") is shown only when there's more than one grenade; at the limit it says so ("x3 МАКС").
 /// </summary>
 public class GrenadeCounter : MonoBehaviour
 {
@@ -39,16 +39,18 @@ public class GrenadeCounter : MonoBehaviour
 			_icon.sprite = target;
 	}
 
-	public void SetCount(int count)
+	/// <param name="full">No more can be carried (world.GrenadeCapacity).</param>
+	public void SetCount(int count, bool full)
 	{
 		if (_root != null)
 			_root.SetActive(count > 0);
 
 		if (_countText != null)
 		{
-			_countText.gameObject.SetActive(count > 1);
-			if (count > 1)
-				_countText.Text = $"x{count}";
+			full &= count > 0;
+			_countText.gameObject.SetActive(count > 1 || full);
+			if (count > 1 || full)
+				_countText.Text = full ? $"x{count} МАКС" : $"x{count}";
 		}
 	}
 }

@@ -34,7 +34,10 @@ namespace ECS
 		{
 			var world = systems.GetWorld();
 			var settings = _playerConfig.Value != null ? _playerConfig.Value.MobileControls : null;
-			if (settings == null || !settings.Enabled || !MobileInput.Wanted)
+			bool wanted = settings != null && settings.Enabled && MobileInput.Wanted;
+			if (world.TryGetAsSingleton<WeaponUIViewComponent>(out var weaponView) && weaponView.Value != null)
+				weaponView.Value.SetBesidePause(wanted);
+			if (!wanted)
 			{
 				_controls?.SetVisible(false);
 				MobileInput.Enabled = false;
@@ -57,7 +60,7 @@ namespace ECS
 			var autoAim = _playerConfig.Value.AutoAim;
 			_controls.SetAimLocked(GameSettings.AutoAim && autoAim != null && autoAim.Enabled && autoAim.LockOnTouch);
 			if (world.TryGetAsSingleton<GrenadeStateComponent>(out var grenades))
-				_controls.SetGrenades(grenades.CurrentConfig != null ? grenades.Count : 0);
+				_controls.SetGrenades(grenades.CurrentConfig != null ? grenades.Count : 0, world.IsGrenadesFull());
 			// Shrapnel perk: the button shows the shrapnel grenade, as the HUD slot does on PC.
 			if (world.TryGetAsSingleton<MainHolderComponent>(out var holder) && holder.Value != null)
 				_controls.SetGrenadeIcon(world.ShrapnelGrenadeIcon(holder.Value.PerkConfigHolder, hud: true));

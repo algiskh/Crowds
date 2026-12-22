@@ -293,6 +293,9 @@ namespace ECS
 					}
 					world.CreateSimpleEntity<UpdateGrenadeViewRequestComponent>();
 					break;
+				case PerkStat.GrenadeCapacity:
+					world.CreateSimpleEntity<UpdateGrenadeViewRequestComponent>(); // the counter marks the limit
+					break;
 				case PerkStat.Shrapnel:
 					RefreshShrapnelIcons(world);
 					break;
@@ -609,6 +612,12 @@ namespace ECS
 				return int.MaxValue;
 			return Mathf.Max(1, Mathf.RoundToInt(baseCap * world.GetPerk(PerkStat.GrenadeCapacity)));
 		}
+
+		/// <summary>The player carries as many grenades as he can: the ones on the ground stay there.</summary>
+		public static bool IsGrenadesFull(this EcsWorld world) =>
+			world.TryGetAsSingleton<GrenadeStateComponent>(out var grenades) &&
+			world.TryGetAsSingleton<MainHolderComponent>(out var holder) && holder.Value != null &&
+			grenades.Count >= world.GrenadeCapacity(holder.Value.GrenadeConfigHolder);
 
 		/// <summary>
 		/// Shrapnel perk taken: the grenade icons switch to the shrapnel (pineapple) ones. Null = keep the normal icon.

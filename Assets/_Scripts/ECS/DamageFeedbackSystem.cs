@@ -8,6 +8,7 @@ namespace ECS
 	///  • a red edge vignette flashing in proportion to the hit (share of max HP; DoT ticks flash weaker);
 	///  • a permanent pulse while health is below PlayerConfig.DamageFeedback.LowHealthThreshold;
 	///  • a short camera shake on direct hits (CameraShakeSystem);
+	///  • a phone vibration on direct hits (Haptics);
 	///  • an arc at the screen edge pointing toward the hit source (RequestDamageComponent.HasSource).
 	///
 	/// Input: PlayerDamagedEventComponent entities raised by DamageSystem (one per applied hit), deleted here.
@@ -67,6 +68,7 @@ namespace ECS
 
 				if (!hit.IsPeriodic)
 				{
+					Haptics.Pulse(Mathf.Lerp(0.025f, 0.06f, strength), Mathf.Lerp(0.3f, 0.9f, strength));
 					if (settings.ShakeDuration > 0f && settings.ShakeAmplitude > 0f)
 						CameraShakeSystem.Shake(world, settings.ShakeDuration, settings.ShakeAmplitude * Mathf.Lerp(0.4f, 1f, strength));
 

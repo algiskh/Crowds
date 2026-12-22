@@ -95,6 +95,11 @@ public class MainMenuController : MonoBehaviour
 
 		if (_versionText != null)
 			_versionText.Text = $"v{Application.version}";
+		// The corners of the start page: out of the display cutout.
+		SafeAreaInset.Attach(_versionText);
+		if (_bestRunTicket != null)
+			SafeAreaInset.Attach(_bestRunTicket.transform);
+		SafeAreaInset.Attach(_mainPage.transform.Find("LanguageButton"));
 		RefreshBestRun();
 		ShowMainPage();
 		LiftCurtainAsync(this.GetCancellationTokenOnDestroy()).Forget();

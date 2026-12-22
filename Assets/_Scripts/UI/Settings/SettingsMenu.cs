@@ -30,7 +30,7 @@ namespace Game.Settings
 
 		[Title("Gameplay")]
 		[SerializeField] private SettingsToggleRow _autoAimRow;
-		private SettingsToggleRow _autoFireRow;
+		private SettingsToggleRow _autoFireRow, _vibrationRow;
 		private SettingsStepperRow _difficultyRow;
 
 		[Title("Graphics")]
@@ -61,6 +61,7 @@ namespace Game.Settings
 				_autoAimRow.Bind(() => GameSettings.AutoAim, value => GameSettings.AutoAim = value);
 
 			BuildAutoFireRow();
+			BuildVibrationRow();
 			BuildDifficultyRow();
 			BuildCameraTab();
 		}
@@ -82,6 +83,20 @@ namespace Game.Settings
 			if (hint != null && hint.TryGetComponent<UniText>(out var text))
 				text.Text = "Оружие само наводится на ближайшего врага, а правая кнопка только стреляет. С автоогнём оно и стреляет " +
 				            "само; по ящикам — только кнопкой. Без автоприцела целиться нужно правым стиком.";
+		}
+
+		// Touch devices only, the last row of the gameplay tab.
+		private void BuildVibrationRow()
+		{
+			if (_autoAimRow == null || !MobileInput.Wanted)
+				return;
+			_vibrationRow = SettingsToggleRow.Create(_autoAimRow.transform.parent, "VibrationRow", "Вибрация", ((RectTransform)_autoAimRow.transform).rect.width);
+			float height = _autoAimRow.TryGetComponent<LayoutElement>(out var aimLayout) ? aimLayout.preferredHeight : 76f;
+			if (!_vibrationRow.TryGetComponent<LayoutElement>(out var layout))
+				layout = _vibrationRow.gameObject.AddComponent<LayoutElement>();
+			layout.minHeight = layout.preferredHeight = height;
+			_vibrationRow.transform.SetAsLastSibling();
+			_vibrationRow.Bind(() => GameSettings.Vibration, value => GameSettings.Vibration = value);
 		}
 
 		// Difficulty (Docs/DifficultyFeature.md): the first row of the gameplay tab, at runtime.
@@ -241,6 +256,8 @@ namespace Game.Settings
 				_autoAimRow.Refresh();
 			if (_autoFireRow != null)
 				_autoFireRow.Refresh();
+			if (_vibrationRow != null)
+				_vibrationRow.Refresh();
 			if (_difficultyRow != null)
 				_difficultyRow.Refresh();
 			if (_qualityRow != null)

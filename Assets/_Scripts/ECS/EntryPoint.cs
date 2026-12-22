@@ -307,6 +307,7 @@ namespace ECS
 			// --- UI components ---
 			ref var weaponViewComponent = ref _world.CreateSimpleEntity<WeaponUIViewComponent>();
 			weaponViewComponent.Value = _weaponView;
+			SafeAreaInset.Attach(_weaponView);
 
 			ref var playerStatsComponent = ref _world.CreateSimpleEntity<PlayerStatsComponent>();
 			playerStatsComponent.Value = _playerStats;
@@ -547,8 +548,9 @@ namespace ECS
 
 			ref var grenadeCounterComponent = ref _world.CreateSimpleEntity<GrenadeCounterUIComponent>();
 			grenadeCounterComponent.Value = _grenadeCounter;
+			SafeAreaInset.Attach(_grenadeCounter);
 			if (_grenadeCounter != null)
-				_grenadeCounter.SetCount(grenadeState.Count);
+				_grenadeCounter.SetCount(grenadeState.Count, _world.IsGrenadesFull());
 
 			ref var grenadePool = ref _world.CreateSimpleEntity<GrenadePoolComponent>();
 			grenadePool.Value = new();

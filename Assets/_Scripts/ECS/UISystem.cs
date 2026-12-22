@@ -139,7 +139,7 @@ namespace ECS
 				if (grenadeCounter.Value != null)
 				{
 					// Touch: the grenade button shows the count and the icon (MobileControlsSystem), no HUD slot.
-					grenadeCounter.Value.SetCount(MobileInput.Wanted ? 0 : grenadeState.Count);
+					grenadeCounter.Value.SetCount(MobileInput.Wanted ? 0 : grenadeState.Count, world.IsGrenadesFull());
 					// Shrapnel perk: the counter shows the shrapnel grenade (null = the scene's normal icon).
 					var perks = world.GetAsSingleton<MainHolderComponent>().Value.PerkConfigHolder;
 					grenadeCounter.Value.SetIcon(world.ShrapnelGrenadeIcon(perks, hud: true));

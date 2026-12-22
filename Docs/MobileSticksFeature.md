@@ -61,7 +61,7 @@ of the touch zones, so a touch on a button never grabs the stick.
 | Button | Look | Action |
 | --- | --- | --- |
 | **УДАР** | Pink, bigger | `MobileInput.PressMelee` → `InputSystem` treats it like the Melee action (cooldown included). The button dims while melee is on cooldown. |
-| **ГРАНАТА** | Amber | Shows the grenade count (`×N`) and dims at zero; the HUD grenade slot is hidden on touch (`UISystem`), the shrapnel perk changes this icon instead. Holding it sets `MobileInput.ThrowHeld`, which `GrenadeThrowSystem` treats like holding Throw: charge with the landing preview, throw on release. The throw goes toward the current aim point (the auto-aim target or the stick direction). |
+| **ГРАНАТА** | Amber | Shows the grenade count (`×N`) and dims at zero, at the limit `×N МАКС` in amber; the HUD grenade slot is hidden on touch (`UISystem`), the shrapnel perk changes this icon instead. Holding it sets `MobileInput.ThrowHeld`, which `GrenadeThrowSystem` treats like holding Throw: charge with the landing preview, throw on release. The throw goes toward the current aim point (the auto-aim target or the stick direction). |
 | **ПЕРЕЗАР.** | Cyan | `MobileInput.PressReload` → `RequestReloadComponent`. Pulses (disc flashes cyan, full opacity, swells; `MobileButton.SetHighlighted`) while the magazine is at 40 % or less, there is spare ammo and no reload is running (`MobileControlsSystem.ShouldReload`). |
 
 Each button shows a white icon tinted with its colour:
@@ -110,3 +110,13 @@ All in `PlayerConfig.MobileControls` (`MobileControlsSettings`):
 - ~~A pause button on the HUD~~ — done: round **II** button in the top-right corner (`MobileControls`, `MobileInput.PressPause`/`ConsumePause` → `PauseMenuSystem`), see `Docs/CameraSettingsFeature.md`. The Android Back key also arrives as `Escape`.
 - Safe-area insets (notches).
 - A sensitivity/size option in Settings ▸ Gameplay.
+
+The weapon panel of the HUD stands 100 units further left while the touch controls are in use (`WeaponUIView.SetBesidePause`), beside the pause
+button.
+
+## Display cutout
+
+The game draws under the cutout (`androidRenderOutsideSafeArea`). `SafeAreaInset` (`UI/SafeAreaInset.cs`) moves an element anchored to a screen side
+in by the cutout on that side, live when the phone is turned round. It is on the round buttons, the scene HUD (`HudTopLeft`, weapon, grenades), the
+minimap, the left panels of the pause menu, the corners of the main menu and the skip button of cutscenes. The touch zones of the sticks stay as wide
+as the screen. A new element at a screen side: `SafeAreaInset.Attach(it)`; its parent must cover the canvas. To see it in the Editor: Device Simulator.

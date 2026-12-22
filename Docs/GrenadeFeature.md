@@ -107,7 +107,7 @@ Also: `InputActionsComponent.ThrowAction` (resolved in `InputSystem.Init`, `thro
   M67 after `Assets/REFs/Weapons/M67.png`, no pin; root = body centre, fuze +Y) is built by **Tools ▸ Crowds ▸ Content ▸ Build
   Projectile Models** (`ProjectileModelBuilder`, see `Docs/WeaponModels.md`).
 - `GrenadeAimVisualizer.cs` — `Show(Vector3 pos, float radius)` / `Hide()`; serialized `_root`, `_marker`, `_scaleMarkerToRadius` (scales marker XZ to `radius*2`).
-- `UI/GrenadeCounter.cs` — `SetCount(int)`: whole widget (`_root`) active when count>0; `_countText` (UniText `"x{n}"`) active only when count>1.
+- `UI/GrenadeCounter.cs` — `SetCount(int, bool full)`: whole widget (`_root`) active when count>0; `_countText` (UniText `"x{n}"`) active when count>1, or at the limit (`world.IsGrenadesFull()`), then `"x{n} МАКС"`.
 
 ## Unity setup checklist (prefabs/assets to author)
 

@@ -19,6 +19,9 @@ namespace ECS
 		// …and starts this far from the centre, so the bullets fan out instead of all overlapping one spot.
 		private const float SHRAPNEL_START_OFFSET = 0.25f;
 
+		// The phone vibrates for a blast this near the player, weaker with the distance.
+		private const float HAPTIC_DISTANCE = 16f;
+
 		private readonly Collider[] _overlapBuffer = new Collider[BUFFER_SIZE];
 		private readonly Dictionary<Collider, int> _mobColliderMap = new Dictionary<Collider, int>(64);
 		private readonly Dictionary<Collider, int> _breakableColliderMap = new Dictionary<Collider, int>(32);
@@ -79,6 +82,8 @@ namespace ECS
 				ref var effectRequest = ref world.CreateSimpleEntity<RequestEffectComponent>();
 				effectRequest.EffectId = string.IsNullOrEmpty(request.EffectId) ? "explosion" : request.EffectId;
 				effectRequest.Position = request.Position;
+				if (world.TryGetAsSingleton<PlayerComponent>(out var feeling) && feeling.Value != null)
+					Haptics.Pulse(0.09f, 1f - Vector3.Distance(request.Position, feeling.Value.transform.position) / HAPTIC_DISTANCE);
 
 				// --- Radial damage to mobs (MobDamageScale share) ---
 				if (request.MobDamageScale > 0f && request.Radius > 0f)

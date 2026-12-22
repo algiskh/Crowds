@@ -28,6 +28,7 @@ CameraShakeSystem(apply:true)  — last system: applies this frame's offset (the
   - Explosion: its centre.
   - DoT ticks (`ModifiersSystem`): `HasSource = false`, so no arc.
 - **Invulnerability.** Hits blocked by `PlayerConfig.HitInvulnerabilityTime` raise no event, so they get no feedback either.
+  Bullets of guns with `GunConfig.IgnoresInvulnerability` (liquidators) are never blocked.
 - **Pause.** Everything freezes: no fade and no shake.
 - **Fail sequence.** Once it starts, the overlay hides and events are dropped. The fail veil takes over.
 
@@ -73,3 +74,10 @@ The fix is to register the shake system twice:
 - `PlayerConfig`: the settings block.
 - `EntryPoint.RegisterSystems`: 3 registrations.
 - Damage sources: `CollisionSystem`, `ExplosionSystem`, `MeleeSpawnSystem`, `ModifiersSystem`.
+
+## Phone vibration
+
+`Haptics.Pulse(seconds, strength)` (`Input/Haptics.cs`, Android only): a direct hit on the player gives 25–60 ms, stronger with the damage
+(`DamageFeedbackSystem`), an explosion within 16 m 90 ms, weaker with the distance (`ExplosionSystem`). Poison ticks do not vibrate. A weaker pulse
+never cuts a stronger one. Option `GameSettings.Vibration`, on by default, shown on touch only. The never called `KeepPermission` is there so that
+Unity adds the VIBRATE permission.

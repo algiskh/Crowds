@@ -50,6 +50,7 @@ public sealed class PausePerksPanel
 		panel.raycastTarget = false;
 		_root = NeonUi.Place(panel.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(Margin, centreY),
 			new Vector2(WideColumn + Pad * 2f, 200f));
+		SafeAreaInset.Attach(_root);
 
 		_header = NeonUi.Label("Header", _root, "УЛУЧШЕНИЯ", NeonFont.Display, 24f, NeonPalette.CyanLight,
 			HorizontalAlignment.Left);

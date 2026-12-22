@@ -9,6 +9,8 @@ public sealed class HudTopLeft : MonoBehaviour
 {
 	private float _pushed;
 
+	private void Awake() => SafeAreaInset.Attach(this);
+
 	/// <summary>Moves the column down so its top sits <paramref name="pixels"/> lower (absolute, not cumulative).</summary>
 	public void PushDown(float pixels)
 	{

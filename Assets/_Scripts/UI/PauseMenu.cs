@@ -48,7 +48,8 @@ public sealed class PauseMenu : MonoBehaviour
 	private CameraSettingsPanel _cameraPanel;
 	private SettingsToggleRow _autoAimRow;
 	private SettingsToggleRow _autoFireRow; // touch only
-	private const float AutoFireRowGrow = 76f + 12f;
+	private SettingsToggleRow _vibrationRow; // touch only
+	private const float TouchRowsGrow = (76f + 12f) * 2f;
 	private Button _settingsButton;
 	private Button _continueButton;
 	private NeonButton _checkpointButton;
@@ -244,6 +245,8 @@ public sealed class PauseMenu : MonoBehaviour
 		_autoAimRow.Refresh();
 		if (_autoFireRow != null)
 			_autoFireRow.Refresh();
+		if (_vibrationRow != null)
+			_vibrationRow.Refresh();
 		if (EventSystem.current != null)
 			EventSystem.current.SetSelectedGameObject(_autoAimRow.Button.gameObject);
 	}
@@ -263,7 +266,8 @@ public sealed class PauseMenu : MonoBehaviour
 		var page = NeonUi.Shape("SettingsPage", transform, Color.white, CornerRadius);
 		NeonUi.StylePanel(page, CornerRadius, 0.9f);
 		NeonUi.Place(page.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(64f, 0f),
-			SettingsPageSize + (MobileInput.Wanted ? new Vector2(0f, AutoFireRowGrow) : Vector2.zero));
+			SettingsPageSize + (MobileInput.Wanted ? new Vector2(0f, TouchRowsGrow) : Vector2.zero));
+		SafeAreaInset.Attach(page);
 		_settingsPage = page.gameObject;
 
 		var layout = _settingsPage.AddComponent<VerticalLayoutGroup>();
@@ -285,6 +289,8 @@ public sealed class PauseMenu : MonoBehaviour
 		{
 			_autoFireRow = SettingsToggleRow.Create(page.transform, "AutoFireRow", "Автоогонь", width);
 			_autoFireRow.Bind(() => GameSettings.AutoFire, value => GameSettings.AutoFire = value);
+			_vibrationRow = SettingsToggleRow.Create(page.transform, "VibrationRow", "Вибрация", width);
+			_vibrationRow.Bind(() => GameSettings.Vibration, value => GameSettings.Vibration = value);
 		}
 		_cameraPanel = CameraSettingsPanel.Build(page.transform);
 		var hint = NeonUi.Label("Hint", page.transform,
@@ -296,11 +302,14 @@ public sealed class PauseMenu : MonoBehaviour
 			new Vector2(width, 67f), CloseSettingsPage, NeonFont.Display, 20f).Button;
 
 		// Gamepad: Автоприцел → camera rows → Сбросить → Готово, wrapping around.
-		var lastRow = _autoFireRow != null ? _autoFireRow : _autoAimRow;
+		var lastRow = _vibrationRow != null ? _vibrationRow : _autoAimRow;
 		_cameraPanel.LinkOutside(lastRow.Button, done);
 		Link(_autoAimRow.Button, done, _autoFireRow != null ? _autoFireRow.Button : _cameraPanel.FirstSelectable);
 		if (_autoFireRow != null)
-			Link(_autoFireRow.Button, _autoAimRow.Button, _cameraPanel.FirstSelectable);
+		{
+			Link(_autoFireRow.Button, _autoAimRow.Button, _vibrationRow.Button);
+			Link(_vibrationRow.Button, _autoFireRow.Button, _cameraPanel.FirstSelectable);
+		}
 		Link(done, _cameraPanel.ResetButton, _autoAimRow.Button);
 		_settingsPage.SetActive(false);
 	}

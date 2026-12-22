@@ -26,6 +26,7 @@ namespace Game.Settings
 	{
 		private const string AutoAimKey = "settings.gameplay.autoAim.v1";
 		private const string AutoFireKey = "settings.gameplay.autoFire.v1";
+		private const string VibrationKey = "settings.gameplay.vibration.v1";
 		private const string DifficultyKey = "settings.gameplay.difficulty.v1";
 		private const string GraphicsKey = "settings.graphics.quality.v1";
 		private const string CameraDistanceKey = "settings.camera.distanceStep.v1";
@@ -41,6 +42,7 @@ namespace Game.Settings
 		private static IGameSettingsStore s_store = new PlayerPrefsGameSettingsStore();
 		private static bool? s_autoAim;
 		private static int? s_autoFire;
+		private static int? s_vibration;
 		private static int? s_difficulty;
 		private static int? s_graphics;
 		private static int? s_cameraDistance;
@@ -57,6 +59,7 @@ namespace Game.Settings
 			s_store = store ?? new PlayerPrefsGameSettingsStore();
 			s_autoAim = null;
 			s_autoFire = null;
+			s_vibration = null;
 			s_difficulty = null;
 			s_graphics = null;
 			s_cameraDistance = null;
@@ -103,6 +106,13 @@ namespace Game.Settings
 		{
 			get => (s_autoFire ??= s_store.GetInt(AutoFireKey, 1)) != 0;
 			set => SetInt(AutoFireKey, ref s_autoFire, value ? 1 : 0);
+		}
+
+		/// <summary>Phone vibration on hits and explosions (<see cref="Haptics"/>). On by default.</summary>
+		public static bool Vibration
+		{
+			get => (s_vibration ??= s_store.GetInt(VibrationKey, 1)) != 0;
+			set => SetInt(VibrationKey, ref s_vibration, value ? 1 : 0);
 		}
 
 		/// <summary>

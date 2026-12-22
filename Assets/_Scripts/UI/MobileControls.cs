@@ -33,6 +33,7 @@ public sealed class MobileControls
 	private Image _grenadeIcon;
 	private Sprite _defaultGrenadeIcon;
 	private int _shownGrenades = -1;
+	private bool _shownFull;
 
 	public static MobileControls Create(MobileControlsSettings settings)
 	{
@@ -73,14 +74,20 @@ public sealed class MobileControls
 			_grenadeIcon.sprite = target;
 	}
 
-	/// <summary>Grenade count under the grenade button; zero dims it.</summary>
-	public void SetGrenades(int count)
+	/// <summary>Grenade count under the grenade button; zero dims it, at the limit (<paramref name="full"/>) it is amber with МАКС.</summary>
+	public void SetGrenades(int count, bool full)
 	{
-		if (count == _shownGrenades)
+		full &= count > 0;
+		if (count == _shownGrenades && full == _shownFull)
 			return;
 		_shownGrenades = count;
+		_shownFull = full;
 		if (_grenadeCount != null)
-			_grenadeCount.Text = $"×{count}";
+		{
+			_grenadeCount.Text = full ? $"×{count} МАКС" : $"×{count}";
+			// The alpha belongs to MobileButton.
+			_grenadeCount.color = NeonPalette.WithAlpha(full ? NeonPalette.Ammo : NeonPalette.Text, _grenadeCount.color.a);
+		}
 		_grenade?.SetAvailable(count > 0);
 	}
 
@@ -208,6 +215,7 @@ public sealed class MobileControls
 		root.pivot = new Vector2(0.5f, 0.5f);
 		root.anchoredPosition = offset;
 		root.sizeDelta = new Vector2(size, size);
+		SafeAreaInset.Attach(root); // the touch zones of the sticks stay as wide as the screen
 
 		// The hit area: an invisible disc a bit larger than the visual (thumbs are imprecise).
 		var hit = Circle("Hit", root, new Color(0f, 0f, 0f, 0f), size + 16f);

@@ -83,6 +83,7 @@ public sealed class MinimapView
 		panelRect.pivot = new Vector2(0f, 1f);
 		panelRect.sizeDelta = Vector2.one * (ViewSize + Frame * 2f);
 		panelRect.anchoredPosition = Position;
+		SafeAreaInset.Attach(panelRect);
 
 		// Viewport: clips the scrolling map to the inner square.
 		var viewport = NewRect("Viewport", panelRect);
