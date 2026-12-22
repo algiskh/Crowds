@@ -3,7 +3,7 @@
 # Needs a Development build with HitchMonitor ([Perf] summaries every 5 s) + DevPerfOverrides (perf.txt).
 # Usage: stand still in a level, then: bash Tools/Android/perf_ab.sh   (STEP=seconds per step, default 16)
 ADB="${ADB:-/e/Unity/6000.3.19f1/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb.exe}"
-DIR=/sdcard/Android/data/com.ciprosoft.crowds/files
+DIR=/sdcard/Android/data/com.misharee.crowds/files
 STEP=${STEP:-16}
 # name|perf.txt lines (\n-separated); empty = build settings
 steps=(

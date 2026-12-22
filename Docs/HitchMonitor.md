@@ -44,7 +44,7 @@ monitor) watches `/sdcard/Android/data/<package>/files/perf.txt` once a second a
 build's settings: `scale`, `upscale=linear|point|fsr|auto`, `hdr`, `shadows=<distance, 0 = off>`, `shadowres`,
 `post`, `decals`, `fps`. A removed key goes back to the build value; deleting the file restores everything. Each
 `[Perf]` summary then carries a `render:` line with the live state. Push with
-`printf "scale=0.6\nupscale=linear\n" | adb shell "cat > /sdcard/Android/data/com.ciprosoft.crowds/files/perf.txt"`.
+`printf "scale=0.6\nupscale=linear\n" | adb shell "cat > /sdcard/Android/data/com.misharee.crowds/files/perf.txt"`.
 
 Reading it: ECS ≈ frame → the top system is the culprit; `collections > 0` → GC pause; `main ≫ ECS` without GC → Unity work outside
 the systems (rendering, physics, animators, navmesh carving, editor shader compile, console spam) — record the frame in the

@@ -1,0 +1,60 @@
+apply plugin: 'com.android.library'
+apply from: '../shared/keepUnitySymbols.gradle'
+apply from: '../shared/common.gradle'
+**APPLY_PLUGINS**
+
+dependencies {
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+    // Yandex Ads: in every build but the Google Play one (the marker is written by AndroidStoreBuild).
+    if (!project.file('crowds-no-yandex').exists()) {
+        implementation 'com.yandex.android:mobileads:8.8.0'
+        implementation 'androidx.lifecycle:lifecycle-process:2.4.1'
+    }
+    // AppMetrica: needed by Yandex Ads, and by the AppMetrica analytics plugin in any build (CROWDS_APPMETRICA writes the
+    // marker, Docs/AnalyticsFeature.md). After importing the plugin, set the version from its dependencies file.
+    if (!project.file('crowds-no-yandex').exists() || project.file('crowds-appmetrica').exists()) {
+        implementation 'io.appmetrica.analytics:analytics:8.0.0'
+    }
+    // AppsFlyer (T-020): never in the RuStore build (the marker is written by AndroidStoreBuild). After importing the plugin,
+    // uncomment with the versions from its dependencies file.
+    // if (!project.file('crowds-no-appsflyer').exists()) {
+    //     implementation 'com.appsflyer:af-android-sdk:<version>'
+    //     implementation 'com.appsflyer:unity-wrapper:<version>'
+    // }
+    **DEPS**}
+
+android {
+    namespace "com.unity3d.player"
+    ndkPath "**NDKPATH**"
+    ndkVersion "**NDKVERSION**"
+    compileSdk **APIVERSION**
+    buildToolsVersion "**BUILDTOOLS**"
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk **MINSDK**
+        targetSdk **TARGETSDK**
+        ndk {
+            abiFilters **ABIFILTERS**
+            debugSymbolLevel **DEBUGSYMBOLLEVEL**
+        }
+        consumerProguardFiles 'proguard-unity.txt'**USER_PROGUARD**
+**DEFAULT_CONFIG_SETUP**
+    }
+
+    lint {
+        abortOnError false
+    }
+
+    androidResources {
+        noCompress = **BUILTIN_NOCOMPRESS** + unityStreamingAssets.tokenize(', ')
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }**PACKAGING**
+}
+**IL_CPP_BUILD_SETUP**
+**SOURCE_BUILD_SETUP**
+**EXTERNAL_SOURCES**

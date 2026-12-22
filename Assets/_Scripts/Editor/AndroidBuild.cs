@@ -11,19 +11,20 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Android builds (Docs/tasks/T-002.md). <see cref="ApplySettings"/> pins the player settings a phone build needs
-	/// (menu scene first, landscape only, package id, IL2CPP + ARM64, min API 25, launcher icons) — run by every build, so a stale
+	/// (preloader scene first, landscape only, package id, IL2CPP + ARM64, min API 25, launcher icons) — run by every build, so a stale
 	/// ProjectSettings can't slip into an APK. Builds go to Builds/Android (git-ignored).
 	///
 	/// Command line (no open Editor on the project):
 	///   Unity.exe -batchmode -quit -projectPath &lt;repo&gt; -executeMethod Crowds.EditorTools.AndroidBuild.BuildFromCommandLine
-	///             [-release] [-aab]
+	///             [-release] [-aab] [-store googleplay|rustore]
+	/// Store: a release AAB is for Google Play, a release APK for RuStore, a development build for none; -store overrides it.
 	/// Exit code 0 = built, 1 = failed (details in the Editor log).
 	/// </summary>
 	internal static class AndroidBuild
 	{
 		// Package id is permanent once the app is on Google Play — change it here before the first upload.
-		private const string PackageId = "com.ciprosoft.crowds";
-		private const string CompanyName = "CiproSoft";
+		private const string PackageId = "com.misharee.crowds";
+		private const string CompanyName = "Misharee";
 		private const string OutputFolder = "Builds/Android";
 
 		// App icon = the loading-screen badge (Resources/UI/LoadingSpinner.png), made by ArtSource/make_app_icon.py.
@@ -34,7 +35,8 @@ namespace Crowds.EditorTools
 		private const string IconForeground = IconFolder + "/AppIcon_Adaptive_Foreground.png";
 
 		// Scene 0 is what the app boots into.
-		private static readonly string[] Scenes = { "Assets/Scenes/MainMenu.unity", "Assets/Scenes/SampleScene.unity", CallCutsceneBuilder.ScenePath, DinerCutsceneBuilder.ScenePath, NightShiftCutsceneBuilder.ScenePath };
+		private static readonly string[] Scenes = { PreloaderBuilder.ScenePath, "Assets/Scenes/MainMenu.unity", "Assets/Scenes/SampleScene.unity", CallCutsceneBuilder.ScenePath, DinerCutsceneBuilder.ScenePath, NightShiftCutsceneBuilder.ScenePath,
+			CounterCutsceneBuilder.Scene(1), CounterCutsceneBuilder.Scene(2), CounterCutsceneBuilder.Scene(3), CounterCutsceneBuilder.Scene(4), RoofCutsceneBuilder.ScenePath };
 
 		[MenuItem("Tools/Crowds/Android/Apply Android Settings", priority = 0)]
 		internal static void ApplySettings()
@@ -56,7 +58,9 @@ namespace Crowds.EditorTools
 			PlayerSettings.allowedAutorotateToLandscapeLeft = true;
 			PlayerSettings.allowedAutorotateToLandscapeRight = true;
 
+			PreloaderBuilder.RefreshReferences();
 			ApplyScenes();
+			ApplySplash();
 
 			ApplyIcons();
 
@@ -64,7 +68,10 @@ namespace Crowds.EditorTools
 			Debug.Log($"[AndroidBuild] Android settings applied: {PackageId}, IL2CPP ARM64, landscape, scene 0 = {Scenes[0]}.");
 		}
 
-		/// <summary>Build scenes: the menu first, gameplay second, the cutscenes, any other scenes after them in their current order.</summary>
+		/// <summary>Unity's splash in the colour of the loading curtain: no flash between it and the preloader.</summary>
+		internal static void ApplySplash() => PlayerSettings.SplashScreen.backgroundColor = NeonPalette.Background;
+
+		/// <summary>Build scenes: the preloader first, then the menu, gameplay, the cutscenes, any other scenes after them in their current order.</summary>
 		internal static void ApplyScenes()
 		{
 			var scenes = new List<EditorBuildSettingsScene>();
@@ -137,10 +144,15 @@ namespace Crowds.EditorTools
 		[MenuItem("Tools/Crowds/Android/Build Release APK", priority = 20)]
 		private static void BuildReleaseApk() => BuildInteractive(release: true, appBundle: false);
 
+		/// <summary>Development APK with the contents of the Google Play build (no Yandex Ads), to check it on a phone.</summary>
+		[MenuItem("Tools/Crowds/Android/Build Google Play Test APK", priority = 22)]
+		private static void BuildGooglePlayTestApk() =>
+			BuildInteractive(release: false, appBundle: false, AndroidStore.GooglePlay);
+
 		[MenuItem("Tools/Crowds/Android/Build Release AAB (Google Play)", priority = 21)]
 		private static void BuildReleaseAab() => BuildInteractive(release: true, appBundle: true);
 
-		private static void BuildInteractive(bool release, bool appBundle)
+		private static void BuildInteractive(bool release, bool appBundle, AndroidStore? store = null)
 		{
 			if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android &&
 			    !EditorUtility.DisplayDialog("Build Android",
@@ -153,12 +165,12 @@ namespace Crowds.EditorTools
 				    "Google Play will reject it. Build anyway?", "Build", "Cancel"))
 				return;
 
-			var report = Build(release, appBundle);
+			var report = Build(release, appBundle, store);
 			if (report != null && report.summary.result == BuildResult.Succeeded)
 				EditorUtility.RevealInFinder(report.summary.outputPath);
 		}
 
-		/// <summary>Batch-mode entry point (see the class summary). Flags: -release, -aab.</summary>
+		/// <summary>Batch-mode entry point (see the class summary). Flags: -release, -aab, -store googleplay|rustore.</summary>
 		public static void BuildFromCommandLine()
 		{
 			var args = Environment.GetCommandLineArgs();
@@ -167,7 +179,11 @@ namespace Crowds.EditorTools
 			BuildReport report = null;
 			try
 			{
-				report = Build(release, aab);
+				AndroidStore? store = null;
+				int storeArg = Array.IndexOf(args, "-store");
+				if (storeArg >= 0)
+					store = (AndroidStore)Enum.Parse(typeof(AndroidStore), args[storeArg + 1], ignoreCase: true);
+				report = Build(release, aab, store);
 			}
 			catch (Exception e)
 			{
@@ -176,8 +192,9 @@ namespace Crowds.EditorTools
 			EditorApplication.Exit(report != null && report.summary.result == BuildResult.Succeeded ? 0 : 1);
 		}
 
-		internal static BuildReport Build(bool release, bool appBundle)
+		internal static BuildReport Build(bool release, bool appBundle, AndroidStore? storeOverride = null)
 		{
+			var store = storeOverride ?? (!release ? AndroidStore.None : appBundle ? AndroidStore.GooglePlay : AndroidStore.RuStore);
 			if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android &&
 			    !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android))
 			{
@@ -192,6 +209,11 @@ namespace Crowds.EditorTools
 			string file = $"Crowds-{PlayerSettings.bundleVersion}-{PlayerSettings.Android.bundleVersionCode}" +
 			              $"{(release ? "" : "-dev")}.{(appBundle ? "aab" : "apk")}";
 
+			bool adsTest = !release && !appBundle && Array.IndexOf(Environment.GetCommandLineArgs(), "-adsTest") >= 0;
+			if (adsTest)
+				file = "Crowds-RSYA-test.apk";
+			else if (!release && store != AndroidStore.None)
+				file = file.Replace("-dev", "-dev-" + store.ToString().ToLowerInvariant());
 			var scenes = new List<string>();
 			foreach (var scene in EditorBuildSettings.scenes)
 				if (scene.enabled)
@@ -207,12 +229,34 @@ namespace Crowds.EditorTools
 				// No ConnectWithProfiler: the player then looks for this PC while starting, and without adb that can hold
 				// a black screen for minutes. Attach from the Profiler window instead (its target list).
 				options = release ? BuildOptions.None : BuildOptions.Development,
+				extraScriptingDefines = AndroidStoreBuild.Defines(store),
 			};
 
-			var report = BuildPipeline.BuildPlayer(options);
+			BuildReport report;
+			string name = PlayerSettings.productName;
+			try
+			{
+				if (adsTest)
+				{
+					PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId + ".adtest");
+					PlayerSettings.productName = "Crowds RSYA Test";
+				}
+				AndroidStoreBuild.Current = store;
+				report = BuildPipeline.BuildPlayer(options);
+			}
+			finally
+			{
+				AndroidStoreBuild.Current = AndroidStore.None;
+				if (adsTest)
+				{
+					PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, PackageId);
+					PlayerSettings.productName = name;
+					AssetDatabase.SaveAssets();
+				}
+			}
 			var summary = report.summary;
 			if (summary.result == BuildResult.Succeeded)
-				Debug.Log($"[AndroidBuild] {summary.outputPath}: {summary.totalSize / (1024f * 1024f):0.0} MB in " +
+				Debug.Log($"[AndroidBuild] {summary.outputPath} (store: {store}): {summary.totalSize / (1024f * 1024f):0.0} MB in " +
 				          $"{summary.totalTime:mm\\:ss}.");
 			else
 				Debug.LogError($"[AndroidBuild] Build {summary.result}: {summary.totalErrors} error(s), see the Console.");

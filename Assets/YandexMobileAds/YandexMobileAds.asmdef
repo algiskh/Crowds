@@ -1,0 +1,17 @@
+{
+    "name": "YandexMobileAds",
+    "references": [
+        "AppMetricaAdRevenueAdapter"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "!STORE_GOOGLEPLAY"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

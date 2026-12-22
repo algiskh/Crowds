@@ -7,7 +7,7 @@
 # Presets: Tools/Android/bench/*.txt. Env: ADB, OUT (output dir).
 export MSYS_NO_PATHCONV=1 # Git Bash would rewrite /sdcard/... into a Windows path
 ADB="${ADB:-/e/Unity/6000.3.19f1/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools/adb.exe}"
-PKG=com.ciprosoft.crowds
+PKG=com.misharee.crowds
 DIR=/sdcard/Android/data/$PKG/files
 cd "$(dirname "$0")/../.." || exit 1
 
