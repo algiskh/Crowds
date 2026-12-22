@@ -208,6 +208,7 @@ namespace ECS
 				damage.Damage = bulletComponent.Damage;
 				damage.DamageModifiers = BuildShotDebuffs(bulletComponent.Modifiers);
 				damage.Cause = "bullet";
+				damage.IgnoresInvulnerability = gun != null && gun.IgnoresInvulnerability;
 				// Hit marker points back along the bullet's flight (toward the shooter).
 				damage.HasSource = true;
 				damage.SourcePosition = playerPos - movePool.Get(bulletEntity).Direction * 5f;
@@ -242,14 +243,16 @@ namespace ECS
 			var meleeAttackerPool = world.GetPool<MeleeAttackerComponent>();
 			var rangedAttackerPool = world.GetPool<RangedAttackerComponent>();
 			var tickPool = world.GetPool<TickComponent>();
+			var liquidatorPool = world.GetPool<LiquidatorComponent>();
 			var mobFilter = world.Filter<MobComponent>().End();
 			bool playerDead = world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive;
 			foreach (var mobEntity in mobFilter)
 			{
 				// Melee mobs (MeleeAttackerSystem) and ranged mobs (RangedAttackerSystem) deal damage
 				// with their telegraphed attack/shot, not by contact — otherwise player damage would double.
-				if (meleeAttackerPool.Has(mobEntity) || rangedAttackerPool.Has(mobEntity) || tickPool.Has(mobEntity))
-					continue; // ticks (TickSystem) hurt by latching on, not by contact
+				if (meleeAttackerPool.Has(mobEntity) || rangedAttackerPool.Has(mobEntity) || tickPool.Has(mobEntity) ||
+				    liquidatorPool.Has(mobEntity))
+					continue; // ticks (TickSystem) hurt by latching on, liquidators (LiquidatorSystem) shoot — not by contact
 
 				ref var mob = ref mobPool.Get(mobEntity);
 				var distance = mob.Value.transform.position.DistanceTo(playerPos);

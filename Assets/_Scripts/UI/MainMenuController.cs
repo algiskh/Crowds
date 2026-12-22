@@ -268,6 +268,17 @@ public class MainMenuController : MonoBehaviour
 			_buttons.Add(button);
 			_levelIds.Add(level.Id);
 		}
+		// Probes (LevelLibrary.DevLevels): Editor / development builds only, after the campaign; started like a campaign level
+		// outside the list (index -1: no "next level", not counted by Play).
+		if (progress)
+			foreach (var level in library.DevLevels)
+			{
+				if (level == null)
+					continue;
+				var button = Instantiate(_buttonPrefab, container);
+				button.Setup(level, Play, false, false);
+				_buttons.Add(button);
+			}
 
 		if (progress)
 			SyncProgressAsync().Forget();

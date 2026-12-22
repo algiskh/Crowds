@@ -69,6 +69,11 @@ public sealed class NightLighting : MonoBehaviour
 		public Color Background;
 	}
 
+	private static NightLighting _current;
+
+	/// <summary>A dark level is on: things that glow turn their light up (Liquidator visor).</summary>
+	public static bool Active => _current != null;
+
 	private Saved _saved;
 	private float _brightness = 1f, _outdoorShare;
 	private Look _outdoor;
@@ -79,6 +84,7 @@ public sealed class NightLighting : MonoBehaviour
 
 	private void OnEnable()
 	{
+		_current = this;
 		var sun = FindSun();
 		var camera = Camera.main;
 		_saved = new Saved
@@ -224,6 +230,8 @@ public sealed class NightLighting : MonoBehaviour
 
 	private void OnDisable()
 	{
+		if (_current == this)
+			_current = null;
 		foreach (var (light, range) in _scaledLights)
 			if (light != null)
 				light.range = range;

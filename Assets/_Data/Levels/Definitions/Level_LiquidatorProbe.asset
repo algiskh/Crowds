@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 284be8338fca7b741a55e09652826e84, type: 3}
+  m_Name: Level_LiquidatorProbe
+  m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
+  _levelPrefab: {fileID: 7403218732950028029, guid: 99a772f7a2724bc48afc81765fe909f2, type: 3}
+  _cutsceneBefore: 
+  _cutsceneTitle: 
+  _cutsceneTitleEn: 
+  _cutsceneSeconds: 0
+  _displayName: "\u041F\u0440\u043E\u0431\u0430: \u043B\u0438\u043A\u0432\u0438\u0434\u0430\u0442\u043E\u0440\u044B"
+  _icon: {fileID: 21300000, guid: 48fd0cd741d94ff4380ac6d414d97d65, type: 3}

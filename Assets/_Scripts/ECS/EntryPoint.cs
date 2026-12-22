@@ -794,6 +794,7 @@ namespace ECS
 				// Collision and Damage Systems
 				.Add(new CollisionSystem())
 				.Add(new AllySystem()) // allied soldiers: formation, shooting, mob contact damage (mob cooldowns tick above)
+				.Add(new LiquidatorSystem()) // human enemies from LiquidatorPost: covers, peeks, bursts, grenades (T-013 probe)
 				.Add(new EscortSystem()) // the companion to be covered (Jody on the Key level): targets, contact damage, her way
 				.Add(new GrenadeProjectileSystem())
 				.Add(new ExplosionSystem())

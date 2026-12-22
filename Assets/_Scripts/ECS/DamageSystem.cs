@@ -65,12 +65,15 @@ namespace ECS
 				// not N. DoT ticks neither are blocked by it nor start it (poison must not grant immunity).
 				if (isPlayer && !requestDamageComponent.IsPeriodic && requestDamageComponent.Damage > 0f)
 				{
-					if (_playerInvulnerability > 0f)
+					if (!requestDamageComponent.IgnoresInvulnerability)
 					{
-						requestDamagePool.Del(requestEntity);
-						continue;
+						if (_playerInvulnerability > 0f)
+						{
+							requestDamagePool.Del(requestEntity);
+							continue;
+						}
+						_playerInvulnerability = hitInvulnerabilityTime;
 					}
-					_playerInvulnerability = hitInvulnerabilityTime;
 
 					// Dodge perk (Docs/PerkFeature.md): the hit is ignored. The invulnerability window above still
 					// starts, so the rest of a crowd's simultaneous hits are dodged with it (one attack, one roll).
@@ -195,9 +198,12 @@ namespace ECS
 					var deadMob = mobComponent.Value;
 					float deathAnimTime = mobComponent.Config != null ? mobComponent.Config.DeathAnimationTime : 0f;
 
+					// Liquidator (T-013): its own fall, the body stays; never pooled.
+					if (world.GetPool<LiquidatorComponent>().Has(mobEntity))
+						LiquidatorSystem.Die(world, mobEntity);
 					// Skinned mob with a death animation: the entity dies now (below), the view lingers to play
 					// "die" and is pooled later by DyingMobSystem. VAT mobs have no live Animator → instant.
-					if (deathAnimTime > 0f && deadMob.Animator != null && !crowdPool.Has(mobEntity))
+					else if (deathAnimTime > 0f && deadMob.Animator != null && !crowdPool.Has(mobEntity))
 					{
 						if (deadMob.Collider != null)
 							deadMob.Collider.enabled = false;

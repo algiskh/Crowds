@@ -80,6 +80,10 @@ public class GunConfig : ScriptableObject
 	         "Capped by BulletComponent.PiercedTargets capacity.")]
 	[SerializeField] private int _pierceCount;
 
+	[LabelText("Every bullet hurts the player"),
+	 Tooltip("Enemy guns: hits ignore the player's post-hit invulnerability (PlayerConfig, 0.4 s, meant for a crowd of zombies) and don't start it.")]
+	[SerializeField] private bool _ignoresInvulnerability;
+
 	[LabelText("Pierce blood trail"),
 	 Tooltip("A target the bullet passes through (mob, or the player for enemy bullets) leaves a trail of blood " +
 	         "decals behind it along the shot. The target the bullet stops in gets the regular hit decal.")]
@@ -140,6 +144,7 @@ public class GunConfig : ScriptableObject
 	public int MagazineCapacity => _magazineCapacity;
 	public float SpinUpTime => _spinUpTime;
 	public int PierceCount => _pierceCount;
+	public bool IgnoresInvulnerability => _ignoresInvulnerability;
 	public bool PierceBloodTrail => _pierceBloodTrail;
 	public Vector2Int PierceTrailDecals => _pierceTrailDecals;
 	public float PierceTrailSpacing => _pierceTrailSpacing;

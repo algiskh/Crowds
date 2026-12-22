@@ -117,7 +117,9 @@ namespace ECS
 			var bulletEntity = world.NewEntity();
 			ref var bulletComponent = ref bulletPool.Add(bulletEntity);
 			bulletComponent.Bullet = bullet;
-			bulletComponent.Damage = bulletRequest.GunConfig.BulletDamage;
+			bulletComponent.Damage = bulletRequest.DamageOverride > 0f
+				? bulletRequest.DamageOverride
+				: bulletRequest.GunConfig.BulletDamage;
 			bulletComponent.LifeTime = bulletRequest.GunConfig.BulletLifeTime;
 			// Radius comes from the config: without it OverlapSphere/OverlapBox in BulletOverlapSystem
 			// would work with a stale value's radius (EcsLite doesn't zero reusable structs).

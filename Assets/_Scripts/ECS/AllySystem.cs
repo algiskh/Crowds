@@ -254,6 +254,7 @@ namespace ECS
 			var meleePool = world.GetPool<MeleeAttackerComponent>();
 			var rangedPool = world.GetPool<RangedAttackerComponent>();
 			var tickPool = world.GetPool<TickComponent>();
+			var liquidatorPool = world.GetPool<LiquidatorComponent>();
 			Vector3 pos = ally.View.transform.position;
 			float alertSqr = ally.View.AlertRange * ally.View.AlertRange;
 
@@ -273,7 +274,7 @@ namespace ECS
 
 				float reach = mob.Config.HitRadius + ContactSlack;
 				if (sqr > reach * reach || mob.Cooldown > 0f || meleePool.Has(mobEntity) || rangedPool.Has(mobEntity) ||
-				    tickPool.Has(mobEntity))
+				    tickPool.Has(mobEntity) || liquidatorPool.Has(mobEntity))
 					continue;
 				mob.Cooldown = mob.Config.HitCooldown;
 				Hurt(world, entity, ref ally, mob.Config.Damage, pos - mobPos);

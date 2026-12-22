@@ -176,6 +176,8 @@ public struct RequestDamageComponent
 	public IEnumerable<Modifier> DamageModifiers;
 	// DoT tick (ModifiersSystem): bypasses the player's post-hit invulnerability and doesn't start it.
 	public bool IsPeriodic;
+	// Real gunfire (GunConfig.IgnoresInvulnerability): every bullet counts, and it starts no invulnerability either.
+	public bool IgnoresInvulnerability;
 	// Optional world point the hit came from (mob, shooter, explosion center). Only read for the player:
 	// DamageFeedbackSystem shows a directional hit marker toward it. HasSource=false → no marker.
 	public bool HasSource;
@@ -930,6 +932,8 @@ public struct RequestSpawnBulletComponent
 	public float FloorY;
 	// Shot of the player's own gun (WeaponFireSystem): the Spread perk narrows its scatter (not shrapnel / bullet fan).
 	public bool PlayerGun;
+	// > 0 replaces GunConfig.BulletDamage (the liquidator sniper: a share of the player's health).
+	public float DamageOverride;
 }
 
 public struct SmartConditionComponent
@@ -1613,6 +1617,66 @@ public struct AllyComponent
 	public float Invulnerability;
 	public int LastHitCounter;
 	public float HitReaction;
+}
+
+/// <summary>Liquidator behaviour state (ECS.LiquidatorSystem, Docs/LiquidatorFeature.md).</summary>
+public enum LiquidatorState : byte
+{
+	Idle,  // at the post until the squad notices the player
+	Move,  // running to a cover spot (Goal)
+	Cover, // crouched behind cover, waiting / reloading
+	Peek,  // side step out of cover to a spot with a line of fire, aim, burst
+	Stand, // the player walks straight at him: no cover, no waiting for a turn, fires point-blank
+	Throw, // standing up to toss a grenade
+	Suppress, // gunner: stands in the open side of his cover, long bursts at the player or at the edge he may come out of
+	Snipe,    // sniper: laser on the player, the aim locks, one precise shot
+}
+
+/// <summary>
+/// A liquidator: a mob (MobComponent: bullets, auto-aim, health bar, kills, loot) driven by ECS.LiquidatorSystem
+/// instead of the zombie pathfinding — covers, side-step peeks, bursts, grenades, flanking. T-013 probe.
+/// </summary>
+public struct LiquidatorComponent
+{
+	public Liquidator View;
+	public LiquidatorConfig Config;
+	public LiquidatorState State;
+	public float Timer;            // state timer
+	public LiquidatorCover Cover;  // claimed cover spot, null = fights where it stands
+	public Vector3 Goal;           // where the agent is going
+	public bool Flanking;
+	public bool Duck;              // on the way back to his own cover: crouched
+	public bool HasToken;          // one of the squad's MaxShooters shooters
+	public int Magazine;
+	public float ReloadTimer;
+	public float FireCooldown;
+	public float LastShot;         // Time.time
+	public float RushTime;         // seconds the player has been coming at him in sight
+	public float AimTimer;
+	public int BurstLeft;
+	public float SightLost;        // seconds out of cover without a line of fire
+	public float Exposed;          // seconds the claimed cover has been visible to the player
+	public float Check;            // next cover visibility check
+	public int Grenades;
+	public bool ThrowDone;
+	public float LastHealth;
+	public float HitReaction;
+	public bool Hurt;              // took damage this frame
+	public Vector3 AimPoint;       // where he turns and shoots: the player, a cover edge (gunner), the locked point (sniper)
+	public bool InPlace;           // Suppress / Snipe: reached the firing spot
+	// Rifleman pairs
+	public EcsPackedEntity Partner;
+	public bool Regroup;           // the partner flanked: follow him
+	public float RegroupTimer;     // also the sniper's "look for a farther spot" timer
+	// Gunner
+	public int EdgeBursts;         // bursts at the edges since the player was last seen (LiquidatorConfig.EdgeBursts)
+	public BulletBlocker Shelter;  // what the player disappeared behind
+	public bool OnEdge;            // this burst goes to an edge of the shelter
+	public bool EdgeRight;
+	public float BurstRest;
+	// Sniper
+	public bool LaserOn, Locked;
+	public float LockTimer, LaserTime;
 }
 
 public enum EscortState : byte { Working, Entering, Talking, Waiting, Dead }

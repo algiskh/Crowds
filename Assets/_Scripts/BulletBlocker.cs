@@ -99,6 +99,10 @@ public sealed class BulletBlocker : MonoBehaviour
 		return true;
 	}
 
+	/// <summary>Footprint corner 0–3 of the box in the world (at its centre height).</summary>
+	public Vector3 Corner(int index) => transform.TransformPoint(_center + new Vector3(
+		(index & 1) == 0 ? -_size.x * 0.5f : _size.x * 0.5f, 0f, (index & 2) == 0 ? -_size.z * 0.5f : _size.z * 0.5f));
+
 #if UNITY_EDITOR
 	private void OnDrawGizmosSelected()
 	{

@@ -54,7 +54,7 @@ namespace ECS
 
 			// Attackers own their animation and movement (the Eat clip check keeps out the mobs without the clip).
 			foreach (var entity in world.Filter<MobComponent>().Inc<MoveComponent>().Exc<MeleeAttackerComponent>()
-				         .Exc<RangedAttackerComponent>().Exc<TickComponent>().End())
+				         .Exc<RangedAttackerComponent>().Exc<TickComponent>().Exc<LiquidatorComponent>().End())
 			{
 				var mob = mobPool.Get(entity).Value;
 				if (mob == null || !mob.gameObject.activeSelf || !MobClips.Has(mob, crowdPool, entity, AnimationType.Eat))

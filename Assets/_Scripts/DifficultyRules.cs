@@ -22,6 +22,9 @@ public static class DifficultyRules
 	/// <summary>With auto-aim on, the player's grenade flies to the locked enemy; otherwise the hold sets the distance.</summary>
 	public static bool GrenadeAutoAim => Easy;
 
+	/// <summary>A liquidator sniper's hit takes the smaller share of the player's health (LiquidatorConfig).</summary>
+	public static bool SoftSniper => Easy;
+
 	public static string Title(GameDifficulty difficulty) => difficulty switch
 	{
 		GameDifficulty.Easy => "Лёгкая",
