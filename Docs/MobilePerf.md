@@ -22,6 +22,9 @@ The working log of the mobile frame-rate investigation. Read it before continuin
   `Docs/LevelRenderingPerf.md`. Blob shadows were still missing after that — a shader fog problem, fixed
   2026-12-04 (see "Blob shadows were invisible on the device" below).
 
+**2026-12-21:** the level `Level_Tutorial` is deleted; the presets that used it (`smoke`, `render_ab`, `crowd`, `*_tutorial`…) now load
+`Level_Tunnel`. The Tutorial numbers below stay as history and are not comparable with new runs.
+
 ## Measurements so far (Tutorial, dev build)
 
 1. **Old build, `[Hitch]` lines.** Frame 85 ms, ECS 2 ms, 0 mobs. ECS is a small share of the frame.
@@ -406,6 +409,20 @@ So the flat stains alone give 0-4 ms at Low; most of the gain is the light range
 Night Street (one pass, the view drifted between runs): Low 34.0 ms with no slow frames, empty and with 40 mobs;
 Medium 29.9 ms empty, 33.3 ms with 40 mobs, 4 % slow frames.
 
+### Re-check of all three levels (2026-12-21, dev APK of 12-20, `Builds/Bench/20261221-*-winter_t006_low|medium|high`)
+
+Moto G31, one pass per level, battery 20.7 → 24.2 °C, thermal 0. fps, in brackets the share of frames over 50 ms.
+
+| Stage | Low (30 fps cap, default here) | Medium | High |
+|---|---|---|---|
+| calm | 29.4 (0 %) | 29.0 (11 %) | 15.3 |
+| storm | 29.3 (0 %) | 28.7 (6 %) | 14.8 |
+| 25 mobs, twice | 29.4 / 29.2 (0 / 1 %) | 19.2 / 24.4 (70 / 36 %) | 8.2 / 7.8 |
+| fly-out | 29.2 (0 %) | 28.4 (12 %) | 11.5 |
+
+Low with the cap lifted, 25 mobs: 36.1 fps, 2 % slow frames. No regression since 12-12. High is not for this class of phone; `GraphicsQuality.Detect`
+never picks it on a phone.
+
 `…-120210-winter_fight_medium` and both `…-winter_base` runs are invalid: the camera looked at the horizon. That was a
 game bug (NaN at the end of the intro's fly-in, 16-40 % of starts), fixed the same day.
 
@@ -432,7 +449,7 @@ This build is not compiled yet. Steps:
    for thermal drift). At the end it prints the `[Perf]` / `render:` / `engine avg:` / `systems avg:` lines from
    logcat. Edit `steps=(...)` in the script for other variants.
 
-   `perf.txt` lives in `/sdcard/Android/data/com.ciprosoft.crowds/files/perf.txt`. Write it with
+   `perf.txt` lives in `/sdcard/Android/data/com.misharee.crowds/files/perf.txt`. Write it with
    `printf "…\n" | adb shell "cat > …"`.
 6. Read `engine avg`:
    - big `URP`/`cull` → CPU render cost: cut renderers and draw calls (LevelRenderOptimizer merge, LOD, culling
@@ -507,3 +524,26 @@ Dev build, one pass, level spawns off, battery 23.5 °C, thermal 0.
 
 Shadows, lights and the see-through hole off change nothing measurable. `lot-crowd` is not valid: the crowd stayed in the park, off screen.
 Not covered: the boss with his wave, level6's blackout, Medium/High.
+
+## Convoy and Key level (2026-12-21, Moto G31, presets `status_convoy` / `status_key` / `key_boss`, Low, 60 fps cap)
+
+Dev build, battery 27–29 °C, thermal 0.
+
+| Level | Stage | fps | draws | p95 / p99, ms |
+|---|---|---|---|---|
+| Key | p1 / p2 / p3 | 38.8 / 38.5 / 38.2 | 346 / 283 / 259 | 34 / 35–51 |
+| Key | p1 + 25 mobs | 37.3 | 421 | 34 / 85 |
+| Key | boss / boss below 25 % + 21 mobs | 38.5 / 37.6 | 363 / 551 | 34 / 51 |
+| Convoy | gate / start, calm pass | 37.3 / 36.1 | 289 / 263 | 34 / 68, 51 |
+| Convoy | gate + 30 mobs (2 passes) | 31.6 / 33.4 | 342 / 335 | 35 / 119, 34 |
+| Convoy | gate + 33 mobs, no shadows | 38.3 | 220 | 34 / 51 |
+| Tunnel (same evening) | all stages, 30 mobs included | 38.6–39.1 | 127–188 | 34 / 34–51 |
+
+**Convoy dips.** In all but the calmest runs the fps falls for 5–30 s to 9–20 (frames of 100–370 ms), then recovers in the same scene: runs
+`20261221-141234` (gate 13 fps), `-141944` (10.8), `-142257` (three dips), `-142646` (28 fps average). Not the shadows (a dip with them off too),
+not heat, not ECS (3–10 ms); the time is spent waiting for the GPU. In the monitored run (`-142257`) the dips came together with the phone writing
+to swap (SwapFree −100…−200 MB in a few seconds, MemAvailable down to 170 MB). Memory of the game is the same on every level (~1 GB PSS:
+Convoy 1028, Key 1027, Main Street 1040, Tunnel 985 MB), so the level is not the one using more. Not proven: that swapping is the cause, and
+why Convoy shows it most (its share of triangles is 450k against 26–88k on Key / Tunnel). Next: repeat after a phone reboot, a release build.
+
+Cheap win for Convoy: the shadows of the column and its infantry (32.5 → 38.3 fps with a crowd, 450k → 210k triangles without mobs). Done on 2026-12-21 (blob shadows in `ConvoyTraffic`), not measured on the phone yet.

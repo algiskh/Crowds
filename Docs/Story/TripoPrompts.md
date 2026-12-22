@@ -189,7 +189,7 @@ Ordinary middle aged man, T-pose, average build, healthy skin, short brown hair.
 
 ## Кого не генерировать
 
-Рэй, Пит и Линда уже есть. Людей зачистки в кадре пока нет, ликвидаторы: `Docs/tasks/T-013.md`.
+Пит и Линда уже есть. Рэй в игре остаётся прежним, детальная модель для катсцен: [Ray-Tripo.html](Ray-Tripo.html). Людей зачистки в кадре пока нет, ликвидаторы: `Docs/tasks/T-013.md`.
 
 ## Приёмка
 

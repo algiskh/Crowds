@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crowds: музыка и звук</title>
+<style>
+:root{--bg:#e9ebe7;--card:#f8f9f6;--ink:#20251f;--dim:#5d665b;--line:#c9cfc5;--acc:#1f5f43;--tag:#dfe4da;--hot:#a63d17}
+@media(prefers-color-scheme:dark){:root{--bg:#171a17;--card:#20251f;--ink:#e6eae2;--dim:#9ba697;--line:#363d34;--acc:#7cc9a0;--tag:#2c332a;--hot:#f0946c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:32px 20px 60px}
+h1{font-size:32px;margin:0 0 10px}h2{font-size:24px;margin:0 0 8px}h3{font-size:17px;margin:20px 0 6px}p,ul{max-width:80ch}a{color:var(--acc)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:24px}
+code{font:14px Consolas,monospace;background:var(--tag);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Consolas,monospace;background:var(--bg);border-radius:6px;padding:12px;margin:8px 0 0}
+button{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}button:hover{border-color:var(--acc)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}td,th{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}.g5{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+figure{margin:0}svg,.g5 img{display:block;width:100%;border-radius:6px;background:#fff}figcaption,.g5 a{font-size:14px;color:var(--dim)}.wide{width:100%;border-radius:6px;background:#fff}
+.stage{font-weight:600;color:var(--hot)}.pick{border:2px solid var(--acc);border-radius:8px;padding:0 12px 12px;margin-top:14px}.note{color:var(--dim);font-size:14px}
+
+nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px}section{scroll-margin-top:12px}h4{font-size:16px;margin:0 0 4px}audio{width:100%}
+.it{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px 24px;padding:14px 0;border-top:1px solid var(--line)}.it p{margin:0 0 4px}
+.pr{margin:0 0 12px}.pr pre{margin:0 0 8px}.grp th{background:var(--tag)}.tasks td:first-child{white-space:nowrap}.stage.ok{color:var(--acc)}tr:target{outline:2px solid var(--acc)}
+@media(max-width:760px){.it{grid-template-columns:minmax(0,1fr)}section{padding:16px 14px}}
+</style></head><body><main>
+<h1>Музыка и звук</h1>
+<p>Все планы и задачи по музыке, фонам и звукам в одном месте. Статус на 22 декабря 2026: <b>музыки в игре ещё нет</b>. Оба наброска темы утверждены, мрачный и весёлый, промпты для ElevenLabs готовы. Проигрывателя музыки и её громкости в настройках в коде нет, ElevenLabs не подключён.</p>
+<nav><a href="#tasks">Задачи</a><a href="#decisions">Решения</a><a href="#theme">Тема</a><a href="#where">Где что играет</a><a href="#elevenlabs">ElevenLabs</a><a href="#melody">Мелодия и треки</a><a href="#ambients">Фоны</a><a href="#sounds">Звуки</a><a href="#have">Уже есть</a><a href="#files">Файлы и код</a><a href="#rights">Тариф и права</a></nav>
+<section id="tasks"><h2>Все задачи</h2><p class="note">Единый список задач по звуку. Стадию менять здесь.</p><div class="scroll"><table class="tasks"><tr><th>№</th><th>Что сделать</th><th>Подробно</th><th>Стадия</th></tr><tr class="grp"><th colspan="4">Решить и подготовить</th></tr><tr id="s-01"><td>S-01</td><td>Подключить ElevenLabs: ключ API только на Music и Sound Effects, лимит кредитов, тариф</td><td><a href="#elevenlabs">как</a>, <a href="#rights">тариф</a></td><td><span class="stage">ждёт пользователя</span></td></tr>
+<tr id="s-02"><td>S-02</td><td>Утвердить, какое настроение на каком уровне</td><td><a href="#where">таблица</a></td><td><span class="stage">ждёт решения</span></td></tr>
+<tr id="s-03"><td>S-03</td><td>Пулемёт игрока: поставить ему готовый <code>mg_shot</code> или заказать новый выстрел</td><td><a href="#first">звуки</a></td><td><span class="stage">ждёт решения</span></td></tr>
+<tr class="grp"><th colspan="4">Музыка</th></tr><tr id="s-04"><td>S-04</td><td>Наброски темы, мрачный и весёлый</td><td><a href="#theme">послушать</a></td><td><span class="stage ok">готово, утверждены</span></td></tr>
+<tr id="s-05"><td>S-05</td><td>Весёлая тема: трек для «Ледовой арены»</td><td><a href="#p-hockey">промпт</a></td><td><span class="stage">после S-01</span></td></tr>
+<tr id="s-06"><td>S-06</td><td>Мрачная тема: длинный трек по пути 1, выбрать вариант</td><td><a href="#way1">путь 1</a></td><td><span class="stage">после S-01</span></td></tr>
+<tr id="s-07"><td>S-07</td><td>Драйв: набросок в ре миноре, 144, затем трек</td><td><a href="#p-drive">промпт</a></td><td><span class="stage">набросок можно начинать</span></td></tr>
+<tr id="s-08"><td>S-08</td><td>Остальные треки: меню, спокойствие, волна, Большой Боб, финал катсцены</td><td><a href="#tracks">промпты</a></td><td><span class="stage">потом</span></td></tr>
+<tr id="s-09"><td>S-09</td><td>Музыка в катсценах: «Ночная смена», «Счётчик», «Крыша»</td><td><a href="#cutscenes">что где</a></td><td><span class="stage">потом</span></td></tr>
+<tr class="grp"><th colspan="4">Фоны</th></tr><tr id="s-10"><td>S-10</td><td>Первые три: ночная улица, тоннель, закусочная</td><td><a href="#places">промпты</a></td><td><span class="stage">после S-01</span></td></tr>
+<tr id="s-11"><td>S-11</td><td>Остальные восемь мест</td><td><a href="#places">промпты</a></td><td><span class="stage">потом</span></td></tr>
+<tr class="grp"><th colspan="4">Звуки</th></tr><tr id="s-12"><td>S-12</td><td>Список «Сначала»: кнопки, ящики, выстрелы SMG и винтовки, перезарядка, пустой магазин (пулемёт — по S-03)</td><td><a href="#first">промпты</a></td><td><span class="stage">после S-01</span></td></tr>
+<tr id="s-13"><td>S-13</td><td>Список «Потом»: сигналы волны, карта перка, мало здоровья, голоса зомби, гнездо, бросок гранаты</td><td><a href="#later">промпты</a></td><td><span class="stage">потом</span></td></tr>
+<tr id="s-14"><td>S-14</td><td>Тихий гул С-130. Промпта ещё нет</td><td><a href="tasks/T-021.md">T-021</a></td><td><span class="stage">вместе с моделью</span></td></tr>
+<tr id="s-15"><td>S-15</td><td>Прыжок клеща: слот <code>_leapSoundId</code> в <code>Tick.asset</code> пуст. Промпта ещё нет</td><td><a href="TickMobFeature.md">TickMobFeature.md</a></td><td><span class="stage">потом</span></td></tr>
+<tr class="grp"><th colspan="4">Код</th></tr><tr id="s-16"><td>S-16</td><td>Проигрыватель фона и музыки: переход «передышка ↔ волна», тише во время диалога</td><td><a href="#code">чего нет</a></td><td><span class="stage">можно начинать</span></td></tr>
+<tr id="s-17"><td>S-17</td><td>Громкость музыки и звуков в настройках. Без неё музыку не выпускать</td><td><a href="#code">чего нет</a></td><td><span class="stage">можно начинать</span></td></tr>
+<tr id="s-18"><td>S-18</td><td>Звуки кнопок меню и окон</td><td><a href="#first">клик</a></td><td><span class="stage">после S-12</span></td></tr>
+<tr id="s-19"><td>S-19</td><td>Готовые файлы — в <code>ArtSource/Sounds</code>; скрипт для них: обрезка, громкость, моно, стык петель</td><td><a href="#files">форматы</a></td><td><span class="stage">с первым файлом</span></td></tr>
+<tr class="grp"><th colspan="4">Проверить на слух</th></tr><tr id="s-20"><td>S-20</td><td>Токсичный урон: шипение <code>toxic_damage_1…3</code> вместо крика зомби. Код готов</td><td><a href="tasks/T-019.md">T-019</a></td><td><span class="stage">ждёт проверки</span></td></tr>
+<tr id="s-21"><td>S-21</td><td>Попадание по игроку — глухой удар <code>body_hit_1…4</code>, чавканье только при поедании тела; <code>mg_shot</code> у пулемётчика-ликвидатора</td><td><a href="tasks/T-024.md">T-024</a>, решение 11</td><td><span class="stage">ждёт проверки</span></td></tr>
+<tr id="s-22"><td>S-22</td><td>Большой Боб: громкость шагов, рёва, удара по металлу и взрыва машин, в том числе на телефоне</td><td><a href="tasks/T-009.md">T-009</a>, <a href="TrailerParkLevelFeature.md">TrailerParkLevelFeature.md</a></td><td><span class="stage">ждёт проверки</span></td></tr>
+<tr id="s-23"><td>S-23</td><td>Шаги и топот толпы на телефоне: не спорят со стрельбой</td><td><a href="FootstepsFeature.md">FootstepsFeature.md</a></td><td><span class="stage">ждёт проверки</span></td></tr>
+<tr id="s-24"><td>S-24</td><td>«Звонок»: вибрация, мотор, хруст. «Ночная смена»: щелчки реле и треск фонарей</td><td><a href="tasks/T-010.md">T-010</a></td><td><span class="stage">ждёт проверки</span></td></tr>
+<tr class="grp"><th colspan="4">Идеи, без срока</th></tr><tr id="s-25"><td>S-25</td><td>Озвучка реплик. Из задачи про «Звонок» исключена, будет отдельной фичей. Пока субтитры</td><td><a href="tasks/T-010.md">T-010</a>, решение 16</td><td><span class="stage">не начато</span></td></tr>
+<tr id="s-26"><td>S-26</td><td>Шаги по металлу (люки, решётки): сейчас звучат как бетон</td><td><a href="FootstepsFeature.md">FootstepsFeature.md</a></td><td><span class="stage">идея</span></td></tr>
+<tr id="s-27"><td>S-27</td><td>Один-два отдельных шага ближайшего зомби через <code>SfxPlayer</code></td><td><a href="FootstepsFeature.md">FootstepsFeature.md</a></td><td><span class="stage">идея</span></td></tr>
+<tr id="s-28"><td>S-28</td><td>Массовые попадания: 2–3 голоса со сдвигом 20–70 мс и свой клип от 4 целей; группа микшера с лимитером</td><td><a href="SfxClusteringFeature.md">SfxClusteringFeature.md</a></td><td><span class="stage">идея</span></td></tr>
+<tr id="s-29"><td>S-29</td><td><code>SoundHolder.GetClip</code>: словарь вместо перебора строк</td><td><a href="KnownIssues.md">KnownIssues.md</a></td><td><span class="stage">оптимизация</span></td></tr></table></div></section>
+<section id="decisions"><h2>Решения</h2>
+<ol><li>(2026-12-21, пользователь) Мрачная тема нравится, но для всей игры она слишком грустная и хоррорная. Нужна ещё весёлая, хотя бы для самых подвижных уровней.</li><li>(2026-12-22, пользователь) Весёлый набросок <code>theme_punk_full</code> берём.</li><li>(2026-12-22, пользователь) Ориентиры по музыке: Blink-182, My Chemical Romance, саундтрек Lollipop Chainsaw.</li></ol>
+</section>
+<section id="refs"><h2>Референсы</h2>
+<p>Что из какого ориентира берём — предложение.</p>
+<div class="scroll"><table><tr><th>Ориентир</th><th>Что берём</th><th>Куда</th><th>Как писать в промпте</th></tr><tr><td>Blink-182</td><td>быстрый лёгкий поп-панк, цепкий гитарный рифф, живые барабаны</td><td>весёлые уровни</td><td><code>fast bright skate pop-punk, catchy palm-muted guitar riff, busy live drums, playful</code></td></tr>
+<tr><td>My Chemical Romance</td><td>минор и драма на той же скорости, маршевая дробь, гитары в два голоса</td><td>драйв, боссы</td><td><code>theatrical minor-key emo punk rock, marching snare, twin harmonized lead guitars, urgent, dramatic</code></td></tr>
+<tr><td>Саундтрек Lollipop Chainsaw</td><td>контраст: бодрая музыка поверх мясорубки, чирлидерский задор</td><td>«Ледовая арена», общий тон весёлых уровней</td><td><code>bratty cheerleader pop-punk, handclaps, gang shouts, cheeky</code></td></tr></table></div>
+<p><b>Названия групп, песен и игр в промпты не вставлять:</b> ElevenLabs это запрещает. Для этого в таблице последняя колонка. Записи этих групп не загружать и как Audio Reference, образец — только наши наброски.</p>
+<p>По времени ориентиры тоже подходят: действие игры идёт в 2007 году.</p>
+</section>
+<section id="theme"><h2>Одна тема, два настроения</h2>
+<div class="scroll"><table><tr><th></th><th>Мрачный</th><th>Весёлый</th></tr><tr><td>Тональность, темп</td><td>ре минор, 72</td><td>ре мажор, 144 (ровно вдвое быстрее)</td></tr>
+<tr><td>Мотив-подпись</td><td>ля – ре – фа</td><td>ля – ре – фа-диез</td></tr>
+<tr><td>Аккорды по тактам</td><td>Dm C B♭ A5, Dm C F Dm</td><td>D A G A, D G A D</td></tr>
+<tr><td>Звучание</td><td>электропианино, гул</td><td>поп-панк: гитары, живые барабаны, маршевая дробь, хлопки, «Hey!»</td></tr>
+<tr><td>Длина петли</td><td>26,7 с, 8 тактов</td><td>26,7 с, 16 тактов (мелодия дважды)</td></tr>
+<tr><td>Скрипт</td><td><code>ArtSource/make_theme_sketch.py</code></td><td><code>ArtSource/make_theme_punk_sketch.py</code></td></tr>
+<tr><td>Файлы</td><td><code>theme_melody</code>, <code>theme_drone</code>, <code>theme_full</code>, <code>theme.mid</code></td><td><code>theme_punk_melody</code>, <code>theme_punk_full</code>, <code>theme_punk.mid</code></td></tr></table></div>
+<p>В весёлом те же ноты, только фа, до и си-бемоль подняты на полтона. Первый проход простой, во втором подскоки и октава. Слов в песне нет: они надоедают на повторах и спорят с диалогами.</p>
+<p>Файлы лежат в <code>Builds/Reports/Audio</code> (не в git), там же <code>index.html</code> с плеерами. Пересобрать наброски: <code>py -I ArtSource/&lt;скрипт&gt;.py</code> (нужны numpy и ffmpeg). Для бесшовной петли бери <code>.wav</code>.</p>
+<h3>Послушать наброски</h3><p class="note">Файлы не в git. Если плеер молчит, пересобери наброски скриптами из таблицы.</p><div class="g3"><figure><figcaption>Мрачная, целиком · <code>theme_full</code></figcaption><audio controls loop preload="none" src="../Builds/Reports/Audio/theme_full.mp3"></audio></figure><figure><figcaption>Мрачная, мелодия · <code>theme_melody</code></figcaption><audio controls loop preload="none" src="../Builds/Reports/Audio/theme_melody.mp3"></audio></figure><figure><figcaption>Мрачная, подложка · <code>theme_drone</code></figcaption><audio controls loop preload="none" src="../Builds/Reports/Audio/theme_drone.mp3"></audio></figure><figure><figcaption>Весёлая, целиком · <code>theme_punk_full</code></figcaption><audio controls loop preload="none" src="../Builds/Reports/Audio/theme_punk_full.mp3"></audio></figure><figure><figcaption>Весёлая, мелодия · <code>theme_punk_melody</code></figcaption><audio controls loop preload="none" src="../Builds/Reports/Audio/theme_punk_melody.mp3"></audio></figure></div><p>Ноты: <a href="../Builds/Reports/Audio/theme.mid">theme.mid</a>, <a href="../Builds/Reports/Audio/theme_punk.mid">theme_punk.mid</a>.</p></section>
+<section id="where"><h2>Где что играет (предложение, не утверждено)</h2>
+<div class="scroll"><table><tr><th>Настроение</th><th>Уровни</th><th>Звучание</th></tr><tr><td>Весело</td><td>«Ледовая арена» (первой: там чирлидерши и сцена с гитарой)</td><td>чир-панк</td></tr>
+<tr><td>Весело</td><td>«Бейсбольное поле»</td><td>стадионный орган, который срывается в панк</td></tr>
+<tr><td>Весело</td><td>«Склад-магазин»</td><td>магазинная босанова, в волне те же ноты на гитарах</td></tr>
+<tr><td>Весело</td><td>Dinery</td><td>рокабилли из музыкального автомата</td></tr>
+<tr><td>Весело</td><td>«Тупик Мейпл-Корт»</td><td>лёгкий пригородный поп-панк: солнечная улица и зомби</td></tr>
+<tr><td>Драйв</td><td>«Закусочная»</td><td>первые волны мрачно, с 4-й волны минорный панк</td></tr>
+<tr><td>Драйв</td><td>«Трейлер-парк»</td><td>минорный панк, на Большом Бобе болотный рок</td></tr>
+<tr><td>Драйв</td><td>«Колонна»</td><td>минорный панк, впереди маршевая дробь: рядом идёт армия</td></tr>
+<tr><td>Драйв</td><td>«Задние дворы», «Мейн-стрит»</td><td>минорный панк</td></tr>
+<tr><td>Драйв</td><td>Infinite Scroll, Night Street</td><td>минорный панк; на Night Street можно добавить синтезатор</td></tr>
+<tr><td>Драйв</td><td>Slow Swarms</td><td>минорный панк с органом, театрально: это кладбище</td></tr>
+<tr><td>Мрачно</td><td>зима, «Тоннель под шоссе», «Короткий путь», «Запертая дверь», «Комендантский час», «Холодный склад»</td><td>мрачный вариант</td></tr></table></div>
+<p>Весёлая музыка и драйв включаются <b>на волне</b>, в передышке остаётся тихий фон.</p>
+<p><b>Драйв</b> — это мост между двумя темами: ноты и ре минор мрачной, темп 144 и гитары весёлой. Наброска для него ещё нет.</p>
+<h3 id="cutscenes">Катсцены</h3>
+<div class="scroll"><table><tr><th>Катсцена</th><th>Музыка</th></tr><tr><td>«Звонок», «Закусочная»</td><td>свои звуки уже есть, музыку не добавлять</td></tr>
+<tr><td>«Ночная смена»</td><td>под прощание и рассвет — «Финал катсцены» (пианино)</td></tr>
+<tr><td>«Счётчик», 4 сцены</td><td>один мотив на чистой гитаре под шум дороги и дождя. С каждой сценой он медленнее и реже, к 41-му часу остаются три ноты</td></tr>
+<tr><td>«Крыша»</td><td>тихая мрачная тема. Вспышка её обрывает, кварталы гаснут без музыки</td></tr></table></div>
+<h3 id="p-hockey">Промпт для «Ледовой арены»</h3>
+<div class="pr"><pre>Instrumental only, D major, 144 BPM. Bratty high-energy cheerleader pop-punk for a zombie arcade game. Crunchy distorted power chords, fast live drums, marching snare rolls, handclaps, gang shouts of "Hey!" with no lyrics. A simple catchy eight-bar lead guitar hook repeated throughout. Playful, cheeky, fun, slightly trashy garage recording. Full energy from the first second, no slow intro, no fade-out.</pre><button type="button">Копировать</button></div>
+<h3 id="p-drive">Промпт для «драйва»</h3>
+<div class="pr"><pre>Instrumental only, D minor, 144 BPM. Theatrical minor-key emo punk rock for a zombie arcade shooter. Palm-muted power chords opening into big ringing chords, twin harmonized lead guitars, fast live drums, marching snare rolls. A simple dramatic eight-bar guitar hook repeated throughout. Urgent, defiant, dark but fun. Full energy from the first second, no slow intro, no fade-out, no vocals.</pre><button type="button">Копировать</button></div>
+<p>Образец (Audio Reference) для весёлых треков — <code>theme_punk_full.mp3</code>. <code>theme_full.mp3</code> не подходит: он утянет трек в медленное и грустное.</p>
+</section>
+<section id="elevenlabs"><h2>Подключение ElevenLabs</h2>
+<p>Проверено 22 декабря 2026 по <a href="https://github.com/elevenlabs/plugin">репозиторию плагина</a>, версия 0.5.1. Ничего не установлено.</p>
+<div class="scroll"><table><tr><th>Способ</th><th>Что даёт</th><th>Для нас</th></tr><tr><td>Ключ API</td><td>музыка и звуки из скрипта: длина, петля, формат, повтор заказа</td><td><b>основной путь</b></td></tr>
+<tr><td>Плагин для Claude Code</td><td>вход через браузер; речь, картинки, видео, голосовые агенты и около 45 скиллов</td><td>не обязателен</td></tr></table></div>
+<ul><li><b>Почему не плагин.</b> Его скиллы <code>music</code> и <code>sound-effects</code> всё равно требуют ключ API. В описании сервера музыка упомянута, но отдельной команды для неё нет, а в правах входа, указанных в <code>mcp.json</code>, нет ни музыки, ни звуков.</li><li><b>Ключ:</b> доступ только к Music и Sound Effects, лимит кредитов. Хранить в переменной среды Windows <code>ELEVENLABS_API_KEY</code>, не в чате и не в проекте.</li><li><b>Осторожно:</b> команда <code>npx -y @elevenlabs/cli@latest onboard init</code> сама создаёт ключ и сохраняет его для проекта. Файлов <code>.env</code> в нашем <code>.gitignore</code> нет, ключ может попасть в коммит.</li><li><b>В API модель указывать явно:</b> <code>music_v2_5</code> и <code>eleven_text_to_sound_v3</code>. Без этого берутся старые v1 и v2. Для музыки ещё <code>force_instrumental=True</code>.</li><li><b>Звук короче 0,5 с заказать нельзя:</b> клики и выстрелы заказываем по 0,5 с и обрезаем.</li></ul>
+</section>
+<section id="melody"><h2>Как получить общую мелодию в ElevenLabs</h2>
+<p>Главная ловушка: загруженный образец (Audio Reference) передаёт тембр, темп и настроение, но <b>не повторяет ноты</b>. Так написано в их документации. Десять треков по одному образцу будут похожи по духу, но мелодии у них будут разные.</p>
+<h3 id="way1">Путь 1. Один длинный трек, потом разрезать — начни с него</h3>
+<ul><li>Открой Music, выбери модель v2.5, длину 2–3 минуты.</li><li>Загрузи <code>theme_full.mp3</code> как Audio Reference и вставь промпт ниже.</li><li>Сделай 4–6 вариантов. Выбирай по мелодии, а не по качеству звука.</li><li>Разрежь лучший на части: меню, спокойствие, тревога, финал. Мелодия общая, потому что это один трек.</li></ul>
+<div class="pr"><pre>Instrumental only, D minor, 72 BPM. One simple eight-bar melody carried through the whole track, the same tune the whole way. Start with just solo electric piano, dry and close. Then the same tune over a low analog drone. Then the same tune slow on distant bowed guitar with tape wow. Then pulsing bass and toms under it, tense. End with just solo piano again. No vocals, no new themes.</pre><button type="button">Копировать</button></div>
+<p>Приём «одна мелодия на весь трек» есть в их руководстве по промптам.</p>
+<h3>Путь 2. Варианты через API — ближе к исходным нотам</h3>
+<p><b>Может не сработать на обычном тарифе:</b> скилл <code>music</code> от ElevenLabs пишет, что <code>music.upload</code> доступен только корпоративным клиентам. Запасной ход: сгенерировать тему через <code>music.compose_detailed(..., store_for_inpainting=True)</code>, выбрать лучший вариант и привязывать остальные треки к его <code>song_id</code>. Тогда общей будет мелодия этого варианта, а не наброска. Доступность проверить на первом же заказе.</p>
+<p>В API новый трек можно привязать к куску загруженного, с силой от <code>low</code> до <code>xhigh</code>. Это держит образец крепче, чем сайт, но точных нот документация тоже не обещает. Сокращённый пример, я его не запускал:</p>
+<div class="pr"><pre>song = client.music.upload(file=open("theme_full.mp3", "rb"))
+
+plan = CompositionPlan(chunks=[GenerationChunkInput(
+    text="[Night street]",
+    duration_ms=53333,                      # 16 тактов при 72 BPM
+    positive_styles=["D minor", "72 BPM", "same melody", "dark ambient",
+                     "bowed guitar", "low analog drone", "tape texture"],
+    negative_styles=["vocals", "drums", "new melody", "build-up"],
+    conditioning_ref=AudioRefChunk(song_id=song.song_id,
+                                   range=TimeRange(start_ms=0, end_ms=26667)),
+    condition_strength="xhigh")])
+
+audio = client.music.compose(composition_plan=plan, model_id="music_v2_5")</pre></div>
+<h3>Путь 3. Мелодию играем сами — точные ноты</h3>
+<p>В ElevenLabs делаешь только подложки без мелодии в ре миноре, 72 BPM. Саму мелодию накладываем из <code>theme.mid</code> любым инструментом. Ноты совпадают всегда, а в игре мелодию можно включать отдельно от фона. <b>Если первые два пути будут «уплывать», бери этот.</b></p>
+<h3 id="tracks">Треки на основе темы</h3>
+<p>Для каждого загружай один и тот же образец. «Волна» идёт на 144 BPM: это ровно вдвое быстрее, и два быстрых такта ложатся на один спокойный.</p>
+<div class="it"><div><h4>Главное меню</h4><p class="note">60–90 с</p>
+<p>Тема целиком, спокойно.</p>
+</div><div class="pr"><pre>Instrumental only. Lonely roadside diner at night, D minor, 72 BPM, 2000s lo-fi recording. Warm electric piano plays one simple slow melody, soft tape hiss, low analog pad, sparse brushed drums after eight bars. Nostalgic, slightly uneasy. Lots of space, no solo, no vocals.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Спокойствие между волнами</h4><p class="note">53 с = 16 тактов</p>
+<p>Почти без мелодии: она не должна надоесть.</p>
+</div><div class="pr"><pre>Instrumental only. Dark sparse ambient in D minor, 72 BPM, sixteen bars. Low analog drone, distant muted electric piano notes, tape texture. No drums, no melody, no build-up, constant energy from start to end.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Волна</h4><p class="note">53 с = 32 быстрых такта</p>
+<p>Тот же бас, добавлен пульс: слои можно менять на ходу.</p>
+</div><div class="pr"><pre>Instrumental only. Tense horror-action loop in D minor, 144 BPM, thirty-two bars. Pulsing analog bass on D, tight toms, muted guitar stabs, metallic ticks. No melody, no vocals, no drop, constant energy from start to end.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Босс: Большой Боб</h4><p class="note">60 с</p>
+<p>Мелодия темы грубо, на гитаре и тубе.</p>
+</div><div class="pr"><pre>Instrumental only. Heavy swamp rock in D minor, 144 BPM. Overdriven baritone guitar and tuba play a simple slow tune, stomping drums, trailer park menace with a bit of dark humor. No vocals.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Финал катсцены</h4><p class="note">20–30 с</p>
+<p>Тема одна, почти голая.</p>
+</div><div class="pr"><pre>Instrumental only. Solo felt piano in D minor, 72 BPM, one simple slow melody, close microphone, dawn after a terrible night, fragile hope. Last note is held and fades. No strings, no drums.</pre><button type="button">Копировать</button></div>
+</div></section>
+<section id="ambients"><h2>Эмбиенты: три слоя</h2>
+<h3>1. Место</h3>
+<p>Ветер, насосы, сверчки. Петля 30 с из Sound Effects, без музыки. Играет всегда.</p>
+<h3>2. Тон</h3>
+<p>Подложка темы в ре миноре, очень тихо. Одна на всю игру, она и связывает уровни.</p>
+<h3>3. Мотив</h3>
+<p>Три ноты раз в 40–90 с, только между волнами. В бою молчит.</p>
+<h3 id="places">Фоны по местам</h3>
+<p>Sound Effects v3, длина 30 с, Looping включён, влияние промпта 40–60 %. Сначала сделай ночную улицу, тоннель и закусочную: они идут в кампании подряд, и по ним сразу понятно, работает ли схема.</p>
+<div class="it"><div><h4>Пригород, день</h4><p>Infinite Scroll, «Тупик Мейпл-Корт», «Задние дворы»</p>
+<p>Тишина здесь страшнее шума: никого нет, а город звучит как обычно.</p>
+</div><div class="pr"><pre>Empty American suburb on a hot summer afternoon, cicadas, a lawn sprinkler ticking far away, light breeze in trees, nobody around, uneasy calm. Steady ambience, no music, no voices, no cars passing.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Ночная улица</h4><p>Night Street, «Короткий путь», парк ночью</p>
+<p>Заменит сверчков из катсцен там, где нужен объём.</p>
+</div><div class="pr"><pre>Quiet rural roadside at night, sparse crickets, low wind through pine trees, faint buzz of a street lamp, very distant dog once. Steady ambience, no music, no voices.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Тоннель</h4><p>«Тоннель под шоссе»</p>
+<p>Гул и капли сразу говорят, что выхода назад нет.</p>
+</div><div class="pr"><pre>Inside a long concrete road tunnel at night, deep hollow air rumble, slow water drips with long echo, electrical buzz of failing lamps. Steady ambience, no music, no voices, no traffic.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Закусочная</h4><p>«Закусочная», Dinery, К2</p>
+<p>Холодильник и неон: дом Джоди, единственное тёплое место.</p>
+</div><div class="pr"><pre>Small roadside diner interior at night, refrigerator compressor hum, neon sign buzzing, wall clock ticking softly, faint wind outside. Steady close ambience, no music, no people.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Очистные</h4><p>«Запертая дверь»</p>
+<p>Вода и насосы держат ритм уровня.</p>
+</div><div class="pr"><pre>Abandoned sewage treatment plant interior, slow water flow in concrete channels, old pump throbbing far below, metal pipes creaking, damp reverb. Steady ambience, no music, no voices.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Лёд и холод</h4><p>«Ледовая арена», «Холодный склад»</p>
+<p>Одна запись на два уровня: на складе её можно понизить.</p>
+</div><div class="pr"><pre>Huge empty cold storage hall, large industrial freezer fans, low compressor drone, occasional ice cracking, wide metallic reverb. Steady ambience, no music, no voices.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Город в карантине</h4><p>«Мейн-стрит», «Комендантский час»</p>
+<p>Мир ещё жив, но где-то далеко.</p>
+</div><div class="pr"><pre>Deserted small town under military curfew at dusk, distant siren slowly fading, far helicopter, loose metal sign creaking in wind, paper blowing. Steady ambience, no music, no voices, no gunfire.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Въезд на шоссе</h4><p>«Колонна»</p>
+<p>Колонна машин озвучивается отдельно, здесь только место.</p>
+</div><div class="pr"><pre>Roadside at a highway on-ramp by a pine forest, wind in tall pines, faint engine idling far away, loose barrier tape fluttering. Steady ambience, no music, no voices, no passing vehicles.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Пустой стадион</h4><p>«Бейсбольное поле»</p>
+<p>Место для толпы, в котором никого нет.</p>
+</div><div class="pr"><pre>Empty small-town baseball park, wind through metal bleachers, a flag rope clinking against its pole, chain-link fence rattling softly, wide open space. Steady ambience, no music, no crowd, no voices.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Склад-магазин</h4><p>«Склад-магазин»</p>
+<p>Магазин почти обесточен: гудит то немногое, что ещё работает.</p>
+</div><div class="pr"><pre>Huge abandoned warehouse store interior, mostly without power, one failing fluorescent light buzzing, slow water drips from thawed freezers, shelves creaking, large hollow reverb. Steady ambience, no music, no voices.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Кладбище</h4><p>Slow Swarms</p>
+<p>Низкий ветер оставляет место звуку могил.</p>
+</div><div class="pr"><pre>Old cemetery at dusk, low wind over grass and stones, bare branches creaking, a few distant crows, rusty gate moving slightly. Steady ambience, no music, no voices.</pre><button type="button">Копировать</button></div>
+</div></section>
+<section id="sounds"><h2>Какие звуки сделать</h2>
+<p>Список собран по файлам проекта: что назначено на оружие, эффекты и мобов. Шаги, клещи, босс Боб, ворота, метель, смерть плесени, яд и удар по игроку уже озвучены, их не трогай.</p>
+<h3 id="first">Сначала: немые и чужие звуки</h3>
+<div class="it"><div><h4>Клик, наведение, отмена</h4><p class="note">3 звука · 0,1–0,3 с · по 4 варианта</p>
+<p>В меню и окнах звуков нет совсем, кроме появления карт перков.</p>
+</div><div class="pr"><pre>Short soft click of a 1950s diner jukebox button, warm, mechanical, dry, close microphone, one-shot, no reverb.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Удар по ящику</h4><p class="note">0,3 с · 4 варианта</p>
+<p>У эффекта <code>box_hit</code> звука нет: стрельба по ящикам немая.</p>
+</div><div class="pr"><pre>Bullet hitting a wooden crate, short dull thud with small splinters, dry, close, one-shot.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Ящик разбит</h4><p class="note">0,8 с · 3 варианта</p>
+<p>У <code>box_break</code> звука тоже нет, а это награда за патроны.</p>
+</div><div class="pr"><pre>Wooden crate smashed apart, planks cracking and falling on concrete, punchy start, quick end, dry, one-shot.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Выстрел SMG</h4><p class="note">0,25 с · 3 варианта</p>
+<p>Сейчас SMG и пистолет играют один файл <code>gunshot</code>.</p>
+</div><div class="pr"><pre>Single submachine gun shot, light 9mm, snappy, tight short tail, dry outdoor, one-shot.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Выстрел винтовки</h4><p class="note">0,5 с · 3 варианта</p>
+<p>Винтовка, AR, пулемёт и револьвер делят один <code>ar_shot</code>.</p>
+</div><div class="pr"><pre>Single semi-automatic rifle shot, sharp crack with solid low punch, short natural outdoor tail, one-shot.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Выстрел пулемёта</h4><p class="note">0,3 с · 3 варианта</p>
+<p>Самое тяжёлое оружие должно звучать тяжелее AR. С 22 декабря у пулемётчика-ликвидатора есть свой <code>mg_shot</code> (AR ниже тоном), а пулемёт игрока всё ещё стреляет звуком <code>ar_shot</code>. Можно поставить <code>mg_shot</code> и ему, тогда заказывать не нужно.</p>
+</div><div class="pr"><pre>Single heavy machine gun shot, deep chesty thump, metallic bolt clack, very short tail, dry, one-shot.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Перезарядка с магазином</h4><p class="note">1–1,5 с · 2 варианта</p>
+<p>Один общий <code>reload</code> на всё, кроме дробовиков.</p>
+</div><div class="pr"><pre>Rifle magazine pulled out, new magazine pushed in with a firm click, bolt released. Close, dry, no shots, no voice.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Пустой магазин</h4><p class="note">0,15 с</p>
+<p>Игрок слышит, что патроны кончились, и не смотрит на HUD.</p>
+</div><div class="pr"><pre>Dry fire click of an empty gun, small metallic snap, close, dry, one-shot.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Яд — сделан</h4><p>Три варианта <code>toxic_damage_1…3</code> синтезированы 21 декабря (<code>make_combat_sounds.py</code>) и стоят на эффекте <code>ToxicDamage</code>, проверка в игре за <a href="tasks/T-019.md">T-019</a>. Промпт остаётся на случай, если синтез не понравится: 0,5 с, 3 варианта.</p>
+</div><div class="pr"><pre>Short acid sizzle on cloth with a small wet bubble, unpleasant, quiet, dry, one-shot.</pre><button type="button">Копировать</button></div>
+</div><h3 id="later">Потом: характер</h3>
+<div class="it"><div><h4>Начало волны</h4><p class="note">2,5 с</p>
+<p>Музыкальный сигнал в тональности темы.</p>
+</div><div class="pr"><pre>Low distant brass and bowed metal swell in D minor, ominous, rises for two seconds, cuts off with a deep soft hit. No drums loop, no voice.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Волна отбита</h4><p class="note">2 с</p>
+<p>Выдох. Последние ноты темы: до — ре.</p>
+</div><div class="pr"><pre>Two warm electric piano notes, C then D, over a soft low D drone, relief after danger, tape warmth, long gentle decay.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Карта перка</h4><p class="note">1 с</p>
+<p>Сейчас там звук подбора предмета.</p>
+</div><div class="pr"><pre>Warm neon tube flickering on with a soft electric piano chord in D minor, pleasant reward, short, clean.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Мало здоровья</h4><p class="note">петля 3–4 с</p>
+<p>Пара к красному пульсу по краям экрана.</p>
+</div><div class="pr"><pre>Slow muffled heartbeat, close, deep, calm tempo, no music, no breathing, loopable.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Зомби замечает игрока</h4><p class="note">0,8 с · 5 вариантов</p>
+<p>Бег толпы есть, а голоса у неё нет.</p>
+</div><div class="pr"><pre>Single zombie short aggressive growl, human throat, hungry, dry, close, no music, one-shot.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Стоны толпы</h4><p class="note">петля 20 с</p>
+<p>Фон под большую волну: один голос на всю толпу, дёшево для телефона.</p>
+</div><div class="pr"><pre>Large crowd of zombies moaning and shuffling at middle distance, layered male and female throats, no screams, no music, steady.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Гнездо клещей</h4><p class="note">петля 8 с + удар 0,8 с</p>
+<p>У босса есть тело и щупальце, но нет своего звука.</p>
+</div><div class="pr"><pre>Giant wet organic nest breathing slowly, sticky flesh pulsing, tiny insect legs clicking inside, deep, disgusting, steady loop.</pre><button type="button">Копировать</button></div>
+</div><div class="it"><div><h4>Бросок гранаты</h4><p class="note">0,6 с</p>
+<p>Чека и замах перед взрывом.</p>
+</div><div class="pr"><pre>Grenade pin pulled with a metallic ping, then a quick cloth swing of a throw. Dry, close, no explosion.</pre><button type="button">Копировать</button></div>
+</div><h3>Как писать промпты</h3>
+<ul><li>Один звук — один промпт. Два звука лучше сделать отдельно и склеить.</li><li>Добавляй <code>dry, close, one-shot</code>: эхо от уровня должно быть одно, а не своё у каждого выстрела.</li><li>Пиши, чего не надо: <code>no music, no voices</code>.</li><li>Число повторов модель слушается плохо. Проси один удар, варианты бери из разных попыток.</li><li>Предел 450 знаков. Все промпты для звуков здесь короче.</li></ul>
+</section>
+<section id="have"><h2>Что уже звучит</h2><p>Клипы лежат в <code>Assets/_Sounds</code>. Этот список не заказывать.</p><div class="scroll"><table><tr><th>Что</th><th>Папка</th><th>Устройство</th></tr><tr><td>Шаги игрока по поверхностям, топот толпы</td><td>Footsteps, Crowd</td><td><a href="FootstepsFeature.md">FootstepsFeature.md</a></td></tr><tr><td>Смерти зомби и плесени, яд, удар по игроку, выстрел пулемёта, босс Боб</td><td>Deaths, Damage, Guns, Boss</td><td><a href="SfxClusteringFeature.md">SfxClusteringFeature.md</a></td></tr><tr><td>Метель, крик, голоса солдат</td><td>Winter</td><td><a href="WinterLevelFeature.md">WinterLevelFeature.md</a></td></tr><tr><td>Клещи</td><td>Tick</td><td><a href="TickMobFeature.md">TickMobFeature.md</a></td></tr><tr><td>Ворота</td><td>Gate</td><td><a href="MainStreetLevelFeature.md">MainStreetLevelFeature.md</a></td></tr><tr><td>Плёнка в магнитофоне</td><td>Level</td><td><a href="HighwayLevelFeature.md">HighwayLevelFeature.md</a></td></tr><tr><td>Обвал и крик в тоннеле</td><td>Level</td><td><a href="TutorialLevelFeature.md">TutorialLevelFeature.md</a></td></tr><tr><td>Катсцены: телевизор, телефон, машины, фонари, вспышка</td><td>Cutscene</td><td><a href="CutsceneFeature.md">CutsceneFeature.md</a></td></tr></table></div></section>
+<section id="files"><h2>Куда класть файлы и чего нет в игре</h2>
+<div class="scroll"><table><tr><th>Что</th><th>Формат</th><th>Куда и как назвать</th></tr><tr><td>Короткие звуки</td><td>WAV 48 кГц</td><td><code>ArtSource/Sounds/box_break_1.wav</code>, <code>_2</code>, <code>_3</code></td></tr>
+<tr><td>Фоны-петли</td><td>MP3: в WAV петли не отдаются</td><td><code>ArtSource/Sounds/amb_tunnel.mp3</code></td></tr>
+<tr><td>Музыка</td><td>лучшее, что даёт тариф</td><td><code>ArtSource/Sounds/mus_menu.mp3</code></td></tr></table></div>
+<p>Обрезку, громкость, моно и стык петель сделаю скриптом. У MP3 по краям бывает крошечная тишина, поэтому стык петли надо проверить отдельно.</p>
+<h3 id="code">Чего в коде пока нет</h3>
+<ul><li>Проигрывателя фона и музыки на уровне: плавный переход «спокойно ↔ волна», тише во время диалога.</li><li>Громкости музыки и звуков в настройках. Без неё музыку выпускать нельзя: на телефоне её часто выключают.</li><li>Звуков кнопок меню и окон.</li></ul>
+<p>Фоны хватит держать в двух голосах: место и тон. Длинные файлы лучше читать с диска, чтобы не занимать память телефона.</p>
+</section>
+<section id="rights"><h2>Тариф и права</h2>
+<p>Данные с сайта ElevenLabs на 19 декабря 2026 года. Перед релизом перечитай условия: они меняются.</p>
+<div class="scroll"><table><tr><th>Тариф</th><th>Музыка в месяц</th><th>Скачать</th><th>Без потерь</th></tr><tr><td>Free</td><td>11 минут</td><td>нельзя</td><td>нет</td></tr>
+<tr><td>Starter</td><td>17 минут</td><td>30 минут</td><td>нет</td></tr>
+<tr><td><b>Creator</b></td><td>62 минуты</td><td>250 минут</td><td>нет</td></tr>
+<tr><td>Pro</td><td>304 минуты</td><td>500 минут</td><td>да</td></tr></table></div>
+<p><b>Хватит Creator на месяц.</b> Моя прикидка: 5 треков по минуте, по 5 попыток, плюс тема — около 40 минут. Pro нужен, только если услышишь разницу в качестве.</p>
+<ul><li><b>Игра с рекламой или продажами</b> на обычных тарифах разрешена, пока она «инди»: меньше $500 000 дохода с игры за всё время и меньше $1 000 000 в год со всех игр. Выше нужен тариф Enterprise, на переход дают 60 дней.</li><li>Тарифы до Pro включительно — для частных лиц. Если издаёт компания, смотри Scale.</li><li>В музыкальных промптах нельзя писать имена артистов и названия песен.</li><li>Права остаются по тому тарифу, на котором сделан трек. Сохрани дату и промпт каждого.</li><li>Это условия для музыки. Условия для звуковых эффектов отдельные, я их не проверял.</li><li>Старую модель звуков v2 отключат 1 марта 2027 года, выбирай v3. Через API секунда звука стоит 40 кредитов, петля на 30 с — 1200.</li></ul>
+</section>
+<section id="sources"><h2>Источники</h2>
+<ul><li><a href="https://github.com/elevenlabs/plugin/blob/main/INSTALL.md">Плагин ElevenLabs: установка</a></li><li><a href="https://elevenlabs.io/docs/overview/capabilities/music/best-practices">Music: как писать промпты</a></li><li><a href="https://elevenlabs.io/docs/eleven-creative/products/music">Music: Audio Reference</a></li><li><a href="https://elevenlabs.io/docs/eleven-api/guides/how-to/music/inpainting">Music API: привязка к образцу</a></li><li><a href="https://elevenlabs.io/docs/overview/capabilities/sound-effects">Sound Effects: v3, петли, форматы</a></li><li><a href="https://elevenlabs.io/docs/eleven-creative/playground/sound-effects">Sound Effects: настройки на сайте</a></li><li><a href="https://elevenlabs.io/music-terms">Условия для музыки и таблица тарифов</a></li></ul>
+</section>
+</main>
+<script>
+document.addEventListener('click',async e=>{const b=e.target.closest('.pr button');if(!b)return;const p=b.previousElementSibling;
+try{await navigator.clipboard.writeText(p.textContent);b.textContent='Скопировано'}catch(_){const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Выделено, нажми Ctrl+C'}
+setTimeout(()=>b.textContent='Копировать',1500)})
+</script></body></html>
