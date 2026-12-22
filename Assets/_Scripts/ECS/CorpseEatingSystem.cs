@@ -20,6 +20,8 @@ namespace ECS
 		private const float WaitCheck = 0.5f, WaitProgress = 0.25f;
 		private const float TurnSpeed = 360f;
 		private const float BloodInterval = 0.45f;
+		private const int MunchEvery = 3;          // splashes per munching sound (the clip is 1.2 s long)
+		public const string MunchEffect = "corpse_eat"; // = "blood" with the sound (CombatSoundSetup)
 
 		private struct Corpse
 		{
@@ -29,6 +31,7 @@ namespace ECS
 		private readonly List<Corpse> _corpses = new();
 		private bool _playerAgentOff;
 		private float _bloodTimer;
+		private int _splash;
 
 		public void Run(IEcsSystems systems)
 		{
@@ -97,7 +100,7 @@ namespace ECS
 				{
 					_bloodTimer = BloodInterval;
 					ref var blood = ref world.CreateSimpleEntity<RequestEffectComponent>();
-					blood.EffectId = "blood";
+					blood.EffectId = _splash++ % MunchEvery == 0 ? MunchEffect : "blood";
 					blood.Position = point + Vector3.up * 0.3f;
 				}
 			}

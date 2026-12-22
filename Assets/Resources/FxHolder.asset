@@ -148,3 +148,18 @@ MonoBehaviour:
     HasDuration: 1
     Duration: 2
     IsChild: 0
+  - Id: blob_dead_mold
+    Prefab: {fileID: 713477687858340367, guid: 2c30c842bbea3994aaf28226d5d8e8c4, type: 3}
+    HasDuration: 1
+    Duration: 1
+    IsChild: 0
+  - Id: blob_dead_blood
+    Prefab: {fileID: 4686645185486416816, guid: 39d0d4776e3accd4ab3ef31a0467be46, type: 3}
+    HasDuration: 1
+    Duration: 1
+    IsChild: 0
+  - Id: corpse_eat
+    Prefab: {fileID: 8041531890021382930, guid: 8e1b363252bf8f84eabcef9a0d70b4e9, type: 3}
+    HasDuration: 1
+    Duration: 1
+    IsChild: 0

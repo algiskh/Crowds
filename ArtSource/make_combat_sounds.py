@@ -4,12 +4,14 @@ Steps: the loud middle footfalls of boss_steps.mp3, each its own clip. The rest:
 (RMS of the sounding part, peaks soft-clipped) so random variants don't jump in volume.
 
 Output: Assets/_Sounds/Boss/{boss_step_NN,boss_attack_N,metal_hit,vehicle_explosion}.wav,
-        Assets/_Sounds/Deaths/{zombie_dead_N,zombie_dead_fatman_N}.wav
+        Assets/_Sounds/Deaths/{zombie_dead_N,zombie_dead_fatman_N,blob_dead_N}.wav,
+        Assets/_Sounds/Damage/{toxic_damage_N,body_hit_N}.wav (synthesized), Assets/_Sounds/Guns/mg_shot.wav (ar_shot, lower)
 Import settings + references: Tools > Crowds > Content > Setup Combat Sounds (CombatSoundSetup).
-Needs ffmpeg on PATH and numpy. Usage: python ArtSource/make_combat_sounds.py
+Needs ffmpeg on PATH and numpy. Usage: python ArtSource/make_combat_sounds.py [blobs|toxic|hits]   (only blob_dead_N / toxic_damage_N / body_hit_N + mg_shot)
 """
 import os
 import subprocess
+import sys
 import wave
 
 import numpy as np
@@ -34,6 +36,9 @@ CLIPS = {
     "Deaths/zombie_dead_4": ("zombie_dead2.mp3", 0.3, 1.75, 0.35, -19),
     "Deaths/zombie_dead_fatman_2": ("zombie_fatman_dead2.mp3", 0.0, 1.75, 0.4, -16),
 }
+
+# Loud pieces of blob_sound.mp3: from s, length s, speed at the start and at the end.
+BLOBS = [(1.12, 0.6, 0.85, 2.7), (2.09, 0.5, 0.75, 2.5), (2.91, 0.52, 0.8, 3.0)]
 
 
 def load(name):
@@ -74,7 +79,96 @@ def to_loudness(x, target):
     return y
 
 
+def blob_deaths():
+    """A dying blob: a piece of its own squelch, the pitch shoots up while a low-pass closes over it."""
+    squelch = load("blob_sound.mp3")
+    for i, (start, length, low, high) in enumerate(BLOBS):
+        x = squelch[int(start * SR): int((start + length) * SR)]
+        rate, at = [], 0.0
+        while at < len(x) - 1:
+            rate.append(at)
+            at += low + (high - low) * (at / len(x)) ** 1.5
+        y = np.interp(rate, np.arange(len(x)), x)
+        k = np.linspace(0, 1, len(y))
+        cutoff = 3200 * (450 / 3200) ** k
+        a = 1 - np.exp(-2 * np.pi * cutoff / SR)
+        for _ in range(3):  # 18 dB/octave
+            state = 0.0
+            for n in range(len(y)):
+                state += a[n] * (y[n] - state)
+                y[n] = state
+        save(f"Deaths/blob_dead_{i + 1}", to_loudness(cut(y, 0, len(y) / SR, 0.12), -17))
+
+
+def toxic_damage():
+    """Poison eating the skin: a short acid sizzle with crackles and a few small bubbles."""
+    for i in range(3):
+        rng = np.random.default_rng(40 + i)
+        n = int((0.5 + 0.06 * i) * SR)
+        t = np.arange(n) / SR
+        spectrum = np.fft.rfft(rng.standard_normal(n))
+        f = np.fft.rfftfreq(n, 1 / SR)
+        centre = 3300 + 500 * i
+        hiss = np.fft.irfft(spectrum * np.exp(-0.5 * (np.log2(np.maximum(f, 1) / centre) / 0.65) ** 2), n)
+        hiss /= np.abs(hiss).max()
+        crackle = np.interp(t, np.arange(0, 0.7, 0.011), 0.35 + 0.65 * rng.random(64) ** 2)
+        y = 0.7 * hiss * crackle * np.exp(-t / 0.2)
+        for start in rng.uniform(0.01, 0.3, 6):
+            m = int(rng.uniform(0.035, 0.06) * SR)
+            k = np.arange(m) / SR
+            low = rng.uniform(260, 480)
+            a = int(start * SR)
+            bubble = np.sin(2 * np.pi * (low * k + low * 9 * k ** 2)) * np.sin(np.pi * np.arange(m) / m) ** 2
+            y[a: a + m] += (0.5 * bubble)[: max(0, n - a)]
+        save(f"Damage/toxic_damage_{i + 1}", to_loudness(cut(y, 0, n / SR, 0.2), -22))
+
+
+def band(noise, low, high):
+    """Noise between two frequencies, soft edges."""
+    f = np.maximum(np.fft.rfftfreq(len(noise), 1 / SR), 1)
+    gain = 1 / (1 + (low / f) ** 4) / (1 + (f / high) ** 4)
+    y = np.fft.irfft(np.fft.rfft(noise) * gain, len(noise))
+    return y / np.abs(y).max()
+
+
+def body_hits():
+    """A blow into a body: a dull thump that drops in pitch, a slap of cloth and skin on top. Nothing wet."""
+    for i in range(4):
+        rng = np.random.default_rng(70 + i)
+        n = int(0.26 * SR)
+        t = np.arange(n) / SR
+        low = 62 + 7 * i
+        thump = np.sin(2 * np.pi * (low * t + (95 + 12 * i) * 0.022 * (1 - np.exp(-t / 0.022)))) * np.exp(-t / 0.055)
+        flesh = band(rng.standard_normal(n), 180, 750) * np.exp(-t / 0.035)
+        slap = band(rng.standard_normal(n), 900, 2600 + 300 * i) * np.exp(-t / 0.011)
+        y = np.tanh(1.6 * (0.9 * thump + 0.75 * flesh + 0.45 * slap))
+        save(f"Damage/body_hit_{i + 1}", to_loudness(cut(y, 0, n / SR, 0.08, 0.001), -15))
+
+
+def machine_gun():
+    """The gunner's shot: the rifle shot a sixth lower, more weight below 160 Hz."""
+    x = load(os.path.join(OUT, "ar_shot.mp3"))
+    level = loudness(x)
+    y = np.interp(np.arange(0, len(x) - 1, 0.84), np.arange(len(x)), x)
+    f = np.fft.rfftfreq(len(y), 1 / SR)
+    y = np.fft.irfft(np.fft.rfft(y) * (1 + 0.8 / (1 + (f / 160) ** 4)), len(y))
+    save("Guns/mg_shot", to_loudness(cut(y, 0, len(y) / SR, 0.3, 0.001), level))
+
+
 def main():
+    if "hits" in sys.argv:
+        body_hits()
+        machine_gun()
+        return
+    if "toxic" in sys.argv:
+        toxic_damage()
+        return
+    blob_deaths()
+    if "blobs" in sys.argv:
+        return
+    toxic_damage()
+    body_hits()
+    machine_gun()
     steps = load("boss_steps.mp3")
     for i, start in enumerate(STEPS):
         x = cut(steps, start, start + STEP_LENGTH, 0.2, 0.002)

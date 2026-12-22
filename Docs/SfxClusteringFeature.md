@@ -36,11 +36,16 @@ melee strikes used `AudioSource.PlayClipAtPoint` (a new GameObject per sound).
 
 - Death sounds are random variants in `SceneEffect._sounds`: `ZombieDeadEffect` 2 (`zombie_dead`, `zombie_dead_4`: the bright, short
   ones; Fast and all the others), `ZombieDeadEffectSlow` 2 (`zombie_dead_2/3`, lower and longer; effect `zombie_dead_slow`, every `Slow*` mob), so
-  slow and fast zombies never share a scream, `ZombieDeadEffectFatman` 2. A sound
+  slow and fast zombies never share a scream, `ZombieDeadEffectFatman` 2, blobs 3 (`blob_dead_1…3`: pieces of their own squelch, pitched up and muffled). A sound
   longer than the effect's `Duration` (the new ones are 1.5–1.9 s, the effect 1 s) is played by a pooled voice, not by the effect's
   own source: pooling the effect would cut it.
 - New recordings go through `ArtSource/make_combat_sounds.py` (trim, fades, one loudness) → `_Sounds/Boss`, `_Sounds/Deaths`, then
   **Tools ▸ Crowds ▸ Content ▸ Setup Combat Sounds** (`CombatSoundSetup`: import settings, variants, the car explosion).
+- Poison ticks (`ToxicDamage`) sizzle: `_Sounds/Damage/toxic_damage_1…3`, synthesized by `make_combat_sounds.py toxic`, set by **Content ▸ Setup Toxic
+  Damage Sounds**. Before, it was a zombie's death scream.
+- A hit on the player (effect `playerHit`: bullets and contact) is a dull blow, `body_hit_1…4`, synthesized by `make_combat_sounds.py hits`. The old wet
+  munching (`playerHit.mp3`) plays only while zombies eat the dead player or an ally: effect `corpse_eat` = the `blood` splash with that clip, every
+  third splash of `CorpseEatingSystem`. Same script: `Guns/mg_shot` = `ar_shot` 16 % lower. Set by **Content ▸ Setup Body Hit Sounds**.
 - During a bench run every queued sound is logged as `[Sfx] key: clip` (a device run can't be heard).
 
 ## Pause

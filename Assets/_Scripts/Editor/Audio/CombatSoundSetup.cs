@@ -6,29 +6,32 @@ using UnityEngine;
 namespace Crowds.EditorTools
 {
 	/// <summary>
-	/// Clips of <c>ArtSource/make_combat_sounds.py</c> (<c>_Sounds/Boss</c>, <c>_Sounds/Deaths</c>): import settings, random death
+	/// Clips of <c>ArtSource/make_combat_sounds.py</c> (<c>_Sounds/Boss</c>, <c>_Sounds/Deaths</c>, <c>_Sounds/Damage</c>): import settings, random death
 	/// screams on the zombie / fatman death effects, the big explosion of a smashed car. The boss's own clips (steps, charge,
 	/// metal hit) are wired by TrailerParkLevelBuilder. Safe to re-run. See Docs/SfxClusteringFeature.md ▸ Sources.
 	/// </summary>
 	public sealed class CombatSoundSetup : AssetPostprocessor
 	{
-		private const string BossFolder = "Assets/_Sounds/Boss", DeathFolder = "Assets/_Sounds/Deaths";
+		private const string BossFolder = "Assets/_Sounds/Boss", DeathFolder = "Assets/_Sounds/Deaths", DamageFolder = "Assets/_Sounds/Damage", GunFolder = "Assets/_Sounds/Guns";
+		public const string MachineGunShot = "mg_shot"; // the liquidator gunner
 		private const string Effects = "Assets/_Prefabs/Effects/";
 		private const string BigExplosion = "Assets/Epic Toon FX/Prefabs/Combat/Explosions/NukeConeExplosion/NukeConeExplosionFire.prefab";
 		private const string MetalSparks = "Assets/Epic Toon FX/Prefabs/Combat/Explosions (Misc)/MetalExplosionBig.prefab";
 		public const string ExplosionEffectId = "vehicle_explosion"; // VehicleWreckSystem
 		private const string SlowDeathEffectId = "zombie_dead_slow";
+		internal const string MoldBlobDeath = "blob_dead_mold", BloodBlobDeath = "blob_dead_blood"; // MoldBlobBuilder
 
 		private void OnPreprocessAudio()
 		{
 			bool boss = assetPath.StartsWith(BossFolder + "/", StringComparison.Ordinal);
-			if (!boss && !assetPath.StartsWith(DeathFolder + "/", StringComparison.Ordinal))
+			bool damage = assetPath.StartsWith(DamageFolder + "/", StringComparison.Ordinal) || assetPath.StartsWith(GunFolder + "/", StringComparison.Ordinal);
+			if (!boss && !damage && !assetPath.StartsWith(DeathFolder + "/", StringComparison.Ordinal))
 				return;
 			var importer = (AudioImporter)assetImporter;
 			importer.forceToMono = true;
 			importer.loadInBackground = false;
 			var settings = importer.defaultSampleSettings;
-			bool step = assetPath.Contains("/boss_step_");
+			bool step = damage || assetPath.Contains("/boss_step_"); // short and frequent
 			settings.loadType = step ? AudioClipLoadType.DecompressOnLoad : AudioClipLoadType.CompressedInMemory;
 			settings.compressionFormat = step ? AudioCompressionFormat.ADPCM : AudioCompressionFormat.Vorbis;
 			settings.quality = 0.6f;
@@ -54,6 +57,9 @@ namespace Crowds.EditorTools
 			var first = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/zombie_dead.mp3");
 			Variants("ZombieDeadEffect", zombie.Except(slow).Prepend(first).ToArray());
 			SlowDeaths(slow);
+			BlobDeaths();
+			ToxicDamage();
+			BodyHits();
 			Variants("ZombieDeadEffectFatman",
 				fatman.Prepend(AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/zombie_dead_fatman.mp3")).ToArray());
 			BuildExplosion();
@@ -65,29 +71,111 @@ namespace Crowds.EditorTools
 		// Effect "zombie_dead_slow" = a prefab variant of the zombie death splash with its own screams, on every Slow* config.
 		private static void SlowDeaths(AudioClip[] clips)
 		{
-			const string path = Effects + "ZombieDeadEffectSlow.prefab";
+			DeathVariant(SlowDeathEffectId, "ZombieDeadEffect", "ZombieDeadEffectSlow", clips);
+			foreach (string name in new[] { "Slow", "SlowStrong", "SlowSoldier", "SlowRotten" })
+				SetDeathEffect(name, SlowDeathEffectId);
+		}
+
+		// A prefab variant of a death effect with other sounds, registered under its own id.
+		private static void DeathVariant(string id, string source, string name, AudioClip[] clips)
+		{
+			string path = Effects + name + ".prefab";
 			if (AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
 			{
-				var go = (GameObject)PrefabUtility.InstantiatePrefab(
-					AssetDatabase.LoadAssetAtPath<GameObject>(Effects + "ZombieDeadEffect.prefab"));
+				var go = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Effects + source + ".prefab"));
 				PrefabUtility.SaveAsPrefabAsset(go, path);
 				UnityEngine.Object.DestroyImmediate(go);
 			}
-			Variants("ZombieDeadEffectSlow", clips);
-			KeyLevelBuilder.RegisterEffect(SlowDeathEffectId, AssetDatabase.LoadAssetAtPath<GameObject>(path), 1f);
-			foreach (string name in new[] { "Slow", "SlowStrong", "SlowSoldier", "SlowRotten" })
+			Variants(name, clips);
+			KeyLevelBuilder.RegisterEffect(id, AssetDatabase.LoadAssetAtPath<GameObject>(path), 1f);
+		}
+
+		private static void SetDeathEffect(string mob, string id)
+		{
+			var config = AssetDatabase.LoadAssetAtPath<MobConfig>($"Assets/_Data/Mobs/{mob}.asset");
+			if (config == null)
 			{
-				var config = AssetDatabase.LoadAssetAtPath<MobConfig>($"Assets/_Data/Mobs/{name}.asset");
-				if (config == null)
-				{
-					Debug.LogWarning($"[CombatSounds] {name}.asset not found");
-					continue;
-				}
-				var so = new SerializedObject(config);
-				so.FindProperty("_deathEffectId").stringValue = SlowDeathEffectId;
-				so.ApplyModifiedPropertiesWithoutUndo();
-				EditorUtility.SetDirty(config);
+				Debug.LogWarning($"[CombatSounds] {mob}.asset not found");
+				return;
 			}
+			var so = new SerializedObject(config);
+			so.FindProperty("_deathEffectId").stringValue = id;
+			so.ApplyModifiedPropertiesWithoutUndo();
+			EditorUtility.SetDirty(config);
+		}
+
+		// Blobs don't scream: the splashes of the zombies' deaths with their own short splats (blob_dead_N, made of their squelch).
+		[MenuItem("Tools/Crowds/Content/Setup Blob Death Sounds")]
+		private static void BlobDeaths()
+		{
+			var clips = Clips(DeathFolder, "blob_dead_");
+			if (clips.Length == 0)
+			{
+				Debug.LogError("[CombatSounds] No blob_dead_* clips: run ArtSource/make_combat_sounds.py.");
+				return;
+			}
+			foreach (var (id, source, name, blobs) in new[]
+			         {
+				         (MoldBlobDeath, "ZombieDeadEffectPoison", "BlobDeadEffectMold", new[] { "MoldBlob", "MoldBlobSmall" }),
+				         (BloodBlobDeath, "ZombieDeadEffect", "BlobDeadEffectBlood", new[] { "BloodBlob", "BloodBlobSmall" }),
+			         })
+			{
+				DeathVariant(id, source, name, clips);
+				foreach (string blob in blobs)
+					SetDeathEffect(blob, id);
+			}
+			AssetDatabase.SaveAssets();
+			Debug.Log($"[CombatSounds] blob deaths {clips.Length}");
+		}
+
+		// The poison ticking on the player (effect "toxicDamage") sizzles; it used to be a zombie's death scream.
+		[MenuItem("Tools/Crowds/Content/Setup Toxic Damage Sounds")]
+		private static void ToxicDamage()
+		{
+			var clips = Clips(DamageFolder, "toxic_damage_");
+			if (clips.Length == 0)
+			{
+				Debug.LogError("[CombatSounds] No toxic_damage_* clips: run ArtSource/make_combat_sounds.py toxic.");
+				return;
+			}
+			Variants("ToxicDamage", clips);
+			AssetDatabase.SaveAssets();
+			Debug.Log($"[CombatSounds] toxic damage {clips.Length}");
+		}
+
+		// A hit on the player ("playerHit") is a dull blow; the old wet munching stays for zombies eating a body ("corpse_eat").
+		// Also the gunner's heavier shot.
+		[MenuItem("Tools/Crowds/Content/Setup Body Hit Sounds")]
+		private static void BodyHits()
+		{
+			var hits = Clips(DamageFolder, "body_hit_");
+			var munch = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/playerHit.mp3");
+			var shot = AssetDatabase.LoadAssetAtPath<AudioClip>($"{GunFolder}/{MachineGunShot}.wav");
+			if (hits.Length == 0 || munch == null || shot == null)
+			{
+				Debug.LogError("[CombatSounds] No body_hit_* / mg_shot / playerHit clips: run ArtSource/make_combat_sounds.py hits.");
+				return;
+			}
+			Variants("PlayerHit", hits);
+			DeathVariant(ECS.CorpseEatingSystem.MunchEffect, "Blood", "CorpseEatEffect", new[] { munch });
+			RegisterClip(MachineGunShot, shot);
+			AssetDatabase.SaveAssets();
+			Debug.Log($"[CombatSounds] body hits {hits.Length}, munching, {MachineGunShot}");
+		}
+
+		private static void RegisterClip(string id, AudioClip clip)
+		{
+			var so = new SerializedObject(AssetDatabase.LoadAssetAtPath<SoundHolder>("Assets/_Data/SoundHolder.asset"));
+			var list = so.FindProperty("_audioWrappers");
+			int i = 0;
+			while (i < list.arraySize && list.GetArrayElementAtIndex(i).FindPropertyRelative("Id").stringValue != id)
+				i++;
+			if (i == list.arraySize)
+				list.arraySize++;
+			var entry = list.GetArrayElementAtIndex(i);
+			entry.FindPropertyRelative("Id").stringValue = id;
+			entry.FindPropertyRelative("Clip").objectReferenceValue = clip;
+			so.ApplyModifiedPropertiesWithoutUndo();
 		}
 
 		private static void Variants(string effectName, AudioClip[] clips)

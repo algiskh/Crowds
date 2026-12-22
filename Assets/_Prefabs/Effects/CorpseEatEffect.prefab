@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &73274260567796803
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1390267139808092680, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458042883440933834, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_PlayOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7970544682367293265, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: _sounds.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7970544682367293265, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: '_sounds.Array.data[0]'
+      value: 
+      objectReference: {fileID: 8300000, guid: 1340e48ef2a33e445b8f7de5b847bc43, type: 3}
+    - target: {fileID: 9013577631244600990, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}
+      propertyPath: m_Name
+      value: CorpseEatEffect
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 47147e3b89d723e4bb38a689e0eb8f54, type: 3}

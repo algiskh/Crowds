@@ -37,6 +37,8 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: fc77493a55ff9b04ca6d5d2e51f188d8, type: 3}
   - Id: blob_squelch
     Clip: {fileID: 8300000, guid: c85275caad6335546a19d0e25e71aaba, type: 3}
+  - Id: mg_shot
+    Clip: {fileID: 8300000, guid: 11f546a110edf4f478c063782a3526c7, type: 3}
   _clustering:
     ClusterRadius: 5
     RetriggerWindow: 0.06

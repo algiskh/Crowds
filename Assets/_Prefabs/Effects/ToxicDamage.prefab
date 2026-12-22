@@ -45,8 +45,8 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 89c472a189e96a6499bbc3183ed9280e, type: 3}
-  m_PlayOnAwake: 1
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -145,6 +145,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _particles: {fileID: 0}
   _audioSource: {fileID: 5458042883440933834}
+  _sounds:
+  - {fileID: 8300000, guid: 8cbc82bd93db95a4b99c8df1250a7360, type: 3}
+  - {fileID: 8300000, guid: dc9f3b9930f6c114f8f2073e333d9ad8, type: 3}
+  - {fileID: 8300000, guid: 218eab170da73654a93760cfbf23849d, type: 3}
 --- !u!1001 &1748069199753377861
 PrefabInstance:
   m_ObjectHideFlags: 0
