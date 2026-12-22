@@ -24,7 +24,7 @@ Floor top is at y = −0.5. The floor is one `FloorSector` (Sliding). Rendering 
 |---|---|---|
 | Arena floor | x −36…36, z −20…20 | Concrete floor around the rink. The ring outside the boards is deliberately narrow (≈4.5 m on the long sides, ≈5.5 m behind the goals) so running laps outside the rink isn't attractive. |
 | Rink (ice) | 60 × 30 rounded rectangle, corner R 8.5, centred | The ice mesh sits 2 cm above the floor, receives decals, and has the `IceRink` zone. Markings: centre and blue lines, goal lines, dots, creases. Two goals, which are small solid obstacles. The nets are double-sided cut-out quads with a procedural **256×256 RGBA diamond-mesh texture** (`_Materials/Level/Textures/GoalNet.png`, alpha = the mesh, coverage-preserving mips; `Level_GoalNet` is enforced on every run to alpha-clip, cull off, tiling 2×2). |
-| Boards | Along the rink outline, 1.1 m high | White, with a yellow kick plate and a red rail. Two gates on each long side, at x −12…−9 and 9…12. The boards cut the navmesh but don't stop bullets: they are low enough to shoot over. |
+| Boards | Along the rink outline, 1.1 m high | White, with a yellow kick plate and a red rail. Two gates on each long side, at x −12…−9 and 9…12. The ad picture (`Board_Ads`) repeats every ≈2.2 m on every section (`OrderSurfaces`). The boards cut the navmesh but don't stop bullets: they are low enough to shoot over. |
 | Stands | All four sides, outside the arena edge | A 1.4 m parapet (cuts the navmesh; its `BulletBlocker` throws `wall_spark`) plus 4 stepped tiers with red or blue seat rows — individual moulded stadium seats (`VenueKit.SeatRow`, after `Assets/REFs/Props/Stadium_Seat*.jpg`: pedestal + tilted pan + reclined back, one colour per stand, one baked mesh per row `Meshes/StadiumSeatRow_<n>`, no shadows, ~60 verts/seat). The long sides run past the corners to close them; the corner squares past x = ±36 are bare concrete steps without seats (seats there faced the side of the east stand). Except the two west stage corners: the north/west stands are cut for the cheerleader stage and the south/west stands for the music stage (`ComputeStageCorner(±1)`), each closed by a diagonal corner stand (`Stand_CheerCorner`, `Stand_MusicCorner`). |
 | Outer walls | Behind the stands on all four sides (`OuterWalls`) | White-grey (`Level_OuterWall`) with darker pilasters every ≈8 m and a cornice (`Level_OuterWallTrim`). Inner face flush with the back of the top tier (x ±41.2, z ±25.2), 0.4 m thick. The far walls (west/south = top of the screen) are 8 m, the near ones (north/east, between the camera and the arena) 6 m so they don't hide the player at the parapet. A concrete backfill 2 cm under the floor level covers the stands' footprint (hides the void behind the diagonal corner stands). Visual only: ignored by the bake, no shadows. |
 | Mob tunnels | 3 on each long side (x = −25, 0, 25); none on the short sides (they sat right behind the goals) | A 3 × 3.6 m hole (`VenueKit.MobPassageMinHeight` — FatmanStrong is ≈ 3.2 m tall, a 2.4 m tunnel let Fatmen poke through the roof) cut through the parapet and the first two tiers (3.2 m deep), lined with **pitch-black unlit** material (`Level_TunnelBlack`). Taller than those tiers, it is capped by a concrete hood standing proud of the seats (roof slab + side cheeks + back cap against the third tier), with a pillar/lintel frame in front. The tunnel floor is the navmesh area **`MobOnly`** (index 3, named by the builder in `ProjectSettings/NavMeshAreas.asset`). Mobs path with AllAreas and walk out. The player's `NavMeshAgent` excludes it (`EntryPoint`, after the bake), and so do the escaping cheerleaders, so neither can walk in. The spawn point sits 2 m deep inside, so mobs come out of the darkness. The back wall is a `BulletBlocker`. |
@@ -35,6 +35,19 @@ Floor top is at y = −0.5. The floor is one `FloorSector` (Sliding). Rendering 
 | Music stage | World corner −X/−Z (screen top-left), the Z-mirror of the cheerleader stage (`MusicStage`) | Same 7 × 5 m deck at 0.9 m set into the stands (red skirt), the same 2.6 m passage. Speaker stacks in the back corners, a boom mic stand with a floor wedge monitor at the front centre, an electric guitar (`Level_GuitarBody`/`Level_GuitarNeck`) resting on a tripod stand next to a combo amp. Decor only: no musicians yet; empty `Slots/Slot_Vocal`, `Slot_Guitar` mark where they will stand (facing the ice). Not Walkable. |
 | Scoreboard | West stand (behind the west goal), centred on z = 0, 1 m closer to the arena than the top tier (`ScoreboardInset`; the posts stand on the tier below) | The fixed camera looks −X, so this stand faces the screen. Old seven-segment board (amber segments, faint unlit ones visible), tilted back 20°, red HOME / blue AWAY plates. `ArenaScoreboard` (static registry) + `ECS.ScoreboardSystem` (after `FailSequenceSystem`): home = player deaths (1 once `FailSequenceComponent.Phase` leaves `Inactive`), away = `FragCountComponent`; during a breather (stage with `ShowTimer`, no `MobQuota`, no end conditions) the away side shows the countdown in whole seconds (ceil of `DifficultyComponent.DifficultyTimer`) while the player is alive. 3 + 3 cells; the digits grow outward from the colon (home right-aligned, away left-aligned) and unused cells stay dark, like `(888):51(8)`. Home shows `0` while alive (`_homeBlankZero` off); away 0 = a single `0`. Alive: `  0:81`, after death: `  1:81`. More than 999 is clamped. |
 | Video screens | Either side of the scoreboard on the west stand (`ArenaScreens`: `Screen_Left` at −Z, `Screen_Right` at +Z) | 4.4 × 2.5 m, same posts, frame and 20° tilt, centred on the scoreboard's height. Not working yet: a glossy black `Panel` (`Level_ScreenOff`) and a dim amber standby LED. Put a video material / RenderTexture on `Panel` to switch them on. |
+
+## Light
+
+`HockeyLevelBuilder.Light.cs`; on the built level without a rebuild: **Tools ▸ Crowds ▸ Level Tools ▸ Apply Hockey Light**.
+
+- **One directional light, no point or spot lights** (they are dear on phones, `Docs/MobilePerf.md`). `NightLighting` on the
+  level root turns the scene's sun into cold lamp light (steep, along the rink) and gives it a **light map** as its cookie:
+  `Meshes/Level_03_Hockey_LightMap.asset`, 256×256 R8 = one more texture sample per lit pixel.
+- The map: bright ice with soft pools of 2 × 5 ceiling lamps, a fast fall-off outside the boards, half-dark stands, a spot on
+  each of the two stages. It is traced along the light's rays, so after changing `LampAngles` or the arena's size run the menu again.
+- The ambient is stronger from the sides (`_ambientEquator`) than from above: the boards stay readable, the stands' floor dark.
+- `Crowds/CrowdVat` samples the same cookie, so mobs are as dark as the place they stand in.
+- `LampBanks`: 10 floodlight banks on the two far walls, one mesh, emissive `Level_ArenaLamp`. Decor, they light nothing.
 
 ## Stage script (`Level_Hockey.asset`)
 
@@ -48,6 +61,26 @@ Floor top is at y = −0.5. The floor is one `FloorSector` (Sliding). Rendering 
 | finish | — | Victory. |
 
 The banner shows the wave objective plus "Осталось: N", where N = alive mobs + quota left + pending spawns.
+
+### Arena music
+
+`Level_Hockey` and `HockeyLevelBuilder` reference `Assets/_Sounds/Level/mus_ice_arena.mp3` (V4).
+`IceArenaMusicSystem` runs after `PauseSystem`. Other configs leave the clip empty.
+The map uses the source offsets in `ArtSource/Sounds/mus_ice_arena_v4.json`.
+
+| Stage | Source time | Phrase |
+|---|---:|---|
+| Initial wait | 0.000 | First three bars of the quiet guitar intro |
+| Wave 1 | 13.333 | 2 rhythm bars, then 16 bars of the main theme |
+| Both breathers | 43.333 | 8 quiet bars |
+| Wave 2 | 56.667 | 2 rhythm bars, 8 bars of melody, then a 2-bar sequence |
+| Wave 3 | 76.667 | 2 rhythm bars and 12 bars of melody, all up a whole tone at 144 × 53878 / 48000 BPM |
+| Win | 97.454 | Play once through the natural decay |
+
+Two 2D sources alternate on the DSP clock. Each section repeats while its stage continues.
+A stage change waits for a schedulable bar line, completing the phrase if only one bar would remain.
+The short crossfade straddles the downbeat. Gameplay timers are independent of playback.
+The pause menu ducks music to 20% while the clock continues. Defeat fades out at a bar boundary.
 
 Loot rules:
 - Mobs never drop a Shotgun, SawedOff, 12ga ammo, or the `shield` bonus. The weapon whitelist is `Pistol, SMG, AR, Rifle, MachineGun`, plus `_bannedMobAmmoCalibers = [Gauge12]` and `_bannedMobBonusIds = [shield]`.

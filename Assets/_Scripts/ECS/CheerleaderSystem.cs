@@ -172,6 +172,44 @@ namespace ECS
 			}
 
 			SwapDanceWhenHidden(filter, pool);
+			if (!playerDown && !victory)
+				Talk(world, filter, pool);
+		}
+
+		// ------------------------------------------------------------------ lines
+
+		private int _said;         // 0 nothing yet, 1 the player has spoken, 2 all said
+		private float _sinceSaid;
+
+		// The player's remark when he first comes near the dancing girls, then an answer of theirs. Waits while anybody talks.
+		private void Talk(EcsWorld world, EcsFilter filter, EcsPool<CheerleaderComponent> pool)
+		{
+			if (_said >= 2 || world.IsDialogueActive() || world.TryGetAsSingleton<BarkComponent>(out _))
+				return;
+			if (_said == 1)
+				_sinceSaid += Time.deltaTime;
+			if (!world.TryGetAsSingleton<PlayerComponent>(out var player) || player.Value == null)
+				return;
+			Vector3 at = player.Value.transform.position;
+			float nearest = float.MaxValue;
+			CheerleaderStand stand = null;
+			foreach (var entity in filter)
+			{
+				ref var girl = ref pool.Get(entity);
+				if (girl.State != CheerleaderState.Dancing || girl.View == null || girl.Stand == null)
+					continue;
+				var to = girl.View.transform.position - at;
+				to.y = 0f;
+				if (to.sqrMagnitude < nearest)
+					(nearest, stand) = (to.sqrMagnitude, girl.Stand);
+			}
+			if (stand == null)
+				return;
+			float reach = stand.BarkDistance * (_said == 0 ? 1f : 2f);
+			if (nearest > reach * reach || _said == 1 && _sinceSaid < stand.GirlBarkDelay)
+				return;
+			world.StartBark(_said == 0 ? stand.PlayerBark : stand.GirlBark);
+			_said++;
 		}
 
 		// ------------------------------------------------------------------ synced dance

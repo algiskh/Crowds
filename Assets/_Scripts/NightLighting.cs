@@ -27,6 +27,11 @@ public sealed class NightLighting : MonoBehaviour
 	private float _sunIntensity = 0.75f;
 	[SerializeField, BoxGroup("Sun"), Tooltip("Light straight from above, as under ceiling lamps: shadows stay under the feet. The open sky of OutdoorLight keeps the scene's direction.")]
 	private bool _sunOverhead;
+	[SerializeField, BoxGroup("Sun"), Tooltip("Baked map of ceiling lamps (light cookie), centred on this object. Empty = even light.")]
+	private Texture2D _sunCookie;
+	[SerializeField, BoxGroup("Sun"), Tooltip("Side of the square the map covers, m.")] private float _sunCookieSize = 100f;
+	[SerializeField, BoxGroup("Sun"), Tooltip("Pitch and yaw of the light the map is baked for.")]
+	private Vector2 _sunCookieAngles = new(60f, -123f);
 
 	[SerializeField, BoxGroup("Ambient")] private Color _ambientSky = new(0.27f, 0.21f, 0.43f);
 	[SerializeField, BoxGroup("Ambient")] private Color _ambientEquator = new(0.17f, 0.13f, 0.27f);
@@ -57,6 +62,9 @@ public sealed class NightLighting : MonoBehaviour
 		public Color SunColor;
 		public float SunIntensity;
 		public Quaternion SunRotation;
+		public Vector3 SunPosition;
+		public Texture SunCookie;
+		public Vector2 SunCookieSize, SunCookieOffset;
 		public AmbientMode AmbientMode;
 		public Color AmbientSky, AmbientEquator, AmbientGround;
 		public Material Skybox;
@@ -113,6 +121,7 @@ public sealed class NightLighting : MonoBehaviour
 			sun.color = _sunColor;
 			sun.intensity = _sunIntensity;
 			TurnSun(0f);
+			PutCookie(sun);
 		}
 		RenderSettings.skybox = null;
 		RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -187,11 +196,39 @@ public sealed class NightLighting : MonoBehaviour
 	// outdoor: 0 = the level's own light, 1 = the scene's direction.
 	private void TurnSun(float outdoor)
 	{
-		if (!_sunOverhead)
+		if (!_sunOverhead && _sunCookie == null)
 			return;
 		var scene = _saved.SunRotation;
-		var overhead = Quaternion.Euler(90f, scene.eulerAngles.y, 0f);
-		_saved.Sun.transform.rotation = Quaternion.Slerp(overhead, scene, outdoor);
+		var own = _sunCookie != null
+			? Quaternion.Euler(_sunCookieAngles.x, _sunCookieAngles.y, 0f)
+			: Quaternion.Euler(90f, scene.eulerAngles.y, 0f);
+		_saved.Sun.transform.rotation = Quaternion.Slerp(own, scene, outdoor);
+	}
+
+	private void PutCookie(Light sun)
+	{
+		if (_sunCookie == null)
+			return;
+		var data = sun.GetUniversalAdditionalLightData();
+		_saved.SunPosition = sun.transform.position;
+		_saved.SunCookie = sun.cookie;
+		_saved.SunCookieSize = data.lightCookieSize;
+		_saved.SunCookieOffset = data.lightCookieOffset;
+		sun.transform.position = transform.position;
+		sun.cookie = _sunCookie;
+		data.lightCookieSize = Vector2.one * _sunCookieSize;
+		data.lightCookieOffset = Vector2.zero;
+	}
+
+	private void TakeCookieOff()
+	{
+		if (_sunCookie == null)
+			return;
+		var data = _saved.Sun.GetUniversalAdditionalLightData();
+		_saved.Sun.transform.position = _saved.SunPosition;
+		_saved.Sun.cookie = _saved.SunCookie;
+		data.lightCookieSize = _saved.SunCookieSize;
+		data.lightCookieOffset = _saved.SunCookieOffset;
 	}
 
 	private void ApplyLook()
@@ -249,8 +286,9 @@ public sealed class NightLighting : MonoBehaviour
 		{
 			_saved.Sun.color = _saved.SunColor;
 			_saved.Sun.intensity = _saved.SunIntensity;
-			if (_sunOverhead)
+			if (_sunOverhead || _sunCookie != null)
 				_saved.Sun.transform.rotation = _saved.SunRotation;
+			TakeCookieOff();
 		}
 		RenderSettings.skybox = _saved.Skybox;
 		RenderSettings.ambientMode = _saved.AmbientMode;

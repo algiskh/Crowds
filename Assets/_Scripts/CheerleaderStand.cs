@@ -29,6 +29,19 @@ public sealed class CheerleaderStand : MonoBehaviour
 	[BoxGroup("Quest")]
 	[SerializeField] private string _forgottenHint = "вы забыли про девочек";
 
+	[BoxGroup("Lines"), Tooltip("Said by the player once, when he first comes near while they dance.")]
+	[SerializeField] private DialogueConfig _playerBark;
+	[BoxGroup("Lines"), Tooltip("The answer of one of the girls, some time later; only if he is still somewhere near.")]
+	[SerializeField] private DialogueConfig _girlBark;
+	[BoxGroup("Lines"), Min(1f), Tooltip("From the nearest girl, m.")]
+	[SerializeField] private float _barkDistance = 9f;
+	[BoxGroup("Lines"), Min(0f), Tooltip("After the player's line is over, s.")]
+	[SerializeField] private float _girlBarkDelay = 7f;
+
+	public DialogueConfig PlayerBark => _playerBark;
+	public DialogueConfig GirlBark => _girlBark;
+	public float BarkDistance => _barkDistance;
+	public float GirlBarkDelay => _girlBarkDelay;
 	public Cheerleader[] Cheerleaders => _cheerleaders;
 	public Transform[] Slots => _slots;
 	public Transform[] FloorPoints => _floorPoints;

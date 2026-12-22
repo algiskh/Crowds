@@ -74,6 +74,12 @@ Other rules:
   - 1.5 s after the last friendly NPC dies or turns, the usual full stop follows (`RequestPause` + `GameOverActions.StopAllMoves`). Girls who reached the escape point stay alive, so the world behind the window keeps running.
   - With no friendly NPCs (e.g. they were forgotten), it's the old behaviour. The camera keeps following the dead player, so the run is only visible if it happens near the player.
 
+## Lines
+
+`CheerleaderStand._playerBark` (`Hockey_Girls`): Ray says it once, when he first comes within `_barkDistance` (9 m) of a dancing girl. `_girlBark`
+(`Hockey_GirlsReply`, speaker `Speaker_Cheerleader`) follows `_girlBarkDelay` (7 s) later if he is still within twice that distance. Barks, so the
+game goes on (`CheerleaderSystem.Talk`). Texts in `HockeyLevelBuilder.SetLines`. Checked in Play mode.
+
 ## Mini-quest / achievement (not implemented — data only)
 
 Singleton `CheerleaderQuestComponent`:

@@ -27,7 +27,7 @@ namespace Crowds.EditorTools
 	/// mob config _Data/Mobs/GunnerBare, LevelDefinition _Data/Levels/Definitions/Level_Hockey (3rd campaign level).
 	/// See Docs/HockeyLevelFeature.md.
 	/// </summary>
-	public static class HockeyLevelBuilder
+	public static partial class HockeyLevelBuilder
 	{
 		private const string LevelPrefabPath = "Assets/_Prefabs/Levels/Level_03_Hockey.prefab";
 		private const string FloorMeshPathH = "Assets/_Prefabs/Levels/Meshes/Level_03_Hockey_Floor.asset";
@@ -102,6 +102,7 @@ namespace Crowds.EditorTools
 			Sprite skatesSprite)
 		{
 			var config = LoadOrCreate<LevelConfig>(LevelConfigPathH);
+			SetField(config, "_iceArenaMusic", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/Level/mus_ice_arena.mp3"));
 			var cleared = new[] { mobsCleared };
 			var stages = new List<DifficultyStage>
 			{
@@ -221,6 +222,7 @@ namespace Crowds.EditorTools
 				ArenaScreens(stands, scoreboard);
 				// White-grey walls behind the stands close the venue on all four sides.
 				OuterWalls(root.transform);
+				SetupLight(root);
 
 				// --- Props between the boards and the stands ---
 				var props = Child(root.transform, "Props");
@@ -1048,8 +1050,33 @@ namespace Crowds.EditorTools
 			SetField(stand, "_floorPoints", floor);
 			SetField(stand, "_escapePoint", escape);
 			SetField(stand, "_zombieMobId", CheerZombieId);
+			SetLines(stand);
 			SetField(stand, "_transformStages", new[] { DifficultyLevel.level2, DifficultyLevel.level4 });
 			EditorUtility.SetDirty(stand);
+		}
+
+		/// <summary>
+		/// What the player says near the girls and what one of them answers (CheerleaderSystem.Talk).
+		/// </summary>
+		private static void SetLines(CheerleaderStand stand)
+		{
+			const string folder = "Assets/_Data/Dialogues";
+			var girl = WinterLevelBuilder.Speaker($"{folder}/Speaker_Cheerleader.asset", "Чирлидерша", new Color(0.45f, 0.95f, 0.6f), false);
+			SetField(stand, "_playerBark", WinterLevelBuilder.Dialogue($"{folder}/Hockey_Girls.asset",
+				(WinterLevelBuilder.Hero(), "Вокруг конец света! А эти ебанашки пришли на тренировку, какие дисциплинированные!")));
+			SetField(stand, "_girlBark", WinterLevelBuilder.Dialogue($"{folder}/Hockey_GirlsReply.asset",
+				(girl, "Странный однако сегодня хоккей!"), (girl, "Почему всего один нападающий?")));
+		}
+
+		/// <summary>Puts the lines into the built level without building it anew.</summary>
+		internal static void PatchLines()
+		{
+			const string path = "Assets/_Prefabs/Levels/Level_03_Hockey.prefab";
+			var root = PrefabUtility.LoadPrefabContents(path);
+			foreach (var stand in root.GetComponentsInChildren<CheerleaderStand>(true))
+				SetLines(stand);
+			PrefabUtility.SaveAsPrefabAsset(root, path);
+			PrefabUtility.UnloadPrefabContents(root);
 		}
 
 		/// <summary>

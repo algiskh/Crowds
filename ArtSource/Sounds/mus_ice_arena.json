@@ -1,0 +1,45 @@
+﻿{
+  "date": "2026-12-22",
+  "node_type": "music",
+  "model_id": "eleven_music_v2_5",
+  "generations_count": 1,
+  "model_parameters": {
+    "duration_seconds": 94,
+    "instrumental": true,
+    "lyrics_type": "instrumental"
+  },
+  "prompt": "Instrumental 2007 cheerleader skate pop-punk, cheeky bright garage energy, tight 4/4 D major 144 BPM. Signature rising A–D–F# guitar hook over eight bars D A G A | D G A D, repeat with octave jumps; crisp separate sections with clean downbeats and no pickups. 0–13.33 quiet half-time clean muted guitar, icy harmonics, bouncing picked bass and rim clicks; 13.33–40 explode into the main hook twice with crunchy wide power chords, fast live drums, handclaps and marching snare; 40–53.33 strip back to the quiet clean groove; 53.33–66.67 full band hook; 66.67–86.67 jump up one whole step to E major, B–E–G# hook, accelerate to 192 BPM, blazing twin guitar harmony and double-time snare; 86.67–94 spectacular victory flourish, rapid tom cascade, three emphatic unison hits and a final ringing E chord with cymbal decay, no fade or vocals.",
+  "generation": "UiP9etISBoCiFcXS1nqU",
+  "credits": 705,
+  "sources": [
+    "Builds/Reports/Audio/ice_take.mp3",
+    "Builds/Reports/Audio/theme_punk_melody.wav"
+  ],
+  "ffmpegFilter": "[1:a]aresample=48000,atrim=end=13.333333,lowpass=f=3400,aecho=0.85:0.85:312.5|625:0.28|0.13,atrim=end_sample=640000,afade=t=out:st=13.28:d=0.053[intro];\n[0:a]asplit=4[a][b][c][d];\n[a]atrim=start_sample=640000:end_sample=1920000,asetpts=PTS-STARTPTS,afade=t=in:d=0.002,afade=t=out:st=26.655:d=0.011[wave];\n[b]atrim=start_sample=1920000:end_sample=2560000,asetpts=PTS-STARTPTS,lowpass=f=2300,volume=-6dB,afade=t=in:d=0.005,afade=t=out:st=13.32:d=0.013[rest];\n[c]atrim=start_sample=2560000:end_sample=3200000,asetpts=PTS-STARTPTS,afade=t=in:d=0.002,afade=t=out:st=13.325:d=0.008[wave2];\n[d]atrim=start_sample=3200000,asetpts=PTS-STARTPTS,asetrate=53878,aresample=48000,afade=t=in:d=0.002[peak];\n[intro][wave][rest][wave2][peak]concat=n=5:v=0:a=1,volume=-1.2dB[out]",
+  "sectionsSeconds": [
+    [
+      0,
+      "Передышка · гитарный мотив"
+    ],
+    [
+      13.333333,
+      "Первая волна"
+    ],
+    [
+      40,
+      "Передышка · приглушённый ритм"
+    ],
+    [
+      53.333333,
+      "Вторая волна"
+    ],
+    [
+      66.666667,
+      "Кульминация · на тон выше"
+    ],
+    [
+      84.485,
+      "Финал"
+    ]
+  ]
+}

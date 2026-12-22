@@ -1,0 +1,108 @@
+{
+  "date": "2026-12-22",
+  "sourceGeneration": "UiP9etISBoCiFcXS1nqU",
+  "additionalCredits": 0,
+  "sources": [
+    "Builds/Reports/Audio/ice_take.mp3",
+    "Builds/Reports/Audio/theme_punk_melody.wav",
+    "Builds/Reports/Audio/ice_sequence.f32"
+  ],
+  "cellMidi": [
+    [
+      69,
+      74,
+      78,
+      76,
+      74,
+      71,
+      74,
+      79,
+      78,
+      76,
+      74
+    ],
+    [
+      71,
+      76,
+      79,
+      78,
+      76,
+      74,
+      78,
+      81,
+      79,
+      78,
+      76
+    ],
+    [
+      73,
+      78,
+      81,
+      79,
+      78,
+      76,
+      79,
+      83,
+      81,
+      79,
+      78
+    ],
+    [
+      74,
+      79,
+      83,
+      81,
+      79,
+      83,
+      86,
+      85,
+      83,
+      81,
+      78
+    ]
+  ],
+  "durationsBeats": [
+    0.5,
+    0.5,
+    1.5,
+    0.5,
+    1,
+    0.5,
+    0.5,
+    1,
+    0.5,
+    0.5,
+    1
+  ],
+  "sectionsSeconds": [
+    [
+      0,
+      "Передышка · гитарный мотив"
+    ],
+    [
+      13.333333,
+      "Первая волна"
+    ],
+    [
+      40,
+      "Передышка · приглушённый ритм"
+    ],
+    [
+      53.333333,
+      "Возвращение · основная мелодия"
+    ],
+    [
+      66.666667,
+      "Восходящая секвенция"
+    ],
+    [
+      80,
+      "Кульминация · мелодия на тон выше"
+    ],
+    [
+      97.818,
+      "Финал"
+    ]
+  ],
+  "ffmpegFilter": "[1:a]aresample=48000,asplit=3[i][l][h];[i]atrim=end=13.333333,lowpass=f=3400,aecho=0.85:0.85:312.5|625:0.28|0.13,atrim=end_sample=640000,afade=t=out:st=13.28:d=0.053[intro];\n[0:a]asplit=5[a][b][c][d][s];\n[a]atrim=start_sample=640000:end_sample=1920000,asetpts=PTS-STARTPTS,afade=t=in:d=0.002,afade=t=out:st=26.655:d=0.011[wave];\n[b]atrim=start_sample=1920000:end_sample=2560000,asetpts=PTS-STARTPTS,lowpass=f=2300,volume=-6dB,afade=t=in:d=0.005,afade=t=out:st=13.32:d=0.013[rest];\n[c]atrim=start_sample=2560000:end_sample=3200000,asetpts=PTS-STARTPTS,afade=t=in:d=0.002,afade=t=out:st=13.325:d=0.008[wave2];\n[d]atrim=start_sample=3200000,asetpts=PTS-STARTPTS,asetrate=53878,aresample=48000,afade=t=in:d=0.002[peak];\n[s]atrim=start_sample=1280000:end_sample=1920000,asetpts=PTS-STARTPTS,afade=t=in:d=0.002,afade=t=out:st=13.32:d=0.013[bed];[l]atrim=end_sample=640000,afade=t=in:d=0.003,afade=t=out:st=13.30:d=0.033,volume=2dB[lead];[h]atrim=start_sample=640000:end_sample=1280000,asetpts=PTS-STARTPTS,asetrate=53878,aresample=48000,afade=t=in:d=0.003,afade=t=out:st=11.83:d=0.047,volume=2dB,asplit=2[full][tag];[tag]atrim=start_sample=285089,asetpts=PTS-STARTPTS,afade=t=in:d=0.004,volume=-1dB[answer];[full][answer]concat=n=2:v=0:a=1[high];[2:a]highpass=f=240,lowpass=f=5100,aecho=0.9:0.93:312.5|625:0.21|0.08,atrim=end_sample=640000,afade=t=out:st=13.315:d=0.018,pan=stereo|c0=c0|c1=c0[seq];[wave2]equalizer=f=1700:t=q:w=0.8:g=-2.5,volume=-1.3dB[wave2eq];[wave2eq][lead]amix=inputs=2:duration=first:normalize=0[return];[bed]equalizer=f=1700:t=q:w=0.8:g=-2.5,volume=-1.3dB[bedeq];[bedeq][seq]amix=inputs=2:duration=first:normalize=0[rise];[peak]volume=1+0.29*clip((max(0\\,t)-17.5)/0.32\\,0\\,1):eval=frame,equalizer=f=1700:t=q:w=0.8:g=-2.5,volume=-1.3dB[peakeq];[peakeq][high]amix=inputs=2:duration=first:normalize=0[climax];[intro][wave][rest][return][rise][climax]concat=n=6:v=0:a=1,volume=-1.2dB,alimiter=limit=0.86:level=0:latency=1:release=65[out]"
+}

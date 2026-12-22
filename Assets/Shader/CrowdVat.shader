@@ -77,6 +77,7 @@ Shader "Crowds/CrowdVat"
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
             #pragma multi_compile _ _SHADOWS_SOFT
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
+            #pragma multi_compile_fragment _ _LIGHT_COOKIES
             #pragma multi_compile_fog
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -146,6 +147,9 @@ Shader "Crowds/CrowdVat"
                 float3 normalWS = normalize(IN.normalWS);
                 float4 shadowCoord = TransformWorldToShadowCoord(IN.positionWS);
                 Light mainLight = GetMainLight(shadowCoord);
+            #ifdef _LIGHT_COOKIES
+                mainLight.color *= SampleMainLightCookie(IN.positionWS); // baked lamp light (NightLighting)
+            #endif
 
                 float ndotl = saturate(dot(normalWS, mainLight.direction));
                 float3 diffuse = mainLight.color * (ndotl * mainLight.shadowAttenuation);

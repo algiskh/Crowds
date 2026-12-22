@@ -121,6 +121,10 @@ public class AdditionalLootConfig
 [CreateAssetMenu(fileName = "LevelConfig", menuName = "Scriptable Objects/LevelConfig")]
 public class LevelConfig : SerializedScriptableObject
 {
+	[SerializeField, BoxGroup("Music"), Tooltip("Ice Arena V4 only. Leave empty on other levels.")]
+	private AudioClip _iceArenaMusic;
+	public AudioClip IceArenaMusic => _iceArenaMusic;
+
 	[SerializeField,
 	 ValidateInput("ValidateStages", "Difficulty stages must be in ascending order"),
 	 OnCollectionChanged("OnStagesChanged")]
