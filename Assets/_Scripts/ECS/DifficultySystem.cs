@@ -140,6 +140,7 @@ namespace ECS
 				// Reached the end of the difficulty stages, trigger win condition
 				ref var endGameComponent = ref world.CreateSimpleEntity<EndGameComponent>();
 				endGameComponent.isWin = true;
+				difficulty.Won = true;
 				// Optionally, you can also trigger any end-game logic here
 			}
 			ApplyStage(world, ref difficulty, newStage);

@@ -869,6 +869,7 @@ public struct DifficultyComponent
 	public float DifficultyTimer;
 	public ISmartCondition[] Conditions;
 	public DifficultyStage Stage;
+	public bool Won; // the finish stage is reached: nothing hurts the player any more (DamageSystem, CheckEndSystem)
 }
 
 public struct InterSpawnCooldownComponent

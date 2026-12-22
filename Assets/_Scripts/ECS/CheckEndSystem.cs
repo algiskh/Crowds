@@ -24,6 +24,8 @@ namespace ECS
 			// is already running (it lasts ~1s until the window), we ignore the victory — otherwise both windows would open.
 			ref var failSequence = ref world.GetAsSingleton<FailSequenceComponent>();
 			bool isFailing = failSequence.Phase != FailSequencePhase.Inactive;
+			// A level already won can't be lost any more (the escort may still die behind the win window).
+			bool won = !isFailing && world.TryGetAsSingleton<DifficultyComponent>(out var progress) && progress.Won;
 
 			// Run time for the level stats (game time: the pause and the fail sequence don't count).
 			if (!isFailing && world.TryGetAsSingleton<RunStatsComponent>(out _))
@@ -39,7 +41,7 @@ namespace ECS
 			}
 			foreach (var entity in endGameFilter)
 			{
-				if (!endGamePool.Get(entity).isWin)
+				if (!won && !endGamePool.Get(entity).isWin)
 				{
 					isFailing = true;
 					break;
@@ -70,7 +72,7 @@ namespace ECS
 
 					GameOverActions.StopAllMoves(world, playerComponent);
 				}
-				else
+				else if (!won)
 				{
 					// Defeat — start the cinematic fail sequence (if not already running).
 					ref var seq = ref world.GetAsSingleton<FailSequenceComponent>();

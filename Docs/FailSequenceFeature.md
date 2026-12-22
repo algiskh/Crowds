@@ -66,6 +66,9 @@ load), so no other state leaks across a restart.
 
 ## Notes / extension
 
+- **After a win nothing hurts the player.** The pause of the win window (`SignalSource.EndGame`) doesn't stop `GameDeltaTime`, so latched ticks and poison
+  go on behind it. `DifficultyComponent.Won` (set by `DifficultySystem` at the finish stage) makes `DamageSystem` drop the player's damage and
+  `CheckEndSystem` ignore a late defeat.
 - `InputLockComponent` is generic — reuse it for intros/cutscenes that should freeze the player but
   keep the world live.
 - For a fully opaque fade-to-black-then-red, raise `RedAlpha` toward 1 and/or darken `RedColor`.

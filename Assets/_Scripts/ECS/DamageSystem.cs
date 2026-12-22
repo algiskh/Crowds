@@ -25,6 +25,7 @@ namespace ECS
 			var playerConfig = _playerConfig.Value;
 			float hitInvulnerabilityTime = playerConfig != null ? playerConfig.HitInvulnerabilityTime : 0f;
 
+			bool won = world.TryGetAsSingleton<DifficultyComponent>(out var difficulty) && difficulty.Won;
 			ref var fragCount = ref world.GetAsSingleton<FragCountComponent>();
 			var requestDamagePool = world.GetPool<RequestDamageComponent>();
 			var mobPool = world.GetPool<MobComponent>();
@@ -52,8 +53,9 @@ namespace ECS
 
 				var isPlayer = playerPool.Has(target);
 
-				// Already dead (the fail sequence runs over a live crowd): nothing more to lose.
-				if (isPlayer && healthPool.Get(target).CurrentHealth <= 0f)
+				// Already dead (the fail sequence runs over a live crowd): nothing more to lose. Or the level is won: the pause
+				// of the win window doesn't stop game time, latched ticks and poison go on behind it.
+				if (isPlayer && (won || healthPool.Get(target).CurrentHealth <= 0f))
 				{
 					requestDamagePool.Del(requestEntity);
 					continue;
