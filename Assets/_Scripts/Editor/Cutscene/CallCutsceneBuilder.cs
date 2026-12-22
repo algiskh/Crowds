@@ -54,6 +54,7 @@ namespace Crowds.EditorTools
 			var tv = BuildTv(window.windows, window.light);
 			BuildPlayer(outside, tv);
 
+			OrderSurfaces.FitMeshes(scene.GetRootGameObjects()); // UVs for the ordered textures
 			EditorSceneManager.SaveScene(scene, ScenePath);
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Built: {ScenePath}");
@@ -90,7 +91,7 @@ namespace Crowds.EditorTools
 			m.SetFloat("_EnvironmentReflections", 0f);
 			m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
 			EditorUtility.SetDirty(m);
-			return m;
+			return OrderSurfaces.Dress(m);
 		}
 
 		private static Material Led(string name, Color color)
@@ -289,6 +290,10 @@ namespace Crowds.EditorTools
 			so.FindProperty("_switchSound").objectReferenceValue = Sound("tv_glitch");
 			so.FindProperty("_staticSound").objectReferenceValue = Sound("tv_static");
 			so.FindProperty("_nightSound").objectReferenceValue = Sound("night_crickets");
+			// Black between the departure and Bob at his trailer: the time that passes.
+			var dark = so.FindProperty("_blackouts");
+			dark.arraySize = 1;
+			dark.GetArrayElementAtIndex(0).vector2Value = new Vector2(T.Tick, T.Tick + T.Dark);
 			so.ApplyModifiedPropertiesWithoutUndo();
 			player.Lines = _lines.ToArray();
 			player.Noises = _noises.ToArray();

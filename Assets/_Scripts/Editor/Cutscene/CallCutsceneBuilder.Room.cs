@@ -139,7 +139,7 @@ namespace Crowds.EditorTools
 				Soft("Side", stand, wood, P(x, 0.32f, z), P(0.03f, 0.6f, 0.5f), 0.006f);
 			Soft("Vcr", stand, dark, P(-0.3f, 0.43f, z - 0.02f), P(0.42f, 0.1f, 0.34f), 0.01f);
 			Soft("VcrSlot", stand, metal, P(-0.36f, 0.445f, z - 0.192f), P(0.2f, 0.022f, 0.006f), 0.002f);
-			Digits(stand, "1:17", P(-0.22f, 0.418f, z - 0.194f), 0.026f, Led("Room_LedGreen", new Color(0.15f, 1.6f, 0.75f)));
+			Clock(stand, P(-0.22f, 0.418f, z - 0.194f), 0.026f, Led("Room_LedGreen", new Color(0.15f, 1.6f, 0.75f)));
 			var tapeRed = Lit("Room_TapeRed", new Color(0.4f, 0.07f, 0.06f), 0.3f);
 			var tapeCream = Lit("Room_TapeCream", new Color(0.6f, 0.55f, 0.42f), 0.3f);
 			for (int i = 0; i < 13; i++)
@@ -189,7 +189,7 @@ namespace Crowds.EditorTools
 			var microwave = Child(kitchen, "Microwave");
 			microwave.SetLocalPositionAndRotation(P(side + 0.02f, 1.05f, -2.6f), Quaternion.Euler(0f, 90f, 0f)); // its front looks at −X
 			Soft("Body", microwave, dark, Vector3.zero, P(0.48f, 0.28f, 0.36f), 0.015f);
-			Digits(microwave, "1:17", P(0.12f, 0.06f, -0.184f), 0.034f, Led("Room_LedAmber", new Color(1.8f, 0.6f, 0.08f)));
+			Clock(microwave, P(0.12f, 0.06f, -0.184f), 0.034f, Led("Room_LedAmber", new Color(1.8f, 0.6f, 0.08f)));
 			Soft("Fridge", kitchen, white, P(HalfX - 0.32f, 0.82f, -3.36f), P(0.62f, 1.64f, 0.66f), 0.05f);
 			Soft("FridgeSeam", kitchen, dark, P(HalfX - 0.632f, 1.17f, -3.36f), P(0.006f, 0.012f, 0.64f), 0.002f);
 
@@ -217,8 +217,15 @@ namespace Crowds.EditorTools
 				Soft("Strap", bag, dark, P(0f, 0f, o), P(0.41f, 0.41f, 0.035f), 0.017f);
 		}
 
-		// Seven-segment digits for "1:17", size = the width of one; seen from −Z (or from +Z).
-		private static void Digits(Transform parent, string text, Vector3 position, float size, Material m, bool fromBehind = false)
+		// All the clocks in the room go from 1:17 to 1:18 at T.Clock.
+		private static void Clock(Transform parent, Vector3 position, float size, Material m)
+		{
+			Only(Digits(parent, "1:17", position, size, m), -1f, T.Clock);
+			Only(Digits(parent, "1:18", position, size, m), T.Clock, 1000f);
+		}
+
+		// Seven-segment digits (1, 7 and 8 only), size = the width of one; seen from −Z (or from +Z).
+		private static Transform Digits(Transform parent, string text, Vector3 position, float size, Material m, bool fromBehind = false)
 		{
 			var root = Child(parent, "Clock");
 			root.SetLocalPositionAndRotation(position, Quaternion.Euler(0f, fromBehind ? 180f : 0f, 0f));
@@ -237,10 +244,18 @@ namespace Crowds.EditorTools
 				}
 				Bar(0.5f, 0.42f, 0.14f, 0.7f);
 				Bar(0.5f, -0.42f, 0.14f, 0.7f);
-				if (c == '7')
+				if (c is '7' or '8')
 					Bar(0.2f, 0.82f, 0.6f, 0.14f);
+				if (c == '8')
+				{
+					Bar(0.2f, 0f, 0.6f, 0.14f);
+					Bar(0.2f, -0.82f, 0.6f, 0.14f);
+					Bar(-0.1f, 0.42f, 0.14f, 0.7f);
+					Bar(-0.1f, -0.42f, 0.14f, 0.7f);
+				}
 				x += size * 1.1f;
 			}
+			return root;
 		}
 
 		private static void BuildClutter()

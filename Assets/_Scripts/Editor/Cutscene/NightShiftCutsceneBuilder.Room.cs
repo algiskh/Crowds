@@ -32,7 +32,7 @@ namespace Crowds.EditorTools
 			m.SetFloat("_EnvironmentReflections", 0f);
 			m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
 			EditorUtility.SetDirty(m);
-			return m;
+			return OrderSurfaces.Dress(m);
 		}
 
 		private static Material Glow(string name, Color color)
@@ -204,7 +204,8 @@ namespace Crowds.EditorTools
 			}
 			// On the floor every stain a little above the one before (the tiles stand 2 mm proud, the crockery decals up to 6 mm).
 			void Floor(float x, float z, float size, int cell) => Stain(V3(x, 0.0075f + 0.0004f * k++, z), Quaternion.Euler(0f, x * 83f + z * 41f, 0f), size, cell);
-			Floor(7.05f, 3.15f, 1.05f, 10);
+			Floor(6.95f, 3.62f, 1.9f, 10); // the pool under him: the table drips into it (Drip)
+			Floor(DripX, DripZ - 0.12f, 1.05f, 10);
 			Floor(7.35f, 3.55f, 0.55f, 5);
 			Floor(6.55f, 2.75f, 0.4f, 1);
 			for (int i = 0; i < 11; i++) // drops: he came in from the front, holding his side
@@ -221,6 +222,8 @@ namespace Crowds.EditorTools
 			// On the table, where his hand was: a smear between the case and the plate, a few drops to the edge.
 			Stain(V3(6.8f, TableY + 0.0015f, 3.72f), Quaternion.Euler(0f, 70f, 0f), 0.34f, 5);
 			Stain(V3(6.98f, TableY + 0.002f, 3.98f), Quaternion.Euler(0f, 200f, 0f), 0.2f, 13);
+			// It ran from under his arm to the edge at the aisle and over it: there it drips.
+			Stain(V3(DripX, TableY + 0.0025f, DripZ + 0.137f), Quaternion.identity, 0.42f, 5);
 			var mesh = new Mesh { name = "Blood" };
 			mesh.SetVertices(v);
 			mesh.SetNormals(n);
@@ -232,6 +235,53 @@ namespace Crowds.EditorTools
 			var r = go.AddComponent<MeshRenderer>();
 			r.sharedMaterial = TunnelLevelBuilder.BloodMaterial();
 			r.shadowCastingMode = ShadowCastingMode.Off;
+		}
+
+		// The end of Hale's table at the aisle (Booth: the steel edge), and the spot on it where the blood drips.
+		private const float TableEdgeZ = 4.08f - 0.8075f, DripX = 6.77f, DripZ = TableEdgeZ + 0.008f;
+
+		// Blood drips from the lower edge of the table into the pool on the floor, all the time we are inside, slower once he is dead.
+		private static CutsceneDrip Drip()
+		{
+			const float under = TableY - 0.04f, pool = 0.009f, height = under - pool;
+			var root = Child(_room, "Drip");
+			root.localPosition = V3(DripX, under, DripZ);
+			// Unlit: it falls in the shadow of the table, a lit one can't be seen there.
+			var blood = Glow("Diner_BloodDrop", new Color(0.36f, 0.012f, 0.014f));
+			Transform Ball(string name)
+			{
+				var ball = Primitive(PrimitiveType.Sphere, name, root, blood, Vector3.zero, Quaternion.identity, Vector3.one * 0.01f);
+				NoShadow(ball);
+				ball.SetActive(false);
+				return ball.transform;
+			}
+			// Over the steel edge it runs in two threads.
+			foreach (var (x, long_) in new[] { (0f, 0.04f), (0.021f, 0.026f) })
+				NoShadow(Primitive(PrimitiveType.Sphere, "Run", root, blood, V3(x, 0.042f - long_ * 0.5f, TableEdgeZ - DripZ), Quaternion.identity, V3(0.011f, long_, 0.006f)));
+			var drop = Ball("Drop");
+			var splash = new Transform[6];
+			for (int i = 0; i < splash.Length; i++)
+				splash[i] = Ball("Splash");
+
+			// Uneven, but the same in every build. One falls into the silence after his last words.
+			float fall = CutsceneDrip.Fall(height), last = T.Dies + 1.25f - fall;
+			var times = new System.Collections.Generic.List<float>();
+			float[] gaps = { 2.1f, 2.6f, 1.9f, 2.9f, 2.3f };
+			for (float t = last; t > T.Enter; t -= gaps[times.Count % gaps.Length])
+				times.Add(t);
+			times.Reverse();
+			for (float t = last + 3.1f; t + fall < T.Dawn - 0.4f; t += 3.4f + 0.3f * (times.Count % 3))
+				times.Add(t);
+			for (int i = 0; i < times.Count; i++)
+			{
+				// Louder the nearer the camera is to the table.
+				float lands = times[i] + fall;
+				float volume = lands < T.Hale ? 0.1f : lands < T.Bite ? 0.34f : lands < T.Plan ? 0.22f : lands < T.Dead ? 0.42f : 0.24f;
+				Sound($"{Sounds}blood_drip_{i % 3 + 1}.wav", lands, volume);
+			}
+			var drip = root.gameObject.AddComponent<CutsceneDrip>();
+			drip.Set(drop, splash, times.ToArray(), height);
+			return drip;
 		}
 
 		// The pane Jody shot out (the same as on the level, DineryLevelBuilder.BrokenWindowZ), the top of a table and a stack of boxes behind it,
@@ -633,8 +683,8 @@ namespace Crowds.EditorTools
 			set.GetComponent<NightLighting>().enabled = false; // the light is the cutscene's
 			foreach (string group in new[] { "Mission", "SpawnPoints", "StageLoot", "AmmoFallbackPoints" })
 				set.transform.Find(group).gameObject.SetActive(false);
-			foreach (var crate in set.GetComponentsInChildren<Breakable>()) // loot crates in front of the camera
-				if ((crate.transform.position - RayOut).sqrMagnitude < 100f)
+			foreach (var crate in set.GetComponentsInChildren<Breakable>()) // blown up in the night, those in the pickups too
+				if (crate.Config != null && crate.Config.Id is ("Crate" or "truck_cargo"))
 					crate.gameObject.SetActive(false);
 
 			// Matter glass than the level's in both leaves: the lamp over the door burned a white spot in it.

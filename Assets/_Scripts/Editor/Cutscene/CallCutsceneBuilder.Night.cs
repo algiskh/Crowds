@@ -13,9 +13,10 @@ namespace Crowds.EditorTools
 		// Seconds from the start. A shot lasts until the next one.
 		private static class T
 		{
-			internal const float End = 20f, Ring = 22.9f, Phone = 24.6f, Call = 27.6f, CallSide = 34f, CallBack = 39.3f, HangUp = 43.1f,
+			// Clock: the video recorder is in focus (shot "Room") and no channel changes near it.
+			internal const float Clock = 10.1f, End = 20f, Ring = 22.9f, Phone = 24.6f, Call = 27.6f, CallSide = 34f, CallBack = 39.3f, HangUp = 43.1f,
 				Bob = 48f,
-				Lawn = Bob + 4.6f, OneAm = Bob + 8.8f, Threat = Bob + 11f, Crunch = Bob + 17.2f, Hit = Bob + 19f, Leave = Bob + 20.8f, Tick = Bob + 25.8f, Finish = Bob + 32f;
+				Lawn = Bob + 4.6f, OneAm = Bob + 8.8f, Threat = Bob + 11f, Crunch = Bob + 17.2f, Hit = Bob + 19f, Leave = Bob + 20.8f, Tick = Bob + 25.8f, Dark = 0.3f, Finish = Bob + 32.6f;
 		}
 
 		private static readonly List<CutsceneActor> _actors = new();
@@ -72,7 +73,7 @@ namespace Crowds.EditorTools
 			Bob(T.Bob + 11.2f, T.Bob + 15.2f, "А газон, по-твоему, ночью не газон? Ещё раз увижу — эвакуирую!", "So it's not a lawn at night? Next time I'm having it towed!");
 			Ray(T.Bob + 15.5f, T.Bob + 17f, "Уже уезжаю.", "I'm leaving.");
 			Bob(T.Hit + 0.8f, T.Leave + 1f, "РЭЙ!", "RAY!");
-			Bob(T.Tick + 1.3f, T.Tick + 3.6f, "Ну и придурок!", "What a dumb ass!");
+			Bob(T.Tick + 2.6f, T.Tick + 4.9f, "Ну и придурок!", "What a dumb ass!");
 
 			void Sound(string path, float time, float volume) => _noises.Add(new CutscenePlayer.Noise
 			{
@@ -122,11 +123,12 @@ namespace Crowds.EditorTools
 			// Sits with his legs and back, talks with his head and arms: the middle of the phone clip, where one hand is at the ear.
 			// Once it gets serious his free hand lies still on the sofa.
 			var talk = CutsceneCharacters.Ray("Ray_Phone");
-			ray.SetLayer(PhoneMask(), new CutsceneActor.Cue { Clip = talk, Time = T.Call, From = 23.2f, Span = 3.4f },
+			ray.SetLayer(PhoneMask(), new CutsceneActor.Cue { Clip = talk, Time = T.Call, From = 23.2f, Span = 3.4f, Rate = 0.3f }, // at full speed his free hand jerks twice
 				new CutsceneActor.Cue { Clip = talk, Time = T.CallSide, From = 7.5f, Span = 0.6f, Rate = 0.15f });
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			Vector3 seat = ray.transform.localPosition;
 			Only(CutsceneCharacters.Bone(ray.gameObject, "RightHand").Find("Remote"), -1f, T.Call);
+			ReachForPhone(ray, phone);
 			_actors.Add(ray);
 
 			// Into the hand that is at the head in the clip.
@@ -145,9 +147,9 @@ namespace Crowds.EditorTools
 			var gripTurn = Quaternion.LookRotation(P(-0.7021f, 0.6698f, -0.2417f), P(-0.1137f, -0.4406f, -0.8905f));
 			Vector3 side = head.right * Mathf.Sign(Vector3.Dot(outward, head.right));
 			held.SetPositionAndRotation(head.position + side * 0.09f + head.up * 0.01f + head.forward * 0.035f,
-				Quaternion.LookRotation(head.up * 0.85f - head.forward * 0.5f, side));
+				Quaternion.LookRotation(head.up * 0.85f - head.forward * 0.5f, side) * Quaternion.AngleAxis(-20f, Vector3.up)); // the turn that lets the elbow hang half-way to the body
 			held.SetParent(head, true);
-			ray.Hold(held, hand, grip, gripTurn, T.Call);
+			ray.Hold(held, hand, grip, gripTurn, T.Call, elbow: P(hand == right ? 0.5f : -0.5f, -1f, 1f)); // in the clip it sticks out level
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			// The line is dead: he takes it from his ear and looks at it.
 			Vector3 ear = held.localPosition, earTurn = held.localEulerAngles;
@@ -162,6 +164,19 @@ namespace Crowds.EditorTools
 			Debug.Log($"{Log} Phone in the {hand.name}, {(hand.position - head.position).magnitude:0.00} m from the head.");
 			CutsceneCharacters.Ray("Ray_SitFacepalm").SampleAnimation(ray.gameObject, 0f);
 			ray.transform.SetLocalPositionAndRotation(seat, Quaternion.identity);
+		}
+
+		// Half a second after the first buzz he looks round at the phone, his chest turns to it and his left arm unfolds that way. The cut to
+		// the close view of the phone comes in the middle of the movement: the phone lies alone there.
+		private static void ReachForPhone(CutsceneActor ray, Transform phone)
+		{
+			const float notice = T.Ring + 0.5f, whole = 2f; // s, the whole movement; T.Phone − notice of it are seen
+			ray.LookAt(phone, new[] { new Vector2(notice, T.Phone) }, 75f, -8f, 0.55f, 1.1f);
+			var hand = CutsceneCharacters.Bone(ray.gameObject, "LeftHand");
+			var palmDown = NightShiftCutsceneBuilder.HandRest(CutsceneCharacters.RayHomePrefab);
+			var over = Child(_room, "HandToPhone"); // beside him, not behind: the arm opens outward
+			over.SetPositionAndRotation(_room.TransformPoint(P(-0.72f, 0.78f, RayZ + 0.16f)), Quaternion.LookRotation(P(-1f, -0.25f, 0.1f), Vector3.up) * palmDown);
+			ray.AddHold(over, hand, Vector3.zero, Quaternion.identity, notice, whole, T.Phone, elbow: P(-0.4f, -1f, -0.3f), dropAtOnce: true);
 		}
 
 		internal static AvatarMask PhoneMask()
@@ -224,8 +239,13 @@ namespace Crowds.EditorTools
 			Soft("Wood", board, white, Vector3.zero, P(0.025f, 0.46f, 0.74f), 0.006f);
 			Plate("Print", board, Lit("Park_NoParking", Color.white, 0.1f, 0f, "Sign_NoParking"), P(0.0135f, 0f, 0f), P(0f, -90f, 0f), 0.73f, 0.45f);
 			Vector3 mended = WallAt + WallOut * 3.2f - WallAlong * 1.05f;
+			Vector3 Lean(float forth, float side) => P(forth, BobTrailerYaw + 25f, side);
 			Mover(sign, K(0f, SignAt), K(T.Hit, SignAt), K(T.Hit + 0.42f, SignAt + P(0.12f, 0.05f, 0f), P(0f, 6f, -86f)),
-				K(T.Tick, mended, P(9f, BobTrailerYaw + 25f, 13f), cut: true));
+				K(T.Tick, mended, Lean(9f, 13f), cut: true), K(T.Tick + 0.7f, mended, Lean(9f, 13f), true),
+				// Bob rocks it from side to side and leans on it: deeper with every push.
+				K(T.Tick + 1.25f, mended + P(0f, -0.02f, 0f), Lean(-3f, 10f), true), K(T.Tick + 1.95f, mended + P(0f, -0.04f, 0f), Lean(15f, 14f), true),
+				K(T.Tick + 2.6f, mended + P(0f, -0.065f, 0f), Lean(-3f, 9f), true), K(T.Tick + 3.35f, mended + P(0f, -0.085f, 0f), Lean(12f, 12f), true),
+				K(T.Tick + 4.1f, mended + P(0f, -0.11f, 0f), Lean(-1f, 9f), true), K(T.Tick + 5f, mended + P(0f, -0.115f, 0f), Lean(4f, 10f)));
 			Mover(board, K(0f, board.localPosition), K(T.Hit + 0.2f, board.localPosition), K(T.Hit + 0.6f, board.localPosition + P(0f, -0.04f, 0.03f), P(24f, 0f, 0f)));
 
 			// The pickup: backs out over the sign, then up the drive. Keys are the middle of the car.
@@ -323,8 +343,14 @@ namespace Crowds.EditorTools
 			           (Quaternion.Inverse(bobRest.transform.rotation) * CutsceneCharacters.Bone(bobRest, "LeftHand").rotation);
 			var signTurn = Quaternion.Euler(9f, BobTrailerYaw + 25f, 13f);
 			var edge = Child(root, "BobHand");
+			Vector3 signAt = sign.localPosition;
 			edge.SetPositionAndRotation(root.TransformPoint(mended + signTurn * (P(0.05f, 0.98f, 0.03f) + Quaternion.Euler(24f, 0f, 0f) * P(0f, 0.23f, -0.24f))) - MendWay * 0.1f + Vector3.up * 0.06f,
 				Quaternion.LookRotation(MendWay + Vector3.down * 0.35f, Vector3.up) * palm);
+			// Goes with the sign.
+			sign.SetLocalPositionAndRotation(mended, signTurn);
+			edge.SetParent(sign, true);
+			sign.SetLocalPositionAndRotation(signAt, Quaternion.identity);
+			bob.Bow(P(T.Tick + 0.75f, T.Tick + 1.35f, 9f), P(T.Tick + 2.1f, T.Tick + 2.7f, 11f), P(T.Tick + 3.6f, T.Tick + 4.2f, 9f));
 			bob.AddHold(edge, CutsceneCharacters.Bone(bob.gameObject, "LeftHand"), Vector3.zero, Quaternion.identity, T.Tick, 0f, 0f, true);
 			PrefabUtility.RecordPrefabInstancePropertyModifications(bob);
 			_actors.Add(bob);

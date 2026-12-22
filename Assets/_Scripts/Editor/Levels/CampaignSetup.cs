@@ -36,6 +36,7 @@ namespace Crowds.EditorTools
 			AssignIcons();
 			AssignSurvivalIcons();
 			Order();
+			CutsceneListing.Apply();
 			AssetDatabase.SaveAssets();
 		}
 

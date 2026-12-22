@@ -13,7 +13,10 @@ MonoBehaviour:
   m_Name: Level_Baseball
   m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
   _levelPrefab: {fileID: 5309575283521434653, guid: 6dc4c29fd8bc3624b89899a6ef757d5f, type: 3}
-  _cutsceneBefore: 
+  _cutsceneBefore: Cutscene_Counter2
+  _cutsceneTitle: "\u0421\u0447\u0451\u0442\u0447\u0438\u043A: 19-\u0439 \u0447\u0430\u0441"
+  _cutsceneTitleEn: 'The Count: Hour 19'
+  _cutsceneSeconds: 22.104212
   _displayName: "\u0411\u0435\u0439\u0441\u0431\u043E\u043B\u044C\u043D\u043E\u0435
     \u043F\u043E\u043B\u0435"
   _icon: {fileID: 21300000, guid: cfc1c80a0a8811549bc314560e510532, type: 3}

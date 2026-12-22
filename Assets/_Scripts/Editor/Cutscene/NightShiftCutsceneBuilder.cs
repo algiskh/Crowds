@@ -25,8 +25,11 @@ namespace Crowds.EditorTools
 		private static class T
 		{
 			internal static float Enter, Talk, Hale, Bite, Plan, Dead, Dawn, Tiptoe, Road, Go, Finish;
-			internal static float Muzzle, Lower, Raise, Calm, Push, Dies, Wary, Scold, Ease, Part, Leave, Over, Back;
+			internal static float Known, Muzzle, Lower, Raise, Calm, Push, Dies, Wary, Scold, Ease, Part, Leave, Over, Back;
 		}
+
+		// Between the room and the street, s: time passes, and the whole level is switched on and drawn for the first time unseen.
+		private const float Black = 1.8f;
 
 		private static readonly List<CutsceneActor> Actors = new();
 		private static readonly List<CutsceneMover> Movers = new();
@@ -78,8 +81,10 @@ namespace Crowds.EditorTools
 			var jody = Jody(cast, ray, hale);
 			Case(hale);
 			Shells(ray, jody);
-			Director(outside, ray.transform);
+			var drip = Drip();
+			Director(outside, ray.transform, drip);
 
+			OrderSurfaces.FitMeshes(scene.GetRootGameObjects()); // UVs for the ordered textures
 			EditorSceneManager.SaveScene(scene, ScenePath);
 			if (!replace)
 			{
@@ -128,6 +133,7 @@ namespace Crowds.EditorTools
 			Say("J", "Закрыто!", "We're closed!");
 			Say("R", "А кухня?", "What about the kitchen?");
 			Pause(0.5f);
+			T.Known = _clock;
 			Say("J", "...Рэй? Обойди сзади.", "...Ray? Go round the back.");
 			Pause(0.35f);
 
@@ -190,8 +196,8 @@ namespace Crowds.EditorTools
 			Say("J", "Впервые за ночь кто-то умер нормально.", "First one tonight to die like a normal person.");
 			Pause(0.7f);
 
-			T.Dawn = _clock; // her head is on his shoulder already
-			Pause(0.9f);
+			T.Dawn = _clock; // in the black (Director: _blackouts); her head is on his shoulder already
+			Pause(Black + 1.3f);
 			Say("R", "Ты как?", "How are you?");
 			Say("J", "Укусили, и смену не оплатят. А так шикарно.", "Bitten and unpaid. Otherwise, gorgeous.");
 			Pause(0.2f);
@@ -263,10 +269,10 @@ namespace Crowds.EditorTools
 			return time + cruise + brake;
 		}
 
-		private static void Steps(float from, float to, AnimationClip walk, List<float> landings, float volume)
+		private static void Steps(float from, float to, AnimationClip walk, List<float> landings, float volume, float rate = 1f)
 		{
 			int n = 0;
-			for (float loop = from; loop < to; loop += walk.length)
+			for (float loop = from; loop < to; loop += walk.length / rate)
 				foreach (float landing in landings)
 					if (loop + landing < to)
 						Sound($"Assets/_Sounds/Footsteps/step_concrete_{n++ % 10 + 1:00}.wav", loop + landing, volume);
@@ -301,10 +307,15 @@ namespace Crowds.EditorTools
 			CutsceneCharacters.SlingOnBack(ray.gameObject, AssetDatabase.LoadAssetAtPath<GunConfig>("Assets/_Data/Weapons/ARConfig.asset"));
 			var walk = CutsceneCharacters.RayWalk;
 			var landings = new List<float>();
-			float speed = _walkSpeed = CutsceneCharacters.Stride(ray.gameObject, walk, landings);
+			float speed = _walkSpeed = CutsceneCharacters.Stride(ray.gameObject, walk, landings, CutsceneCharacters.CalmWalk);
 			var keys = new List<CutsceneMover.Key>();
 			// He stops a little right of the door's middle: the camera looks past his right side into the gap of the far leaf.
 			float atDoor = Walk(keys, 0f, G(13.1f + speed * 2.6f, 0f, 0.3f), G(13.1f, 0f, 0.3f), speed, false);
+			// The barrel comes out of the crack: he starts back, half a step.
+			float starts = Mathf.Max(atDoor, T.Muzzle + 0.12f);
+			Vector3 door = G(13.1f, 0f, 0.3f), away = door + Vector3.right * 0.2f;
+			keys.Add(K(starts, door, new Vector3(0f, -90f, 0f), stop: true));
+			keys.Add(K(starts + 0.5f, away, new Vector3(0f, -90f, 0f), stop: true));
 			float inside = T.Enter + 0.5f, entered = Walk(keys, inside, I(-2.5f, 0f, -2.2f), RayIn, speed, true);
 			void Key(float time, Vector3 at, float yaw, bool cut = false) => keys.Add(K(time, at, new Vector3(0f, yaw, 0f), stop: true, cut: cut));
 			Key(T.Bite, RayBooth, Toward(RayBooth, HaleSeat) - 8f, true);
@@ -315,23 +326,59 @@ namespace Crowds.EditorTools
 			keys.Add(K(T.Leave + 0.5f, RayOut + Vector3.left * (speed * 0.25f), new Vector3(0f, -90f, 0f)));
 			keys.Add(K(T.Finish, RayOut + Vector3.left * (speed * (T.Finish - T.Leave - 0.25f)), new Vector3(0f, -90f, 0f), go: true));
 			Move(ray.gameObject, keys.ToArray());
+			// The feet are planted in the very pose he is in at that moment: the clip begun anew would jump.
+			var still = Planted(starts, 0f, 0f);
+			still.From += still.Span * (0.5f - 0.5f * Mathf.Cos(Mathf.PI * (starts - atDoor + 0.4f) / still.Span));
+			still.Span = 0.001f;
+			// In the diner he stands straight (RayStandEven); at the door and at dawn as before.
+			var even = CutsceneCharacters.RayStandEven();
+			CutsceneActor.Cue Even(float time, float fade)
+			{
+				var cue = Stand(time, fade);
+				cue.Clip = even;
+				return cue;
+			}
 			ray.Cues = new[]
 			{
-				new CutsceneActor.Cue { Clip = walk },
-				Stand(atDoor - 0.4f, 0.5f),
-				new CutsceneActor.Cue { Clip = walk, Time = inside },
-				Stand(entered - 0.4f, 0.5f),
-				new CutsceneActor.Cue { Clip = walk, Time = T.Leave, Fade = 0.45f },
+				new CutsceneActor.Cue { Clip = walk, Rate = CutsceneCharacters.CalmWalk },
+				Stand(atDoor - 0.4f, 0.4f),
+				still,
+				Planted(starts + 0.02f, 0.6f, 0.05f),
+				new CutsceneActor.Cue { Clip = walk, Time = inside, Rate = CutsceneCharacters.CalmWalk },
+				Even(entered - 0.4f, 0.5f),
+				Stand(T.Dawn),
+				new CutsceneActor.Cue { Clip = walk, Time = T.Leave, Fade = 0.45f, Rate = CutsceneCharacters.CalmWalk },
 			};
-			Steps(0f, atDoor, walk, landings, 0.4f);
-			Steps(inside, entered, walk, landings, 0.35f);
-			Steps(T.Leave, T.Finish - 0.6f, walk, landings, 0.3f);
+			CutsceneActor.Cue Planted(float time, float fade, float step)
+			{
+				var cue = Stand(time, fade);
+				(cue.Planted, cue.Step) = (true, step);
+				return cue;
+			}
+			ray.Startle(new Vector2(starts, 11f));
+			// The hands come up, the palms to the door: easy. They go down when she knows him. The right one stays low: the barrel is seen past it.
+			ray.transform.SetPositionAndRotation(away, Quaternion.Euler(0f, -90f, 0f));
+			foreach (bool right in new[] { false, true })
+			{
+				float x = right ? 1f : -1f;
+				Vector3 There(Vector3 v) => ray.transform.rotation * new Vector3(v.x * x, v.y, v.z);
+				var spot = Child(ray.transform, right ? "Right hand up" : "Left hand up");
+				spot.SetPositionAndRotation(away + There(right ? new Vector3(0.3f, 0.95f, 0.17f) : new Vector3(0.33f, 1.14f, 0.24f)),
+					Quaternion.LookRotation(There(right ? new Vector3(0.15f, 0.25f, 0.95f) : new Vector3(0.12f, 0.8f, 0.58f)), There(right ? new Vector3(0.1f, 0.95f, -0.25f) : new Vector3(0.1f, 0.58f, -0.8f))) * HandRest(CutsceneCharacters.RayPrefab, right));
+				ray.AddHold(spot, CutsceneCharacters.Bone(ray.gameObject, right ? "RightHand" : "LeftHand"), Vector3.zero, Quaternion.identity, starts + (right ? 0.08f : 0f), 0.6f, T.Known + 0.35f, false,
+					There(new Vector3(0.7f, -1f, -0.5f)), CounterCutsceneBuilder.Relaxed(ray, CutsceneCharacters.RayPrefab, right, 0.5f));
+			}
+			Sound("Assets/_Sounds/Footsteps/step_concrete_03.wav", starts + 0.28f, 0.4f);
+			Sound("Assets/_Sounds/Footsteps/step_concrete_07.wav", starts + 0.55f, 0.35f);
+			Steps(0f, atDoor, walk, landings, 0.4f, CutsceneCharacters.CalmWalk);
+			Steps(inside, entered, walk, landings, 0.35f, CutsceneCharacters.CalmWalk);
+			Steps(T.Leave, T.Finish - 0.6f, walk, landings, 0.3f, CutsceneCharacters.CalmWalk);
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			return ray;
 		}
 
 		// The turn of a hand for "fingers along +Z, its back up", from the T-pose of the prefab (which faces +Z).
-		private static Quaternion HandRest(string prefab, bool right = false)
+		internal static Quaternion HandRest(string prefab, bool right = false)
 		{
 			var go = AssetDatabase.LoadAssetAtPath<GameObject>(prefab);
 			return Quaternion.Inverse(Quaternion.LookRotation(right ? Vector3.right : Vector3.left, Vector3.up)) *
@@ -452,9 +499,10 @@ namespace Crowds.EditorTools
 				Vector3.zero, Quaternion.identity, T.Dawn, 1.5f, T.Part + 0.1f, true, new Vector3(0.8f, -1f, 0.3f));
 			jody.AddHold(Spot("HugChest", new Vector3(-0.17f, -0.14f, -0.07f), new Vector3(-0.2f, 0.15f, -1f), Vector3.left, true), CutsceneCharacters.Bone(go, "RightHand"),
 				Vector3.zero, Quaternion.identity, T.Dawn, 1.5f, T.Part, true);
-			// His right hand over hers: hanging, the arm would stand in her apron.
-			var over = Spot("HandOverHers", new Vector3(-0.235f, -0.17f, 0.01f), new Vector3(-0.05f, 0.55f, -0.83f), new Vector3(-1f, 0.1f, 0f), true, CutsceneCharacters.RayPrefab);
-			ray.AddHold(over, CutsceneCharacters.Bone(ray.gameObject, "RightHand"), Vector3.zero, Quaternion.identity, T.Dawn, 1.3f, T.Part - 0.2f, true);
+			// His right arm hangs, the hand in front of the thigh: straight down it would stand in her apron.
+			var hangs = Spot("HandHangs", new Vector3(-0.17f, -0.5f, -0.06f), new Vector3(-0.22f, -1f, -0.1f), new Vector3(-0.75f, 0.15f, 0.65f), true, CutsceneCharacters.RayPrefab);
+			ray.AddHold(hangs, CutsceneCharacters.Bone(ray.gameObject, "RightHand"), Vector3.zero, Quaternion.identity, T.Dawn, 1.3f, T.Part - 0.2f, true, new Vector3(0.8f, -0.4f, 0.25f),
+				CounterCutsceneBuilder.Relaxed(ray, CutsceneCharacters.RayPrefab, true, 0.9f));
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			jody.LeanOn(new CutsceneActor.Rest { Head = Shoulder(ray.gameObject), From = T.Dawn, To = T.Part + 0.15f, Out = 1.5f, Heels = 36f, Lean = 14f });
 
@@ -468,14 +516,14 @@ namespace Crowds.EditorTools
 		}
 
 		// The sky reflected in her hair made it grey, in the room and at dawn: copies of her materials without it, only for this scene.
-		private static void Matt(GameObject jody)
+		internal static void Matt(GameObject jody, string prefix = "K2")
 		{
 			foreach (var skin in jody.GetComponentsInChildren<SkinnedMeshRenderer>())
 			{
 				var materials = skin.sharedMaterials;
 				for (int i = 0; i < materials.Length; i++)
 				{
-					var m = Own($"K2_{skin.name}_{i}", materials[i].shader.name);
+					var m = Own($"{prefix}_{skin.name}_{i}", materials[i].shader.name);
 					m.shader = materials[i].shader;
 					m.CopyPropertiesFromMaterial(materials[i]);
 					m.SetFloat("_EnvironmentReflections", 0f);
@@ -643,7 +691,7 @@ namespace Crowds.EditorTools
 
 		// ================================================================== camera, light, sound
 
-		private static void Director(Transform outside, Transform ray)
+		private static void Director(Transform outside, Transform ray, CutsceneDrip drip)
 		{
 			// Dawn behind the mountain, both times we are outside.
 			var sun = new GameObject("DawnSun").AddComponent<Light>();
@@ -742,6 +790,7 @@ namespace Crowds.EditorTools
 			Shot("Dawn", T.Dawn, T.Tiptoe, R(2.9f, 1.5f, -0.4f), R(-0.07f, 1.28f, 0.67f), R(2.65f, 1.48f, -0.2f), R(-0.07f, 1.3f, 0.67f), 33f, 31f, rayFocus, true);
 			Vector3 faces = R(0.12f, 1.48f, 0.25f), whole = R(0.1f, 0.85f, 0.3f);
 			Shot("Tiptoe", T.Tiptoe, T.Road, R(-2.75f, 0.75f, 2.75f), whole, R(-2.6f, 0.75f, 2.6f), whole, 29f, 28f, Focus("Whole", whole), true, 0.1f);
+			var lamps = DawnLamps(outside, (R(2.9f, 1.5f, -0.4f), R(-0.07f, 1.28f, 0.67f), 33f), (R(-2.75f, 0.75f, 2.75f), whole, 29f));
 			// Low and to the side: they stand high in the frame, over the subtitle, at its left; the plant stays clear of them.
 			Shot("Road", T.Road, T.Go, R(3.5f, 1.1f, 1.45f), R(-25f, 4.4f, -0.7f), R(3.7f, 1.2f, 1.5f), R(-25f, 4.3f, -0.5f), 42f, 40f, Focus("Road", R(-1.5f, 1.2f, 0.6f)), true, 0.2f);
 			// From the front, off to Jody's side (the diner stays out of the frame): both faces; then from behind, as they go.
@@ -757,6 +806,8 @@ namespace Crowds.EditorTools
 			so.FindProperty("_outside").objectReferenceValue = outside.gameObject;
 			so.FindProperty("_inside").objectReferenceValue = _room.gameObject;
 			so.FindProperty("_moon").objectReferenceValue = sun;
+			so.FindProperty("_lamps").objectReferenceValue = lamps;
+			so.FindProperty("_drip").objectReferenceValue = drip;
 			so.FindProperty("_outsideSky").colorValue = new Color(0.46f, 0.48f, 0.66f);
 			so.FindProperty("_outsideEquator").colorValue = new Color(0.5f, 0.4f, 0.42f);
 			so.FindProperty("_outsideGround").colorValue = new Color(0.2f, 0.18f, 0.18f);
@@ -765,6 +816,9 @@ namespace Crowds.EditorTools
 			var dips = so.FindProperty("_dips");
 			dips.arraySize = 1;
 			dips.GetArrayElementAtIndex(0).floatValue = T.Dead;
+			var black = so.FindProperty("_blackouts");
+			black.arraySize = 1;
+			black.GetArrayElementAtIndex(0).vector2Value = new Vector2(T.Dawn, T.Dawn + Black);
 			var look = TunnelLevelBuilder.StreetNight;
 			var moon = new GameObject("NightMoon").AddComponent<Light>();
 			moon.type = LightType.Directional;

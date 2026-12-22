@@ -16,6 +16,9 @@ public class LevelDefinition : ScriptableObject
 	[SerializeField, Tooltip("Cutscene scene shown before the level (LevelLauncher): the first time it is entered, and every time the " +
 	         "campaign gets here from the previous level. Empty = none. The scene must be in the build settings (AndroidBuild.Scenes).")]
 	private string _cutsceneBefore;
+	[SerializeField, Tooltip("Name of the cutscene in the campaign list (CutsceneRow).")] private string _cutsceneTitle;
+	[SerializeField, Tooltip("The same in English. Empty = the Russian one.")] private string _cutsceneTitleEn;
+	[SerializeField, ReadOnly, Tooltip("Length of the cutscene, s. Written by CutsceneListing when its scene is saved.")] private float _cutsceneSeconds;
 
 	[Title("Menu")]
 	[SerializeField] private string _displayName;
@@ -27,6 +30,16 @@ public class LevelDefinition : ScriptableObject
 	public string DisplayName => string.IsNullOrEmpty(_displayName) ? name : _displayName;
 	public Sprite Icon => _icon;
 	public string CutsceneBefore => _cutsceneBefore;
+	/// <summary>In the language picked in the menu; without a title the name of the scene.</summary>
+	public string CutsceneTitle
+	{
+		get
+		{
+			string title = GameLanguage.Current == "en" && !string.IsNullOrEmpty(_cutsceneTitleEn) ? _cutsceneTitleEn : _cutsceneTitle;
+			return string.IsNullOrEmpty(title) ? _cutsceneBefore : title;
+		}
+	}
+	public float CutsceneSeconds => _cutsceneSeconds;
 
 	private bool HasLevelRoot(GameObject prefab) =>
 		prefab == null || prefab.GetComponent<LevelRoot>() != null;

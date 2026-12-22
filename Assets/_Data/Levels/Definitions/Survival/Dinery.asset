@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
   _levelPrefab: {fileID: 3254703065569417533, guid: f79affd6a81cb354581a1700dae754c2, type: 3}
   _cutsceneBefore: 
+  _cutsceneTitle: 
+  _cutsceneTitleEn: 
+  _cutsceneSeconds: 0
   _displayName: Dinery
   _icon: {fileID: 21300000, guid: f0ca297d4a782284fb6feef80ab7c276, type: 3}

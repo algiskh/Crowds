@@ -7,7 +7,8 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Characters of the cutscenes — Tools ▸ Crowds ▸ Content ▸ Build Cutscene Characters: import settings of their models
-	/// and clips + <c>_Prefabs/Npc/Ray.prefab</c> (the player's model, Humanoid, clips in Survivor/Cutscene),
+	/// and clips + <c>_Prefabs/Npc/Ray.prefab</c> (the detailed cutscene model Assets/Model/Ray_Cutscene, Humanoid; his clips in Survivor/Cutscene
+	/// are made on the player's model and retargeted),
 	/// <c>_Prefabs/Npc/RayHome.prefab</c> (Ray at home, his own model: ArtSource/Mixamo/SurvivorHome.fbx, plays Ray's clips) and
 	/// <c>_Prefabs/Npc/Bob.prefab</c> (the living Bob, Generic, Assets/Model/BigBob), <c>_Prefabs/Npc/Jody.prefab</c> (Humanoid, Assets/Model/Jody) and
 	/// <c>_Prefabs/Npc/Hale.prefab</c> (Humanoid, Assets/Model/Hale). Safe to re-run. Docs/CutsceneFeature.md.
@@ -17,6 +18,8 @@ namespace Crowds.EditorTools
 		internal const string RayPrefab = "Assets/_Prefabs/Npc/Ray.prefab", RayHomePrefab = "Assets/_Prefabs/Npc/RayHome.prefab",
 			BobPrefab = "Assets/_Prefabs/Npc/Bob.prefab", JodyPrefab = "Assets/_Prefabs/Npc/Jody.prefab", HalePrefab = "Assets/_Prefabs/Npc/Hale.prefab";
 		private const string RayModel = "Assets/Model/Survivor/survivor_boy_5k.fbx", RayClips = "Assets/Model/Survivor/Cutscene/";
+		// The detailed cutscene Ray (T-023): own Humanoid avatar, his clips stay on the game model's avatar and are retargeted.
+		private const string RayCutsceneFolder = "Assets/Model/Ray_Cutscene/", RayCutsceneModel = RayCutsceneFolder + "Ray_Cutscene.fbx";
 		private const string RayHomeFolder = "Assets/Model/SurvivorHome/", RayHomeModel = RayHomeFolder + "SurvivorHome.fbx";
 		private const string BobFolder = "Assets/Model/BigBob/", BobModel = BobFolder + "BigBob.fbx";
 		private const float RayHeight = 1.72f, BobHeight = 1.9f, JodyHeight = 1.68f, HaleHeight = 1.86f;
@@ -35,8 +38,9 @@ namespace Crowds.EditorTools
 			HumanClip(RayClips + "Talking On A Cell Phone.fbx", "Ray_Phone", avatar, true);
 			HumanClip(RayClips + "Standing Arguing.fbx", "Ray_Argue", avatar, true);
 			HumanClip(RayClips + "Standing Talking.fbx", "Ray_Talk", null, false); // exported for Bob: his proportions
-			RelaxedWalk(HumanClip(RayClips + "Strut Walking.fbx", "Ray_Strut", null, true));
-			SavePrefab(RayModel, RayPrefab, RayHeight, sit);
+			ImportPerson(RayCutsceneFolder, RayCutsceneModel, 2048); // close-ups: 2048², not the 1024 of the others
+			ImportRayWalks();
+			SavePrefab(RayCutsceneModel, RayPrefab, RayHeight, sit);
 			CalmStand(Ray("Ray_Argue"));
 			ImportRayHome();
 			var homeSkin = SkinMaterial(RayHomeFolder + "SurvivorHomeMaterial.mat",
@@ -69,6 +73,17 @@ namespace Crowds.EditorTools
 		// A Humanoid person of its own model: its textures unpacked from the FBX, the clips "<Name>@<file>.fbx" next to it.
 		private static void BuildPerson(string folder, string model, string prefab, float height, string person, (string file, string name, bool loop)[] clips, string rest)
 		{
+			ImportPerson(folder, model, 1024);
+			var avatar = AssetDatabase.LoadAllAssetsAtPath(model).OfType<Avatar>().First();
+			foreach (var (file, name, loop) in clips.Where(c => System.IO.File.Exists($"{folder}{person}@{c.file}.fbx")))
+				HumanClip($"{folder}{person}@{file}.fbx", name, avatar, loop, model);
+			var first = clips.First(c => c.name == rest);
+			SavePrefab(model, prefab, height, Clip($"{folder}{person}@{first.file}.fbx", rest));
+		}
+
+		// The model of a person: its embedded textures unpacked (at most maxSize²), Humanoid with its own avatar, no clips of its own.
+		private static void ImportPerson(string folder, string model, int maxSize)
+		{
 			var imp = (ModelImporter)AssetImporter.GetAtPath(model);
 			string textures = folder + "Textures";
 			if (!AssetDatabase.IsValidFolder(textures))
@@ -86,10 +101,10 @@ namespace Crowds.EditorTools
 				bool normal = t.assetPath.ToUpperInvariant().Contains("NORMAL");
 				imp.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Texture2D), System.IO.Path.GetFileNameWithoutExtension(t.assetPath)),
 					AssetDatabase.LoadAssetAtPath<Texture2D>(t.assetPath));
-				if (t.maxTextureSize <= 1024 && normal == (t.textureType == TextureImporterType.NormalMap))
+				if (t.maxTextureSize <= maxSize && normal == (t.textureType == TextureImporterType.NormalMap))
 					continue;
 				t.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
-				t.maxTextureSize = 1024;
+				t.maxTextureSize = maxSize;
 				t.SaveAndReimport();
 			}
 			if (imp.animationType != ModelImporterAnimationType.Human || imp.importAnimation)
@@ -100,11 +115,6 @@ namespace Crowds.EditorTools
 				imp.importAnimation = false;
 			}
 			imp.SaveAndReimport();
-			var avatar = AssetDatabase.LoadAllAssetsAtPath(model).OfType<Avatar>().First();
-			foreach (var (file, name, loop) in clips)
-				HumanClip($"{folder}{person}@{file}.fbx", name, avatar, loop, model);
-			var first = clips.First(c => c.name == rest);
-			SavePrefab(model, prefab, height, Clip($"{folder}{person}@{first.file}.fbx", rest));
 		}
 
 		private static readonly (string file, string name, bool loop)[] HaleClips =
@@ -122,6 +132,9 @@ namespace Crowds.EditorTools
 			("Kneeling Idle", "Jody_Kneel", true), ("Female Sitting Pose", "Jody_Sit", false), ("Start Walking Backwards", "Jody_StepBack", false),
 			("Crawl Backwards", "Jody_Crawl", true), ("Praying", "Jody_Pray", true), ("Rifle Idle", "Jody_RifleIdle", true),
 			("Standing Using Touchscreen Tablet", "Jody_Tablet", true),
+			// For the convoy: her run, up onto the pickup, down from it, her seat on its roof.
+			("Running", "Jody_Jog", true), ("Braced Hang To Crouch", "Jody_ClimbUp", false), ("Climbing", "Jody_Climbing", false), ("Jump Away", "Jody_JumpAway", false),
+			("Sitting Idle", "Jody_SitIdle", true),
 		};
 
 		/// <summary>Sets up the clips of the list that were added after the prefab was built; the prefab stays as it is.</summary>
@@ -129,7 +142,7 @@ namespace Crowds.EditorTools
 		{
 			var avatar = AssetDatabase.LoadAllAssetsAtPath(JodyModel).OfType<Avatar>().First();
 			foreach (var (file, name, loop) in JodyClips)
-				if (Jody(name) == null)
+				if (System.IO.File.Exists($"{JodyFolder}Jody@{file}.fbx") && Jody(name) == null)
 					HumanClip($"{JodyFolder}Jody@{file}.fbx", name, avatar, loop, JodyModel);
 		}
 
@@ -147,42 +160,23 @@ namespace Crowds.EditorTools
 			_ => "Standing Arguing.fbx",
 		}, name);
 
-		private const string WalkPath = "Assets/_Animations/Cutscene/Ray_Walk.anim";
+		// Two walks from Mixamo made on the cutscene model itself. The first is the calmer one: the shoulders turn 13°, in the second 27°.
+		private const string WalkFile = "Walking.fbx", WalkName = "Ray_Walk1", OtherWalkFile = "Walking_v2.fbx", OtherWalkName = "Ray_Walk2";
 
-		/// <summary>A loose walk in place (<see cref="RelaxedWalk"/>), Ray's in all the cutscenes; the game's own walk without a weapon is stiff and lifts the knees high.</summary>
-		internal static AnimationClip RayWalk => AssetDatabase.LoadAssetAtPath<AnimationClip>(WalkPath);
+		/// <summary>Ray's walk in place in all the cutscenes, 1.44 m/s; <see cref="CalmWalk"/> slows it down.</summary>
+		internal static AnimationClip RayWalk => Clip(RayCutsceneFolder + WalkFile, WalkName);
 
-		// The fatman's strut on Ray: a real person's walk, its arms held off a big belly. Brought down to the sides.
-		private static void RelaxedWalk(AnimationClip strut)
+		/// <summary>The second walk, not used in the cutscenes: for comparison (<see cref="RayWalkSheet"/>).</summary>
+		internal static AnimationClip RayOtherWalk => Clip(RayCutsceneFolder + OtherWalkFile, OtherWalkName);
+
+		/// <summary>Speed of <see cref="RayWalk"/> where he doesn't hurry (the diner, K2): about 1 m/s.</summary>
+		internal const float CalmWalk = 0.7f;
+
+		private static void ImportRayWalks()
 		{
-			const float armsDown = -0.6f, armsSwing = 0.5f; // muscle values: how low on average, share of the swing sideways
-			const float armsStride = 0.6f; // share of the swing back and forth, of the elbow and of the shoulder's twist
-			const float shoulders = 0.18f; // share of the turning of hips and chest: how far the shoulders go back and forth
-			const float palmIn = -0.12f; // the right forearm's twist on average: the palm to the thigh (the strut carries it turned forward)
-			var clip = new AnimationClip { name = "Ray_Walk", frameRate = strut.frameRate };
-			foreach (var binding in AnimationUtility.GetCurveBindings(strut))
-			{
-				var curve = AnimationUtility.GetEditorCurve(strut, binding);
-				string name = binding.propertyName;
-				bool down = name is "Left Arm Down-Up" or "Right Arm Down-Up";
-				if (name is "RootQ.y" or "Spine Twist Left-Right" or "Chest Twist Left-Right" or "UpperChest Twist Left-Right" or "Left Shoulder Front-Back" or "Right Shoulder Front-Back"
-				    or "Left Shoulder Down-Up" or "Right Shoulder Down-Up" or "Spine Left-Right" or "Chest Left-Right" or "UpperChest Left-Right")
-					Scale(curve, shoulders);
-				else if (name == "Right Forearm Twist In-Out")
-					Scale(curve, 0.5f, palmIn);
-				else if (name == "Right Hand In-Out")
-					Scale(curve, 0.5f, 0f);
-				else if (down || name is "Left Arm Front-Back" or "Right Arm Front-Back" or "Left Arm Twist In-Out" or "Right Arm Twist In-Out"
-					    or "Left Forearm Stretch" or "Right Forearm Stretch")
-					Scale(curve, down ? armsSwing : armsStride, down ? armsDown : null);
-				AnimationUtility.SetEditorCurve(clip, binding, curve);
-			}
-			AnimationUtility.SetAnimationClipSettings(clip, AnimationUtility.GetAnimationClipSettings(strut));
-			var existing = RayWalk;
-			if (existing == null)
-				AssetDatabase.CreateAsset(clip, WalkPath);
-			else
-				EditorUtility.CopySerialized(clip, existing);
+			var avatar = AssetDatabase.LoadAllAssetsAtPath(RayCutsceneModel).OfType<Avatar>().First();
+			HumanClip(RayCutsceneFolder + WalkFile, WalkName, avatar, true, RayCutsceneModel);
+			HumanClip(RayCutsceneFolder + OtherWalkFile, OtherWalkName, avatar, true, RayCutsceneModel);
 		}
 
 		/// <summary>Ray at rest: the calm end of his argument clip (<see cref="StandFrom"/>, <see cref="StandSpan"/>), the palms turned to the thighs.</summary>
@@ -232,22 +226,104 @@ namespace Crowds.EditorTools
 				EditorUtility.CopySerialized(clip, existing);
 		}
 
-		// The swing about its average, smaller; the average itself may move.
-		private static void Scale(AnimationCurve curve, float share, float? to = null)
+		/// <summary>
+		/// Ray standing straight: <see cref="RayStand"/> has the hips pushed out, the weight on one leg and bent knees. Here the legs and the hips are
+		/// those of the T-pose, the back nearly so, left and right are evened out; a little of the difference and half of the movement stay.
+		/// The same moments of the clip as in RayStand (StandFrom, StandSpan). Made anew at every call.
+		/// </summary>
+		internal static AnimationClip RayStandEven()
 		{
-			var keys = curve.keys;
-			float mean = keys.Average(k => k.value);
-			for (int i = 0; i < keys.Length; i++)
+			const string path = "Assets/_Animations/Cutscene/Ray_StandEven.anim";
+			const float uneven = 0.2f, movement = 0.5f, back = 0.3f, legs = 0.5f, step = 0.1f; // shares of what is in RayStand; s between the keys
+			var source = RayStand;
+			var clip = Object.Instantiate(source);
+			clip.name = "Ray_StandEven";
+			var go = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RayPrefab));
+			try
 			{
-				keys[i].value = (to ?? mean) + (keys[i].value - mean) * share;
-				keys[i].inTangent *= share;
-				keys[i].outTangent *= share;
+				go.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+				Transform left = Bone(go, "LeftFoot"), right = Bone(go, "RightFoot");
+				float ground = (left.position.y + right.position.y) * 0.5f;
+				var rest = new HumanPose();
+				using (var handler = new HumanPoseHandler(go.GetComponent<Animator>().avatar, go.transform))
+					handler.GetHumanPose(ref rest);
+
+				int n = Mathf.RoundToInt(StandSpan / step) + 1;
+				float At(int i) => StandFrom + StandSpan * i / (n - 1);
+				var bindings = AnimationUtility.GetCurveBindings(source).Where(b => b.type == typeof(Animator)).ToDictionary(b => b.propertyName);
+				var now = bindings.ToDictionary(b => b.Key, b =>
+				{
+					var curve = AnimationUtility.GetEditorCurve(source, b.Value);
+					return Enumerable.Range(0, n).Select(i => curve.Evaluate(At(i))).ToArray();
+				});
+				void Put(string name, System.Func<int, float> value) =>
+					AnimationUtility.SetEditorCurve(clip, bindings[name], new AnimationCurve(Enumerable.Range(0, n).Select(i => new Keyframe(At(i), value(i))).ToArray()));
+
+				for (int m = 0; m < HumanTrait.MuscleCount; m++)
+				{
+					string name = HumanTrait.MuscleName[m];
+					if (!now.TryGetValue(name, out var values))
+						continue; // the fingers have other names and stay as they are
+					float mean = values.Average(), t = rest.muscles[m];
+					string other = name.StartsWith("Left ") ? "Right " + name[5..] : name.StartsWith("Right ") ? "Left " + name[6..] : null;
+					if (other != null && now.TryGetValue(other, out var mirrored))
+					{
+						float both = (mean + mirrored.Average()) * 0.5f, side = (mean - both) * uneven;
+						bool leg = name.Contains("Leg") || name.Contains("Foot") || name.Contains("Toes");
+						if (leg) // straight legs; only how far apart they stand and how far the toes look out comes from the clip
+						{
+							bool aside = name.Contains("In-Out");
+							float still = aside ? Mathf.Lerp(t, both, legs) + side : t;
+							Put(name, _ => still);
+						}
+						else
+							Put(name, i => both + side + (values[i] - mean) * movement);
+					}
+					else if (name.Contains("Left-Right"))
+						Put(name, i => mean * uneven * 0.5f + (values[i] - mean) * movement);
+					else
+						Put(name, i => Mathf.Lerp(t, mean, back) + (values[i] - mean) * movement);
+				}
+				var turn = rest.bodyRotation;
+				for (int k = 0; k < 4; k++)
+				{
+					float part = turn[k];
+					Put("RootQ." + "xyzw"[k], _ => part);
+				}
+				Put("RootT.x", _ => 0f);
+				Put("RootT.z", _ => 0f);
+				// The height at which the soles are on the ground: found by trying.
+				float height = now["RootT.y"].Average();
+				float Off(float y)
+				{
+					Put("RootT.y", _ => y);
+					clip.SampleAnimation(go, StandFrom + StandSpan * 0.5f);
+					return (left.position.y + right.position.y) * 0.5f - ground;
+				}
+				float a = Off(height), b = Off(height + 0.1f);
+				height -= a * 0.1f / (b - a);
+				float off = Off(height);
+				Vector3 middle = go.transform.InverseTransformPoint((left.position + right.position) * 0.5f);
+				Debug.Log($"[CutsceneCharacters] Ray_StandEven: soles off the ground by {off * 1000f:0.0} mm, feet {Vector3.Distance(left.position, right.position):0.00} m apart, " +
+				          $"their middle at {middle.x:0.00}, {middle.z:0.00}, hips at {Bone(go, "Hips").position:0.00}, head at {Bone(go, "Head").position:0.00}.");
 			}
-			curve.keys = keys;
+			finally
+			{
+				Object.DestroyImmediate(go);
+			}
+			var existing = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+			if (existing == null)
+			{
+				AssetDatabase.CreateAsset(clip, path);
+				return clip;
+			}
+			EditorUtility.CopySerialized(clip, existing);
+			Object.DestroyImmediate(clip);
+			return existing;
 		}
 
-		/// <summary>Metres per second at which the feet of a walk in place don't slide, and when they land, s of the clip.</summary>
-		internal static float Stride(GameObject go, AnimationClip clip, List<float> landings)
+		/// <summary>Metres per second at which the feet of a walk in place don't slide, and when they land, s from its start; both at this speed of the clip.</summary>
+		internal static float Stride(GameObject go, AnimationClip clip, List<float> landings, float rate = 1f)
 		{
 			const int n = 60;
 			var place = (go.transform.position, go.transform.rotation);
@@ -273,9 +349,9 @@ namespace Crowds.EditorTools
 				way += Mathf.Max(0f, z[f, i] - z[f, (i + 1) % n]); // the standing foot goes back
 			}
 			for (int f = 0; f < 2; f++)
-				landings.Add(clip.length * Enumerable.Range(0, n).OrderByDescending(i => z[f, i]).First() / n);
+				landings.Add(clip.length / rate * Enumerable.Range(0, n).OrderByDescending(i => z[f, i]).First() / n);
 			landings.Sort();
-			return way / clip.length;
+			return way / clip.length * rate;
 		}
 
 		internal static AnimationClip Bob(string name) => Clip(BobFolder + "BigBob@" + name switch
@@ -534,6 +610,33 @@ namespace Crowds.EditorTools
 			LeftThumb = new Vector3(27f, 32f, 6f), LeftOthers = new Vector3(49f, 59f, 13f),
 		};
 
+		/// <summary>
+		/// Jody without her work apron: the T-shirt with the heart and the belt under it are modelled in full. The name tag and the pins
+		/// are stuck on the bib, so they go too. A mesh of its own with fewer submeshes = fewer draw calls.
+		/// </summary>
+		internal static void TakeApronOff(GameObject jody)
+		{
+			const string path = JodyFolder + "Jody_NoApron.asset";
+			int[] apron = { 3, 4, 5, 6, 7 }; // the apron, its piping, the tag's print, the pins, the tag
+			var skin = jody.GetComponentInChildren<SkinnedMeshRenderer>();
+			var full = AssetDatabase.LoadAllAssetsAtPath(JodyModel).OfType<Mesh>().OrderByDescending(m => m.subMeshCount).First();
+			var left = Enumerable.Range(0, full.subMeshCount).Except(apron).ToArray();
+			var mesh = Object.Instantiate(full);
+			mesh.name = "Jody_NoApron";
+			for (int i = 0; i < left.Length; i++)
+				mesh.SetTriangles(full.GetTriangles(left[i]), i);
+			mesh.subMeshCount = left.Length;
+			var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+			if (existing == null)
+				AssetDatabase.CreateAsset(existing = mesh, path);
+			else
+				EditorUtility.CopySerialized(mesh, existing);
+			var materials = skin.sharedMaterials;
+			skin.sharedMesh = existing;
+			skin.sharedMaterials = left.Select(i => materials[i]).ToArray();
+			PrefabUtility.RecordPrefabInstancePropertyModifications(skin);
+		}
+
 		internal static Transform Bone(GameObject go, string name) =>
 			go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name.EndsWith(":" + name));
 
@@ -552,7 +655,7 @@ namespace Crowds.EditorTools
 		public static void RenderJody()
 		{
 			System.IO.Directory.CreateDirectory(OutDir);
-			Sheet(JodyPrefab, JodyClips.Select(c => Jody(c.name)).ToArray());
+			Sheet(JodyPrefab, JodyClips.Select(c => Jody(c.name)).Where(c => c != null).ToArray());
 		}
 
 		/// <summary>All of Hale's clips → Temp/Previews/Cutscene_Actors_Hale.png.</summary>
@@ -563,7 +666,7 @@ namespace Crowds.EditorTools
 			Sheet(HalePrefab, HaleClips.Select(c => Hale(c.name)).ToArray());
 		}
 
-		private static void Sheet(string path, AnimationClip[] clips)
+		internal static void Sheet(string path, AnimationClip[] clips)
 		{
 			const int w = 300, h = 400;
 			var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);

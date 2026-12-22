@@ -62,7 +62,7 @@ namespace Crowds.EditorTools
 		[MenuItem("Tools/Crowds/Cutscenes/Film «Ночная смена» (frames)")]
 		public static void FilmNightShift() => Film(NightShiftCutsceneBuilder.ScenePath);
 
-		private static void Film(string scene)
+		internal static void Film(string scene)
 		{
 			if (EditorApplication.isPlayingOrWillChangePlaymode)
 				return;
@@ -81,6 +81,39 @@ namespace Crowds.EditorTools
 
 		[MenuItem("Tools/Crowds/Cutscenes/Build and Film «Ночная смена»")]
 		public static void BuildAndFilmNightShift() => BuildAndFilm(NightShiftCutsceneBuilder.Build, NightShiftCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Крыша»")]
+		public static void PlayRoof() => Play(RoofCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Крыша» (frames)")]
+		public static void FilmRoof() => Film(RoofCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Build and Film «Крыша»")]
+		public static void BuildAndFilmRoof() => BuildAndFilm(RoofCutsceneBuilder.Build, RoofCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Счётчик» 1")]
+		public static void PlayCounter1() => Play(CounterCutsceneBuilder.Scene(1));
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Счётчик» 1 (frames)")]
+		public static void FilmCounter1() => Film(CounterCutsceneBuilder.Scene(1));
+
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Счётчик» 2")]
+		public static void PlayCounter2() => Play(CounterCutsceneBuilder.Scene(2));
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Счётчик» 2 (frames)")]
+		public static void FilmCounter2() => Film(CounterCutsceneBuilder.Scene(2));
+
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Счётчик» 3")]
+		public static void PlayCounter3() => Play(CounterCutsceneBuilder.Scene(3));
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Счётчик» 3 (frames)")]
+		public static void FilmCounter3() => Film(CounterCutsceneBuilder.Scene(3));
+
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Счётчик» 4")]
+		public static void PlayCounter4() => Play(CounterCutsceneBuilder.Scene(4));
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Счётчик» 4 (frames)")]
+		public static void FilmCounter4() => Film(CounterCutsceneBuilder.Scene(4));
 
 		private static void BuildAndFilm(System.Action build, string scene)
 		{

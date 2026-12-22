@@ -14,5 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
   _levelPrefab: {fileID: 198232064240057341, guid: bee696a76750e0a4f9c5807f333b8e76, type: 3}
   _cutsceneBefore: 
+  _cutsceneTitle: 
+  _cutsceneTitleEn: 
+  _cutsceneSeconds: 0
   _displayName: "\u0417\u0430\u0434\u043D\u0438\u0435 \u0434\u0432\u043E\u0440\u044B"
   _icon: {fileID: 21300000, guid: 761ab36e21e0d1646b78c69393b8f06c, type: 3}

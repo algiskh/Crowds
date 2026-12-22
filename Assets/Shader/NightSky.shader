@@ -9,6 +9,7 @@ Shader "Crowds/Night Sky"
         _FireDir("Fire direction (xyz)", Vector) = (-0.55, 0, 0.83, 0)
         _FireSize("Fire size", Float) = 0.42
         _Flicker("Flicker", Float) = 1
+        _Stars("Stars", Float) = 0.8
     }
     SubShader
     {
@@ -22,7 +23,7 @@ Shader "Crowds/Night Sky"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             CBUFFER_START(UnityPerMaterial)
                 float4 _Zenith, _Horizon, _Fire, _FireDir;
-                float _FireSize, _Flicker;
+                float _FireSize, _Flicker, _Stars;
             CBUFFER_END
             struct Varyings { float4 positionCS : SV_POSITION; float3 dir : TEXCOORD0; };
             Varyings Vert(float4 p : POSITION)
@@ -53,7 +54,7 @@ Shader "Crowds/Night Sky"
                 float3 q = d * 190.0, cell = floor(q);
                 float star = Hash(cell);
                 float size = length(frac(q) - 0.5);
-                c += step(0.9965, star) * smoothstep(0.42, 0.05, size) * saturate(up * 5.0) * (0.25 + 0.75 * Hash(cell + 7.0)) * 0.8;
+                c += step(0.9965, star) * smoothstep(0.42, 0.05, size) * saturate(up * 5.0) * (0.25 + 0.75 * Hash(cell + 7.0)) * _Stars;
                 // Fire: a wide low dome and smoke that rises from it.
                 float3 f = normalize(_FireDir.xyz);
                 float2 side = float2(dot(d, normalize(cross(float3(0, 1, 0), f))), d.y);

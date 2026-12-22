@@ -56,6 +56,9 @@ public sealed class CutscenePlayer : MonoBehaviour
 	[SerializeField] private CutsceneMover[] _movers = Array.Empty<CutsceneMover>();
 	[SerializeField] private CutsceneTv _tv;
 	[SerializeField] private CutsceneExhaust _exhaust;
+	[SerializeField] private CutsceneFlash _flash;
+	[SerializeField] private CutsceneLamps _lamps;
+	[SerializeField, Tooltip("Drops falling from an edge, only inside.")] private CutsceneDrip _drip;
 	[SerializeField] private Line[] _lines = Array.Empty<Line>();
 	[SerializeField] private Noise[] _noises = Array.Empty<Noise>();
 	[SerializeField] private Volume _volume;
@@ -65,6 +68,7 @@ public sealed class CutscenePlayer : MonoBehaviour
 
 	[SerializeField, Header("Caption")] private string _title = "ШЕСТЬЮ МЕСЯЦАМИ РАНЕЕ", _titleEn = "SIX MONTHS EARLIER";
 	[SerializeField] private Vector2 _titleTime = new(1.1f, 3.3f);
+	[SerializeField, Tooltip("Shown on the colour of the first seconds too, not only on the picture.")] private bool _titleOverVeil;
 
 	[SerializeField, Header("Light")] private Light _moon;
 	[SerializeField] private Color _outsideSky = new(0.16f, 0.17f, 0.34f), _outsideEquator = new(0.1f, 0.1f, 0.2f), _outsideGround = new(0.04f, 0.04f, 0.07f);
@@ -73,6 +77,8 @@ public sealed class CutscenePlayer : MonoBehaviour
 	[SerializeField, Tooltip("The first seconds are nothing but that colour.")] private float _hold = 0.6f;
 	[SerializeField] private float _fadeIn = 0.9f, _fadeOut = 1.5f;
 	[SerializeField, Tooltip("Goes through black at these moments, s: time passes.")] private float[] _dips = Array.Empty<float>();
+	[SerializeField, Tooltip("Black from–to, s. A heavy set switched on at the beginning of it is loaded and drawn for the first time out of sight.")]
+	private Vector2[] _blackouts = Array.Empty<Vector2>();
 	[SerializeField] private EarlierSky _earlier;
 
 	/// <summary>The street before a moment of the cutscene looks different (night, later dawn). Until 0 = always the same.</summary>
@@ -232,6 +238,7 @@ public sealed class CutscenePlayer : MonoBehaviour
 				var size = new Vector2(260f, 64f);
 				_skip = NeonUi.Button(go.transform, "Skip", "ПРОПУСТИТЬ", NeonButton.Variant.Secondary, size, Finish);
 				NeonUi.Place((RectTransform)_skip.transform, Vector2.one, Vector2.one, new Vector2(-48f, -40f), size);
+				SafeAreaInset.Attach(_skip);
 			}
 			_skip.gameObject.SetActive(true);
 		}
@@ -260,10 +267,13 @@ public sealed class CutscenePlayer : MonoBehaviour
 
 	// ------------------------------------------------------------------ picture
 
+	private static readonly int CutsceneTime = Shader.PropertyToID("_CutsceneTime");
+
 	public void Evaluate(float time)
 	{
 		if (_shots.Length == 0)
 			return;
+		Shader.SetGlobalFloat(CutsceneTime, time); // for what is drawn by the time (Crowds/Wiped Glass)
 		int index = 0;
 		float start = 0f;
 		while (index < _shots.Length - 1 && time >= start + _shots[index].Duration)
@@ -276,6 +286,8 @@ public sealed class CutscenePlayer : MonoBehaviour
 			if (s.Hidden != null)
 				s.Hidden.SetActive(s.Hidden != shot.Hidden);
 		SetLight(shot.Outside, time);
+		if (_flash != null)
+			_flash.Evaluate(time);
 		if (_tv != null)
 			_tv.Evaluate(time);
 		foreach (var mover in _movers)
@@ -292,6 +304,10 @@ public sealed class CutscenePlayer : MonoBehaviour
 		_camera.fieldOfView = Mathf.Lerp(shot.FovFrom, shot.FovTo, ease);
 		if (_exhaust != null && shot.Outside)
 			_exhaust.Evaluate(time, view);
+		if (_lamps != null)
+			_lamps.Evaluate(time, view);
+		if (_drip != null && !shot.Outside)
+			_drip.Evaluate(time);
 		if (_focus != null && shot.Focus != null)
 			_focus.focusDistance.Override(Mathf.Max(0.2f, Vector3.Dot(shot.Focus.position - view.position, view.forward)));
 
@@ -303,6 +319,13 @@ public sealed class CutscenePlayer : MonoBehaviour
 			foreach (float dip in _dips) // half a second, black in the middle
 				if (Mathf.Abs(time - dip) < 0.32f)
 					(alpha, end) = (Mathf.Max(alpha, Mathf.SmoothStep(0f, 1f, (0.32f - Mathf.Abs(time - dip)) / 0.22f)), true);
+			const float blackoutFade = 0.4f;
+			foreach (var black in _blackouts)
+			{
+				float away = Mathf.Max(black.x - time, time - black.y);
+				if (away < blackoutFade)
+					(alpha, end) = (Mathf.Max(alpha, Mathf.SmoothStep(0f, 1f, 1f - away / blackoutFade)), true);
+			}
 			_veil.color = NeonPalette.WithAlpha(end ? Color.black : _fadeFrom, alpha);
 			_veil.enabled = alpha > 0f;
 			Subtitle(time);
@@ -461,6 +484,8 @@ public sealed class CutscenePlayer : MonoBehaviour
 		_veil.transform.SetParent(go.transform, false);
 		_veil.raycastTarget = false;
 		NeonUi.Stretch(_veil.rectTransform, -20f);
+		if (_titleOverVeil)
+			_caption.transform.SetAsLastSibling();
 		foreach (var t in go.GetComponentsInChildren<Transform>(true))
 			t.gameObject.layer = layer;
 	}

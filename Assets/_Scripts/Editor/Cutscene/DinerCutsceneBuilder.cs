@@ -54,6 +54,7 @@ namespace Crowds.EditorTools
 			Crowd(outside, actors, movers);
 			Ray(outside, actors, movers, noises, out float pace);
 			Director(outside, actors, movers, noises, pace);
+			OrderSurfaces.FitMeshes(scene.GetRootGameObjects()); // UVs for the ordered textures
 			EditorSceneManager.SaveScene(scene, ScenePath);
 			if (!replace)
 			{
@@ -250,7 +251,7 @@ namespace Crowds.EditorTools
 			var walk = CutsceneCharacters.RayWalk;
 			var (low, upperBody) = AllySoldierBuilder.LowReady();
 			var landings = new List<float>();
-			pace = CutsceneCharacters.Stride(go, walk, landings);
+			pace = CutsceneCharacters.Stride(go, walk, landings, CutsceneCharacters.CalmWalk);
 			var aim = AssetDatabase.LoadAllAssetsAtPath("Assets/Model/Survivor/Rifle/Rifle Aiming Idle.fbx").OfType<AnimationClip>().First(c => !c.name.StartsWith("__"));
 
 			var hand = CutsceneCharacters.Bone(go, "RightHand");
@@ -287,7 +288,7 @@ namespace Crowds.EditorTools
 			movers.Add(mover);
 			ray.Cues = new[]
 			{
-				new CutsceneActor.Cue { Clip = walk },
+				new CutsceneActor.Cue { Clip = walk, Rate = CutsceneCharacters.CalmWalk },
 				new CutsceneActor.Cue { Clip = aim, Time = T.Raise, Fade = 0.5f },
 			};
 			ray.SetLayer(upperBody, new CutsceneActor.Cue { Clip = low }, new CutsceneActor.Cue { Clip = aim, Time = T.Raise, Fade = 0.5f });
@@ -295,7 +296,7 @@ namespace Crowds.EditorTools
 			actors.Add(ray);
 
 			int n = 0;
-			for (float loop = 0f; loop < stop; loop += walk.length)
+			for (float loop = 0f; loop < stop; loop += walk.length / CutsceneCharacters.CalmWalk)
 				foreach (float landing in landings)
 					if (loop + landing < stop)
 						noises.Add(Noise($"Assets/_Sounds/Footsteps/step_concrete_{n++ % 10 + 1:00}.wav", loop + landing,

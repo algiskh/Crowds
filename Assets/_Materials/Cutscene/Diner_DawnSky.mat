@@ -27,6 +27,7 @@ Material:
     m_Floats:
     - _FireSize: 1.3
     - _Flicker: 1
+    - _Stars: 0.8
     m_Colors:
     - _Fire: {r: 1.5, g: 0.75, b: 0.3, a: 1}
     - _FireDir: {r: -1, g: 0, b: 0.3, a: 0}

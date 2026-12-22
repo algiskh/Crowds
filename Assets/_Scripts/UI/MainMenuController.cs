@@ -263,6 +263,9 @@ public class MainMenuController : MonoBehaviour
 			if (level == null)
 				continue;
 
+			if (progress && CutsceneRow.Available(level))
+				CutsceneRow.Create(container, level, ReplayCutscene);
+
 			var button = Instantiate(_buttonPrefab, container);
 			button.Setup(level, Play, progress, survival);
 			_buttons.Add(button);
@@ -378,6 +381,12 @@ public class MainMenuController : MonoBehaviour
 			_bestRunCaption.Text = $"ЛУЧШИЙ ЗАБЕГ · {bestLevel.DisplayName.ToUpperInvariant()}";
 		if (_bestRunValue != null)
 			_bestRunValue.Text = $"{LevelProgress.FormatTime(best.TimeSeconds)} · {best.Kills} убийств";
+	}
+
+	private void ReplayCutscene(LevelDefinition level)
+	{
+		if (LevelLauncher.ReplayCutscene(level.CutsceneBefore))
+			_launching = true;
 	}
 
 	private void Play(LevelDefinition level)

@@ -31,6 +31,21 @@ public static class LevelLauncher
 		LoadGameplay();
 	}
 
+	/// <summary>A cutscene on its own, from the campaign list: ends in the main menu, starts no level and changes no progress.</summary>
+	/// <returns>False = the scene isn't in the build settings, nothing was started.</returns>
+	public static bool ReplayCutscene(string scene)
+	{
+		if (!Application.CanStreamedLevelBeLoaded(scene))
+		{
+			Debug.LogWarning($"[LevelLauncher] Scene {scene} isn't in the build settings.");
+			return false;
+		}
+		Time.timeScale = 1f;
+		LoadingScreen.Show();
+		SceneManager.LoadSceneAsync(scene);
+		return true;
+	}
+
 	/// <summary>The level itself, under the loading curtain (EntryPoint lifts it once the level is ready and drawn).</summary>
 	internal static void LoadGameplay()
 	{

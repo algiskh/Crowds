@@ -9,6 +9,8 @@ namespace Crowds.EditorTools
 	// The trailer park at night, half a year before: no fence, no signs, a forest with the glow of the crash behind it.
 	public static partial class CallCutsceneBuilder
 	{
+		private static readonly Vector2 LampAt = new(7.5f, 12.4f);
+
 		private static Material Park(string name) => AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Materials/Level/{name}.mat");
 
 		// Ground at y = −0.5, like the levels (the shared helpers expect it). Ray's trailer stands at the origin, door and
@@ -108,8 +110,8 @@ namespace Crowds.EditorTools
 			Prop("PicnicTable", 1.6f, 6.4f, 22f);
 			Prop("Grill", 2.9f, 4.2f, -30f);
 			Prop("TrashCans", -1.4f, -4.9f, 90f);
-			Prop("StreetLamp", 3f, 10.6f, 90f);
-			Lamp("StreetLampLight", root, LightType.Point, P(3f + SuburbLevelsBuilder.LampHeadZ, SuburbLevelsBuilder.LampHeadY - 0.8f, 10.6f), new Color(1f, 0.72f, 0.42f), 9f, 14f);
+			Prop("StreetLamp", LampAt.x, LampAt.y, -90f); // on the grass beyond the drive, its arm over it
+			Lamp("StreetLampLight", root, LightType.Point, P(LampAt.x - SuburbLevelsBuilder.LampHeadZ, SuburbLevelsBuilder.LampHeadY - 0.8f, LampAt.y), new Color(1f, 0.72f, 0.42f), 9f, 14f);
 			Lamp("BobPorch", root, LightType.Point, P(-7.2f, 1.75f, 13.6f), new Color(1f, 0.6f, 0.3f), 4f, 7f);
 			BuildLawn(root, pickup.transform, bobTrailer.transform);
 

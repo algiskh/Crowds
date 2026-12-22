@@ -1,12 +1,17 @@
 # Cutscenes
 
 Story cutscenes as separate scenes, no ECS: camera shots, acting characters, a television that lights the room, caption, sound.
-The plan and the lines: `Docs/Story/Cutscenes.md`. Done so far: **K1 «Звонок», all of it** (80 s), without voices: the lines are subtitles.
+The plan and the lines: `Docs/Story/Cutscenes.md`. Done so far: **K1 «Звонок», all of it** (80 s), without voices: the lines are subtitles (now 80.6 s: 0.3 s of black before Bob at his trailer).
 
 **In the campaign** K1 stands between the winter level and the tunnel: `LevelDefinition.CutsceneBefore` = the scene's name (set by the
 level builder; `AndroidBuild.ApplyScenes` puts the scene into the build list). Everything that starts a level goes through
 `LevelLauncher.Load`: it plays the cutscene the first time only (PlayerPrefs `cutscene.v1.<scene>`, set when it ends or is skipped),
 always after the winter level; `CutscenePlayer` then goes on into the level. Started on its own it ends in the main menu.
+
+**Watching again** (T-014): the campaign list shows a narrow row (`CutsceneRow`: play sign, name, length) over a level whose `CutsceneBefore` was
+watched or skipped (`CutscenePlayer.Seen`); before that there is no row. It calls `LevelLauncher.ReplayCutscene`: no level after it, no progress
+changed. Name (ru / en) and length are on the `LevelDefinition`, filled by `CutsceneListing`: the length on every save of the cutscene scene, all of
+it by **Tools ▸ Crowds ▸ Cutscenes ▸ Update Campaign List (Names + Lengths)**. A new cutscene: add its name to `CutsceneListing.Titles`.
 
 ## Watch, change, film
 
@@ -26,6 +31,7 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
 - `CutscenePlayer` — shots (`From`/`To` marks, fov, focus, street or room), caption, veil, sound, skip. The picture is a pure function of
   time, `Evaluate(t)`, so scrubbing and filming match Play mode. The caption has its own overlay camera in the stack (no depth of field on it).
 - `CutsceneExhaust` — smoke from the pickup's pipe: puffs (`cloud_2x2_soft` of Epic Toon FX) left where the pipe was, a pure function of time, one mesh.
+- `CutsceneLamps` — lamps that go out at given moments (their light + glowing heads through a `MaterialPropertyBlock`, a short warm afterglow), one of them flickering first; sparks thrown ballistically from it, all in one additive mesh, a pure function of time like the exhaust (K2 at dawn).
 - `CutsceneMover` — anything that moves: keys (smooth, `Stop`, `Go` = the first / last key is passed at speed: the car that drives off, the ticks already crawling; `Cut` = a jump hidden by a change of the shot), `Shown` from–to, a shake
   (the buzzing phone), `SetWheels` (they roll by the way driven, summed from the last `Cut`). The pickup is Ray's own, `Pickup_Ray`
   (`Docs/VehiclesFeature.md`); its tail lamps are lit by `VehicleBuilder.CompactTailGlow`, the headlights by plates and beams placed by hand in `BuildLawn`. The builder cuts the wheels off the baked car with `VehicleDebrisBuilder.Wheels`.
@@ -37,14 +43,14 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
   without a seam (Ray standing still = the end of `Ray_Argue`, 18.8–20.7 s). `Rate` = its speed. `Step` = within the fade the feet
   step to the new place one after the other on bent knees (the upper of crossed legs first), the chest leans in, softer ease: between the sitting poses. `Planted` = the feet stand on spots of the
   ground, whatever the clip and the turn of the root do: with a `Step` they go to this clip's stance one after the other, without it they stay and only the body moves over them (Jody's gun clips in K2). `SetLayer(mask, cues)` puts parts of other clips on top: on the phone
-  his legs and back sit, head and arms are `Ray_Phone` 23.2–26.6 s, from «Что случилось?» on 7.5–8.1 s very slowly: the left hand lies still
+  his legs and back sit, head and arms are `Ray_Phone` 23.2–26.6 s, from «Что случилось?» on 7.5–8.1 s very slowly: the first part at 0.3 of its speed (at full speed the free hand jerked); the left hand lies still
   (`Ray_PhoneMask`). `Hold`: the phone is a child of the head, the arm is bent to it (two bones) and follows it when a mover takes it from the ear; `grip` / `gripTurn` in `.Night.cs` = where the phone lies in the palm, searched against the hand mesh (fingers sink in less than 1 mm): change the phone or the hand → search again. Also breathing, head sway, a tap on the remote.
 - `RayHome.prefab` = Ray in this cutscene: T-shirt, sweatpants, sneakers; own Humanoid avatar, the same `Ray_*` clips. The model is
   `ArtSource/Mixamo/SurvivorHome.fbx` → `Assets/Model/SurvivorHome` (its textures at 1024, the white cloth darkened by ~40 % or the
   television burns it out).
-- `Ray.prefab` (Humanoid, 1.72 m: `Ray_Sit`, `Ray_SitFacepalm`, `Ray_Phone`, `Ray_Argue`, `Ray_Talk` = the gesture on "one in the morning", Bob's Talking clip as Humanoid) and `Bob.prefab` (Generic, 1.9 m: `Bob_Idle`,
+- `Ray.prefab` (Humanoid, 1.72 m, the detailed model `Assets/Model/Ray_Cutscene` (T-023, textures 2048²; the clips stay on the game model's avatar and are retargeted): `Ray_Sit`, `Ray_SitFacepalm`, `Ray_Phone`, `Ray_Argue`, `Ray_Talk` = the gesture on "one in the morning", Bob's Talking clip as Humanoid) and `Bob.prefab` (Generic, 1.9 m: `Bob_Idle`,
   `Bob_Talking`, `Bob_Pointing`, `Bob_Inspecting`, `Bob_AngryPoint`) in `Assets/_Prefabs/Npc`. Outside Ray wears his game outfit (`Ray.prefab`);
-  he walks with `Ray_Walk` (made by Build Cutscene Characters from the fatman's strut, arms lowered to the sides; the game's `Unarmed_Walk` is stiff in a close-up), the mover's speed is measured from the clip's feet (`CutsceneCharacters.Stride`).
+  he walks with `Ray_Walk1` (`Ray_Cutscene/Walking.fbx`, a Mixamo walk made on this very model, 1.44 m/s; `Walking_v2.fbx` = `Ray_Walk2`, the shoulders turn twice as much, not used), the mover's speed is measured from the clip's feet (`CutsceneCharacters.Stride`).
 - `SoftMesh` — rounded boxes (`steps: 1` = a low-poly chamfer, used by the television) and takeaway cartons, `Phone`: the outline measured from the front view of `ArtSource/Textures/cell_phone.png`, the six
   views packed into one 512 px atlas `Cell_Phone.jpg` (`PHONE` in the media script; its boxes are repeated in `SoftMesh.Phone`). On the table and in the hand.
 - `Shot.Hidden` — a set piece removed for one shot: the side view looks through `LeftSide` (the left wall and all that hangs on it).
@@ -75,11 +81,11 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
 |---|---|---|
 | 0.6 s of nothing but the colour the winter intro ends in (`IntroEndScreen.Snow`), then static, caption «Шестью месяцами ранее» | 0–3.4 | static |
 | Park at night, fire behind the forest; Bob kneels at the pickup and inspects it | 3.4–7.8 | weather from 6.6, muffled by the wall |
-| Room from behind the sofa | 7.8–12.2 | talk show 9.0, "Please Stand By" 11.2 |
+| Room from behind the sofa; the VCR and microwave clocks go from 1:17 to 1:18 at `T.Clock` = 10.1 | 7.8–12.2 | talk show 9.0, "Please Stand By" 11.2 |
 | Side view through the left wall: bored, then leans back to the music | 12.2–17.2 | music 13.2, sign-off 17.0 |
 | "Programming will resume tomorrow" | 17.2–20.0 | |
-| From behind, hand back to the face; the phone buzzes from 22.9 | 20.0–24.6 | |
-| The phone crawls on the table, «ДЖОДИ» | 24.6–27.6 | |
+| From behind, hand back to the face; the phone buzzes from 22.9, he turns to it and starts to reach (`ReachForPhone`; the cut comes in the middle) | 20.0–24.6 | |
+| The phone crawls on the table, «ДЖОДИ»; no hand in the picture | 24.6–27.6 | |
 | The call on the sofa: from behind (leaning back), side view (sits up), from behind closer; beeps at 43.1, he takes the phone from his ear and looks at it: «Какого хрена?..» | 27.6–48.0 | |
 | Ray walks up to the pickup on the lawn while Bob is already shouting; stops | 48.0–52.6 | street |
 | Bob: «Это газон…» | 52.6–56.8 | |
@@ -87,7 +93,7 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
 | Bob: «А газон, по-твоему…» | 59.0–65.2 | |
 | The pickup backs over the sign «No parking» | 65.2–68.8 | |
 | It leaves up the drive, Bob looks after it | 68.8–73.8 | |
-| Bob looks after the pickup, his hand on the crooked sign (`AddHold`), «Ну и придурок!» ("What a dumb ass!"); behind his back two ticks climb the wall of his trailer; black | 73.8–80.0 | |
+| 0.3 s of black (`_blackouts`) and a fade in; Bob rocks the crooked sign from side to side and pushes it into the ground, his hand goes with it (`AddHold` on a point of the sign), «Ну и придурок!» ("What a dumb ass!"); behind his back two ticks climb the wall of his trailer; black | 73.8–80.6 | |
 
 ## Diner intro
 
@@ -102,8 +108,8 @@ always after the winter level; `CutscenePlayer` then goes on into the level. Sta
 
 Sounds: `diner()` in `ArtSource/make_cutscene_media.py`. The film starts through `playModeStartScene`, so the open scenes keep their unsaved changes.
 
-K1 walk: `CutsceneCharacters.RelaxedWalk` (`armsDown`, `armsSwing`, `armsStride` = how far the arms swing, `shoulders` = how far hips and chest turn, `palmIn` = the right palm to the thigh). In the diner intro and K2
-Ray walks with it too (the game's `Unarmed_Walk` lifts the knees 18 cm, this one 7). In the diner intro he carries the shotgun like the
+Ray's walk: `CutsceneCharacters.RayWalk`, at its own speed in K1 (he hurries to Bob); in the diner intro and K2 at `CalmWalk` = 0.7 of it (1.01 m/s: the cameras there are laid out for
+a slow walk; `Stride(…, rate)` gives the speed and the footsteps, the cue has the same `Rate`). Compare the two walks: **Debug ▸ Render Ray Walks**. In the diner intro he carries the shotgun like the
 soldiers of the winter intro: their calm upper body (`AllySoldierBuilder.LowReady`: `Rifle Idle` on the player's upper body mask) as a layer over the walk, the gun lowered in
 both hands (`CutsceneActor.LongGun`, as Jody's), `LookAt` turns his head to the diner; at `T.Raise` the same gun goes up at the zombie that turned round. In K2 the AR he found on the diner level is on his back all the time
 (`CutsceneCharacters.SlingOnBack`, on `Spine2`).
@@ -119,7 +125,7 @@ K1's mug on Ray's table and the crockery of the diner come from `DinerProps` (Do
 
 ## Night shift (K2)
 
-`Cutscene_NightShift.unity`, 114 s, a draft, before «Запертая дверь» (`Level_Key._cutsceneBefore`, set by `Attach()` and by the level builder). **Tools ▸ Crowds ▸ Cutscenes ▸ Play / Film / Build and Film «Ночная смена»** (`NightShiftCutsceneBuilder`, the dining room in `.Room.cs`). All lines and moments are in `Script()`: a longer line moves everything after it. Text: `Docs/Story/Cutscenes.md`.
+`Cutscene_NightShift.unity`, 116.5 s, a draft, before «Запертая дверь» (`Level_Key._cutsceneBefore`, set by `Attach()` and by the level builder). **Tools ▸ Crowds ▸ Cutscenes ▸ Play / Film / Build and Film «Ночная смена»** (`NightShiftCutsceneBuilder`, the dining room in `.Room.cs`). All lines and moments are in `Script()`: a longer line moves everything after it. Text: `Docs/Story/Cutscenes.md`.
 
 | From | Shot |
 |---|---|
@@ -128,16 +134,18 @@ K1's mug on Ray's table and the crockery of the diner come from `DinerProps` (Do
 | 18.2 / 26.5 | Jody with the shotgun / Hale on the seat with the case |
 | 37.7 | Ray's bite, the shotgun goes up again |
 | 54.0 / 75.1 | Hale's plan, he dies / half a second of black (`_dips`), dawn in the windows; he doesn't rise, Ray tells Jody off for racking the gun |
-| 88.7 | Dawn, from behind: Jody's head lies on Ray's right shoulder already |
-| 94.7 | Both at full height, 2.8 s: he just stands, she is up on her toes («Tiptoe», the user likes it) |
-| 97.5 | The road, the mountain, the sewage plant; the camera is low, so they stand above the subtitle |
-| 106.7 | From the front, «Пошли»; at `T.Part` from behind: she lets go, they leave |
+| 88.7 | 1.8 s of black (`_blackouts`), the dining room gives way to the street |
+| 90.5 | Dawn, from behind: Jody's head lies on Ray's right shoulder already |
+| 96.9 | Both at full height, 2.8 s: he just stands, she is up on her toes («Tiptoe», the user likes it) |
+| 99.7 | The road, the mountain, the sewage plant; the camera is low, so they stand above the subtitle |
+| 108.9 | From the front, «Пошли»; at `T.Part` from behind: she lets go, they leave |
 
 - Hale: `Hale.prefab` (**Content ▸ Build Hale**, `CutsceneCharacters.BuildHale`, Humanoid from `Assets/Model/Hale`, clips `Hale_Sit`, `Hale_SitBack`,
   `Hale_Walk`, `Hale_InjuredWalk`; sheet: **Debug ▸ Render Hale Sheet**). He sits in `Hale_Sit`, the case at his right with the right hand
   on its lid, the left forearm on the table; the shot «Over» (from Hale's «Материалы ищите…» to Hale's «Я учёный…», `T.Over`–`T.Back`) shows
   Ray once from above and behind Hale's seat (his back, the case on the right, Jody at the left edge), lit by a fill lamp shown only then; while he speaks he straightens up and turns head and chest to Ray (`CutsceneActor.LookAt`: target, spans, yaw
   limit, raise, chest share).
+- The crates of the level (on the lot and in the pickup beds) are switched off in the set: blown up in the fight.
 - Jody's shotgun: `CutsceneActor.Carry` with `CutsceneCharacters.LongGun`: a fist round the grip (finger joints bent from the T-pose), the left wrist always
   on the forend; lowered = the barrel goes between the hands of `Jody_RifleIdle`, aimed = the chest turns until the barrel points at the target (Ray, the dead Hale). The spans of `Aim` repeat the times of her cues.
 - Jody with the gun lowered: `Jody_RifleIdle` while she speaks, `Jody_Tablet` ("Standing Using Touchscreen Tablet") in silences of 3 s and more
@@ -152,6 +160,11 @@ K1's mug on Ray's table and the crockery of the diner come from `DinerProps` (Do
   (`FrontDoors()`), the +Z leaf cracked (`DinerProps.CrackedDoor`, on the level too); the empty booth's table on a snapped leg, its wall end on the bracket, the other on the floor (`BrokenTable()`); a pane
   over it cracked round a bullet hole (`DinerProps.CrackedGlass` = middle of `Windshield_Cracks.png`); blood under Hale, on his seat,
   drops from the door, by the window and the kitchen (`Blood()`: one mesh on `Sprites/Blood.png`).
+- Blood drips from the aisle end of Hale's table into the pool under him (`Drip()`, runtime `CutsceneDrip`: the drop swells, falls, splashes; a pure
+  function of time, evaluated only inside). One drop lands in the silence after his last words, then they come slower. Spot: `DripX`, `DripZ` (the run on the
+  table and the pool follow it). The material is unlit: the drops fall in the shadow of the table. Sounds `blood_drip_1..3.wav` (`ArtSource/make_drip_sounds.py`), volume per shot.
+- Ray in the dining room stands in `Ray_StandEven` (`CutsceneCharacters.RayStandEven()`, made at every build from `Ray_Stand`: straight legs and hips of the T-pose, left and right
+  evened out, half of the movement). At the door and at dawn he keeps `Ray_Stand`: the hands and Jody's head are fitted to it.
 - Outside: four dead zombies (`Bodies()`, mob bodies in the last frame of `die`, lowered onto the lot by the lowest point of the baked
   skin, `BodyScale` = 1/1.15 of their size in the game); Jody's shotgun is shown only until `T.Dawn`. Jody's bandage is not made yet (TODO in `Docs/Story/ModelsNeeded.md`).
 - `CutsceneActor.Hold(…, fade, to)` and `Slump(at, upright)` were added for it. Subtitles longer than 60 characters get a taller plate (all cutscenes).
@@ -166,7 +179,7 @@ existing sounds (death moans from `_Sounds/Deaths`, the winter roar, `Crowd/zomb
 **K2, she leans on him** (`Jody()` ▸ `LeanOn`, `CutsceneActor.Rest`, from `T.Dawn` to `T.Part`): over her idle the heels are raised (`Heels`, the toes
 stay flat on the ground), the whole body leans forward over the toes (`Lean`), the legs follow, the back brings the head bone to
 `HeadOnShoulder`: a point on Ray's Spine2 found by `Shoulder()` from the top of his jacket, so her left cheek lies on it. The arms are holds
-(left high on his back, by the neck, the elbow hanging, right on his chest: «HugBack», «HugChest»; his right hand over hers: «HandOverHers»; `AddHold(…, atOnce, elbow)`: held from the cut on,
+(left high on his back, by the neck, the elbow hanging, right on his chest: «HugBack», «HugChest»; his right arm hangs, the hand in front of the thigh: «HandHangs»; `AddHold(…, atOnce, elbow)`: held from the cut on,
 `elbow` = where the elbow points, else as in the clip). Her arm is only 33 cm long and her left shoulder is right behind his: a spot too near it folds the arm in two. `JodyLean` is how far she stands from him: at 0.52 m her head and chest sank 5–7 cm into him, at 0.585 the head lies beside the shoulder. She is 1.6 m
 here (`JodyScale`): at 1.68 she would stoop to his shoulder instead of reaching up.
 
@@ -184,9 +197,107 @@ The dining room is one window (1.5 m) longer than the diner is outside (`X1`), s
 zombie sheriff (the model of `Gunner`) with his back to us, seen only by the arm on the table and the legs (his cap lies in the aisle); one baked mesh in Hale's sitting pose, the forearm and the palm laid on the table by the mesh itself.
 Opening the case isn't shown: that they took only the notes and an ampoule is to be told later in the game. Seats and edges of the backs: `DinerProps.Leather`; the front of the backs: `DinerProps.Vinyl` (channels with a normal map), `SoftMesh.Upholstered`. One bar stool lies on the floor.
 
+**K2, the lamps go out at dawn** (`NightShiftCutsceneBuilder.Lamps.cs` ▸ `DawnLamps`, runtime `CutsceneLamps`): the lamp heads of the level are baked into its merged
+meshes, so the builder finds them by the material `Diner_LampGlow` (vertices of that submesh clustered into heads, heads into poles), puts
+`Diner_LampOff` in that slot of the set and a glowing cube over each head; the level's `LampLight` next to a pole is its light on the asphalt.
+14 poles (9 with a light). The pole best seen in the shot «Dawn» (the far one at x −48.4, left of Ray's head) flickers from the first frame of the
+dawn (steps of 1/17 s, ever more often dark), throws a few sparks at 91.05 s and dies at 96.54 s with a shower of them. Moments: only the
+gaps between the lines get a sound (`lamp_relay.wav` per lamp or group of lamps, louder for the near ones; `lamp_sparks.wav` on each burst):
+90.75–91.67 and 96.51–97.40 s; the second pole of «Dawn» goes out right before the cut, the one of «Tiptoe» in it (97.18 s); poles out of
+the frame go out silently at uneven moments all through. All dark by `LampsOutBy` = 97.4 s (T-021's C-130 comes after). A longer line moves
+the gaps, the log line `[NightShift] Dawn lamps: …` lists them. Sounds: `ArtSource/make_lamp_sounds.py`.
+
 **Traces of the shooting** — `BulletMarks` (**Content ▸ Build Bullet Marks** → `_Prefabs/Props/BulletMarks`): low-poly casings, one by one and in handfuls
 (`Casings_Rifle`, `Casings_Shotgun`, one mesh each), `BulletHole_1..4` = quads on `Textures/Bullet_Holes.png` (`ArtSource/make_bullet_holes.py`).
 Placed by `Marks()` (the lot and the outside of the diner, only in the cutscene, not on the level) and `Holes()` (the walls inside).
 
 The whole part outside at dawn was cut from 51 s to about half: four lines instead of eleven, the way to Bob's park in two of them. The menu boards over the counter are textured: `Dinery_menu_1..3` (chalk, items and prices, 512 px, drawn by
 `ArtSource/make_dinery_textures.py`, material `DinerProps.MenuBoard(n)`, a little self-lit).
+
+**K2, the barrel in the crack** (`Ray()`, from `starts` = `T.Muzzle` + 0.12 to `T.Known`): Ray starts back half a step (0.2 m, the feet `Planted` in the pose of that moment), `CutsceneActor.Startle`
+(when, degrees: the chest snaps back, the head makes up for it), the palms come up and go down when she knows him. The right hand stays low: the barrel is seen past it.
+
+## Wrists
+
+Retargeted clips and holds used to bend and twist the wrists (Ray's right one most). `CutsceneActor` corrects them at the end of `Evaluate`
+(`_naturalWrists`, on by default, no rebuild needed): the elbow swings round the shoulder–wrist line, the hand's bend is limited, the forearm takes
+65 % of the twist. With a long gun only the elbows move, the hands stay on it. A hand held too close to the body still bends to the limit:
+fix the hold's point then (`HandHangs` in K2).
+
+## Roof («Крыша»)
+
+`Cutscene_Roof.unity`, 45 s, before Мейпл-Корт (`Level_CulDeSac`). **Tools ▸ Crowds ▸ Cutscenes ▸ Build / Film / Play «Крыша»**,
+`RoofCutsceneBuilder` (script, cast, shots) + `.Town.cs` (the town). User's decisions: a small low-rise town in blocks, far away and simple; the
+camera low behind the couple; they sit on the long side of the motorhome, the AR (`AR_Cutscene`, via `CutsceneWeapons.Model`) and a spare magazine by the lantern; a pulsing flash behind
+the mountains, then the blocks go dark one after another; two fires with smoke; Jody without the apron.
+
+- **Shots:** "Watch" (behind, low) → "Faces" (front 3/4, the flash lights the faces) → "Dark" (behind, the blackout). All times are in `T`.
+- **Town:** 700–1170 m away and 118 m below the roof: plain boxes and gables, brick downtown up to 4 storeys, primitive cars, some of them moving.
+  ~19k triangles. The near road (~118 m) has cars from the prefabs and two real lamps (`Traffic`).
+- **Flash:** `CutsceneFlash` on the player (`CutscenePlayer._flash`): a list of pulses → glow quads, a directional light, ambient and fog, all a
+  function of time. The times in `Pulses` match `far_flash.wav` (`ArtSource/make_roof_sounds.py`).
+- **Blackout:** ~45 light meshes (windows, lamps, pools), hidden one by one by `CutsceneMover.Shown` from `T.Out` to `T.Last` (14.5 s), far → near, with a
+  flicker and a clunk. Her line, the lean and the hug (`T.Guard`, `T.Lean`, `T.Hug`) happen while the blocks still go out; then 3.6 s of dark.
+- **Near road:** the lanes (±2 m) belong to the moving cars, the broken-down ones stand on the shoulder (≥ 5.4 m from the axis).
+- **Fires:** the left one small with a big column of smoke, the right one big with little smoke (`Fire(at, size, smoke, wind)`). Epic Toon FX prefabs, prewarmed (`Fires`); the only thing here that isn't a pure function of time.
+- **Pose:** `SitOnEdge()` fits `Ray_SitEdge` / `Jody_SitEdge` from `Hale_Sit` by humanoid muscles. Fit the spine against the hips and turn the
+  whole body by its root (`Lean`): straightening the spine alone tips the hips and the body stands up.
+- **No apron:** `CutsceneCharacters.TakeApronOff(jody)` drops the apron submeshes (with the tag and pins) into an own mesh; the T-shirt and
+  skirt under it are complete. Also used in «Счётчик» and on the Convoy level.
+
+## Counter («Счётчик»)
+
+The two days of Hale's ampoule in four short scenes between the levels; they replace «Двое суток». `Cutscene_Counter1..4.unity`,
+**Tools ▸ Crowds ▸ Cutscenes ▸ Build «Счётчик»** (all four), **Film / Play «Счётчик» 1..4**. `CounterCutsceneBuilder` (script, cast, shots, light) +
+`.Cab.cs` (cab, saloon, road, arena).
+
+| # | Hour | Before | Length | Outside |
+|---|---|---|---|---|
+| 1 | 9 | `Level_Convoy` | 25 s | sun, shadows of the trees |
+| 2 | 19 | `Level_Baseball` | 22 s | night, street lamps run over the faces |
+| 3 | 29 | `Level_Mall` | 21 s | rain, wipers |
+| 4 | 41 → 47 | `Level_Hockey` | 57 s | parked at night, then dawn and the arena's sign |
+
+- **One camera** in front of the windshield for all four. Before it the hour on black (`CutscenePlayer._titleOverVeil` = caption over the veil) and a
+  close shot of the glass while she draws the stroke.
+- **Strokes:** red marker on the inside of the glass (`StrokeAt(index)`, fives), so the count is in every frame. A new one is eight pieces shown one
+  after another under the tip. The later the hour, the farther the next stroke: she leans over on the pivot "Jody leans".
+- **Cab coordinates:** floor y 0, forward +Z, driver at −X. The road moves (`Loop`: one 32 m stretch over and over), not the car.
+- **Part 4:** `_earlier` = the night until `T.Dawn`, one dip through black there. Ray's forehead on the wheel (`Ray_OnWheel`), Jody in the saloon behind him;
+  the focus goes from the strokes to her.
+- **Poses:** `SitPoser` (from `Hale_Sit` by humanoid muscles; also used by the roof): `Back` → `Legs` → `Head` → `HipsTo` → `Save`. Keep the hips of one
+  person equal in all the poses, or a blend slides them off the seat. Seat with the sitting cue first, then set the list of cues.
+- **Hands:** the cutscene model of Ray (`Ray.prefab`, T-023) has full Mixamo finger chains, so «Счётчик» and «Крыша» use it directly (the old
+  `RayFingers.prefab` with the hands of `RayHome` grafted on is gone). `HandPoser` computes the (the thumb bends about axes taken from the hand itself: toward the base of the little finger on the palm side, "under" = toward the palm; models rest their thumbs differently)
+  finger bends from the T-pose: `Bar` (a rim in the fist), `Pen` (three-finger hold); they go into `CutsceneActor.AddHold(…, fingers, drum)`. `Settle()` then
+  moves the spot until what the hand holds is in place after the wrist limit; it logs "off by … mm" (the final value should be < 10).
+- **Gaze:** `CutsceneActor.Watch(face, gazes)` turns the head and eyes' direction to a moving target: Jody looks at the tip of the marker while she draws.
+- **Driving (parts 1–3, `HoldWheel`):** the hands 62° from the top of the rim, the elbows out and down (`ElbowsDown`). The hand is laid along the forearm of the elbow we want: a hand turned otherwise
+  pulls the elbow back to the body through `_naturalWrists`. The bends of the fist are set by hand (`fist.Curl`). Part 4 keeps its own grips.
+- **After the stroke:** the hand comes down through a point on the way, the look follows it, the body comes back in steps. Parts 1, 2: `Drop()` = she drops the marker by the mug (falls, hops, lies).
+  Part 3: she turns to the window (road first, then window: `LookAt(…, step)` = the turn in two steps), leans there (`LeanAt`, `LeanTurn`), the elbow on the door (`ElbowOnDoor`, logs when it doesn't reach).
+- **Props by part:** the mug is on the dashboard only in parts 1, 2; part 3 has one box of the supplies on the floor behind.
+- **Asleep on the table (part 4, `OnTable`):** measures the skin of her hands over the table and lifts the hand that sinks in.
+- **Asleep at the wheel (part 4):** Ray's right hand has a second hold, "Right grip asleep" (`HoldWheel`, 74° from the top of the rim instead of 52°), until
+  `T.Wake`: held at ten and two with the back bent, the elbow stuck out to the side.
+- **Supplies (part 4, `Supplies` in `.Cab.cs`):** after the store: five boxes (one open, with cans) and the AR on its stock at the back wall. Textures of the
+  project (`Cardboard_Marked`, `Cardboard_Plain`, `Carton_White`); the rifle has a copy of its material without sky reflections (`Counter_Rifle`),
+  a weak "BackMoon" light shows them at night. **Build «Счётчик» 4 only** rebuilds just this part.
+- **Heads that lie:** `LayHead()` moves the head along a direction until its mesh touches the wheel / the forearm instead of going through
+  (`OnWheel`, `OnArms`, held by `LeanOn`).
+- **Rain (part 3):** `Crowds/Wiped Glass`: drops and runs are a function of the global `_CutsceneTime` (set by `CutscenePlayer`), the sectors of the two blades
+  are wiped in step with the wiper movers. Pivots, reach, angles and swing are the `Wiper*` constants in `.Cab.cs`, shared by the mesh and the shader.
+- In edit mode only the first clip of an actor's cue list is posed right: give it one cue while measuring (`Settle`, `OnArms`).
+- **Films on the glass** (drops, reflections, rain): URP Particles/Unlit ignores the tiling of the material, the repeat is in the UVs of the plate
+  (`Tiled`). The way of a loop must be a whole number of repeats.
+- **Media:** `py ArtSource/make_counter_media.py` (engine, rain with wipers, marker, drops).
+- **Arena sign:** `MappleArena_Sign.png` + `MappleArena_Cheerleader.png` (from `ArtSource/Textures/IceArenaBillBoard_part1/2.png`): a board and a cardboard
+  cut-out fixed to its right side, head and raised arm above the board. The text of the red strip is condensed to the left so that she doesn't cover it.
+  What stands above the board is bent toward the viewer in one arc (`bow` degrees, `Sheet`); the shade of the bend is painted into
+  `MappleArena_Cheerleader_Shaded.png`, which the builder makes from the picture (`Shaded`).
+- Not measured on the phone.
+
+## Elbows and jerks
+
+- `CutsceneActor.Hold(…, elbow)`: where the elbow of the holding arm points, in the axes of the character. By itself it does little: `_naturalWrists` swings the elbow to where the wrist is straight. To lower an elbow, turn the held thing (the phone at Ray's ear is turned by 20°, his elbow went from 46° aside and above the shoulder to about 17° aside, level with it).
+- **Tools ▸ Crowds ▸ Debug ▸ Measure Cutscene Jerks** (`CutsceneJerks`): writes the speed of the main bones between two moments and the places where they jump → `Temp/Previews/jerks.txt`. The job is `Temp/AgentBridge/jerks.txt`: `scene path|from|to`.
