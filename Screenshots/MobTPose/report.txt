@@ -1,0 +1,29 @@
+Mob prefabs in Assets/_Prefabs/Mobs; captured if skinned triangles > 5000
+
+CheerZombieMob: skipped — tris 5000, verts 4877, bones 52, materials 1
+    mesh: node_637c201b-835b-40fc-9c33-461e90273ca2 (Assets/Model/Cheerleader Zombie/cheerleader_zombie_5k (1).fbx)
+    material CheerleaderZombieMaterial: _MainTex=cheerleader_zombie_5k_BaseColor 2048x2048, _BaseMap=cheerleader_zombie_5k_BaseColor 2048x2048, _BumpMap=cheerleader_zombie_5k_Normal 512x512
+FastMob: skipped — tris 5000, verts 4993, bones 52, materials 1
+    mesh: node_666968fc-5d3b-46dc-b523-d8c6bb1968b9 (Assets/Model/ZombieFemale/zombie_fastfood_worker_5k.fbx)
+    material ZombieFemaleMaterial: _MainTex=worker_5k_BaseColor 2048x2048, _BaseMap=worker_5k_BaseColor 2048x2048, _BumpMap=worker_5k_Normal 512x512
+FastToxicMob: CAPTURED — tris 9712, verts 6089, bones 67, materials 1
+    mesh: WhiteClown (Assets/Model/Mob1/Idle_rigged.fbx)
+    material Idle_rigged Variant Variant: 
+Fatman: CAPTURED — tris 49994, verts 27769, bones 52, materials 1
+    mesh: tripo_node_121befe7-514d-447e-8354-d9c64f195721 (Assets/Model/Fatman Zombie 1/FatmanBase.fbx)
+    material FatmanMaterial: _MainTex=0 2048x2048, _BaseMap=0 2048x2048, _BumpMap=2 2048x2048
+FatmanStrong: CAPTURED — tris 49994, verts 27769, bones 52, materials 1
+    mesh: tripo_node_121befe7-514d-447e-8354-d9c64f195721 (Assets/Model/Fatman Zombie 1/FatmanBase 1.fbx)
+    material FatmanStrongMaterial 1: _MainTex=0 2048x2048, _BaseMap=0 2048x2048, _BumpMap=2 2048x2048
+Grenadier: CAPTURED — tris 50000, verts 28066, bones 28, materials 1
+    mesh: tripo_node_8621333f-4d6d-4f37-bb8f-9e409f8ea29a (Assets/Model/Grenadier/ZombieGrenadier1@Drunk Run Forward.fbx)
+    material GrenadierMaterial: _MainTex=0 2048x2048, _BaseMap=0 2048x2048, _BumpMap=2 2048x2048
+Gunner: skipped — tris 5000, verts 4418, bones 52, materials 1
+    mesh: node_5f1c6511-54be-406e-9ff7-c726cea94cee (Assets/Model/Gunner/zombie_soldier_5k@Rifle Idle.fbx)
+    material GunnerMaterial: _MainTex=soldier_5k_BaseColor 2048x2048, _BaseMap=soldier_5k_BaseColor 2048x2048, _BumpMap=soldier_5k_Normal 512x512
+Mob: CAPTURED — tris 50000, verts 27910, bones 52, materials 1
+    mesh: tripo_node_3ab723ae-ec06-43de-a941-a53c6656f30b (Assets/Model/Zombie1/model@Zombie Running.fbx)
+    material tripo_material_3ab723ae-ec06-43de-a941-a53c6656f30b: _MainTex=0 2048x2048, _BaseMap=0 2048x2048, _BumpMap=2 2048x2048
+ToxicMob: CAPTURED — tris 50000, verts 28030, bones 52, materials 1
+    mesh: tripo_node_3ce7f304-0316-4cfe-a1bf-ec77c71d77da (Assets/Model/Zombie2/zombie2@Zombie Running.fbx)
+    material ToxicZombieMaterial: _MainTex=0 2048x2048, _BaseMap=0 2048x2048, _BumpMap=2 2048x2048
