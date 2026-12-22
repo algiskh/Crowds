@@ -127,6 +127,7 @@ MonoBehaviour:
   _grip: {x: 0, y: 0, z: 0}
   _holdFrom: 0
   _gripTurn: {x: 0, y: 0, z: 0, w: 1}
+  _holdElbow: {x: 0, y: 0, z: 0}
   _holdFade: 0
   _holdTo: 0
   _upright: 0
@@ -139,6 +140,8 @@ MonoBehaviour:
   _lookRaise: 12
   _lookChest: 0.35
   _bows: []
+  _gazes: []
+  _face: {x: 0, y: 0, z: 1}
   _long:
     Gun: {fileID: 0}
     Muzzle: {fileID: 0}
@@ -170,6 +173,7 @@ MonoBehaviour:
     Out: 0
     Heels: 0
     Lean: 0
+  _naturalWrists: 1
 --- !u!4 &2009522046875544006 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1852576806548013000, guid: 2327e8ed8c3a97147a693aca9ac92be3, type: 3}

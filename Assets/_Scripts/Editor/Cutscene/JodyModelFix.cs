@@ -11,6 +11,36 @@ namespace Crowds.EditorTools
 	/// </summary>
 	internal sealed class JodyModelFix : AssetPostprocessor
 	{
+		/// <summary>The skirt is one layer of triangles: its inside is drawn too. A material of its own in place of the one inside the FBX.</summary>
+		[MenuItem("Tools/Crowds/Content/Fix Jody Skirt")]
+		public static void FixSkirt()
+		{
+			const string model = "Assets/Model/Jody/Jody.fbx", name = "Jody_material.010", path = "Assets/Model/Jody/Jody_Skirt.mat";
+			var importer = (ModelImporter)AssetImporter.GetAtPath(model);
+			var skirt = AssetDatabase.LoadAssetAtPath<Material>(path);
+			if (skirt == null)
+			{
+				Material inside = null;
+				foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(model))
+					if (asset is Material m && m.name == name)
+						inside = m;
+				AssetDatabase.CreateAsset(skirt = new Material(inside) { name = "Jody_Skirt" }, path);
+			}
+			var all = new System.Collections.Generic.List<Material> { skirt };
+			foreach (string copy in new[] { "K2_Jody_10", "Roof_Jody_5" })
+				if (AssetDatabase.LoadAssetAtPath<Material>($"Assets/_Materials/Cutscene/{copy}.mat") is { } m)
+					all.Add(m);
+			foreach (var m in all)
+			{
+				m.SetFloat("_Cull", 0f);
+				m.doubleSidedGI = true;
+				EditorUtility.SetDirty(m);
+			}
+			importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), name), skirt);
+			importer.SaveAndReimport();
+			AssetDatabase.SaveAssets();
+		}
+
 		private const int ApronSubmesh = 3;      // Jody_material.003: the red apron
 		private const float BibTop = 1.455f / 1.801f; // the straps start above this share of her height
 

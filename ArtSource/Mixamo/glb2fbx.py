@@ -1,6 +1,7 @@
 # Blender (4.5+, checked on 5.2) batch script: unrigged GLB -> FBX ready for Mixamo auto-rigging. Skill: /glb-to-fbx.
 # Usage: blender -b --factory-startup --python glb2fbx.py -- <src.glb> <dst.fbx> <preview.png> [flip]
-#            [color=<tex>] [normal=<tex>] [join]
+#            [color=<tex>] [normal=<tex>] [smooth=<deg>] [join]
+# smooth= is for a GLB without normals (comes in faceted): smooth shading, edges sharper than <deg> stay hard.
 # join includes all clothing and accessories in one mesh for Mixamo.
 # color= / normal= replace the GLB's base colour / normal map (a reskin of the same mesh).
 # "flip" turns the result 180 deg when the facing auto-detection is fooled (cap brim, backpack); check the previews.
@@ -107,6 +108,10 @@ for slot, socket in (("color", "Base Color"), ("normal", "Normal")):
                 hit = True
     if not hit:
         sys.exit(f"ERROR: no {slot} texture in the GLB to replace")
+if "smooth" in override:
+    bpy.context.view_layer.objects.active = mesh
+    mesh.select_set(True)
+    bpy.ops.object.shade_smooth_by_angle(angle=math.radians(float(override["smooth"])))
 for m in mesh.data.materials:
     m.name = mesh.name + "_material"
 print("TRIS", sum(len(p.vertices) - 2 for p in mesh.data.polygons), "VERTS", len(mesh.data.vertices))

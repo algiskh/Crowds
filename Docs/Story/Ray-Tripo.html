@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рэй · Промпты для Kimi и Tripo</title>
+<style>*{box-sizing:border-box}body{max-width:900px;margin:auto;padding:4vw;background:#f6f2ec;color:#271c26;font:17px/1.55 system-ui}h1{font-size:40px;line-height:1.1}h2{margin-top:48px}a{color:#92204d}button{border:0;background:#872046;color:#fff;font:600 16px system-ui;padding:12px 18px;border-radius:9px;cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border-radius:14px;padding:24px;font:15px/1.6 system-ui}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}.g img{display:block;width:100%;border-radius:10px;background:#fff}</style>
+<h1>Рэй для катсцен</h1>
+<p>Картинки лежат в <code>E:\Projects\Crowds\ArtSource\Persons\Ray</code>. Шаги идут по порядку, в одном чате Kimi.</p>
+<h2>1. Вид спереди</h2><p>Приложить три картинки. Если Kimi не рисует, этот и следующий запрос подойдут любому генератору картинок, который принимает рефы.</p><div class="g"><a href="../../ArtSource/Persons/Ray/Ray_front.png"><img src="../../ArtSource/Persons/Ray/Ray_front.png" alt="Ray_front">Ray_front.png</a><a href="../../ArtSource/Persons/Ray/Ray_face.png"><img src="../../ArtSource/Persons/Ray/Ray_face.png" alt="Ray_face">Ray_face.png</a><a href="../../ArtSource/Persons/Ray/Ray_face34.png"><img src="../../ArtSource/Persons/Ray/Ray_face34.png" alt="Ray_face34">Ray_face34.png</a></div><button data-id="draw">Скопировать запрос</button> <output></output><pre id="draw">Перерисуй персонажа с приложенных картинок в более высоком качестве. Это игровая модель с малым числом полигонов: убери гранёность, угловатые пряди и кисти, добавь детали лица, складки куртки, швы, шнуровку. Личность не меняй: то же лицо, причёска, возраст, пропорции, одежда и цвета.
+
+Ray_front.png: поза, пропорции и одежда. Ray_face.png и Ray_face34.png: лицо.
+
+Требования к картинке: вид строго спереди, без перспективы, в полный рост, квадрат не меньше 2048×2048, белый фон, ровный свет без теней. Строгая Т-поза, руки горизонтально, ладони вниз. На каждой руке пять отдельных прямых пальцев, слегка разведённых, чёрные перчатки без пальцев уходят под манжет. В руках ничего нет. Текста и логотипов нет.
+
+Сначала сделай только вид спереди и дождись моего подтверждения.</pre>
+<h2>2. Остальные ракурсы</h2><p>Приложить утверждённый вид спереди <a href="../../ArtSource/Persons/Ray/Ray_Kimi_Front_HiRes_v3.png">Ray_Kimi_Front_HiRes_v3.png</a> и три картинки ниже.</p><div class="g"><a href="../../ArtSource/Persons/Ray/Ray_left.png"><img src="../../ArtSource/Persons/Ray/Ray_left.png" alt="Ray_left">Ray_left.png</a><a href="../../ArtSource/Persons/Ray/Ray_back.png"><img src="../../ArtSource/Persons/Ray/Ray_back.png" alt="Ray_back">Ray_back.png</a><a href="../../ArtSource/Persons/Ray/Ray_right.png"><img src="../../ArtSource/Persons/Ray/Ray_right.png" alt="Ray_right">Ray_right.png</a></div><button data-id="views">Скопировать запрос</button> <output></output><pre id="views">Вид спереди утверждён (Ray_Kimi_Front_HiRes_v3.png). Нарисуй того же персонажа ещё с трёх сторон отдельными картинками: левый бок, спина, правый бок. Та же Т-поза, тот же рост в кадре, те же одежда и цвета, 2048×2048, белый фон, ровный свет без теней, без перспективы.
+
+Кисти как на утверждённом виде: ладони смотрят вперёд, большие пальцы вверх, пальцы прямые и разведены. На виде сзади видны тыльные стороны кистей и все пять пальцев.
+
+Ray_left.png, Ray_back.png и Ray_right.png используй для одежды и ремня сумки: там видно, как он проходит. Положение кистей с них не бери. Левый бок означает левый бок самого персонажа, на картинке он смотрит влево.
+
+Не добавляй светлых прядей в волосах, ниток и царапин на манжетах.</pre>
+<h2>3. Модель в Tripo</h2><p>Приложить четыре картинки именно в этом порядке: Ray_Tripo_1_front.png, Ray_Tripo_2_left.png, Ray_Tripo_3_back.png, Ray_Tripo_4_right.png. Если бока и спина не совпали с видом спереди, приложить только вид спереди.</p><button data-id="gen">Скопировать запрос</button> <output></output><pre id="gen">Создай 3D-модель Рэя через Tripo AI. Перед запуском покажи стоимость всех операций и дождись моего подтверждения. Если стоимость недоступна, сообщи об этом.
+
+ЭТАП 1. Генерация
+
+Используй generate --model v3.1 --texture-quality detailed. Приложены четыре вида одного персонажа: спереди, слева, сзади, справа. Передай их через --multiview именно в этом порядке. Проверь порядок видов по справке инструмента. Если --multiview недоступен, передай только вид спереди через --image-url. Английское описание ниже используй для проверки соответствия. Не устанавливай --face-limit на этом этапе. Не используй --quad, --generate-parts и --no-texture.
+
+Full-body 3D character of Ray, 26, a former army combat engineer who now repairs everything in a trailer park. Calm, dry, tired after a sleepless night. He is the hero of story cutscenes, seen in close-up.
+
+ART DIRECTION
+Semi-realistic adult proportions, sculpted clothing folds, hand-painted material detail, thin dark contour accents. Not photorealistic, not cartoon, not anime.
+
+FACE AND BUILD
+Compact, sturdy, athletic man, 172 cm tall, about 7.5 heads tall. Strong jaw, straight nose, straight dark brows, brown eyes, slight frown, lightly tanned skin. Clean separate eyelids, well defined eye sockets, closed relaxed mouth with clearly sculpted lips. Both eyes fully visible. Clean-shaven.
+
+HAIR
+Dark brown, short, tousled, parted fringe above the eyebrows. Solid chunky sculpted locks with painted strands, no thin loose hairs.
+
+CLOTHES
+Black varsity bomber jacket, open, with cream leather sleeves, cream and black striped knit collar, cuffs and hem, silver snap buttons, two slanted pockets with cream trim. Dark charcoal crew neck T-shirt. Black webbing sling bag worn diagonally across the chest from his left shoulder, pouch at the front, lying flat and close to the body. Blue straight jeans, muddy and worn from the shins down. Dirty off-white low sneakers with dark side stripes.
+
+HANDS
+Black fingerless gloves covering the palm and the first finger joints, bare fingertips with visible nails. Glove runs under the jacket cuff, no gap at the wrist. Five fully separate, straight, slightly spread fingers on each hand, thumb clearly apart, natural finger length.
+
+TEXTURES
+Clean base colors for dynamic lighting, no baked directional shadows.
+
+MANDATORY POSE
+Strict neutral T-pose for humanoid rigging, facing directly forward. Arms horizontal at shoulder height, elbows straight, palms facing forward, thumbs pointing up. Legs slightly apart, feet parallel. Empty hands. One character from head to toe.
+
+AVOID
+Weapons, helmet, beard, logos, text, fists, bent or fused fingers, A-pose, long loose straps, pedestal, scenery.
+
+ЭТАП 2. Проверка
+
+Покажи рендер лица и обеих кистей крупно. Если пальцы срослись или их не пять, сообщи и остановись: оптимизацию не запускай.
+
+ЭТАП 3. Оптимизация
+
+Сохрани исходную модель. Для копии используй decimate --model v2.0 --face-limit 25000. Сохрани текстуры и UV-развёртку, если инструмент это поддерживает.
+
+ЭТАП 4. Результат
+
+Предоставь две модели в формате GLB: Ray_High.glb и Ray_25k.glb. Не выполняй автоматический риггинг. Не добавляй анимации. Сообщи фактическое количество треугольников, разрешение текстур и доступные карты материалов.</pre>
+<h2>4. Проверить и отдать</h2><p>Пять отдельных пальцев на каждой руке, лицо похоже, глаза на одном уровне, сумка прилегает к груди. Файлы <code>Ray_High.glb</code> и <code>Ray_25k.glb</code> положить в ту же папку.</p>
+<script>for(const b of document.querySelectorAll('button'))b.onclick=async()=>{const e=document.getElementById(b.dataset.id),o=b.nextElementSibling;try{await navigator.clipboard.writeText(e.textContent);o.value='Скопировано'}catch{const r=document.createRange();r.selectNodeContents(e);const s=getSelection();s.removeAllRanges();s.addRange(r);o.value='Выделено, нажми Ctrl+C'}}</script></html>
