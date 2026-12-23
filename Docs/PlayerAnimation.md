@@ -360,7 +360,8 @@ Player                      ← Player, NavMeshAgent, LookAtCursor вращае�
 надевает его через `Player.SetBody` вместо `Body` сцены (пусто = обычный Survivor). Префабы собирает **Tools ▸ Crowds ▸
 Content ▸ Build Player Skins** (`PlayerSkinBuilder`): контроллер, поза оружия, IK, отдача, рост и подошвы копируются с `Body`
 из `SampleScene`, поэтому после перенастройки игрока меню надо запустить снова. Сейчас один скин:
-`Assets/_Prefabs/Player/PlayerBody_Soldier.prefab` (модель `SoldierUCP_Survivor`) на зимнем уровне.
+`Assets/_Prefabs/Player/PlayerBody_Soldier.prefab` (модель `Assets/Model/Ray_Winter`: тело `SoldierUCP_Survivor` с головой `Ray_Cutscene`,
+`ArtSource/Models/RayHead/build.py -- winter`) на зимнем уровне. Меню заодно ставит зимнего Рэя (`Speaker_HeroWinter`) в диалог интро.
 
 ## Без оружия (интро)
 

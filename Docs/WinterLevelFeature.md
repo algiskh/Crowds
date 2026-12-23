@@ -36,7 +36,8 @@ starts) → **Ending** (death: `FailSequenceSystem` stands aside, soldiers still
   the crowd stand idle. Dead players no longer take contact hits.
 - **First launch**: `LevelLibrary.Intro` (campaign library, set by the level builder) is started by the preloader without loading the menu
   (`Docs/LoadingScreenFeature.md` ▸ Preloader; by `MainMenuController` when Play mode starts from `MainMenu`) while `IntroLevel.Seen` (PlayerPrefs `intro.v1.seen`) is unset. Delete the key to see it again. The menu's Play button skips it once any campaign level is completed.
-- **Names**: Рэй (the player), Дойл (sergeant), Пит (private); the same `Speaker_Hero` speaks in the tunnel.
+- **Names**: Рэй (the player), Дойл (sergeant), Пит (private); Ray speaks here as `Speaker_HeroWinter` (portrait in
+  the uniform), in the tunnel as `Speaker_Hero`.
 
 ## What's in it
 
@@ -86,3 +87,5 @@ The final dialogue text and portraits, a measurement on the phone (preset `Tools
 
 The player wears the soldier's uniform here: `LevelConfig.PlayerBody` = `PlayerBody_Soldier.prefab`
 (see "Скин игрока на уровне" in `Docs/PlayerAnimation.md`); `WinterLevelBuilder.BuildConfig` sets it on a rebuild.
+Model `Assets/Model/Ray_Winter` = the uniform of `SoldierUCP_Survivor` + the head of the cutscene Ray (`ArtSource/Models/RayHead/build.py -- winter`,
+12 k triangles, T-023); the ally `AllySoldier_Survivor` keeps the old model. Portrait: `ArtSource/Persons/Ray/tools/ava_winter.py`.

@@ -234,7 +234,7 @@ namespace Crowds.EditorTools
 		// Created once, then edited in the Inspector (Docs/DialogueFeature.md).
 		private static DialogueConfig IntroDialogue()
 		{
-			var ray = Hero();
+			var ray = WinterHero();
 			var doyle = Speaker($"{DialogueFolder}/Speaker_Sergeant.asset", "Дойл", NeonPalette.Ammo, false);
 			var pete = Speaker($"{DialogueFolder}/Speaker_Private.asset", "Пит", NeonPalette.PinkLight, false);
 			return Dialogue($"{DialogueFolder}/Intro.asset",
@@ -249,6 +249,48 @@ namespace Crowds.EditorTools
 
 		/// <summary>The player's lines.</summary>
 		internal static DialogueSpeaker Hero() => Speaker($"{DialogueFolder}/Speaker_Hero.asset", "Рэй", NeonPalette.Cyan, true);
+
+		// Ray in the uniform: only the intro, the other levels show him in his jacket.
+		private static DialogueSpeaker WinterHero()
+		{
+			const string portrait = "Assets/Sprites/Portraits/Portrait_RayWinter.png";
+			if (AssetImporter.GetAtPath(portrait) is TextureImporter imp && imp.textureType != TextureImporterType.Sprite)
+			{
+				imp.textureType = TextureImporterType.Sprite;
+				imp.spriteImportMode = SpriteImportMode.Single;
+				imp.alphaIsTransparency = true;
+				imp.wrapMode = TextureWrapMode.Clamp;
+				imp.mipmapEnabled = true;
+				imp.maxTextureSize = 512;
+				imp.SaveAndReimport();
+			}
+			var speaker = Speaker($"{DialogueFolder}/Speaker_HeroWinter.asset", "Рэй", NeonPalette.Cyan, true);
+			var so = new SerializedObject(speaker);
+			if (so.FindProperty("_portrait").objectReferenceValue == null)
+			{
+				so.FindProperty("_portrait").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(portrait);
+				so.ApplyModifiedPropertiesWithoutUndo();
+			}
+			return speaker;
+		}
+
+		/// <summary>Ray's lines of the intro said by the winter speaker; the texts stay as they are.</summary>
+		internal static void UseWinterHero()
+		{
+			var dialogue = AssetDatabase.LoadAssetAtPath<DialogueConfig>($"{DialogueFolder}/Intro.asset");
+			if (dialogue == null)
+				return;
+			DialogueSpeaker usual = Hero(), winter = WinterHero();
+			var so = new SerializedObject(dialogue);
+			var lines = so.FindProperty("_lines");
+			for (int i = 0; i < lines.arraySize; i++)
+			{
+				var speaker = lines.GetArrayElementAtIndex(i).FindPropertyRelative("Speaker");
+				if (speaker.objectReferenceValue == usual)
+					speaker.objectReferenceValue = winter;
+			}
+			so.ApplyModifiedPropertiesWithoutUndo();
+		}
 
 		/// <summary>The dialogue asset at the path; made of the script if there is none yet.</summary>
 		internal static DialogueConfig Dialogue(string path, params (DialogueSpeaker who, string text)[] script) =>

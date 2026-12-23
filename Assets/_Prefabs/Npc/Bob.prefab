@@ -136,10 +136,12 @@ MonoBehaviour:
   _lookAt: {fileID: 0}
   _lookTimes: []
   _lookFade: 0.7
+  _lookStep: 0
   _lookYaw: 55
   _lookRaise: 12
   _lookChest: 0.35
   _bows: []
+  _startles: []
   _gazes: []
   _face: {x: 0, y: 0, z: 1}
   _long:

@@ -108,7 +108,7 @@ namespace Crowds.EditorTools
 
 		// ------------------------------------------------------------------ art
 
-		private static Material SetupMaterial(string folder, string name)
+		internal static Material SetupMaterial(string folder, string name)
 		{
 			string basePath = $"{folder}/{name}_BaseColor.jpg", normalPath = $"{folder}/{name}_Normal.png";
 			if (AssetImporter.GetAtPath(normalPath) is TextureImporter ni && ni.textureType != TextureImporterType.NormalMap)

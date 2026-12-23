@@ -17,13 +17,22 @@ namespace Crowds.EditorTools
 		private const string Log = "[PlayerSkin]";
 		private const string ScenePath = "Assets/Scenes/SampleScene.unity";
 		private const string Folder = "Assets/_Prefabs/Player";
-		private const string SoldierModel = "Assets/Model/SoldierUCP_Survivor/SoldierUCP_Survivor.fbx";
+		// Ray in the winter uniform: the SoldierUCP_Survivor body with the head of the cutscene Ray (ArtSource/Models/RayHead/build.py).
+		private const string SoldierFolder = "Assets/Model/Ray_Winter", SoldierName = "Ray_Winter";
+		private const string SoldierModel = SoldierFolder + "/" + SoldierName + ".fbx";
 		public const string SoldierPrefab = Folder + "/PlayerBody_Soldier.prefab";
 		private const string RightHandBone = "mixamorig:RightHand";
 
 		[MenuItem("Tools/Crowds/Content/Build Player Skins")]
 		public static void Build()
 		{
+			if (AssetImporter.GetAtPath(SoldierModel) == null)
+			{
+				Debug.LogError($"{Log} No model {SoldierModel}.");
+				return;
+			}
+			if (PlayerModelPipeline.SetupModel(SoldierModel, AllySoldierBuilder.SetupMaterial(SoldierFolder, SoldierName)) == null)
+				return;
 			var prefab = BuildSkin(SoldierModel, SoldierPrefab);
 			if (prefab == null)
 				return;
@@ -35,6 +44,7 @@ namespace Crowds.EditorTools
 				so.ApplyModifiedPropertiesWithoutUndo();
 				EditorUtility.SetDirty(winter);
 			}
+			WinterLevelBuilder.UseWinterHero();
 			AssetDatabase.SaveAssets();
 			Debug.Log($"{Log} Done: {SoldierPrefab}{(winter != null ? $", set on {winter.name}" : "")}.");
 		}

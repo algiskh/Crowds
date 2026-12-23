@@ -46,7 +46,7 @@ it by **Tools ▸ Crowds ▸ Cutscenes ▸ Update Campaign List (Names + Lengths
   his legs and back sit, head and arms are `Ray_Phone` 23.2–26.6 s, from «Что случилось?» on 7.5–8.1 s very slowly: the first part at 0.3 of its speed (at full speed the free hand jerked); the left hand lies still
   (`Ray_PhoneMask`). `Hold`: the phone is a child of the head, the arm is bent to it (two bones) and follows it when a mover takes it from the ear; `grip` / `gripTurn` in `.Night.cs` = where the phone lies in the palm, searched against the hand mesh (fingers sink in less than 1 mm): change the phone or the hand → search again. Also breathing, head sway, a tap on the remote.
 - `RayHome.prefab` = Ray in this cutscene: T-shirt, sweatpants, sneakers; own Humanoid avatar, the same `Ray_*` clips. The model is
-  `ArtSource/Mixamo/SurvivorHome.fbx` → `Assets/Model/SurvivorHome` (its textures at 1024, the white cloth darkened by ~40 % or the
+  `ArtSource/Mixamo/SurvivorHome.fbx` with the head of `Ray_Cutscene` grafted on by `ArtSource/Models/RayHead/build.py -- home` (Blender; T-023) → `Assets/Model/SurvivorHome` (one atlas at 2048; rebuild with the script, don't copy the Mixamo file over it; the white cloth darkened by ~40 % or the
   television burns it out).
 - `Ray.prefab` (Humanoid, 1.72 m, the detailed model `Assets/Model/Ray_Cutscene` (T-023, textures 2048²; the clips stay on the game model's avatar and are retargeted): `Ray_Sit`, `Ray_SitFacepalm`, `Ray_Phone`, `Ray_Argue`, `Ray_Talk` = the gesture on "one in the morning", Bob's Talking clip as Humanoid) and `Bob.prefab` (Generic, 1.9 m: `Bob_Idle`,
   `Bob_Talking`, `Bob_Pointing`, `Bob_Inspecting`, `Bob_AngryPoint`) in `Assets/_Prefabs/Npc`. Outside Ray wears his game outfit (`Ray.prefab`);

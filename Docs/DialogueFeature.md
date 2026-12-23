@@ -11,7 +11,8 @@ strikes already begun go on, so still start dialogues in quiet moments. The play
 - `DialogueSpeaker` (Create ▸ Crowds ▸ Dialogue ▸ Speaker): name, portrait, accent colour, side of the screen. **No portrait
   yet = the first letter of the name**; put a square sprite into the `Portrait` field.
   Portraits: `Assets/Sprites/Portraits/` (512², rounded corners, background tinted by the speaker colour), made by
-  `ArtSource/Persons/Avatars/` (model renders) or `ArtSource/Persons/Ray/tools/ava.py` (from a painted portrait).
+  `ArtSource/Persons/Avatars/` (model renders) or `ArtSource/Persons/Ray/tools/ava.py` (from a painted portrait); `ava_winter.py` there = Ray in the uniform, a render
+  of `Ray_Winter` (`Speaker_HeroWinter`, the intro).
 - `DialogueConfig` (… ▸ Dialogue): the list of lines (speaker + text). Long text shrinks to fit.
 - Assets: `_Data/Dialogues`. `Intro` and its speakers are created once by **Build Winter Level** and never overwritten.
 
