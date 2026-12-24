@@ -773,6 +773,7 @@ namespace ECS
 				.Add(new DialogueSystem()) // dialogue lines at the bottom of the screen; locks the player's input
 				.Add(new IntroSystem()) // story intro (winter level): camera, unarmed walk, cutscene, blizzard, own ending
 				.Add(new WheelStorySystem()) // "Пит-стоп": the opening and the end played inside the level, Jody at the wheel
+				.Add(new LevelSceneSystem()) // story scenes between the fights (LevelScenes, "Перекличка"): overrides the camera
 				.Add(new UnarmedSystem()) // empty hands until the first weapon (LevelConfig.StartUnarmed): walking pace, no weapon panel
 				.Add(new LookAtCameraSystem())
 				.Add(new LookAtCursorSystem())
@@ -818,15 +819,15 @@ namespace ECS
 				.Add(new MobileControlsSystem()) // on-screen sticks (touch): shown in live gameplay, read by InputSystem
 				.Add(new InputSystem())
 				.Add(new GrenadeThrowSystem())
+				.Add(new PlayerCrouchSystem()) // ducks behind low covers from shooters; holds the fire until he is up
 				.Add(new PlayerSystem())
 				.Add(new PlayerMovementSystem())
-				.Add(new PlayerCrouchSystem()) // ducks behind low covers from shooters; holds the fire until he is up
 				.Add(new PlayerAnimationSystem())
 				.Add(new FootstepSystem()) // player steps by distance, surface from zones / baked FootstepSurfaceMap
+				.Add(new GameplayAudioSystem())
 				.Add(new CrowdRunAudioSystem()) // running-zombie loops (lone runner ↔ stampede) by nearby mob weight
 				.Add(new SnowPrintSystem()) // footprints in deep snow on levels with SnowPrints (the winter level)
 				.Add(new CheckEndSystem())
-				.Add(new GameplayAudioSystem())
 				.Add(new CampaignBonusSystem()) // campaign bonus of the day after the first death (-10 % damage)
 				.Add(new FailSequenceSystem())
 				.Add(new ScoreboardSystem()) // level scoreboards: deaths:frags (after the fail sequence starts)

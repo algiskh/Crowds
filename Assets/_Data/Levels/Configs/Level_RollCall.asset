@@ -1,0 +1,450 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3734ec2c50bdc2f4b8869a485acd283e, type: 3}
+  m_Name: Level_RollCall
+  m_EditorClassIdentifier: Assembly-CSharp::LevelConfig
+  serializationData:
+    SerializedFormat: 2
+    SerializedBytes: 
+    ReferencedUnityObjects:
+    - {fileID: 11400000, guid: 2ded8ddd6c3905a41b1009cce1ca563a, type: 2}
+    SerializedBytesString: 
+    Prefab: {fileID: 0}
+    PrefabModificationsReferencedUnityObjects: []
+    PrefabModifications: []
+    SerializationNodes:
+    - Name: _AdditionalLootConfigs
+      Entry: 7
+      Data: 0|System.Collections.Generic.List`1[[AdditionalLootConfig, Assembly-CSharp]],
+        mscorlib
+    - Name: 
+      Entry: 12
+      Data: 1
+    - Name: 
+      Entry: 7
+      Data: 1|AdditionalLootConfig, Assembly-CSharp
+    - Name: AdditionalLoot
+      Entry: 7
+      Data: 2|System.Collections.Generic.Dictionary`2[[SmartConditionWrapper, Assembly-CSharp],[PossibleLoot[],
+        Assembly-CSharp]], mscorlib
+    - Name: comparer
+      Entry: 7
+      Data: 3|System.Collections.Generic.ObjectEqualityComparer`1[[SmartConditionWrapper,
+        Assembly-CSharp]], mscorlib
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 12
+      Data: 1
+    - Name: 
+      Entry: 7
+      Data: 
+    - Name: $k
+      Entry: 10
+      Data: 0
+    - Name: $v
+      Entry: 7
+      Data: 4|PossibleLoot[], Assembly-CSharp
+    - Name: 
+      Entry: 12
+      Data: 1
+    - Name: 
+      Entry: 7
+      Data: 5|PossibleLoot, Assembly-CSharp
+    - Name: LootType
+      Entry: 3
+      Data: 0
+    - Name: Id
+      Entry: 1
+      Data: 
+    - Name: Count
+      Entry: 3
+      Data: 10
+    - Name: Chance
+      Entry: 4
+      Data: 1
+    - Name: AmmoCaliber
+      Entry: 3
+      Data: 0
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 13
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 13
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+    - Name: 
+      Entry: 13
+      Data: 
+    - Name: 
+      Entry: 8
+      Data: 
+  _iceArenaMusic: {fileID: 0}
+  _trailerParkMusic: {fileID: 0}
+  _dineryMusic: {fileID: 0}
+  _difficultyStages:
+  - DifficultyLevel: 0
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: 3d812ff4773971844b01321d11711aba, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    EndOnConditions: 0
+    Objective: 
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 1
+    DifficultyTimer: 2
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.45
+    RestTime: 2
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
+    Objective: "\u041D\u0430 \u0433\u043E\u043B\u043E\u0441\u0430 \u0438\u0434\u0443\u0442
+      \u043C\u0435\u0440\u0442\u0432\u0435\u0446\u044B. \u041E\u0442\u0431\u0435\u0439\u0442\u0435\u0441\u044C"
+    ObjectiveTouch: 
+    MobQuota:
+    - MobId: Slow
+      Count: 14
+    - MobId: Fast
+      Count: 8
+    NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 2
+    DifficultyTimer: 5
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.35
+    RestTime: 5
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
+    Objective: "\u0414\u0435\u0440\u0436\u0438\u0442\u0435 \u0443\u043B\u0438\u0446\u0443"
+    ObjectiveTouch: 
+    MobQuota:
+    - MobId: Fast
+      Count: 18
+    - MobId: SlowSoldier
+      Count: 6
+    - MobId: SlowStrong
+      Count: 3
+    - MobId: GunnerBare
+      Count: 2
+    NoLootDrops: 0
+    Dialogue: {fileID: 11400000, guid: 1a471995e2fceb84db1ab31ff73ee9a6, type: 2}
+    DialogueDelay: 0.8
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 1
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 3
+    DifficultyTimer: 5
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.3
+    RestTime: 5
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
+    Objective: "\u0414\u0435\u0440\u0436\u0438\u0442\u0435 \u0443\u043B\u0438\u0446\u0443.
+      \u0421\u0440\u0435\u0434\u0438 \u043D\u0438\u0445 \u0441\u043E\u043B\u0434\u0430\u0442\u044B"
+    ObjectiveTouch: 
+    MobQuota:
+    - MobId: Fast
+      Count: 20
+    - MobId: SlowSoldier
+      Count: 10
+    - MobId: Fatman
+      Count: 2
+    - MobId: GunnerMob
+      Count: 2
+    - MobId: Grenadier
+      Count: 1
+    NoLootDrops: 0
+    Dialogue: {fileID: 11400000, guid: 07c3dbaede4f9174aa694f0bbdcb3753, type: 2}
+    DialogueDelay: 0.8
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 1
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 4
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: fb350b3b69b38d140970527af9034261, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    EndOnConditions: 0
+    Objective: "\u0412\u043E\u0440\u043E\u0442\u0430 \u043D\u0430 \u043F\u043B\u043E\u0449\u0430\u0434\u044C
+      \u043E\u0442\u043A\u0440\u044B\u0442\u044B. \u0423\u0437\u043D\u0430\u0439\u0442\u0435,
+      \u043A\u0442\u043E \u0442\u0430\u043C \u0441\u0442\u0440\u0435\u043B\u044F\u0435\u0442"
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 11400000, guid: ad3194585625eca40be6b80c55412a7d, type: 2}
+    DialogueDelay: 0.8
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 1
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 5
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: cccee38dd9c9d0b4abbda54b7ef0b78c, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    EndOnConditions: 0
+    Objective: 
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 6
+    DifficultyTimer: 1
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 1
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    EndOnConditions: 0
+    Objective: "\u041B\u0438\u043A\u0432\u0438\u0434\u0430\u0442\u043E\u0440\u044B!
+      \u041F\u0440\u044F\u0447\u044C\u0442\u0435\u0441\u044C \u0437\u0430 \u0431\u0435\u0442\u043E\u043D\u043D\u044B\u043C\u0438
+      \u043A\u043B\u0443\u043C\u0431\u0430\u043C\u0438"
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 11400000, guid: 1f26f5011105ed34785e421e821dc8b5, type: 2}
+    DialogueDelay: 0.8
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 1
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 7
+    DifficultyTimer: 1
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 1
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    EndOnConditions: 0
+    Objective: "\u0421 \u0437\u0430\u043F\u0430\u0434\u0430 \u0438\u0434\u0451\u0442
+      \u0432\u0442\u043E\u0440\u043E\u0439 \u043E\u0442\u0440\u044F\u0434. \u041D\u0435
+      \u0441\u0442\u043E\u0439\u0442\u0435 \u043D\u0430 \u043E\u0442\u043A\u0440\u044B\u0442\u043E\u043C
+      \u043C\u0435\u0441\u0442\u0435"
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 11400000, guid: 90c7187e19d8f954da4e4a3dc40ef9e2, type: 2}
+    DialogueDelay: 0.8
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 1
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 8
+    DifficultyTimer: 3
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 3
+    EndConditions:
+    - {fileID: 11400000, guid: 4393c097ab6a29a4d803aa1f11ec3772, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    EndOnConditions: 0
+    Objective: "\u0412\u0440\u0430\u0447 \u0435\u0449\u0451 \u0436\u0438\u0432. \u041F\u043E\u0434\u043E\u0439\u0434\u0438\u0442\u0435
+      \u043A \u043D\u0435\u043C\u0443"
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 11400000, guid: 62a0d3414a9b8524b972b139cf6e3722, type: 2}
+    DialogueDelay: 0.8
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 1
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 9
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: 65bd8b252c7c2844882880cbfc383473, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    EndOnConditions: 0
+    Objective: 
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 10
+    DifficultyTimer: 3
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.4
+    RestTime: 3
+    EndConditions:
+    - {fileID: 11400000, guid: e9a74edaa09a1a340bb8c1ff2e7f10a5, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
+    Objective: "\u041D\u0430 \u0441\u0442\u0440\u0435\u043B\u044C\u0431\u0443 \u0441\u0431\u0435\u0436\u0430\u043B\u0441\u044F
+      \u0432\u0435\u0441\u044C \u043A\u0432\u0430\u0440\u0442\u0430\u043B. \u041E\u0442\u0431\u0435\u0439\u0442\u0435\u0441\u044C"
+    ObjectiveTouch: 
+    MobQuota:
+    - MobId: Fast
+      Count: 22
+    - MobId: SlowSoldier
+      Count: 10
+    - MobId: SlowStrong
+      Count: 6
+    - MobId: Fatman
+      Count: 2
+    - MobId: GunnerMob
+      Count: 2
+    NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 12
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions:
+    - {fileID: 11400000, guid: 584869fbaa61fba4f9c5dafff6522ed1, type: 2}
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 1
+    EndOnConditions: 0
+    Objective: "\u041F\u043B\u043E\u0449\u0430\u0434\u044C \u0437\u0430\u0447\u0438\u0449\u0435\u043D\u0430.
+      \u0423\u0445\u043E\u0434\u0438\u0442\u0435 \u043F\u043E \u0437\u0430\u043F\u0430\u0434\u043D\u043E\u0439
+      \u0434\u043E\u0440\u043E\u0433\u0435"
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 11400000, guid: 430659ed224cafe45bae08aa10ff108a, type: 2}
+    DialogueDelay: 0.8
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 1
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  - DifficultyLevel: 13
+    DifficultyTimer: 0
+    SpeedMultiplier: 1
+    InterSpawnCooldown: 0.5
+    RestTime: 0
+    EndConditions: []
+    ShowTimer: 0
+    SpawnOnlyWhileTimer: 0
+    EndOnConditions: 0
+    Objective: 
+    ObjectiveTouch: 
+    MobQuota: []
+    NoLootDrops: 0
+    Dialogue: {fileID: 0}
+    DialogueDelay: 0.5
+    ShotDialogue: {fileID: 0}
+    DialogueAsBark: 0
+    NearMobDialogue: {fileID: 0}
+    NearMobId: 
+    NearMobDistance: 12
+  _sectorMode: 1
+  _activeSectorRadius: 1
+  _spawnDistance: {x: 4, y: 50}
+  _allowedMobWeaponDrops:
+  - AR
+  - SMG
+  - Shotgun
+  _bannedMobAmmoCalibers: 
+  _bannedMobBonusIds: []
+  _allowBloodPools: 0
+  _allowBloodBlobs: 0
+  _bloodBlobsFrom: 0
+  _allowPerkCards: 1
+  _scriptedWeapons: 0
+  _allowCheckpoints: 1
+  _bonusOverrides: []
+  _playerBody: {fileID: 0}
+  _startUnarmed: 0
+  _startGun: {fileID: 11400000, guid: 4a5f48a43fee8674b8ac55d08da77942, type: 2}
+  _startGunAmmo: 120
+  _firstBiteDialogue: {fileID: 0}
+  references:
+    version: 2
+    RefIds: []

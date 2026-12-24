@@ -10,7 +10,7 @@ immobile blob with a lot of HP. Ticks crawl out of it, and the key to the next g
 | Builder | **Tools ▸ Crowds ▸ Levels ▸ Build Curfew Level** (`Editor/Levels/TownLevelBuilder.Curfew.cs`, a `partial` of `TownLevelBuilder`: it shares `Building`/`Bld`, `Barricade`, `Sandbags`, `Jersey`, waves `QuotaOf`/`MobsFor`, materials) |
 | Prefab | `Assets/_Prefabs/Levels/Level_10_Curfew.prefab` (+ `Meshes/Level_10_Curfew_*`, minimap, footstep maps) |
 | Config / definition | `Assets/_Data/Levels/Configs/Level_Curfew.asset`, `Definitions/Level_Curfew.asset` |
-| Campaign | after "Мейн-стрит", before "Холодный склад" (`CampaignSetup.KnownOrder`) |
+| Campaign | after "Мейн-стрит", before "Перекличка" (`CampaignSetup.KnownOrder`) |
 | Icon | `Assets/Sprites/LevelIcons/Level_Curfew.png`, drawn by `ArtSource/make_curfew_icon.py` |
 | Tick nest | **Tools ▸ Crowds ▸ Content ▸ Build Tick Nest** (`TickNestBuilder`, also run by the level builder) → `_Prefabs/Breakables/TickNest.prefab`, `_Data/Breakables/TickNest.asset` (id `tick_nest`) |
 

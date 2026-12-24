@@ -26,6 +26,8 @@ namespace Crowds.EditorTools
 			Shot("Backyards", -25, 0, 24);
 			Shot("MainStreet", -21, 1, 16, 30, -121);
 			Shot("Curfew", -26, -6, 11, 26, -76);
+			TownLevelBuilder.RollCallIcon();
+			LiquidatorLevelBuilder.Icon();
 			Shot("ColdStorage", -240, 14, 9, 29, -128);
 			Shot("LevelDefinition", -10, -20, 11, 29, -112);
 			AssetDatabase.Refresh();
@@ -52,6 +54,28 @@ namespace Crowds.EditorTools
 				pixels[i] = c * (1.05f - .95f * (u * u + v * v));
 			}
 			frame.SetPixels(pixels);
+		}
+
+		// The actors of the level's scenes in their first pose instead of the T-pose, guns in hands.
+		private static void PoseActors(LevelScenes level)
+		{
+			foreach (var scene in level.Scenes)
+			{
+				foreach (var trace in scene.Traces)
+					trace.SetActive(false);
+				foreach (var who in scene.Victims)
+				{
+					who.Play("idle", 0, 0f);
+					who.Update(0.4f);
+				}
+				foreach (var who in scene.Shooters)
+				{
+					who.Setup(level.Gun);
+					who.SetPose(Vector3.zero, false, false, false, level.Gun);
+					for (int i = 0; i < 10; i++)
+						who.Body.Animator.Update(0.1f);
+				}
+			}
 		}
 
 		internal static void Shot(string id, float x, float z, float distance, float pitch = 43, float yaw = -123)
@@ -82,6 +106,8 @@ namespace Crowds.EditorTools
 							clip.SampleAnimation(animator.gameObject, clip.length * .28f);
 					}
 				}
+				foreach (var scenes in go.GetComponentsInChildren<LevelScenes>())
+					PoseActors(scenes);
 				preview.lights[0].color = new Color(1, .83f, .64f);
 				preview.lights[0].intensity = 1.2f;
 				preview.ambientColor = new Color(.22f, .28f, .42f);

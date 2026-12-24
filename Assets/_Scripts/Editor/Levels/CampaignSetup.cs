@@ -8,7 +8,7 @@ namespace Crowds.EditorTools
 	/// Campaign order + menu icons — Tools ▸ Crowds ▸ Levels ▸ Update Campaign (Order + Icons). Also run at the end of the
 	/// level builders.
 	///  • Order: known levels by difficulty (KnownOrder: the winter intro, the tunnel, the highway, the diner, Key, the trailer park, Baseball, Mall, Hockey, Cul-de-sac, Backyards,
-	///    Main Street, Curfew, Cold Storage, Infinite Scroll as the finale) if built, then any other library entries in their current order.
+	///    Main Street, Curfew, Roll Call, Liquidators, Cold Storage, Infinite Scroll as the finale) if built, then any other library entries in their current order.
 	///  • Icons: <c>Assets/Sprites/LevelIcons/&lt;Definition&gt;.png</c> (512², rendered by CampaignShots) — imported as
 	///    sprites and assigned to the matching LevelDefinition. Survival levels: crops of in-game shots
 	///    (ArtSource/make_survival_icons.py), 512².
@@ -27,7 +27,7 @@ namespace Crowds.EditorTools
 		private static readonly string[] KnownOrder =
 		{
 			"Level_Winter", "Level_Tunnel", "Level_Highway", "Level_Diner", "Level_Key", "Level_TrailerPark", "Level_Convoy", "Level_Baseball", "Level_Mall", "Level_Hockey",
-			"Level_CulDeSac", "Level_Backyards", "Level_MainStreet", "Level_Curfew", "Level_ColdStorage", "LevelDefinition",
+			"Level_CulDeSac", "Level_Backyards", "Level_MainStreet", "Level_Curfew", "Level_RollCall", "Level_Liquidators", "Level_ColdStorage", "LevelDefinition",
 		};
 
 		[MenuItem("Tools/Crowds/Levels/Update Campaign (Order + Icons)")]

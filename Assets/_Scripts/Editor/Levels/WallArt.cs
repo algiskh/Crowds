@@ -94,6 +94,15 @@ namespace Crowds.EditorTools
 				Poster(Wall.PZ, -10f, -104f, Art.LiveTonight, -2f),
 				Poster(Wall.PZ, -10f, -90f, Art.Evacuation, 2f),
 			},
+			["Level_12_RollCall"] = new[]
+			{
+				Poster(Wall.PZ, -12f, -13.4f, Art.Evacuation, 2f), // next to the wall of the shot soldiers
+				Poster(Wall.PZ, -12f, -28.6f, Art.Quarantine, -3f),
+				Paint(Wall.PZ, -12f, -45f, Art.Skull),
+				Poster(Wall.PZ, -26f, -60f, Art.LostDog, 3f),
+				Poster(Wall.PZ, -26f, -89f, Art.Quarantine, 2f),
+				Poster(Wall.PX, -106f, -23f, Art.Evacuation, -2f),
+			},
 		};
 
 		[MenuItem("Tools/Crowds/Level Tools/Apply Wall Art")]
