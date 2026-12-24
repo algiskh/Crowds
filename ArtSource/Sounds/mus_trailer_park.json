@@ -1,0 +1,84 @@
+{
+  "bpm": 144,
+  "sectionsSeconds": [
+    [
+      0,
+      "Вступление"
+    ],
+    [
+      13.333333333333334,
+      "Волна 1"
+    ],
+    [
+      40,
+      "Передышка"
+    ],
+    [
+      53.333333333333336,
+      "Волна 2"
+    ],
+    [
+      80,
+      "Волна 3"
+    ],
+    [
+      93.33333333333333,
+      "Босс"
+    ],
+    [
+      103.33333333333333,
+      "Соло бас-гитары"
+    ],
+    [
+      110,
+      "Босс · реприза"
+    ],
+    [
+      120,
+      "Победа"
+    ]
+  ],
+  "riff": [
+    [
+      33,
+      0,
+      38,
+      0,
+      42,
+      45,
+      42,
+      38
+    ],
+    [
+      35,
+      38,
+      40,
+      43,
+      47,
+      43,
+      40,
+      35
+    ],
+    [
+      31,
+      43,
+      31,
+      34,
+      35,
+      38,
+      40,
+      42
+    ],
+    [
+      33,
+      45,
+      43,
+      40,
+      37,
+      35,
+      33,
+      25
+    ]
+  ],
+  "ffmpegFilter": "[0:a]aresample=48000,asplit=9[p0][p1][p2][p3][p4][p5][p6][p7][p8];[p0]atrim=start_sample=0:end_sample=640000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,afade=t=out:ss=639400:ns=600,volume=-5dB[s0];[p1]atrim=start_sample=640000:end_sample=1920000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,afade=t=out:ss=1279400:ns=600,volume=-2dB[s1];[p2]atrim=start_sample=1920000:end_sample=2560000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,afade=t=out:ss=639400:ns=600,lowpass=f=3400,volume=-6dB[s2];[p3]atrim=start_sample=2560000:end_sample=3840000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,afade=t=out:ss=1279400:ns=600,volume=-2dB[s3];[p4]atrim=start_sample=3840000:end_sample=4480000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,afade=t=out:ss=639400:ns=600,volume=-1dB[s4];[p5]atrim=start_sample=4480000:end_sample=4960000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,afade=t=out:ss=479400:ns=600,bass=g=5:f=105[s5];[p6]atrim=start_sample=4960000:end_sample=5280000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,afade=t=out:ss=319400:ns=600,highpass=f=235,volume=-10dB[s6];[p7]atrim=start_sample=5280000:end_sample=5760000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,afade=t=out:ss=479400:ns=600,bass=g=5:f=105[s7];[p8]atrim=start_sample=5760000,asetpts=PTS-STARTPTS,afade=t=in:ns=100,volume=0dB[s8];[s0][s1][s2][s3][s4][s5][s6][s7][s8]concat=n=9:v=0:a=1[band];[1:a]aresample=48000,atrim=end_sample=640000,afade=t=out:st=13.29:d=0.043,highpass=f=180,asplit=3[a][b][c];[a]adelay=640000S:all=1[first];[b]adelay=3200000S:all=1[second];[c]volume=2dB,adelay=3840000S:all=1[third];[2:a]highpass=f=40,asplit=2[clean][drive];[drive]volume=5,asoftclip=type=tanh,highpass=f=470,lowpass=f=3200,volume=0.55[grit];[clean]volume=5dB[body];[body][grit]amix=inputs=2:normalize=0,equalizer=f=900:t=q:w=0.85:g=10,pan=stereo|c0=c0|c1=c0,adelay=4960000S:all=1[bass];[band][first][second][third][bass]amix=inputs=5:duration=first:normalize=0,alimiter=limit=0.89:level=0:latency=1[out]"
+}

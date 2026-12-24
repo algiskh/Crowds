@@ -90,8 +90,13 @@ namespace Crowds.EditorTools
 					Objective = "ЧАС ПИК: припасов больше не будет. Сколько вы продержитесь?",
 				},
 			};
-			return Config($"{ConfigFolder}/{AssetName}.asset", stages, new Vector2(12f, 75f),
+			var config = Config($"{ConfigFolder}/{AssetName}.asset", stages, new Vector2(12f, 75f),
 				new[] { "Pistol", "SMG", "Shotgun", "AR", "Revolver" }, System.Array.Empty<string>());
+			var serialized = new SerializedObject(config);
+			serialized.FindProperty("_dineryMusic").objectReferenceValue =
+				AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/Level/mus_dinery.mp3");
+			serialized.ApplyModifiedPropertiesWithoutUndo();
+			return config;
 		}
 
 		// Timed survival stage: spawning speeds up by speedUp over the stage (SpawnPointSystem lerps the cooldown).

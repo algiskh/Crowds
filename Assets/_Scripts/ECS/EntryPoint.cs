@@ -841,7 +841,8 @@ namespace ECS
 				.Add(new PerkSystem()) // run perks between stages (survival / Infinite Scroll): pauses for the cards
 				.Add(new PauseMenuSystem())
 				.Add(new PauseSystem())
-				.Add(new IceArenaMusicSystem(_activeLevelConfig.IceArenaMusic))
+				.Add(new IceArenaMusicSystem(_activeLevelConfig.IceArenaMusic, _activeLevelConfig.TrailerParkMusic,
+					_activeLevelConfig.DineryMusic, _activeLevelConfig.PitStopMusic))
 				.Add(new WorldFreezeSystem())
 				.Add(new CameraShakeSystem(apply: true)) // last: the frame renders shaken
 				.Add(new SeeThroughSystem()) // after the final camera position: hole in occluders around the player

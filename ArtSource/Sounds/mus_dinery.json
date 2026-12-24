@@ -1,0 +1,46 @@
+{
+  "bpm": 120,
+  "sectionsSeconds": [
+    [
+      0,
+      "Intro"
+    ],
+    [
+      8,
+      "I"
+    ],
+    [
+      24,
+      "Rest I"
+    ],
+    [
+      32,
+      "II"
+    ],
+    [
+      48,
+      "Rest II"
+    ],
+    [
+      56,
+      "III"
+    ],
+    [
+      72,
+      "Rest III"
+    ],
+    [
+      80,
+      "IV"
+    ],
+    [
+      96,
+      "Ending"
+    ]
+  ],
+  "pulseInputs": [
+    "mus_dinery.wav",
+    "mus_dinery_pulse_layer.mp3"
+  ],
+  "pulseFilter": "[1:a]aresample=48000,atrim=end=32,asplit=4[a][b][c][d];[a]atrim=start=0:end=8,asetpts=PTS-STARTPTS,aloop=loop=1:size=384000,highpass=f=75,volume=-11dB,afade=in:d=0.025,afade=out:st=15.65:d=0.35,adelay=8000:all=1[w0];[b]atrim=start=8:end=16,asetpts=PTS-STARTPTS,aloop=loop=1:size=384000,highpass=f=58,volume=-10dB,afade=in:d=0.025,afade=out:st=15.65:d=0.35,adelay=32000:all=1[w1];[c]atrim=start=16:end=24,asetpts=PTS-STARTPTS,aloop=loop=1:size=384000,highpass=f=45,volume=-9dB,afade=in:d=0.025,afade=out:st=15.65:d=0.35,adelay=56000:all=1[w2];[d]atrim=start=24:end=32,asetpts=PTS-STARTPTS,aloop=loop=1:size=384000,highpass=f=38,volume=-8dB,afade=in:d=0.025,afade=out:st=15.65:d=0.35,adelay=80000:all=1[w3];[0:a][w0][w1][w2][w3]amix=inputs=5:duration=first:normalize=0,alimiter=limit=0.94:level=0:latency=1[out]"
+}

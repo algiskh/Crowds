@@ -1,5 +1,13 @@
 # Survival level "Dinery"
 
+## Music
+
+The survival config and builder use `Assets/_Sounds/Level/mus_dinery.mp3`.
+See `ArtSource/Sounds/mus_dinery.json` for the 120 BPM section map and the optional Pulse mix.
+After the intro, stages 1–2 use theme I, 3–4 use II, 5 uses III and 6–7 use IV.
+Stage rests 3–6 use breaks I, II, II and III. The DSP scheduler switches on bar boundaries.
+Defeat or victory requests the one-shot ending at 96 seconds.
+
 The second survival level. It's a huge roadside parking lot with a small chrome diner in the middle. There's no win condition: the difficulty climbs until a final stage that nobody outlasts, and the score is how long you survive.
 
 | | |

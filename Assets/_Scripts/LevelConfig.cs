@@ -125,6 +125,18 @@ public class LevelConfig : SerializedScriptableObject
 	private AudioClip _iceArenaMusic;
 	public AudioClip IceArenaMusic => _iceArenaMusic;
 
+	[SerializeField, BoxGroup("Music")]
+	private AudioClip _trailerParkMusic;
+	public AudioClip TrailerParkMusic => _trailerParkMusic;
+
+	[SerializeField, BoxGroup("Music")]
+	private AudioClip _dineryMusic;
+	public AudioClip DineryMusic => _dineryMusic;
+
+	[SerializeField, BoxGroup("Music")]
+	private AudioClip _pitStopMusic;
+	public AudioClip PitStopMusic => _pitStopMusic;
+
 	[SerializeField,
 	 ValidateInput("ValidateStages", "Difficulty stages must be in ascending order"),
 	 OnCollectionChanged("OnStagesChanged")]

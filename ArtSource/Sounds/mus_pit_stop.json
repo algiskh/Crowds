@@ -1,0 +1,132 @@
+﻿{
+  "sectionsSeconds": [
+    [
+      0,
+      "Шипы"
+    ],
+    [
+      9.6,
+      "Патруль"
+    ],
+    [
+      25.6,
+      "Подход к лагерю"
+    ],
+    [
+      34.48889583333333,
+      "Штурм лагеря"
+    ],
+    [
+      49.48889583333333,
+      "Снять колесо"
+    ],
+    [
+      58.71966666666667,
+      "Прорыв под огнём"
+    ],
+    [
+      72.8373125,
+      "Обратно к воротам"
+    ],
+    [
+      81.40875,
+      "Оборона двора"
+    ],
+    [
+      88.68147916666666,
+      "Последний отряд"
+    ],
+    [
+      93.68147916666666,
+      "Отъезд"
+    ]
+  ],
+  "parts": [
+    {
+      "name": "Шипы",
+      "bpm": 100,
+      "bars": 4,
+      "startSample": 0,
+      "samples": 460800,
+      "sourceSeconds": 0
+    },
+    {
+      "name": "Патруль",
+      "bpm": 120,
+      "bars": 8,
+      "startSample": 460800,
+      "samples": 768000,
+      "sourceSeconds": 8
+    },
+    {
+      "name": "Подход к лагерю",
+      "bpm": 108,
+      "bars": 4,
+      "startSample": 1228800,
+      "samples": 426667,
+      "sourceSeconds": 24
+    },
+    {
+      "name": "Штурм лагеря",
+      "bpm": 128,
+      "bars": 8,
+      "startSample": 1655467,
+      "samples": 720000,
+      "sourceSeconds": 34
+    },
+    {
+      "name": "Снять колесо",
+      "bpm": 104,
+      "bars": 4,
+      "startSample": 2375467,
+      "samples": 443077,
+      "sourceSeconds": 50
+    },
+    {
+      "name": "Прорыв под огнём",
+      "bpm": 136,
+      "bars": 8,
+      "startSample": 2818544,
+      "samples": 677647,
+      "sourceSeconds": 58
+    },
+    {
+      "name": "Обратно к воротам",
+      "bpm": 112,
+      "bars": 4,
+      "startSample": 3496191,
+      "samples": 411429,
+      "sourceSeconds": 34
+    },
+    {
+      "name": "Оборона двора",
+      "bpm": 132,
+      "bars": 4,
+      "startSample": 3907620,
+      "samples": 349091,
+      "sourceSeconds": 82
+    },
+    {
+      "name": "Последний отряд",
+      "bpm": 144,
+      "bars": 3,
+      "startSample": 4256711,
+      "samples": 240000,
+      "sourceSeconds": 90
+    },
+    {
+      "name": "Отъезд",
+      "bpm": 120,
+      "bars": 3,
+      "startSample": 4496711,
+      "samples": 288000,
+      "sourceSeconds": 96
+    }
+  ],
+  "filter": "[0:a]atrim=start=0:duration=8,asetpts=PTS-STARTPTS,aresample=48000,lowpass=f=1150,volume=-5dB,rubberband=tempo=0.8333333333333334,apad,atrim=end_sample=460800,afade=in:d=0.005,afade=out:st=9.565:d=0.035[x0];[0:a]atrim=start=8:duration=16,asetpts=PTS-STARTPTS,aresample=48000,apad,atrim=end_sample=768000,afade=in:d=0.005,afade=out:st=15.965:d=0.035[x1];[0:a]atrim=start=24:duration=8,asetpts=PTS-STARTPTS,aresample=48000,lowpass=f=1450,volume=-4dB,rubberband=tempo=0.9,apad,atrim=end_sample=426667,afade=in:d=0.005,afade=out:st=8.853895833333333:d=0.035[x2];[0:a]atrim=start=34:duration=16,asetpts=PTS-STARTPTS,aresample=48000,rubberband=tempo=1.0666666666666667,apad,atrim=end_sample=720000,afade=in:d=0.005,afade=out:st=14.965:d=0.035[x3];[0:a]atrim=start=50:duration=8,asetpts=PTS-STARTPTS,aresample=48000,lowpass=f=850,volume=-6dB,rubberband=tempo=0.8666666666666667,apad,atrim=end_sample=443077,afade=in:d=0.005,afade=out:st=9.195770833333333:d=0.035[x4];[0:a]atrim=start=58:duration=16,asetpts=PTS-STARTPTS,aresample=48000,rubberband=tempo=1.1333333333333333,apad,atrim=end_sample=677647,afade=in:d=0.005,afade=out:st=14.082645833333332:d=0.035[x5];[0:a]atrim=start=34:duration=8,asetpts=PTS-STARTPTS,aresample=48000,lowpass=f=1100,volume=-5dB,rubberband=tempo=0.9333333333333333,apad,atrim=end_sample=411429,afade=in:d=0.005,afade=out:st=8.5364375:d=0.035[x6];[0:a]atrim=start=82:duration=8,asetpts=PTS-STARTPTS,aresample=48000,rubberband=tempo=1.1,apad,atrim=end_sample=349091,afade=in:d=0.005,afade=out:st=7.237729166666666:d=0.035[x7];[0:a]atrim=start=90:duration=6,asetpts=PTS-STARTPTS,aresample=48000,rubberband=tempo=1.2,apad,atrim=end_sample=240000,afade=in:d=0.005,afade=out:st=4.965:d=0.035[x8];[0:a]atrim=start=96:duration=6,asetpts=PTS-STARTPTS,aresample=48000,apad,atrim=end_sample=288000,afade=in:d=0.005,afade=out:st=5.965:d=0.035[x9];[x0][x1][x2][x3][x4][x5][x6][x7][x8][x9]concat=n=10:v=0:a=1,volume=-3dB,alimiter=limit=0.89:level=0:latency=1[out]",
+  "sampleRate": 48000,
+  "duration": 99.68147916666666,
+  "source": "pit_take.mp3",
+  "model": "Eleven Music v2.5",
+  "prompt": "Instrumental tactical industrial breakbeat score for Pit Stop, a roadside tire repair under siege by a military cleanup squad. Strict 120 BPM 4/4 grid, immediate beat one. Signature breathing analog bass pulse like a compressor cycling, clipped muted electric guitar answering a terse spy synth hook, dry ratchet-like metallic percussion, disciplined marching snares. Space for dialogue, no vocals, no literal effects or gunshots. 0-8 stealth pulse, 8-24 first ambush tight drums, 24-32 drop to bass alone, 32-48 second assault add guitar, 48-56 suspense breakdown, 56-72 sniper hunt syncopated breakbeats, 72-80 sparse ticking pause, 80-96 full relentless double-time extraction, 96-104 short decisive escape sting trailing to silence. Distinct clean section cuts, no long builds."
+}

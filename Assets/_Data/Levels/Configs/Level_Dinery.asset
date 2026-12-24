@@ -103,6 +103,7 @@ MonoBehaviour:
     - Name: 
       Entry: 8
       Data: 
+  _dineryMusic: {fileID: 8300000, guid: 2d56b6c1de843614cb1da2bf0c49e9e4, type: 3}
   _difficultyStages:
   - DifficultyLevel: 1
     DifficultyTimer: 60
