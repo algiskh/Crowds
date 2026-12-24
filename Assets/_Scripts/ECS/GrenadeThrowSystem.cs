@@ -118,6 +118,8 @@ namespace ECS
 			var shrapnelGun = shrapnel > 0 && mainHolder.PerkConfigHolder != null ? mainHolder.PerkConfigHolder.ShrapnelGun : null;
 			// Grenade power perk: radius and damage of the player's grenades.
 			float power = world.GetPerk(PerkStat.GrenadePower);
+			if (mainHolder.SoundHolder.TryGetClip("grenade", out var clip))
+				world.GetAsSingleton<WeaponComponent>().Weapon.AudioSource.PlayOneShot(clip);
 			GrenadeLauncher.Launch(world, mainHolder, grenadeConfig, start, landing, BulletTeam.Player, shrapnel, shrapnelGun,
 				power, DeathCauseText.OwnGrenade);
 		}

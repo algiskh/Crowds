@@ -11,8 +11,11 @@ public enum FootstepSurface : byte
 	Wood = 5,
 	Ice = 6,
 	Water = 7,
-	Mud = 8,   // oil, blood, mold: the water set, lower and quieter
+	Mud = 8,
 	Snow = 9,
+	Blood = 10,
+	Oil = 11,
+	Metal = 12,
 }
 
 /// <summary>Ground material name → footstep surface, used by the editor baker (FootstepSurfaceBaker).</summary>
@@ -30,9 +33,12 @@ public static class FootstepSurfaces
 			return FootstepSurface.None;
 		if (Has(n, "snow")) // the blown-snow quad hangs above the ground: not a floor
 			return Has(n, "drift", "fall", "beam") ? FootstepSurface.None : FootstepSurface.Snow;
+		if (Has(n, "blood")) return FootstepSurface.Blood;
+		if (Has(n, "_oil", "oilslick")) return FootstepSurface.Oil;
+		if (Has(n, "manhole", "grating", "metal_floor", "steel_floor", "catwalk", "diamondplate", "floor_metal", "metalgrate") || n == "metal") return FootstepSurface.Metal;
 		if (Has(n, "water", "sludge", "puddle"))
 			return FootstepSurface.Water;
-		if (Has(n, "_oil", "blood"))
+		if (Has(n, "mud", "mold"))
 			return FootstepSurface.Mud;
 		if (n.StartsWith("ice") || Has(n, "_ice", "frost", "glaze"))
 			return FootstepSurface.Ice;

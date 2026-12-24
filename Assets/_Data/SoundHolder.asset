@@ -20,7 +20,7 @@ MonoBehaviour:
   - Id: Zombie
     Clip: {fileID: 8300000, guid: 89c472a189e96a6499bbc3183ed9280e, type: 3}
   - Id: Reload
-    Clip: {fileID: 8300000, guid: f7441826056eebe438079bdf61664da2, type: 3}
+    Clip: {fileID: 8300000, guid: 5e7d19ea9ef3d4143b42fdd4f67a02bc, type: 3}
   - Id: ar_shot
     Clip: {fileID: 8300000, guid: 720a9468bba479246ae363e9347ae974, type: 3}
   - Id: health
@@ -39,6 +39,40 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: c85275caad6335546a19d0e25e71aaba, type: 3}
   - Id: mg_shot
     Clip: {fileID: 8300000, guid: 11f546a110edf4f478c063782a3526c7, type: 3}
+  - Id: box_hit
+    Clip: {fileID: 8300000, guid: 87e60d7ef8cae4c46b7e0644c6948b09, type: 3}
+  - Id: box_break
+    Clip: {fileID: 8300000, guid: 2701701fc12f5ee43bcc3feddf0240d8, type: 3}
+  - Id: wave_end
+    Clip: {fileID: 8300000, guid: 8c580df9efc28344384058a54ab04eed, type: 3}
+  - Id: crowd
+    Clip: {fileID: 8300000, guid: 13622d779242d1d4fa95498da78797c9, type: 3}
+  - Id: empty
+    Clip: {fileID: 8300000, guid: 4d59b622d1cb9504f99b19ef1358ffc8, type: 3}
+  - Id: grenade
+    Clip: {fileID: 8300000, guid: ea1e98e2845716f4faa0b0dbd1f1ed27, type: 3}
+  - Id: growl
+    Clip: {fileID: 8300000, guid: 04f296c0d0fc8a54e9d2cf96678fab0d, type: 3}
+  - Id: heart
+    Clip: {fileID: 8300000, guid: 9fd69cf381b312c41a60ce60fb0c8310, type: 3}
+  - Id: leap
+    Clip: {fileID: 8300000, guid: d1a13079e6182f442bae99a18d8f997d, type: 3}
+  - Id: player_mg
+    Clip: {fileID: 8300000, guid: 10ed7b44f16a459479fd0b04ef9d60fb, type: 3}
+  - Id: nest
+    Clip: {fileID: 8300000, guid: 3bd657ce4b803e042b8202df493be435, type: 3}
+  - Id: nest_hit
+    Clip: {fileID: 8300000, guid: 2ea26095e7c09a948bd1481e3c86b5e5, type: 3}
+  - Id: perk_card
+    Clip: {fileID: 8300000, guid: bda53350aaa3bb84e8d3fffc3d217f56, type: 3}
+  - Id: liquidator_radio
+    Clip: {fileID: 8300000, guid: ebb6a7b90c8ea8345a24e14d7c10e707, type: 3}
+  - Id: rifle
+    Clip: {fileID: 8300000, guid: 8577c80d543b0a84baa7b8f40e681b95, type: 3}
+  - Id: smg_shot
+    Clip: {fileID: 8300000, guid: 4a2d3d9ec7ec888419d9792c6fe7c6ad, type: 3}
+  - Id: wave_start
+    Clip: {fileID: 8300000, guid: f7e455ce299812b4e98ac580aa425272, type: 3}
   _clustering:
     ClusterRadius: 5
     RetriggerWindow: 0.06
@@ -80,14 +114,7 @@ MonoBehaviour:
       Pitch: 1
     - Surface: 3
       Clips:
-      - {fileID: 8300000, guid: f294d10b779a99548b69da9114e02171, type: 3}
-      - {fileID: 8300000, guid: 9e4a9e53cfed0d548b841ed601b4b005, type: 3}
-      - {fileID: 8300000, guid: 5113e3082b4d963489fa2e2cfc9be3db, type: 3}
-      - {fileID: 8300000, guid: 1ade9a1c77e0d4b4d8621164dbb5c2ef, type: 3}
-      - {fileID: 8300000, guid: 9f6c8618f41f0c94c8c5d74bce1600e3, type: 3}
-      - {fileID: 8300000, guid: 568d3f6617ebbd0419f0bd3da433053f, type: 3}
-      - {fileID: 8300000, guid: 9ce90a3dfed3c4c4088be3eb0c018c79, type: 3}
-      - {fileID: 8300000, guid: 10cb42b46c8c8464aabcbca4f77127e9, type: 3}
+      - {fileID: 8300000, guid: 93b4b3322f6425d448f1392e5650137f, type: 3}
       Volume: 0.55
       Pitch: 1
     - Surface: 4
@@ -118,11 +145,13 @@ MonoBehaviour:
       Pitch: 1
     - Surface: 7
       Clips:
-      - {fileID: 8300000, guid: 1659a48412532a64fbd3c06e2409e063, type: 3}
-      - {fileID: 8300000, guid: 27c2983006e071c4f9fba7dee5492aae, type: 3}
-      - {fileID: 8300000, guid: 08fb86f3478f91241bc14afacf17fa4c, type: 3}
-      - {fileID: 8300000, guid: 93e496e983e73ae4f95a498f42b99c25, type: 3}
+      - {fileID: 8300000, guid: a112927857e07274384c586b3fa241cd, type: 3}
       Volume: 0.85
+      Pitch: 1
+    - Surface: 8
+      Clips:
+      - {fileID: 8300000, guid: dddaf4f5ddc879447ad251e574b5fba6, type: 3}
+      Volume: 0.7
       Pitch: 1
     - Surface: 9
       Clips:
@@ -139,6 +168,21 @@ MonoBehaviour:
       - {fileID: 8300000, guid: 47f1adfc304e0c14a80e3073e8f85c7b, type: 3}
       - {fileID: 8300000, guid: 35fdc290a0c84af4f8b6e2b4167c67ae, type: 3}
       Volume: 0.7
+      Pitch: 1
+    - Surface: 10
+      Clips:
+      - {fileID: 8300000, guid: 9ab966aa62bd5064c98d172b983ee0be, type: 3}
+      Volume: 0.65
+      Pitch: 1
+    - Surface: 11
+      Clips:
+      - {fileID: 8300000, guid: 250d21aec0f8b3045bda673474274814, type: 3}
+      Volume: 0.6
+      Pitch: 1
+    - Surface: 12
+      Clips:
+      - {fileID: 8300000, guid: 5d9838643df78734fb6fc6db4b5d8418, type: 3}
+      Volume: 0.65
       Pitch: 1
     DefaultSurface: 1
     StrideAtRun: 1.45

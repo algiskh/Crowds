@@ -12035,6 +12035,9 @@ MonoBehaviour:
     From: 109.69317
     To: 111.04317
   _noises:
+  - Clip: {fileID: 8300000, guid: 19fa4c91f454b9c478469ee972e84995, type: 3}
+    Time: 97.5
+    Volume: 0.22
   - Clip: {fileID: 8300000, guid: 48525c1aeef27b447a2a8d84c3185323, type: 3}
     Time: 2.85
     Volume: 0.7

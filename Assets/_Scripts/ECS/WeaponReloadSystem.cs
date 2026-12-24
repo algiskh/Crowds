@@ -83,7 +83,7 @@ namespace ECS
 					return;
 				}
 
-				var sound = soundHolder.GetClip(weapon.GunConfig.ReloadSoundId);
+				soundHolder.TryGetClip(weapon.GunConfig.ReloadSoundId, out var sound);
 				if (sound == null)
 				{
 					sound = soundHolder.GetClip("Reload");
@@ -137,8 +137,8 @@ namespace ECS
 		private void StartShuttering(EcsWorld world, ref WeaponComponent weapon, ref ReloadingComponent reloading, SoundHolder soundHolder)
 		{
 			Debug.Log($"Start shuttering weapon {weapon.GunConfig.Id}");
-			var sound = soundHolder.GetClip(weapon.GunConfig.ReloadEndSoundId);
-			if (sound != null)
+			if (!string.IsNullOrEmpty(weapon.GunConfig.ReloadEndSoundId) &&
+			    soundHolder.TryGetClip(weapon.GunConfig.ReloadEndSoundId, out var sound))
 			{
 				weapon.Weapon.AudioSource.PlayOneShot(sound);
 			}

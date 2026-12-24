@@ -27,6 +27,10 @@ namespace Crowds.EditorTools
 		{
 			[FootstepSurface.Concrete] = (1f, 1f),
 			[FootstepSurface.Tile] = (1.1f, 1f),
+			[FootstepSurface.Blood] = (0.65f, 1f),
+			[FootstepSurface.Oil] = (0.6f, 1f),
+			[FootstepSurface.Mud] = (0.7f, 1f),
+			[FootstepSurface.Metal] = (0.65f, 1f),
 			[FootstepSurface.Grass] = (0.55f, 1f),
 			[FootstepSurface.Gravel] = (0.5f, 1.05f),
 			[FootstepSurface.Wood] = (0.5f, 0.95f),
@@ -77,6 +81,8 @@ namespace Crowds.EditorTools
 				var name = System.IO.Path.GetFileNameWithoutExtension(path); // step_concrete_01
 				var parts = name.Split('_');
 				if (parts.Length < 3 || !Enum.TryParse(parts[1], true, out FootstepSurface surface))
+					continue;
+				if (parts[2] != "approved" && (surface == FootstepSurface.Water || surface == FootstepSurface.Grass))
 					continue;
 				if (!bySurface.TryGetValue(surface, out var list))
 					bySurface[surface] = list = new List<AudioClip>();

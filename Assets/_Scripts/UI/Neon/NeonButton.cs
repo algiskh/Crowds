@@ -79,6 +79,7 @@ public sealed class NeonButton : MonoBehaviour, ISelectHandler, IDeselectHandler
 
 	private void OnEnable()
 	{
+		ButtonAudio.Attach(Button);
 		_hover = _pressed = false;
 		_selected = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
 		_lastNavigating = InputMode.Navigating;

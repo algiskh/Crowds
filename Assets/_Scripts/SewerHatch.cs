@@ -13,6 +13,8 @@ public sealed class SewerHatch : ModifierZone
 	[SerializeField, Min(0.1f), Tooltip("Zone radius in metres (before transform scale).")]
 	private float _radius = 0.75f;
 
+	public override FootstepSurface FootstepSurface => FootstepSurface.Metal;
+
 	public float Radius => _radius;
 
 	private void Reset()

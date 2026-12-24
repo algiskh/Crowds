@@ -147,6 +147,16 @@ public class SoundHolder : ScriptableObject
 	public FootstepSettings Footsteps => _footsteps;
 	public CrowdRunSettings CrowdRun => _crowdRun;
 
+	/// <summary>For sounds that may not be recorded yet: no warning.</summary>
+	public bool TryGetClip(string id, out AudioClip clip)
+	{
+		clip = null;
+		foreach (var wrapper in _audioWrappers)
+			if (wrapper.Id == id)
+				clip = wrapper.Clip;
+		return clip != null;
+	}
+
 	public AudioClip GetClip(string id)
 	{
 		foreach (var wrapper in _audioWrappers)

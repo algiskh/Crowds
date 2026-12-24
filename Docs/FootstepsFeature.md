@@ -1,6 +1,6 @@
 # Шаги игрока и бег зомби (Footsteps)
 
-Статус: v1 (2026-12-06). Не проверено в play mode на момент написания — см. «Проверить».
+Обновлено 24 декабря 2026. Слуховую проверку на телефоне см. в разделе «Проверить».
 
 ## Шаги игрока — `FootstepSystem`
 
@@ -10,11 +10,11 @@
 - Против «штамповки»: клип поверхности не из двух последних, высота ±`PitchJitter`, громкость ±`VolumeJitter`,
   левая/правая нога — два 2D `AudioSource` с панорамой ±`FootPan`; при ходьбе тише (`WalkVolume`).
 - Поверхность определяется **только в кадр шага**, по порядку:
-  1. `ModifierZone.FootstepSurface` под ногами: `IceRink` → Ice, `ShallowWater` → Water, `BloodPoolZone`/`MoldTrail` → Mud,
-     `Hedge` → Grass, `OilSlick` → Mud (с `TractionModifier`, т.е. ледяная лужа Cold Storage → Ice).
+  1. `ModifierZone.FootstepSurface` под ногами: `IceRink` → Ice, `ShallowWater` → Water, `BloodPoolZone` → Blood, `MoldTrail` → Mud, `SewerHatch` → Metal,
+     `Hedge` → Grass, `OilSlick` → Oil (с `TractionModifier`, т.е. ледяная лужа Cold Storage → Ice).
   2. Запечённая карта `FootstepSurfaceMap` (самая высокая поверхность в окне ноги −1.5 … +0.5 м среди карт).
   3. `FootstepSettings.DefaultSurface` (Concrete).
-- Mud = клипы воды ниже и тише; Ice без своих клипов падает на Concrete.
+- У Mud собственный клип. Если он не настроен, используется вода ниже и тише; Ice без своих клипов падает на Concrete.
 
 ## Карта поверхностей — `FootstepSurfaceMap` + `FootstepSurfaceBaker`
 
@@ -22,7 +22,7 @@
 вниз «полы» (грани с |normal.y| ≥ 0.5) всех мешей, чей материал распознан `FootstepSurfaces.Classify` (по имени:
 asphalt/concrete/sidewalk/… → Concrete, но с префиксом `Mall_`/`Cold_`/`Level_`/`Tutorial`/`Surface_` → Tile (эхо зала);
 tile → Tile; grass/lawn/soil → Grass; gravel/dirt/warningtrack/chalk → Gravel; wood/deck/porch/pallet → Wood;
-ice/frost/glaze → Ice; water/sludge → Water; oil/blood → Mud; `Veh_*` никогда). Сетка 0.5 м, побеждает самая высокая
+ice/frost/glaze → Ice; water/sludge → Water; oil → Oil, blood → Blood, mud/mold → Mud, metal_floor/catwalk/manhole → Metal; `Veh_*` никогда). Сетка 0.5 м, побеждает самая высокая
 распознанная грань в ячейке; хранится `byte` поверхности + высота в см. Одна карта на каждый `FloorSector` (в его
 локальных координатах — едет вместе с сектором Infinite Scroll) + одна на корне уровня для остального.
 Визуальные меши без коллайдеров (газоны/дорога пригорода) тоже учитываются. Цена в рантайме: проверка границ и чтение
@@ -57,6 +57,8 @@ ice/frost/glaze → Ice; water/sludge → Water; oil/blood → Mud; `Veh_*` ни
 нарезаются по атакам (concrete 10, tile 8 c хвостом эха, grass 8), одиночные шаги дают варианты по высоте/эквалайзеру
 (gravel ← snow-step, wood ← heels, water ← swamp mud, по 4), ice = concrete выше и без низа (6). Пик −6 dBFS,
 громкости выравниваются в `FootstepSoundSetup.Mix`. Петли — ровная середина записи с equal-power кроссфейдом шва.
+Для травы и воды вместо прежних записей выбраны `step_*_approved.wav`. Такие же одиночные клипы используются для крови, масла, грязи и металла. Вариативность дают высота, панорама и громкость в FootstepSystem.
+
 Импорт (`FootstepSoundSetup : AssetPostprocessor`): шаги — mono ADPCM, Decompress On Load; петли — mono Vorbis 0.5,
 Compressed In Memory. `FootstepSoundSetup.Setup` (без пункта меню) раскладывает клипы в `SoundHolder` (`_footsteps`,
 `_crowdRun`); там же все настройки.

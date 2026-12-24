@@ -57,6 +57,11 @@ namespace ECS
 		private AudioClip[] _stompClips;
 		private int _nextStomp, _lastStompClip = -1;
 		private float _crowdLevel;
+		private Loop _moans;
+		private AudioSource _reaction;
+		private AudioClip _growl;
+		private bool _nearZombie;
+		private float _nextReaction;
 
 		private sealed class Loop
 		{
@@ -91,6 +96,10 @@ namespace ECS
 			if (_settings == null || !_settings.Enabled || (_settings.RunnerLoop == null && _settings.CrowdLoop == null))
 				return;
 			var root = new GameObject("CrowdRunAudio");
+			_moans = MakeLoop(root, _sounds.Value.GetClip("crowd"));
+			_growl = _sounds.Value.GetClip("growl");
+			_reaction = root.AddComponent<AudioSource>();
+			_reaction.playOnAwake = false;
 			_runner = MakeLoop(root, _settings.RunnerLoop);
 			_crowd = MakeLoop(root, _settings.CrowdLoop);
 			_snowCrowd = MakeLoop(root, _settings.SnowCrowdLoop);
@@ -160,10 +169,13 @@ namespace ECS
 
 			float rate = silent ? _settings.Fade * 2f : _settings.Fade;
 			_runner?.Glide(_runnerTarget, _settings.RunnerVolume, _panTarget, 1f, rate, dt);
+			_moans?.Glide(silent ? 0f : _zombieWeight, 0.32f, _panTarget * 0.5f, 1f, rate, dt);
 			bool snowCrowd = _snow && _snowCrowd != null;
 			_crowd?.Glide(snowCrowd ? 0f : _crowdTarget, _settings.CrowdVolume, _panTarget * 0.6f, _crowdPitchTarget, rate, dt);
 			_snowCrowd?.Glide(snowCrowd ? _crowdTarget : 0f, _settings.CrowdVolume, _panTarget * 0.6f, _crowdPitchTarget, rate, dt);
 		}
+
+		private float _zombieWeight;
 
 		private void Scan(EcsWorld world, Vector3 playerPosition)
 		{
@@ -171,7 +183,8 @@ namespace ECS
 			var movePool = world.GetPool<MoveComponent>();
 			float near = _settings.NearRadius, far = Mathf.Max(near + 0.1f, _settings.FarRadius);
 			float farSqr = far * far;
-			float weight = 0f;
+			float weight = 0f, zombies = 0f;
+			bool nearZombie = false;
 			float sideSum = 0f;
 			int heavy = 0;
 			_snow = FootstepSystem.SurfaceAt(playerPosition, FootstepSurface.None, out _) == FootstepSurface.Snow;
@@ -194,6 +207,11 @@ namespace ECS
 				var offset = transform.position - playerPosition;
 				offset.y = 0f;
 				float sqr = offset.sqrMagnitude;
+				if (!(mob.Config is TickMobConfig) && mob.Config.Id?.StartsWith("Liquidator", System.StringComparison.Ordinal) != true)
+				{
+					nearZombie |= sqr < 64f;
+					zombies += Mathf.Clamp01(1f - sqr / 256f);
+				}
 				float stride = mob.Config.HeavyStride;
 				var own = mob.Config.HeavySteps is { Length: > 0 } clips ? clips : null;
 				if (heavyMax > 0 && (stride > 0f || snowSteps) && sqr <= (own != null ? heavySqr * OwnStepRadius * OwnStepRadius : heavySqr))
@@ -208,6 +226,13 @@ namespace ECS
 					sideSum += w * Vector3.Dot(offset / distance, right);
 			}
 
+			_zombieWeight = Mathf.InverseLerp(2f, 12f, zombies);
+			if (nearZombie && !_nearZombie && Time.time >= _nextReaction && _growl != null)
+			{
+				_reaction.PlayOneShot(_growl, 0.36f);
+				_nextReaction = Time.time + 4f;
+			}
+			_nearZombie = nearZombie;
 			float crowd = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_settings.CrowdFrom, _settings.CrowdFull, weight));
 			_crowdTarget = crowd;
 			_crowdLevel = crowd;

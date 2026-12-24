@@ -25,7 +25,7 @@ public sealed class BloodPoolZone : ModifierZone
 		Value = grip,
 	};
 
-	public override FootstepSurface FootstepSurface => FootstepSurface.Mud;
+	public override FootstepSurface FootstepSurface => FootstepSurface.Blood;
 
 	public override bool Contains(Vector3 worldPosition)
 	{

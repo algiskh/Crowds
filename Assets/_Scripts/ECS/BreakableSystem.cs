@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Leopotam.EcsLite;
+using Leopotam.EcsLite.Di;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -125,7 +126,10 @@ namespace ECS
 		// Any damage source (bullet, melee, blast, mob contact) shows the same way: a health drop since last frame
 		// starts a short damped wobble of the intact visual (transform only — no material changes, batching intact)
 		// and a throttled hit VFX (BreakableConfig.HitEffectId) at the hit point or the object's centre.
-		private static void UpdateHitFeedback(EcsWorld world, EcsFilter filter, EcsPool<BreakableComponent> breakablePool,
+		private readonly EcsCustomInject<SfxPlayer> _sfx = default;
+		private readonly EcsCustomInject<SoundHolder> _sounds = default;
+
+		private void UpdateHitFeedback(EcsWorld world, EcsFilter filter, EcsPool<BreakableComponent> breakablePool,
 			EcsPool<HealthComponent> healthPool)
 		{
 			float dt = world.GameDeltaTime();
@@ -139,6 +143,9 @@ namespace ECS
 					breakable.HitFxCooldown -= dt;
 
 				var view = breakable.Value;
+				if (view != null && breakable.Config != null && breakable.Config.Id == "tick_nest" &&
+				    (hp <= 0f || hp < breakable.LastHealth && breakable.HitFxCooldown <= 0f))
+					_sfx.Value.Play("nest_hit", _sounds.Value.GetClip("nest_hit"), view.transform.position);
 				if (hp < breakable.LastHealth - 0.001f && hp > 0f && view != null)
 				{
 					breakable.HitTimer = HIT_DURATION;
@@ -187,6 +194,11 @@ namespace ECS
 			var config = breakable.Config;
 			var view = breakable.Value;
 			Vector3 center = view != null ? view.transform.position : Vector3.zero;
+
+			// Crate.asset uses an explosion instead of the usual box_break particle.
+			if (config != null && config.HitEffectId == "box_hit" &&
+			    (config.DestructionEffects == null || !System.Array.Exists(config.DestructionEffects, fx => fx != null && fx.EffectId == "box_break")))
+				_sfx.Value.Play("box_break", _sounds.Value.GetClip("box_break"), center);
 
 			// 1) Staged destruction effects (each at its own mesh point, with its own delay).
 			if (config != null && config.DestructionEffects != null)

@@ -73,6 +73,7 @@ namespace ECS
 			breakable.Value = view;
 			breakable.Config = config;
 			breakable.ContactCooldown = 0f;
+			breakable.LastHealth = config.MaxHealth;
 			breakable.Pooled = pooled;
 			view.Pooled = pooled;
 

@@ -846,6 +846,7 @@ namespace Crowds.EditorTools
 			so.ApplyModifiedPropertiesWithoutUndo();
 
 			// The fridges hum until Hale is dead.
+			Sound("Assets/_Sounds/Level/c130_pass.wav", 97.5f, 0.22f);
 			var hum = AssetDatabase.LoadAssetAtPath<AudioClip>(Sounds + "room_hum.ogg");
 			for (float t = T.Enter; hum != null && t + hum.length < T.Dead + 0.5f; t += hum.length)
 				Sound(Sounds + "room_hum.ogg", t, 0.35f);

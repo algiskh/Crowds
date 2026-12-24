@@ -20,7 +20,7 @@ MonoBehaviour:
   _fireRate: 0.15
   _magazineCapacity: 50
   _spinUpTime: 0
-  _fireSoundId: ar_shot
+  _fireSoundId: player_mg
   _reloadSoundId: 
   _reloadEndSoundId: 
   _bulletCheckType: 0

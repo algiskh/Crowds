@@ -13,6 +13,7 @@ namespace ECS
 		private readonly EcsPoolInject<ModifierOwnerComponent> _modifierOwners = default;
 		private readonly EcsCustomInject<EffectsHolder> _effectsHolder = default;
 		private readonly EcsCustomInject<EffectPool> _effectPool = default;
+		private readonly EcsCustomInject<SoundHolder> _sounds = default;
 		private readonly EcsCustomInject<SfxPlayer> _sfx = default;
 
 		// Unknown effect ids already reported (one warning per id per session).
@@ -110,6 +111,11 @@ namespace ECS
 					world.DelEntity(entity);
 					continue;
 				}
+
+				// Crate particles have no audio source. Cluster even the visually culled impacts.
+				if ((request.EffectId == "box_hit" || request.EffectId == "box_break") &&
+				    _sounds.Value.TryGetClip(request.EffectId, out var wood))
+					_sfx.Value?.Play(request.EffectId, wood, request.Position);
 
 				bool freeStanding = request.Parent == null && !request.HasModifierLink;
 				if (freeStanding && IsRedundant(request.EffectId, request.Position))

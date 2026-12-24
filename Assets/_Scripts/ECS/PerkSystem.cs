@@ -53,7 +53,7 @@ namespace ECS
 			// The bonus pickup sound ("Collect") rings as the cards pop in.
 			var sounds = world.TryGetAsSingleton<MainHolderComponent>(out var main) && main.Value != null
 				? main.Value.SoundHolder : null;
-			_window = PerkChoiceWindow.Create(sounds != null ? sounds.GetClip("Collect") : null);
+			_window = PerkChoiceWindow.Create(sounds != null ? sounds.GetClip("perk_card") : null);
 			if (world.TryGetAsSingleton<DifficultyComponent>(out var difficulty))
 				_lastStage = difficulty.Stage; // the first stage isn't a change
 		}

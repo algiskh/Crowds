@@ -6,6 +6,8 @@ namespace ECS
 {
 	public class WeaponFireSystem : IEcsRunSystem
 	{
+		private bool _emptyClicked;
+
 		public void Run(IEcsSystems systems)
 		{
 			var world = systems.GetWorld();
@@ -32,6 +34,8 @@ namespace ECS
 				weapon.IsFiring = false; // a burst in progress makes WeaponReloadSystem drop the reload request
 			}
 
+			if (!hasRequest || weapon.CurrentMagazineCount > 0) _emptyClicked = false;
+
 			// Spin-up (e.g. machine gun): the trigger must be held SpinUpTime before shots go out.
 			weapon.SpinUp = hasRequest ? Mathf.Min(weapon.SpinUp + Time.deltaTime, 60f) : 0f;
 			var isSpunUp = weapon.SpinUp >= weapon.GunConfig.SpinUpTime;
@@ -47,8 +51,12 @@ namespace ECS
 			else
 			if (hasRequest && weapon.CurrentMagazineCount <= 0 && isCoolDownPassed)
 			{
-				// Try to start reloading 
-				if (hasRequest && weapon.CurrentMagazineCount == 0 && reserveAmmo > 0)
+				if (!_emptyClicked && reserveAmmo <= 0 && soundHolder.Value.TryGetClip("empty", out var click))
+				{
+					weapon.Weapon.AudioSource.PlayOneShot(click);
+					_emptyClicked = true;
+				}
+				if (reserveAmmo > 0)
 				{
 					ref var requestReload = ref world.CreateSimpleEntity<RequestReloadComponent>();
 				}

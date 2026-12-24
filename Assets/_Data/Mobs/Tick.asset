@@ -69,7 +69,7 @@ MonoBehaviour:
   _perchSpawnDistance: 10
   _moveClipSpeed: 0.4
   _targetRing: {fileID: 865313972070065434, guid: cac34a8fd15440240a2631a850adcbdd, type: 3}
-  _leapSoundId: 
+  _leapSoundId: leap
   _idleSound: {fileID: 8300000, guid: a107990208ba8e34ca1933a99183963c, type: 3}
   _idleGap: {x: 2.5, y: 6}
   _walkSound: {fileID: 8300000, guid: d80bd6c3ffcf00e4495c02f896d36779, type: 3}

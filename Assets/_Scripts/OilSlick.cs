@@ -81,7 +81,7 @@ public sealed class OilSlick : ModifierZone
 				foreach (var modifier in Modifiers)
 					if (modifier is TractionModifier)
 						return FootstepSurface.Ice;
-			return FootstepSurface.Mud;
+			return FootstepSurface.Oil;
 		}
 	}
 
