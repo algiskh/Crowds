@@ -39,18 +39,14 @@ public sealed class Liquidator : MonoBehaviour
 	[SerializeField] private Renderer _skin;
 	[BoxGroup("Visor"), Tooltip("The same material with a brighter visor, for dark levels. Empty = no change.")]
 	[SerializeField] private Material _nightMaterial;
-	[BoxGroup("Visor"), Tooltip("Additive halo in front of the visor, dark levels only: the hood hides the visor itself from the game camera. A unit quad, turned to the camera.")]
+	[BoxGroup("Visor"), Tooltip("Glow around the visor (the sniper: around the lens), dark levels only: a mesh on the head bone, Crowds/Visor Glow.")]
 	[SerializeField] private Renderer _visorGlow;
-	[BoxGroup("Visor"), Tooltip("The sniper's lens: the halo sits on it instead of the visor.")]
-	[SerializeField] private Transform _lens;
-	[BoxGroup("Visor"), Tooltip("Width and height of the halo, m.")]
-	[SerializeField] private Vector2 _visorGlowSize = new(0.6f, 0.34f);
 	[BoxGroup("Animation"), MinValue(0.1f), Tooltip("Upper-body layer fade, weight per second.")]
 	[SerializeField] private float _layerFade = 6f;
 
 	private Animator _animator;
 	private Material _dayMaterial;
-	private Transform _head, _camera, _spine, _neck;
+	private Transform _spine, _neck;
 	private float _duck; // 0..1, bent forward while crouched
 	private int _upperLayer = -1;
 	private float _upperWeight = 1f;
@@ -94,44 +90,18 @@ public sealed class Liquidator : MonoBehaviour
 				_dayMaterial = _skin.sharedMaterial;
 			_skin.sharedMaterial = on ? _nightMaterial : _dayMaterial;
 		}
-		if (_visorGlow == null)
-			return;
-		_visorGlow.enabled = on;
-		_head = on ? _animator.GetBoneTransform(HumanBodyBones.Head) : null;
+		if (_visorGlow != null)
+			_visorGlow.enabled = on;
 	}
 
-	// After PlayerAnimator bent the spine: the halo sits on the face, nearer to the camera than the hood, and fades out
-	// when he looks away.
+	// After PlayerAnimator bent the spine. The crouch clip keeps the back straight and the head high: from above it reads as standing.
 	private void LateUpdate()
 	{
-		// The crouch clip keeps the back straight and the head high: from above it reads as standing.
-		if (_duck > 0f && _spine != null)
-		{
-			_spine.rotation = Quaternion.AngleAxis(DuckBend * _duck, transform.right) * _spine.rotation;
-			if (_neck != null)
-				_neck.rotation = Quaternion.AngleAxis(-DuckBend * 0.6f * _duck, transform.right) * _neck.rotation;
-		}
-		PlaceGlow();
-	}
-
-	private void PlaceGlow()
-	{
-		if (_head == null || !_visorGlow.isVisible && _camera != null && Time.frameCount % 8 != 0)
+		if (_duck <= 0f || _spine == null)
 			return;
-		if (_camera == null)
-		{
-			if (Camera.main == null)
-				return;
-			_camera = Camera.main.transform;
-		}
-		float scale = transform.lossyScale.y;
-		Vector3 face = _lens != null ? _lens.position : _head.position + (Vector3.up * 0.02f + transform.forward * 0.24f) * scale;
-		Vector3 toCamera = (_camera.position - face).normalized;
-		Vector3 flat = new Vector3(toCamera.x, 0f, toCamera.z).normalized;
-		float facing = Mathf.Clamp01(Vector3.Dot(transform.forward, flat) * 1.5f + 0.6f);
-		var glow = _visorGlow.transform;
-		glow.SetPositionAndRotation(face + toCamera * (0.3f * scale), _camera.rotation);
-		glow.localScale = new Vector3(_visorGlowSize.x, _visorGlowSize.y, 1f) * facing;
+		_spine.rotation = Quaternion.AngleAxis(DuckBend * _duck, transform.right) * _spine.rotation;
+		if (_neck != null)
+			_neck.rotation = Quaternion.AngleAxis(-DuckBend * 0.6f * _duck, transform.right) * _neck.rotation;
 	}
 
 	/// <summary>

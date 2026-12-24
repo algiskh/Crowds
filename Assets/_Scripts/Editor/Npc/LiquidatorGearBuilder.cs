@@ -87,6 +87,129 @@ namespace Crowds.EditorTools
 			}
 		}
 
+		/// <summary>
+		/// The mesh of the glow (Crowds/Visor Glow) on the head: a band bent round the visor the emission map marks, or a round one on the
+		/// sniper's lens. uv0 = metres from the middle, uv1 = half of the size, so one material serves all.
+		/// </summary>
+		internal static Renderer Visor(Transform body, string modelPath, Material material, bool lens)
+		{
+			const float margin = 0.17f;
+			var bind = (GameObject)Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(modelPath));
+			try
+			{
+				bind.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+				bind.transform.localScale = Vector3.one;
+				var target = Find(body, Head);
+				var go = new GameObject("VisorGlow", typeof(MeshFilter), typeof(MeshRenderer));
+				Vector2 half;
+				Func<float, float> depth;
+				if (lens && Find(body, LensName) is { } point)
+				{
+					half = new Vector2(0.034f, 0.034f);
+					depth = _ => 0.01f;
+					go.transform.SetParent(point, false);
+				}
+				else
+				{
+					var (middle, size, bend) = VisorShape(bind);
+					half = size;
+					// The bend of the visor, straight on beyond it.
+					depth = x => 0.012f + (Mathf.Abs(x) < size.x ? bend * x * x : bend * size.x * (2f * Mathf.Abs(x) - size.x));
+					var from = Find(bind.transform, Head);
+					go.transform.position = middle;
+					go.transform.SetParent(from, true); // the same offset on the prefab's bone
+					var (position, rotation, scale) = (go.transform.localPosition, go.transform.localRotation, go.transform.localScale);
+					go.transform.SetParent(target, false);
+					go.transform.SetLocalPositionAndRotation(position, rotation);
+					go.transform.localScale = scale;
+				}
+
+				int columns = lens ? 1 : 12;
+				var (vertices, uv, sizes, triangles) = (new List<Vector3>(), new List<Vector2>(), new List<Vector2>(), new List<int>());
+				for (int i = 0; i <= columns; i++)
+					foreach (float s in new[] { -1f, 1f })
+					{
+						var p = new Vector2(Mathf.Lerp(-1f, 1f, (float)i / columns) * (half.x + margin), s * (half.y + margin));
+						vertices.Add(new Vector3(p.x, p.y, depth(p.x)));
+						uv.Add(p);
+						sizes.Add(half);
+						if (i < columns && s < 0f)
+						{
+							int a = i * 2;
+							triangles.AddRange(new[] { a, a + 1, a + 3, a, a + 3, a + 2 });
+						}
+					}
+				var mesh = new Mesh { name = lens ? "Gear_LensGlow" : "Gear_VisorGlow" };
+				mesh.SetVertices(vertices);
+				mesh.SetNormals(vertices.Select(_ => Vector3.forward).ToList());
+				mesh.SetUVs(0, uv);
+				mesh.SetUVs(1, sizes);
+				mesh.SetTriangles(triangles, 0);
+				mesh.RecalculateBounds();
+				go.GetComponent<MeshFilter>().sharedMesh = Save(mesh);
+				var renderer = go.GetComponent<MeshRenderer>();
+				renderer.sharedMaterial = material;
+				renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+				renderer.receiveShadows = false;
+				renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+				renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+				renderer.enabled = false; // dark levels turn it on
+				return renderer;
+			}
+			finally
+			{
+				Object.DestroyImmediate(bind);
+			}
+		}
+
+		// The part of the face the emission map lights: its middle, half size and bend (z = bend · x²).
+		private static (Vector3 middle, Vector2 half, float bend) VisorShape(GameObject bind)
+		{
+			var map = new Texture2D(2, 2);
+			map.LoadImage(File.ReadAllBytes("Assets/Model/Liquidator/Liquidator_Emission.png"));
+			var skin = bind.GetComponentInChildren<SkinnedMeshRenderer>();
+			var baked = new Mesh();
+			skin.BakeMesh(baked, true);
+			var v = baked.vertices.Select(p => skin.transform.TransformPoint(p)).ToArray();
+			Object.DestroyImmediate(baked);
+			var uv = skin.sharedMesh.uv;
+			var triangles = skin.sharedMesh.triangles;
+			var head = Find(bind.transform, Head).position;
+			var lit = new List<Vector3>();
+			const int steps = 14;
+			for (int t = 0; t < triangles.Length; t += 3)
+			{
+				int a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
+				if (v[a].y < head.y - 0.1f || (v[a].z + v[b].z + v[c].z) / 3f < head.z)
+					continue; // the face only: the map has a few stray pixels
+				for (int i = 0; i <= steps; i++)
+					for (int j = 0; i + j <= steps; j++)
+					{
+						float s = (float)i / steps, r = (float)j / steps, q = 1f - s - r;
+						var at = uv[a] * q + uv[b] * s + uv[c] * r;
+						if (map.GetPixelBilinear(at.x, at.y).maxColorComponent > 0.4f)
+							lit.Add(v[a] * q + v[b] * s + v[c] * r);
+					}
+			}
+			Object.DestroyImmediate(map);
+			if (lit.Count < 20)
+				throw new Exception("[LiquidatorGear] No visor found by the emission map.");
+			float Part(IEnumerable<float> values, float share)
+			{
+				var sorted = values.OrderBy(x => x).ToArray();
+				return sorted[Mathf.RoundToInt(share * (sorted.Length - 1))];
+			}
+			float x0 = Part(lit.Select(p => p.x), 0.01f), x1 = Part(lit.Select(p => p.x), 0.99f);
+			float y0 = Part(lit.Select(p => p.y), 0.04f), y1 = Part(lit.Select(p => p.y), 0.96f);
+			var half = new Vector2(x1 - x0, y1 - y0) * 0.5f;
+			float mx = (x0 + x1) * 0.5f;
+			float front = lit.Where(p => Mathf.Abs(p.x - mx) < half.x * 0.25f).Average(p => p.z);
+			float side = lit.Where(p => Mathf.Abs(p.x - mx) > half.x * 0.8f).Average(p => p.z);
+			float bend = (side - front) / (0.81f * half.x * half.x);
+			Debug.Log($"[LiquidatorGear] Visor {half.x * 2f:0.000} × {half.y * 2f:0.000} m, bend {bend:0.0}, {lit.Count} points.");
+			return (new Vector3(mx, (y0 + y1) * 0.5f, front), half, bend);
+		}
+
 		// Skinned over the body's own bones.
 		private static void Wear(Transform body, GameObject bind, Shape shape, string name, Gear gear, Material material)
 		{

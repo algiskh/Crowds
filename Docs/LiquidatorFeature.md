@@ -23,8 +23,9 @@ and survival; the player's own crouching and a real level wait for the results o
   passes the velocity, not a direction. Crouched (`Crouch` state) =
   `idle crouching` + the crouched walks for the way back from a peek (`LiquidatorComponent.Duck`), bent 32° forward in code so that it reads from above. **Arms** (aim, fire, reload, hit) stay the soldier's, the throw is Survivor's.
 - **Deaths**: six, picked by where the player stands (front, back, right, crouched).
-- **Visor**: an emission map (day ×1). Dark levels (`NightLighting.Active`): `Liquidator_Night.mat` ×3 + an additive halo quad `VisorGlow` in front of the
-  face, because the hood hides the visor from the game camera; it fades when he looks away and goes out at death. No light source.
+- **Visor**: an emission map (day ×1). Dark levels (`NightLighting.Active`): `Liquidator_Night.mat` ×3 + `VisorGlow`, a small mesh bent like the visor, taken from
+  the emission map (`LiquidatorGearBuilder.Visor`), shader `Crowds/Visor Glow`: sharp core + soft halo, no texture, one draw, pulled to the camera a little, goes out at death. No light source.
+- **Radio**: a squad within 26 m that isn't fighting is heard every 7–13 s (`LiquidatorSystem.Radio`, sound id `liquidator_radio`; silent until S-32 of `Docs/SoundPlan.html` arrives).
 - **For cutscenes**, imported on this skeleton (`Liq_*` clips): Button Pushing, Working On Device, Run And Throw Grenade, Driving, the Shooter
   Pack walks and `walking to dying`. All clips at a glance: **Debug ▸ Render Liquidator Sheet** → `Temp/Previews/Cutscene_Actors_Liquidator.png`.
 - Unused so far: sprints, jumps, turns.

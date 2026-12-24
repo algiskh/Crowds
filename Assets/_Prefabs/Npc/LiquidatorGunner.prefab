@@ -35,7 +35,6 @@ Transform:
   m_Children:
   - {fileID: 6351141091606319869}
   - {fileID: 9204953212537816406}
-  - {fileID: 4744963469308433269}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!195 &3196966892946343634
@@ -118,8 +117,6 @@ MonoBehaviour:
   _skin: {fileID: 7536118366838426799}
   _nightMaterial: {fileID: 2100000, guid: 2c8a9efda948b844f98398df45e5043a, type: 2}
   _visorGlow: {fileID: 465754983212012592}
-  _lens: {fileID: 0}
-  _visorGlowSize: {x: 0.6, y: 0.34}
   _layerFade: 6
 --- !u!1 &5214783186985762897
 GameObject:
@@ -407,12 +404,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8719697426038705788}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.7, z: 0}
+  m_LocalRotation: {x: -0.00000010058284, y: -5.556414e-12, z: -2.5764048e-12, w: 1}
+  m_LocalPosition: {x: -0.00050321047, y: 0.12352851, z: 0.21121456}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 377314804676649886}
+  m_Father: {fileID: 1031143837333045374}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &4687761318363332454
 MeshFilter:
@@ -421,7 +418,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8719697426038705788}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: 68498fda6416fef408286c01ffae4e15, type: 2}
 --- !u!23 &465754983212012592
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -435,8 +432,8 @@ MeshRenderer:
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
@@ -456,7 +453,7 @@ MeshRenderer:
   m_LightProbeVolumeOverride: {fileID: 0}
   m_ScaleInLightmap: 1
   m_ReceiveGI: 1
-  m_PreserveUVs: 1
+  m_PreserveUVs: 0
   m_IgnoreNormalsForChartDetection: 0
   m_ImportantGI: 0
   m_StitchLightmapSeams: 1
@@ -538,7 +535,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: 5b9163655b7ef6540ac3e5b2463ec4ff, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 3da4679d66de9ee4e8e0c6aeecf8bad3, type: 2}
+      objectReference: {fileID: 9100000, guid: 95059e5fcc1dc7d41b50505c26dcda92, type: 2}
     - target: {fileID: 5866666021909216657, guid: 5b9163655b7ef6540ac3e5b2463ec4ff, type: 3}
       propertyPath: m_CullingMode
       value: 0
@@ -561,6 +558,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 5b9163655b7ef6540ac3e5b2463ec4ff, type: 3}
       insertIndex: -1
       addedObject: {fileID: 332622700247926521}
+    - targetCorrespondingSourceObject: {fileID: -3321919801592875672, guid: 5b9163655b7ef6540ac3e5b2463ec4ff, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4744963469308433269}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 5b9163655b7ef6540ac3e5b2463ec4ff, type: 3}
       insertIndex: -1

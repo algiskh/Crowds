@@ -426,12 +426,7 @@ namespace Crowds.EditorTools
 				so.FindProperty("_collider").objectReferenceValue = capsule;
 				so.FindProperty("_skin").objectReferenceValue = body.GetComponentInChildren<SkinnedMeshRenderer>();
 				so.FindProperty("_nightMaterial").objectReferenceValue = SkinMaterial("Liquidator_Night", NightVisor);
-				so.FindProperty("_visorGlow").objectReferenceValue = AddVisorGlow(root.transform);
-				if (role == LiquidatorRole.Sniper)
-				{
-					so.FindProperty("_lens").objectReferenceValue = body.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == LiquidatorGearBuilder.LensName);
-					so.FindProperty("_visorGlowSize").vector2Value = new Vector2(0.4f, 0.4f);
-				}
+				so.FindProperty("_visorGlow").objectReferenceValue = LiquidatorGearBuilder.Visor(body.transform, ModelPath, GlowMaterial(), role == LiquidatorRole.Sniper);
 				if (role == LiquidatorRole.Sniper)
 					so.FindProperty("_laser").objectReferenceValue = AddLaser(root.transform);
 				so.ApplyModifiedPropertiesWithoutUndo();
@@ -447,44 +442,17 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		private static Renderer AddVisorGlow(Transform root)
-		{
-			var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-			go.name = "VisorGlow";
-			Object.DestroyImmediate(go.GetComponent<Collider>());
-			go.transform.SetParent(root, false);
-			go.transform.localPosition = Vector3.up * 1.7f;
-			var r = go.GetComponent<MeshRenderer>();
-			r.sharedMaterial = GlowMaterial();
-			r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			r.receiveShadows = false;
-			r.enabled = false; // dark levels turn it on
-			return r;
-		}
-
 		private static Material GlowMaterial()
 		{
-			const string path = ModelFolder + "/Liquidator_VisorGlow.mat", picture = "Assets/Textures/Glow_Radial.png";
+			const string path = ModelFolder + "/Liquidator_VisorGlow.mat";
+			var shader = Shader.Find("Crowds/Visor Glow");
 			var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-			if (mat == null)
-			{
-				mat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-				AssetDatabase.CreateAsset(mat, path);
-			}
-			var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(picture);
-			if (texture == null)
-				Debug.LogWarning($"{Log} {picture} not found (Cutscenes ▸ the roof builder makes it): the visor halo is a square.");
-			mat.SetTexture("_BaseMap", texture);
-			mat.SetColor("_BaseColor", new Color(0.15f, 1.1f, 1.5f, 1f));
-			mat.SetFloat("_Surface", 1f);
-			mat.SetFloat("_Blend", 2f);
-			mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
-			mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.One);
-			mat.SetFloat("_ZWrite", 0f);
-			mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-			mat.SetOverrideTag("RenderType", "Transparent");
-			mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
-			EditorUtility.SetDirty(mat);
+			if (mat != null && mat.shader == shader)
+				return mat; // tuned by hand
+			if (mat != null)
+				AssetDatabase.DeleteAsset(path);
+			mat = new Material(shader);
+			AssetDatabase.CreateAsset(mat, path);
 			return mat;
 		}
 

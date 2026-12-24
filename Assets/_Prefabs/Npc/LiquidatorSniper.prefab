@@ -119,7 +119,8 @@ Transform:
   m_LocalPosition: {x: -0.036, y: 1.6772732, z: 0.3985368}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 8001400168420226964}
   m_Father: {fileID: 8043299129494241018}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3124615687818968375
@@ -149,11 +150,11 @@ Transform:
   m_GameObject: {fileID: 3124615687818968375}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.7, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2927820252162565126}
+  m_Father: {fileID: 1970830679647194600}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &1516057648776589237
 MeshFilter:
@@ -162,7 +163,7 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3124615687818968375}
-  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
+  m_Mesh: {fileID: 4300000, guid: 7c8d7fc8c731ed948a652928295312e1, type: 2}
 --- !u!23 &1485923613290415671
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -176,8 +177,8 @@ MeshRenderer:
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
-  m_LightProbeUsage: 1
-  m_ReflectionProbeUsage: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
   m_RayTracingMode: 2
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
@@ -197,7 +198,7 @@ MeshRenderer:
   m_LightProbeVolumeOverride: {fileID: 0}
   m_ScaleInLightmap: 1
   m_ReceiveGI: 1
-  m_PreserveUVs: 1
+  m_PreserveUVs: 0
   m_IgnoreNormalsForChartDetection: 0
   m_ImportantGI: 0
   m_StitchLightmapSeams: 1
@@ -247,7 +248,6 @@ Transform:
   m_Children:
   - {fileID: 6665958092560666120}
   - {fileID: 3504990551536972377}
-  - {fileID: 8001400168420226964}
   - {fileID: 5740865120109436130}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -331,8 +331,6 @@ MonoBehaviour:
   _skin: {fileID: 7796961338716016730}
   _nightMaterial: {fileID: 2100000, guid: 2c8a9efda948b844f98398df45e5043a, type: 2}
   _visorGlow: {fileID: 1485923613290415671}
-  _lens: {fileID: 1970830679647194600}
-  _visorGlowSize: {x: 0.4, y: 0.4}
   _layerFade: 6
 --- !u!1 &6946932661266028698
 GameObject:
@@ -683,7 +681,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: 5b9163655b7ef6540ac3e5b2463ec4ff, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 3da4679d66de9ee4e8e0c6aeecf8bad3, type: 2}
+      objectReference: {fileID: 9100000, guid: 95059e5fcc1dc7d41b50505c26dcda92, type: 2}
     - target: {fileID: 5866666021909216657, guid: 5b9163655b7ef6540ac3e5b2463ec4ff, type: 3}
       propertyPath: m_CullingMode
       value: 0
