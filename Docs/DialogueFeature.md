@@ -10,6 +10,7 @@ strikes already begun go on, so still start dialogues in quiet moments. The play
 
 - `DialogueSpeaker` (Create ▸ Crowds ▸ Dialogue ▸ Speaker): name, portrait, accent colour, side of the screen. **No portrait
   yet = the first letter of the name**; put a square sprite into the `Portrait` field.
+  **Content ▸ Setup Dialogue Portraits** (`DialoguePortraits`) puts them onto all the speakers.
   Portraits: `Assets/Sprites/Portraits/` (512², rounded corners, background tinted by the speaker colour), made by
   `ArtSource/Persons/Avatars/` (model renders) or `ArtSource/Persons/Ray/tools/ava.py` (from a painted portrait); `ava_winter.py` there = Ray in the uniform, a render
   of `Ray_Winter` (`Speaker_HeroWinter`, the intro).

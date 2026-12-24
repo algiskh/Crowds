@@ -13,3 +13,6 @@ the rest are renders of the game models until there are painted portraits (T-022
      the hole in the fringe patched) → `r_doyle_old.png`, which `ava.py` uses. Coordinates are for the 1024² render above.
 2. `ava.py [names]` puts them on a radial gradient tinted by the speaker's colour, rounds the corners like Ray's, writes
    `Portrait_<name>.png` and `Temp/Avatars/ava_sheet.png`.
+
+After new pictures: **Tools ▸ Crowds ▸ Content ▸ Setup Dialogue Portraits**. `tape.py` draws the cassette (Tape); Liquidator = `ArtSource/Models/Liquidator/Liquidator.glb`,
+Soldier = the helmet soldier.

@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Speaker_Jody
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSpeaker
   _name: "\u0414\u0436\u043E\u0434\u0438"
-  _portrait: {fileID: 0}
+  _portrait: {fileID: 21300000, guid: c1b887751f670364e9458d06b3c6b439, type: 3}
   _color: {r: 1, g: 0.4, b: 0.46, a: 1}
   _onTheRight: 0

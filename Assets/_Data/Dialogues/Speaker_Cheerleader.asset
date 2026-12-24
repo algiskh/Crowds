@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Speaker_Cheerleader
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSpeaker
   _name: "\u0427\u0438\u0440\u043B\u0438\u0434\u0435\u0440\u0448\u0430"
-  _portrait: {fileID: 0}
+  _portrait: {fileID: 21300000, guid: b6428bfa82ce1224ea97865181068356, type: 3}
   _color: {r: 0.45, g: 0.95, b: 0.6, a: 1}
   _onTheRight: 0

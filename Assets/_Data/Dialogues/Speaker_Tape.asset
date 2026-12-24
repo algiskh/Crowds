@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Speaker_Tape
   m_EditorClassIdentifier: Assembly-CSharp::DialogueSpeaker
   _name: "\u0413\u043E\u043B\u043E\u0441 \u043D\u0430 \u043F\u043B\u0451\u043D\u043A\u0435"
-  _portrait: {fileID: 0}
+  _portrait: {fileID: 21300000, guid: 6faf9689682caf84a9c80ede80cee7c1, type: 3}
   _color: {r: 1, g: 0.62, b: 0.3, a: 1}
   _onTheRight: 0
