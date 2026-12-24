@@ -248,8 +248,8 @@ namespace ECS
 						closest = prev + seg * t;
 					}
 					float reach = bullet.Radius + PLAYER_HIT_RADIUS;
-					if ((pl - closest).sqrMagnitude <= reach * reach)
-						playerHit = true;
+					if ((pl - closest).sqrMagnitude <= reach * reach && !world.IsPlayerCovered(playerPos, move.Direction))
+						playerHit = true; // not behind a low cover (PlayerCrouchSystem)
 				}
 
 				if (floorHit && !hasAnyMobHit && !hasAnyBreakableHit && !playerHit)

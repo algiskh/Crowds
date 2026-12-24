@@ -109,6 +109,8 @@ namespace ECS
 			}
 			view.SetLocomotion(localMove, speed);
 
+			view.SetCrouched(world.TryGetAsSingleton<CrouchComponent>(out var crouch) && crouch.Down);
+
 			// --- Weapon set / firing ---
 			view.SetUnarmed(world.IsUnarmed(), speed > 0f ? 1f : 0f); // the intro starts with empty hands
 			view.SetWeapon(weapon.GunConfig);

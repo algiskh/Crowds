@@ -5,7 +5,7 @@ namespace ECS
 {
 	/// <summary>
 	/// Short hints at the first encounter, once per player (PlayerPrefs): poisonous zombies when one comes near, the shield and the
-	/// rage bonus when picked up. A long line in the UI log, no pause; waits while somebody is talking.
+	/// rage bonus when picked up, the first time the player ducks behind a cover. A long line in the UI log, no pause; waits while somebody is talking.
 	/// Keep the texts within two rows of UiLogSlot (about 60 characters). Stands after BonusSystem and before UILogSystem. See Docs/TutorialLevelFeature.md.
 	/// </summary>
 	public sealed class FirstHintSystem : IEcsInitSystem, IEcsRunSystem
@@ -24,6 +24,9 @@ namespace ECS
 			"Ярость: удар в разы сильнее! Бей вблизи — {Melee}",
 			"Ярость: удар в разы сильнее! Жми кнопку удара");
 
+		private readonly Hint _cover = new("cover",
+			"У низкого укрытия Рэй пригибается сам. Стреляй — привстанет", null);
+
 		private float _timer;
 
 		public void Init(IEcsSystems systems)
@@ -31,11 +34,12 @@ namespace ECS
 			_toxic.Load();
 			_shield.Load();
 			_rage.Load();
+			_cover.Load();
 		}
 
 		public void Run(IEcsSystems systems)
 		{
-			if (_toxic.Seen && _shield.Seen && _rage.Seen)
+			if (_toxic.Seen && _shield.Seen && _rage.Seen && _cover.Seen)
 				return;
 			_timer -= Time.deltaTime;
 			if (_timer > 0f)
@@ -50,6 +54,8 @@ namespace ECS
 				Show(world, _shield);
 			else if (!_rage.Seen && HasBonus(world, BonusType.Strength))
 				Show(world, _rage);
+			else if (!_cover.Seen && world.TryGetAsSingleton<CrouchComponent>(out var crouch) && crouch.Low >= 1f)
+				Show(world, _cover);
 			else if (!_toxic.Seen && IsPoisonousNear(world))
 				Show(world, _toxic);
 		}

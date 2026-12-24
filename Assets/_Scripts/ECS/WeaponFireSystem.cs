@@ -68,6 +68,8 @@ namespace ECS
 				var heldModel = GetHeldGunModel(world);
 				requestSpawnBullet.Direction = weapon.Weapon.Muzzle.forward;
 				requestSpawnBullet.Position = GetBulletOrigin(weapon.Weapon.Muzzle, heldModel);
+				if (world.TryGetOverCover(out float over)) // up behind a low cover: over its edge, not into it
+					requestSpawnBullet.Position.y = Mathf.Max(requestSpawnBullet.Position.y, over);
 				requestSpawnBullet.GunConfig = weapon.GunConfig;
 				requestSpawnBullet.Team = BulletTeam.Player;
 				requestSpawnBullet.PlayerGun = true; // the Precision perk narrows its spread

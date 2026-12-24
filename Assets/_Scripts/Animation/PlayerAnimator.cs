@@ -35,6 +35,7 @@ public class PlayerAnimator : MonoBehaviour
 	public const string IsDeadParam = "IsDead";
 	public const string UnarmedParam = "Unarmed";
 	public const string WalkParam = "Walk";
+	public const string CrouchParam = "Crouch";
 	public const string UpperBodyLayer = "UpperBody";
 
 	private static readonly int MoveX = Animator.StringToHash(MoveXParam);
@@ -53,6 +54,8 @@ public class PlayerAnimator : MonoBehaviour
 	private static readonly int IsDead = Animator.StringToHash(IsDeadParam);
 	private static readonly int Unarmed = Animator.StringToHash(UnarmedParam);
 	private static readonly int Walk = Animator.StringToHash(WalkParam);
+	private static readonly int Crouch = Animator.StringToHash(CrouchParam);
+	private const float CrouchFade = 5f, CrouchBend = 14f; // per second; degrees the back leans forward behind a cover
 	private const float ArmFade = 4f; // upper-body layer weight per second when the gun is taken
 
 	[BoxGroup("Animator")]
@@ -176,6 +179,8 @@ public class PlayerAnimator : MonoBehaviour
 	private bool _handDriven;
 	private bool _unarmed;
 	private float _armedWeight = 1f;
+	private bool _crouched;
+	private float _bend;
 
 	public Animator Animator => _animator;
 	/// <summary>The gun model shown in the hand right now (GunConfig.Model), or null.</summary>
@@ -230,6 +235,10 @@ public class PlayerAnimator : MonoBehaviour
 			Rotate(_spine, axis, -_flinchAngles.x * f);
 			Rotate(_chest, axis, -_flinchAngles.y * f);
 		}
+
+		_bend = Mathf.MoveTowards(_bend, _crouched ? 1f : 0f, CrouchFade * dt);
+		if (_bend > 0f)
+			Rotate(_spine, axis, CrouchBend * _bend);
 
 		AimBarrel(r, _isPaused ? 0f : Time.deltaTime);
 		UpdateShellHand(dt);
@@ -430,6 +439,15 @@ public class PlayerAnimator : MonoBehaviour
 		if (Has(Unarmed)) _animator.SetBool(Unarmed, unarmed);
 		if (Has(Walk)) _animator.SetFloat(Walk, walk, _moveDamping, Time.deltaTime);
 		if (_upperBodyLayer >= 0) _animator.SetLayerWeight(_upperBodyLayer, _armedWeight);
+	}
+
+	/// <summary>Kneels behind a low cover, the arms keep the gun (PlayerCrouchSystem). Needs Setup Player Crouch in the controller.</summary>
+	public void SetCrouched(bool crouched)
+	{
+		if (_crouched == crouched || !Has(Crouch))
+			return;
+		_crouched = crouched;
+		_animator.SetBool(Crouch, crouched);
 	}
 
 	public void SetWeaponSet(WeaponAnimationSet set)

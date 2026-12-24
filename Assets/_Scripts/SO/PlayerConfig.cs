@@ -64,6 +64,11 @@ public class PlayerConfig : ScriptableObject
 
 	public AutoAimSettings AutoAim => _autoAim;
 
+	[Header("Crouching behind low covers (automatic, every device)")]
+	[SerializeField] private CrouchSettings _crouch = new();
+
+	public CrouchSettings Crouch => _crouch;
+
 	[Header("Campaign bonus of the day (after the first death)")]
 	[SerializeField] private CampaignBonusSettings _campaignBonus = new();
 
@@ -73,6 +78,38 @@ public class PlayerConfig : ScriptableObject
 	[SerializeField] private MobileControlsSettings _mobileControls = new();
 
 	public MobileControlsSettings MobileControls => _mobileControls;
+}
+
+/// <summary>The player ducks behind a low cover while somebody shoots from its other side (ECS.PlayerCrouchSystem, Docs/CrouchFeature.md).</summary>
+[System.Serializable]
+public class CrouchSettings
+{
+	public bool Enabled = true;
+
+	[Tooltip("How near to the side of the cover he has to stand (m).")]
+	[Min(0.3f)] public float Reach = 1.1f;
+
+	[Tooltip("Covers of this height (m): lower ones hide nobody, over higher ones he can't shoot.")]
+	[Min(0f)] public float MinHeight = 0.8f;
+	[Min(0f)] public float MaxHeight = 1.5f;
+
+	[Tooltip("Only with a shooter (liquidator, gunner) at most this far away on the other side of the cover (m).")]
+	[Min(1f)] public float EnemyRange = 30f;
+
+	[Tooltip("Never with a zombie nearer than this (m).")]
+	[Min(0f)] public float MeleeRange = 4f;
+
+	[Tooltip("Seconds without moving before he ducks.")]
+	[Min(0f)] public float StillTime = 0.12f;
+
+	[Tooltip("Seconds after the last shot before he ducks again.")]
+	[Min(0f)] public float AfterShot = 0.35f;
+
+	[Tooltip("Auto-fire only: stays down this long after a hit (s). Holding the fire button gets him up at once.")]
+	[Min(0f)] public float DuckAfterHit = 1.2f;
+
+	[Tooltip("Seconds to get up or down. The shot waits for it.")]
+	[Min(0.01f)] public float RiseTime = 0.2f;
 }
 
 /// <summary>

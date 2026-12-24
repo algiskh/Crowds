@@ -275,6 +275,14 @@ public struct PlayerInputComponent
 	public bool InteractPressed;
 }
 
+/// <summary>Singleton: the player behind a low cover (PlayerCrouchSystem, Docs/CrouchFeature.md).</summary>
+public struct CrouchComponent
+{
+	public BulletBlocker Cover; // the one he stands at with a shooter behind it, null = none
+	public bool Down;           // ducks or is down
+	public float Low;           // 0 = on his feet, 1 = down
+}
+
 public struct WeaponComponent
 {
 	public Weapon Weapon;

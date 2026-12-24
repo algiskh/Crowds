@@ -73,6 +73,7 @@ namespace ECS
 			var camera = cameraComponent.Value;
 			Vector3 origin = player.position;
 			float dt = Time.deltaTime;
+			_overCover = world.TryGetOverCover(out float over) ? over : float.NegativeInfinity;
 
 			// Manual aim wins for a while; the aim direction keeps following the player's real facing so auto-aim
 			// resumes from there instead of snapping back.
@@ -265,7 +266,7 @@ namespace ECS
 			if (distance > (IsBoss(entity) ? settings.Range : settings.BreakableRange) * rangeFactor)
 				return false;
 			Vector3 point = BreakablePoint(entity, origin);
-			return OnScreen(point, camera, settings) && !(settings.RequireLineOfSight && Blocked(origin, point, settings.SightHeight));
+			return OnScreen(point, camera, settings) && !(settings.RequireLineOfSight && Blocked(origin, point, SightHeight(origin, settings)));
 		}
 
 		// Where to shoot: between the nearest side and the middle (a long fence is hit in front of the player).
@@ -342,10 +343,16 @@ namespace ECS
 			if (!OnScreen(position, camera, settings))
 				return false;
 
-			if (settings.RequireLineOfSight && Blocked(origin, position, settings.SightHeight))
+			if (settings.RequireLineOfSight && Blocked(origin, position, SightHeight(origin, settings)))
 				return false;
 			return true;
 		}
+
+		// Behind a low cover he gets up to shoot: from over its edge.
+		private float SightHeight(Vector3 origin, AutoAimSettings settings) =>
+			_overCover > 0f ? Mathf.Max(settings.SightHeight, _overCover - origin.y) : settings.SightHeight;
+
+		private float _overCover = float.NegativeInfinity; // world height
 
 		private static bool Blocked(Vector3 from, Vector3 to, float height)
 		{

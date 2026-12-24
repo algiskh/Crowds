@@ -819,6 +819,7 @@ namespace ECS
 				.Add(new GrenadeThrowSystem())
 				.Add(new PlayerSystem())
 				.Add(new PlayerMovementSystem())
+				.Add(new PlayerCrouchSystem()) // ducks behind low covers from shooters; holds the fire until he is up
 				.Add(new PlayerAnimationSystem())
 				.Add(new FootstepSystem()) // player steps by distance, surface from zones / baked FootstepSurfaceMap
 				.Add(new CrowdRunAudioSystem()) // running-zombie loops (lone runner ↔ stampede) by nearby mob weight

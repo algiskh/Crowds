@@ -99,6 +99,26 @@ public sealed class BulletBlocker : MonoBehaviour
 		return true;
 	}
 
+	/// <summary>Height of the top of the box in the world.</summary>
+	public float Top
+	{
+		get
+		{
+			RefreshCache();
+			return _worldMax.y;
+		}
+	}
+
+	/// <summary>Flat distance squared from <paramref name="point"/> to the footprint, 0 inside.</summary>
+	public float FlatSqrDistance(Vector3 point)
+	{
+		RefreshCache();
+		Vector3 p = _worldToLocal.MultiplyPoint3x4(point) - _center, half = _size * 0.5f;
+		var near = new Vector3(Mathf.Clamp(p.x, -half.x, half.x), p.y, Mathf.Clamp(p.z, -half.z, half.z));
+		Vector3 to = transform.TransformVector(p - near);
+		return to.x * to.x + to.z * to.z;
+	}
+
 	/// <summary>Footprint corner 0–3 of the box in the world (at its centre height).</summary>
 	public Vector3 Corner(int index) => transform.TransformPoint(_center + new Vector3(
 		(index & 1) == 0 ? -_size.x * 0.5f : _size.x * 0.5f, 0f, (index & 2) == 0 ? -_size.z * 0.5f : _size.z * 0.5f));
