@@ -1,8 +1,8 @@
 # Liquidators (probe)
 
 Human enemies with tactics (T-013, `Docs/tasks/T-013.md`): few of them, but they take cover, peek out to shoot in short bursts, take
-turns, flank and throw grenades at a player who camps. Three roles (rifleman, gunner, sniper), only in an experimental scene outside the campaign
-and survival; the player's own crouching and a real level wait for the results of the probe.
+turns, flank and throw grenades at a player who camps. Three roles (rifleman, gunner, sniper): an experimental scene outside the campaign and
+the campaign level «Пит-стоп» (`Docs/LiquidatorLevelFeature.md`); the player ducks behind low covers too (`Docs/CrouchFeature.md`).
 
 ## Build and play
 
@@ -39,6 +39,8 @@ and survival; the player's own crouching and a real level wait for the results o
 - Config `LiquidatorConfig : MobConfig` (`_Data/Mobs/Liquidator.asset`): gun `LiquidatorAR` (copy of the ally's AR, 7 damage), 2 grenades of the
   grenadier, ranges (alert 22, fire 18, preferred 11, too close 5), cover wait, run/peek speed, burst 3–5, aim time, `MaxShooters` = 2, camp
   time before a grenade, flank interval.
+- **Posts by stage**: `LiquidatorPost._stage` (default = at once), `_until` (after a checkpoint respawn only squads still needed appear), `_alerted` (comes already
+  fighting). They stand still during dialogues and story scenes. Shooter tokens are recounted every frame, so a dead shooter frees his.
 - **Squad**: all wake up together when the player comes within the alert range or one of them is hit. Callouts in the log line («Ликвидатор: «…»», throttled).
 - **States** Idle → Move → Cover ⇄ Peek, Throw, Stand (rushed). Cover: an exposure check every 0.25 s (seen 0.4 s or the player too close → find another cover),
   a reload (see Roles), a grenade when the player stays in one place (`CampTime`), a flank when allowed (a cover ≥ 50° round from the

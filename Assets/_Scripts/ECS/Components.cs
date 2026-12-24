@@ -489,6 +489,17 @@ public struct IntroComponent
 }
 #endregion
 
+/// <summary>Singleton while a scene is played inside the level (WheelStorySystem, LevelSceneSystem), world.IsStoryScene().</summary>
+public struct StorySceneComponent
+{
+}
+
+/// <summary>Singleton on levels with LevelScenes: the stages whose scene is over (SceneOverCondition).</summary>
+public struct LevelScenesComponent
+{
+	public HashSet<DifficultyLevel> Done;
+}
+
 /// <summary>Singleton while the player has no gun yet (LevelConfig.StartUnarmed): UnarmedSystem, world.IsUnarmed().</summary>
 public struct UnarmedComponent
 {

@@ -42,7 +42,7 @@ namespace Crowds.EditorTools
 		};
 		private static readonly Vector2[] Blocks = { new(-18f, -12f), new(-19f, 13f), new(-36f, -12f), new(-37f, 12f),
 			new(-45f, -7f), new(-45f, 7f) }; // the last two: far spots for the sniper
-		private static readonly Vector3 BlockSize = new(0.8f, 1.3f, 3f); // across the line of fire
+		internal static readonly Vector3 BlockSize = new(0.8f, 1.3f, 3f); // across the line of fire
 		// Riflemen pair up with the nearest one: two on each side.
 		private static readonly (string config, float x, float z)[] Posts =
 		{
@@ -124,7 +124,7 @@ namespace Crowds.EditorTools
 		}
 
 		// Cover spots on all four sides of a box obstacle (local centre/size), CoverOut beyond its face, every ~CoverStep.
-		private static void CoverAround(Transform parent, Transform t, Vector3 center, Vector3 size)
+		internal static void CoverAround(Transform parent, Transform t, Vector3 center, Vector3 size)
 		{
 			Vector3 half = Vector3.Scale(size, t.lossyScale) * 0.5f;
 			Vector3 worldCenter = t.TransformPoint(center);

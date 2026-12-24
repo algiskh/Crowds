@@ -14,7 +14,7 @@ namespace ECS
 				return;
 
 			// No gun yet: the player looks where they walk (UnarmedSystem, IntroSystem).
-			if (world.IsUnarmed() || world.IsDialogueActive())
+			if (world.IsUnarmed() || world.IsDialogueActive() || world.IsStoryScene())
 				return;
 
 			ref var camera = ref world.GetAsSingleton<CameraComponent>().Value;

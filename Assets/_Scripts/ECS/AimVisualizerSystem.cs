@@ -60,7 +60,7 @@ namespace ECS
 			// so death alone must also give the cursor back and hide the crosshair.
 			bool playerDown = world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive;
 			bool unarmed = world.IsUnarmed(); // intro level: nothing to aim yet
-			bool talking = world.IsDialogueActive();
+			bool talking = world.IsDialogueActive() || world.IsStoryScene();
 			if (pauseState.IsPaused || playerDown || unarmed || talking)
 			{
 				// Don't draw the crosshair over the pause/fail menus; SetAim shows it again on resume.

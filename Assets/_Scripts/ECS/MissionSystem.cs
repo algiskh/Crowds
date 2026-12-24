@@ -80,7 +80,7 @@ namespace ECS
 				_shots = shots;
 			}
 			mission.DialoguePending = _dialogue != null && !_asBark;
-			bool clean = world.IsDialogueActive() || (world.TryGetAsSingleton<IntroComponent>(out var intro) &&
+			bool clean = world.IsDialogueActive() || world.IsStoryScene() || (world.TryGetAsSingleton<IntroComponent>(out var intro) &&
 			             intro.Phase is IntroPhase.FlyIn or IntroPhase.Talk or IntroPhase.Lookout);
 			if (clean != _bannerHidden)
 			{

@@ -56,7 +56,7 @@ namespace ECS
 				return;
 
 			var world = systems.GetWorld();
-			if (world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive)
+			if (world.IsStoryScene() || world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive)
 			{
 				_view.SetVisible(false);
 				return;

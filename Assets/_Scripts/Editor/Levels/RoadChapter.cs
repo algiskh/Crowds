@@ -35,7 +35,7 @@ namespace Crowds.EditorTools
 			Primitive(PrimitiveType.Cube, name, root, mat, at, Quaternion.identity, size);
 
 		// A prefab as a picture: without physics, navigation and the mob's brain.
-		private static Transform Visual(string path, Transform parent, Vector3 p, float yaw = 0f)
+		internal static Transform Visual(string path, Transform parent, Vector3 p, float yaw = 0f)
 		{
 			var go = Object.Instantiate(Get<GameObject>(path), parent);
 			go.name = System.IO.Path.GetFileNameWithoutExtension(path);
@@ -533,7 +533,7 @@ namespace Crowds.EditorTools
 
 		// The body and the two axles as objects of their own: ConvoyTraffic sways the first and rolls the others. Three meshes for each
 		// kind of vehicle. stack = a tall exhaust pipe behind the cab, made here; otherwise the pipe is under the rear bumper.
-		private static (Transform body, Transform front, Transform rear, float radius, Vector3 pipe) OnSprings(Transform car, bool stack)
+		internal static (Transform body, Transform front, Transform rear, float radius, Vector3 pipe) OnSprings(Transform car, bool stack)
 		{
 			var filter = car.GetComponentInChildren<MeshFilter>();
 			var renderer = filter.GetComponent<MeshRenderer>();

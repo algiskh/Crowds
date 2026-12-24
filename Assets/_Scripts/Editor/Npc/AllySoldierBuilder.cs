@@ -45,6 +45,10 @@ namespace Crowds.EditorTools
 
 		private enum Kind { Loop, Once, Fall }
 
+		/// <summary>A clip set up by Build Ally Soldier, by its file name; null = not built.</summary>
+		internal static AnimationClip ReadyClip(string file) => AssetDatabase.LoadAllAssetsAtPath($"{ClipFolder}/{file}.fbx").OfType<AnimationClip>()
+			.FirstOrDefault(c => c.name == "Ally_" + file.Replace("SoldierUCP@", ""));
+
 		// File (without .fbx) → how it is imported.
 		private static readonly (string file, Kind kind)[] Files =
 		{

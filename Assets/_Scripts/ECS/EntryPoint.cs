@@ -772,6 +772,7 @@ namespace ECS
 				.Add(new FollowSystem())
 				.Add(new DialogueSystem()) // dialogue lines at the bottom of the screen; locks the player's input
 				.Add(new IntroSystem()) // story intro (winter level): camera, unarmed walk, cutscene, blizzard, own ending
+				.Add(new WheelStorySystem()) // "Пит-стоп": the opening and the end played inside the level, Jody at the wheel
 				.Add(new UnarmedSystem()) // empty hands until the first weapon (LevelConfig.StartUnarmed): walking pace, no weapon panel
 				.Add(new LookAtCameraSystem())
 				.Add(new LookAtCursorSystem())

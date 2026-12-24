@@ -10,6 +10,7 @@ namespace ECS
 	/// Liquidators (T-013 probe): few human enemies that fight from cover. Each one is a mob spawned from a
 	/// <see cref="LiquidatorPost"/> (MobSpawnSystem.CreateMob: health bar, bullets, auto-aim, kills, loot), but without the
 	/// zombie pathfinding — this system moves its NavMeshAgent:
+	/// Squads appear with their stages (<see cref="LiquidatorPost.Stage"/>); during a dialogue or a story scene they stand still.
 	///  • Idle  — at the post until one of them notices the player (AlertRange, or a hit); then the whole squad wakes.
 	///  • Move  — runs to a claimed <see cref="LiquidatorCover"/> spot the player can't see, facing the player (strafe).
 	///  • Cover — crouched, waits CoverWait, reloads; a cover the player can see (flanked) or a player too close → another one.
@@ -25,11 +26,14 @@ namespace ECS
 	/// Death: DamageSystem calls <see cref="Die"/> instead of pooling — the body stays. Registered after AllySystem,
 	/// before DamageSystem. Contact damage is off for them (CollisionSystem, AllySystem). See Docs/LiquidatorFeature.md.
 	/// </summary>
-	public sealed class LiquidatorSystem : IEcsRunSystem
+	public sealed class LiquidatorSystem : IEcsInitSystem, IEcsRunSystem
 	{
 		private const float SightHeight = 1.3f;    // standing chest / gun
 		private const float CrouchSight = 0.9f;    // a crouched head
-		private const float PlayerChest = 1.2f;
+		private const float PlayerChest = 1.2f, PlayerLow = 0.7f, PlayerOverCover = 1.5f; // PlayerCrouchSystem: down / up at a low cover
+		private const float RadioRange = 26f, RadioQuiet = 6f;
+		private static readonly Vector2 RadioEvery = new(7f, 13f);
+		private const string RadioSound = "liquidator_radio";
 		private const float ArriveDistance = 0.4f;
 		private const float ExposedLimit = 0.4f;   // seconds a cover may be visible before he leaves it
 		private const float CheckInterval = 0.25f;
@@ -81,19 +85,35 @@ namespace ECS
 		private readonly List<int> _singles = new();
 		private Vector3 _lastPlayerPos, _playerVelocity;
 		private float _lastSniperShot;
-		private bool _spawned, _frozen, _aware;
+		private readonly List<LiquidatorPost> _posts = new(); // still to come
+		private DifficultyLevel? _stage;
+		private bool _restored, _frozen, _aware;
+		private static float _chest = PlayerChest;
+		private float _radioTimer = 2f;
 		private Vector3 _campAnchor;
 		private float _campTime, _flankTimer, _grenadeTimer, _calloutTimer;
 		private int _shooters, _deathsSeen;
 
+		public void Init(IEcsSystems systems)
+		{
+			_restored = CheckpointSession.Restoring != null; // cleared by CheckpointSystem before the first Run gets here
+			Stats = default;
+			Stats.SniperMinInterval = Stats.SniperMinRange = float.MaxValue;
+			_lastSniperShot = float.NegativeInfinity;
+			_covers.AddRange(Object.FindObjectsByType<LiquidatorCover>(FindObjectsSortMode.InstanceID));
+			foreach (var cover in _covers)
+				cover.Owner = -1;
+			_posts.AddRange(Object.FindObjectsByType<LiquidatorPost>(FindObjectsSortMode.InstanceID));
+		}
+
 		public void Run(IEcsSystems systems)
 		{
 			var world = systems.GetWorld();
-			if (!_spawned)
+			if (_posts.Count > 0 && world.TryGetAsSingleton<PlayerComponent>(out var first) && first.Value != null &&
+			    world.TryGetAsSingleton<DifficultyComponent>(out var difficulty) && difficulty.Stage != null && difficulty.Stage.DifficultyLevel != _stage)
 			{
-				if (!world.TryGetAsSingleton<PlayerComponent>(out var first) || first.Value == null)
-					return;
-				Spawn(world);
+				_stage = difficulty.Stage.DifficultyLevel;
+				Spawn(world, difficulty.Stage.DifficultyLevel);
 			}
 			var filter = world.Filter<LiquidatorComponent>().Inc<MobComponent>().Inc<HealthComponent>().End();
 			if (filter.GetEntitiesCount() == 0)
@@ -115,8 +135,21 @@ namespace ECS
 			bool playerDown = world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive;
 			var healthPool = world.GetPool<HealthComponent>();
 
+			_chest = !world.TryGetAsSingleton<CrouchComponent>(out var crouch) || crouch.Cover == null ? PlayerChest
+				: crouch.Low > 0.5f ? PlayerLow : PlayerOverCover;
+
+			bool talking = world.IsDialogueActive() || world.IsStoryScene();
+			if (!talking && !playerDown)
+				Radio(filter, pool, playerPos, dt);
+
+			// Counted anew: one who died while shooting never gave his turn back.
+			_shooters = 0;
+			foreach (int e in filter)
+				if (pool.Get(e).HasToken && healthPool.Get(e).CurrentHealth > 0f)
+					_shooters++;
+
 			TrackPlayer(playerPos, dt);
-			if (!_aware)
+			if (!_aware && !talking)
 				foreach (int e in filter)
 				{
 					ref var l = ref pool.Get(e);
@@ -163,7 +196,7 @@ namespace ECS
 						l.Magazine = l.Config.Gun.MagazineCapacity;
 				}
 
-				if (!_aware || playerDown)
+				if (!_aware || playerDown || talking)
 				{
 					if (l.HasToken)
 						Release(ref l);
@@ -188,20 +221,20 @@ namespace ECS
 
 		// ------------------------------------------------------------------ spawn / death
 
-		private void Spawn(EcsWorld world)
+		private void Spawn(EcsWorld world, DifficultyLevel stage)
 		{
-			_spawned = true;
-			Stats = default;
-			Stats.SniperMinInterval = Stats.SniperMinRange = float.MaxValue;
-			_lastSniperShot = float.NegativeInfinity;
-			_covers.Clear();
-			_covers.AddRange(Object.FindObjectsByType<LiquidatorCover>(FindObjectsSortMode.InstanceID));
-			foreach (var cover in _covers)
-				cover.Owner = -1;
-
+			bool squadLeft = world.Filter<LiquidatorComponent>().Inc<MobComponent>().End().GetEntitiesCount() > 0;
+			bool alerted = false;
+			int spawned = 0;
 			int mobOnly = NavMesh.GetAreaFromName("MobOnly");
-			foreach (var post in Object.FindObjectsByType<LiquidatorPost>(FindObjectsSortMode.InstanceID))
+			for (int i = _posts.Count - 1; i >= 0; i--)
 			{
+				var post = _posts[i];
+				if (post.Stage > stage)
+					continue;
+				_posts.RemoveAt(i);
+				if (_restored && !post.IsNeededAt(stage))
+					continue; // dead before the checkpoint
 				var config = post.Config;
 				if (config == null || config.Prefab == null || config.Gun == null)
 				{
@@ -246,10 +279,15 @@ namespace ECS
 				l.LastHealth = config.Health;
 				l.Timer = Random.Range(0f, 0.4f); // they don't all react on the same frame
 				Stats.Spawned++;
+				spawned++;
+				alerted |= post.Alerted;
 			}
+			_restored = false;
+			if (spawned == 0)
+				return;
+			_aware = alerted || squadLeft && _aware; // a new squad doesn't know what happened to the last one
 			PairUp(world);
-			if (Stats.Spawned > 0)
-				Debug.Log($"[Liquidator] {Stats.Spawned} spawned, {_covers.Count} cover spots.");
+			Debug.Log($"[Liquidator] {stage}: {spawned} spawned, {_covers.Count} cover spots.");
 		}
 
 		/// <summary>DamageSystem, instead of pooling the mob: falls, the body stays, the cover is free again.</summary>
@@ -890,7 +928,7 @@ namespace ECS
 		/// <summary>The blocker between him and the player that is nearest to the player.</summary>
 		private static BulletBlocker FindShelter(Vector3 from, Vector3 playerPos)
 		{
-			Vector3 a = from + Vector3.up * SightHeight, b = playerPos + Vector3.up * PlayerChest;
+			Vector3 a = from + Vector3.up * SightHeight, b = playerPos + Vector3.up * _chest;
 			BulletBlocker best = null;
 			float bestSqr = -1f;
 			var blockers = BulletBlocker.Active;
@@ -1395,10 +1433,10 @@ namespace ECS
 
 		/// <summary>A crouched head at <paramref name="spot"/> is hidden from the player by a bullet blocker.</summary>
 		private static bool Safe(Vector3 spot, Vector3 playerPos) =>
-			Blocked(spot + Vector3.up * CrouchSight, playerPos + Vector3.up * PlayerChest);
+			Blocked(spot + Vector3.up * CrouchSight, playerPos + Vector3.up * _chest);
 
 		private static bool HasSight(Vector3 from, Vector3 playerPos) =>
-			!Blocked(from + Vector3.up * SightHeight, playerPos + Vector3.up * PlayerChest);
+			!Blocked(from + Vector3.up * SightHeight, playerPos + Vector3.up * _chest);
 
 		/// <summary>Sight with <paramref name="room"/> metres to spare on both sides.</summary>
 		private static bool ClearSight(Vector3 from, Vector3 playerPos, float room)
@@ -1448,6 +1486,36 @@ namespace ECS
 		{
 			if (agent.enabled && agent.isOnNavMesh && agent.hasPath)
 				agent.ResetPath();
+		}
+
+		// A squad nearby that isn't in a fight is heard before it is seen: the radio clicks and mutters.
+		private void Radio(EcsFilter filter, EcsPool<LiquidatorComponent> pool, Vector3 playerPos, float dt)
+		{
+			_radioTimer -= dt;
+			if (_radioTimer > 0f)
+				return;
+			_radioTimer = 1f;
+			float best = RadioRange * RadioRange;
+			Vector3 at = default;
+			bool found = false;
+			foreach (int e in filter)
+			{
+				ref var l = ref pool.Get(e);
+				if (l.View == null)
+					continue;
+				if (_aware && l.LastShot > 0f && Time.time - l.LastShot < RadioQuiet)
+					return;
+				float sqr = FlatSqr(l.View.transform.position, playerPos);
+				if (sqr >= best)
+					continue;
+				best = sqr;
+				at = l.View.transform.position;
+				found = true;
+			}
+			if (!found || _sounds.Value == null || _sfx.Value == null || !_sounds.Value.TryGetClip(RadioSound, out var clip))
+				return;
+			_radioTimer = Random.Range(RadioEvery.x, RadioEvery.y);
+			_sfx.Value.Play(RadioSound, clip, at + Vector3.up * 1.5f);
 		}
 
 		private void PlaySound(string id, Vector3 position)
