@@ -28,7 +28,9 @@ the campaign level «Пит-стоп» (`Docs/LiquidatorLevelFeature.md`); the p
 - **Radio**: a squad within 26 m that isn't fighting is heard every 7–13 s (`LiquidatorSystem.Radio`, sound id `liquidator_radio`; silent until S-32 of `Docs/SoundPlan.html` arrives).
 - **For cutscenes**, imported on this skeleton (`Liq_*` clips): Button Pushing, Working On Device, Run And Throw Grenade, Driving, the Shooter
   Pack walks and `walking to dying`. All clips at a glance: **Debug ▸ Render Liquidator Sheet** → `Temp/Previews/Cutscene_Actors_Liquidator.png`.
-- Unused so far: sprints, jumps, turns.
+- **Flight in a scene**: `Sprint` state (`sprint forward`), `Liquidator.SetSprint`; the arms' layer fades out, so the whole body moves by one clip. The lookout of «Пит-стоп».
+- Unused so far: the other sprints, jumps, turns.
+- `Liquidator.controller` is rebuilt over the old file: its guid must stay, actors standing in the levels reference it.
 
 ## How it works
 
@@ -36,6 +38,7 @@ the campaign level «Пит-стоп» (`Docs/LiquidatorLevelFeature.md`); the p
   (right after `AllySystem`) spawns them from `LiquidatorPost` markers, takes away mob steering (`PathRecalculation`, modifiers, move speed 0) and
   drives the `NavMeshAgent` itself; `LiquidatorComponent` holds the state. Contact damage, ally melee, escort attacks and corpse eating skip them.
 - Death goes through a hook at the top of the death branch of `DamageSystem` (`LiquidatorSystem.Die`): the body stays, it is never pooled.
+- Tracers are red like the zombie gunner's (`GunConfig._bulletColor` of the three guns, set by **Build Liquidator**). The last of a squad drops a perk card (`Docs/PerkFeature.md`).
 - Config `LiquidatorConfig : MobConfig` (`_Data/Mobs/Liquidator.asset`): gun `LiquidatorAR` (copy of the ally's AR, 7 damage), 2 grenades of the
   grenadier, ranges (alert 22, fire 18, preferred 11, too close 5), cover wait, run/peek speed, burst 3–5, aim time, `MaxShooters` = 2, camp
   time before a grenade, flank interval.
@@ -67,7 +70,13 @@ all of them (tint white); the accessories tell them apart, the gunner is also 12
 
 - The plates are laid over the body mesh by rays in the bind pose, so a new body model only needs a rebuild.
 - Vests are skinned (weights of the nearest trunk vertices); pouches, box and bottle move as rigid pieces; limb plates hang on one bone in the
-  same mesh. One extra renderer per fighter, one shared palette material `Liquidator_Gear` (two-sided: the plates have no inner side).
+  same mesh. Their meshes and the palette material `Liquidator_Gear` are only sources for the bake below.
+- **Baked** (`LiquidatorBaker`, last step of each prefab; assets in `Assets/Model/Liquidator/Baked`): body + accessories + the role's gun = one skinned mesh, one
+  renderer, one material (6.3–9.2k tris); all three roles share `Liquidator_Atlas` (flat colours of the gear and guns sit in free cells of the suit's texture) and
+  `Liquidator_Baked` / `_Night`. The gun is glued to the right hand's bone, its emptied `WeaponModel` stays there for the muzzle and the left hand
+  (`PlayerAnimator._heldModel`: `GunConfig.Model` is not instantiated); the magazine is a bone, scaled to zero while reloading (`WeaponModel._magazinesAreBones`).
+  A new gun or accessory = change it and run **Build Liquidator**. Not a crowd texture (VAT): layered arms, IK and the aimed barrel need live bones, and there
+  are at most six of them. The actors standing in «Перекличка» are older copies in separate parts until that level is rebuilt.
 - Look at them: **Debug ▸ Render Liquidator Gear** → `Temp/Previews/LiquidatorGear.png` (walk, crouch, fall × four views).
 
 | | Rifleman (`Liquidator`) | Gunner (`LiquidatorGunner`) | Sniper (`LiquidatorSniper`) |

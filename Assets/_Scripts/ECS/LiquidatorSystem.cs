@@ -271,6 +271,7 @@ namespace ECS
 				ref var l = ref world.GetPool<LiquidatorComponent>().Add(entity);
 				l.View = view;
 				l.Config = config;
+				l.Squad = post.Stage;
 				l.State = LiquidatorState.Idle;
 				l.Cover = null;
 				l.Goal = pos;
@@ -305,6 +306,12 @@ namespace ECS
 			if (l.View.TryGetComponent<Mob>(out var mob))
 				mob.ValueBar?.SetVisible(false);
 			Stats.Deaths++;
+			var pool = world.GetPool<LiquidatorComponent>();
+			var health = world.GetPool<HealthComponent>();
+			foreach (int e in world.Filter<LiquidatorComponent>().Inc<MobComponent>().Inc<HealthComponent>().End())
+				if (e != entity && pool.Get(e).Squad == l.Squad && health.Get(e).CurrentHealth > 0f)
+					return;
+			world.CreateSimpleEntity<SquadFallenComponent>().Position = l.View.transform.position;
 		}
 
 		// ------------------------------------------------------------------ squad

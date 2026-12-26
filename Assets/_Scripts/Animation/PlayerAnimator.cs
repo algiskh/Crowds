@@ -98,6 +98,10 @@ public class PlayerAnimator : MonoBehaviour
 	[Tooltip("World scale of the gun model (bone scale is compensated, Mixamo bones are often 0.01).")]
 	[SerializeField, Min(0.01f)] private float _weaponScale = 1f;
 	[BoxGroup("Weapon models")]
+	[Tooltip("The one gun this body always holds, already on the hand bone (its mesh may be baked into the body). " +
+	         "Set = GunConfig.Model is never instantiated.")]
+	[SerializeField] private WeaponModel _heldModel;
+	[BoxGroup("Weapon models")]
 	[Tooltip("Optional left-hand IK on the same body: receives the current gun model as its target.")]
 	[SerializeField] private WeaponHandIK _leftHandIK;
 
@@ -497,6 +501,8 @@ public class PlayerAnimator : MonoBehaviour
 
 	private WeaponModel GetOrCreateModel(GunConfig gun)
 	{
+		if (_heldModel != null)
+			return _heldModel;
 		if (gun.Model == null || _weaponBone == null)
 			return null;
 		if (_gunModels.TryGetValue(gun, out var model) && model != null)

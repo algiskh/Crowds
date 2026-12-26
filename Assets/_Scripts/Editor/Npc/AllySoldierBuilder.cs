@@ -40,7 +40,7 @@ namespace Crowds.EditorTools
 		};
 
 		private const float TargetHeight = 2f;      // = the player's body
-		private const float RunClipSpeed = 3.45f;   // m/s of "rifle run" at that height
+		internal const float RunClipSpeed = 3.45f;   // m/s of "rifle run" at that height
 		private const string RightHandBone = "mixamorig:RightHand";
 
 		private enum Kind { Loop, Once, Fall }

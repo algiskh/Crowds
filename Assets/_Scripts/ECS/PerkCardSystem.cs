@@ -9,6 +9,8 @@ namespace ECS
 	/// <see cref="LootType.PerkCard"/>: from the mob whose kill reaches a random share of the wave's quota
 	/// (<see cref="PerkConfigHolder.CardQuotaShare"/>), or earlier from a destroyed crate / dumpster
 	/// (<see cref="PerkConfigHolder.CardBreakableChance"/>). Picking it up asks <see cref="PerkSystem"/> for an offer.
+	/// A squad of liquidators is a wave too, though its stage has no quota: the last of the squad drops the card
+	/// (<see cref="SquadFallenComponent"/>), whatever the stage.
 	/// The card is an extra request (source Quest: it never despawns), the mob / crate keeps its own drop.
 	/// Never on survival / Infinite Scroll (they get perks on every stage change) and not on levels that turn it off.
 	/// Registered after BreakableSystem, before LootSystem (it reads this frame's loot requests).
@@ -48,6 +50,14 @@ namespace ECS
 			if (!_enabled)
 				return;
 			var world = systems.GetWorld();
+			var fallen = world.GetPool<SquadFallenComponent>();
+			foreach (int entity in world.Filter<SquadFallenComponent>().End())
+			{
+				var at = fallen.Get(entity).Position;
+				world.DelEntity(entity);
+				Drop(world, at);
+				Debug.Log($"[PerkCard] A squad is down: a card at {at}.");
+			}
 			if (!world.TryGetAsSingleton<DifficultyComponent>(out var difficulty))
 				return;
 			if (difficulty.Stage != _lastStage)
@@ -80,11 +90,16 @@ namespace ECS
 				return;
 
 			_pending = false;
+			Drop(world, dropAt.Value);
+		}
+
+		private static void Drop(EcsWorld world, Vector3 at)
+		{
 			ref var card = ref world.CreateSimpleEntity<RequestLootSpawn>();
 			card.Source = RequestSpawnSource.Quest;
 			card.SourceEntity = -1;
 			card.PossibleLoots = CardTable;
-			card.Position = dropAt.Value + new Vector3(0.6f, 0f, 0.4f); // beside the mob's own drop
+			card.Position = at + new Vector3(0.6f, 0f, 0.4f); // beside the mob's own drop
 		}
 
 		private void StartStage(DifficultyStage stage)

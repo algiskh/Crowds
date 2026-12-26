@@ -22,6 +22,9 @@ public class WeaponModel : MonoBehaviour
 	[BoxGroup("Parts"), Tooltip("Externally visible magazine(s): hidden while reloading (player). Empty = nothing to hide.")]
 	[SerializeField] private GameObject[] _magazines;
 
+	[BoxGroup("Parts"), Tooltip("The magazines are bones of a baked mesh: hidden by scaling to zero instead of switching the object off.")]
+	[SerializeField] private bool _magazinesAreBones;
+
 	[BoxGroup("Effects"), Tooltip("EffectsHolder id spawned at the muzzle on every shot. Empty = no flash.")]
 	[SerializeField] private string _muzzleEffectId = "muzzle_flash";
 
@@ -39,7 +42,13 @@ public class WeaponModel : MonoBehaviour
 			return;
 		_magazineVisible = visible;
 		foreach (var magazine in _magazines)
-			if (magazine != null)
+		{
+			if (magazine == null)
+				continue;
+			if (_magazinesAreBones)
+				magazine.transform.localScale = visible ? Vector3.one : Vector3.zero;
+			else
 				magazine.SetActive(visible);
+		}
 	}
 }

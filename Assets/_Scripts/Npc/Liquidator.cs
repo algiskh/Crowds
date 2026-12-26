@@ -14,6 +14,7 @@ public sealed class Liquidator : MonoBehaviour
 	public const string CrouchParam = "Crouch";
 	public const string LowReadyParam = "LowReady";
 	public const string DeathVariantParam = "DeathVariant";
+	public const string SprintParam = "Sprint";
 
 	// States Death_0 … Death_5 of the controller.
 	private const int HeadshotFront = 0, FromBack = 1, FromFront = 2, FromRight = 3, HeadshotBack = 4, Crouched = 5;
@@ -22,9 +23,11 @@ public sealed class Liquidator : MonoBehaviour
 	private static readonly int Crouch = Animator.StringToHash(CrouchParam);
 	private static readonly int LowReady = Animator.StringToHash(LowReadyParam);
 	private static readonly int DeathVariant = Animator.StringToHash(DeathVariantParam);
+	private static readonly int Sprint = Animator.StringToHash(SprintParam);
 
 	private const float StandHeight = 2f, CrouchHeight = 1.15f;
 	private const float DuckBend = 32f;
+	private const float PeerLean = 16f, PeerYaw = 38f;
 	private const float LaserWidth = 0.03f, LaserLockedWidth = 0.08f;
 
 	[BoxGroup("Parts"), Required]
@@ -50,7 +53,8 @@ public sealed class Liquidator : MonoBehaviour
 	private float _duck; // 0..1, bent forward while crouched
 	private int _upperLayer = -1;
 	private float _upperWeight = 1f;
-	private bool _hasCrouch, _hasLowReady, _down;
+	private bool _hasCrouch, _hasLowReady, _hasSprint, _down, _sprinting;
+	private float _peer, _peerYaw; // a scene: leans to the fence and turns the head
 
 	public PlayerAnimator Body => _body;
 	public NavMeshAgent Agent => _agent;
@@ -62,12 +66,14 @@ public sealed class Liquidator : MonoBehaviour
 		_upperLayer = _animator.GetLayerIndex(PlayerAnimator.UpperBodyLayer);
 		_hasCrouch = HasParam(CrouchParam);
 		_hasLowReady = HasParam(LowReadyParam);
+		_hasSprint = HasParam(SprintParam);
 		_body.SetDead(false);
 		_body.SetWeapon(gun);
 		if (_hasLowReady)
 			_animator.SetBool(LowReady, false);
 		if (_hasCrouch)
 			_animator.SetBool(Crouch, false);
+		SetSprint(false);
 		_upperWeight = 1f;
 		if (_upperLayer >= 0)
 			_animator.SetLayerWeight(_upperLayer, 1f);
@@ -75,6 +81,7 @@ public sealed class Liquidator : MonoBehaviour
 		HideLaser();
 		_down = false;
 		_duck = 0f;
+		_peer = 0f;
 		_spine = _animator.GetBoneTransform(HumanBodyBones.Spine);
 		_neck = _animator.GetBoneTransform(HumanBodyBones.Neck);
 		LightVisor(NightLighting.Active);
@@ -97,7 +104,15 @@ public sealed class Liquidator : MonoBehaviour
 	// After PlayerAnimator bent the spine. The crouch clip keeps the back straight and the head high: from above it reads as standing.
 	private void LateUpdate()
 	{
-		if (_duck <= 0f || _spine == null)
+		if (_spine == null)
+			return;
+		if (_peer > 0f)
+		{
+			_spine.rotation = Quaternion.AngleAxis(PeerYaw * 0.35f * _peer * _peerYaw, Vector3.up) * Quaternion.AngleAxis(PeerLean * _peer, transform.right) * _spine.rotation;
+			if (_neck != null)
+				_neck.rotation = Quaternion.AngleAxis(PeerYaw * _peer * _peerYaw, Vector3.up) * _neck.rotation;
+		}
+		if (_duck <= 0f)
 			return;
 		_spine.rotation = Quaternion.AngleAxis(DuckBend * _duck, transform.right) * _spine.rotation;
 		if (_neck != null)
@@ -125,9 +140,31 @@ public sealed class Liquidator : MonoBehaviour
 			_animator.SetBool(Crouch, down);
 		SetColliderHeight(down ? CrouchHeight : StandHeight);
 
-		_upperWeight = Mathf.MoveTowards(_upperWeight, down && !reloading && !throwing ? 0f : 1f, _layerFade * Time.deltaTime);
+		_upperWeight = Mathf.MoveTowards(_upperWeight, (down || _sprinting) && !reloading && !throwing ? 0f : 1f, _layerFade * Time.deltaTime);
 		if (_upperLayer >= 0)
 			_animator.SetLayerWeight(_upperLayer, _upperWeight);
+	}
+
+	/// <summary>In a scene: the gun lowered (LiquidatorSystem never asks for it).</summary>
+	public void SetCalm(bool calm)
+	{
+		if (_hasLowReady)
+			_animator.SetBool(LowReady, calm);
+	}
+
+	/// <summary>In a scene: runs for his life, arms and legs from one clip, the gun swings along. SetPose still gives the speed.</summary>
+	public void SetSprint(bool sprint)
+	{
+		_sprinting = sprint && _hasSprint;
+		if (_hasSprint)
+			_animator.SetBool(Sprint, sprint);
+	}
+
+	/// <summary>In a scene: leans forward and looks for something far away. <paramref name="amount"/> 0..1, <paramref name="side"/> −1..1 = where the head is turned.</summary>
+	public void Peer(float amount, float side)
+	{
+		_peer = amount;
+		_peerYaw = side;
 	}
 
 	public void Throw() => _body.TriggerThrow();

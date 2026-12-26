@@ -14,8 +14,10 @@ namespace Crowds.EditorTools
 	///  2. Assets/_Animations/Npc/Liquidator.controller — a copy of AllySoldier.controller with its own legs: walk and run in
 	///     eight directions (Pro Rifle Pack), Crouch, six deaths; the arms (aim, fire, reload, hit) stay the soldier's + Throw.
 	///  3. Assets/_Data/Weapons/LiquidatorAR.asset — a copy of AllyAR, weaker and slower bullets (made once, then yours).
+	///     + Sprint, a flight for the scenes.
 	///  4. Assets/_Prefabs/Npc/Liquidator.prefab — the soldier's parts (AllySoldierBuilder.Assemble) without AllySoldier/indicator
 	///     + Mob (capsule collider on the gunner's layer, the gunner's health bar) + Liquidator view.
+	///     Body, accessories and gun are baked into one skinned mesh (LiquidatorBaker).
 	///  5. Assets/_Data/Mobs/Liquidator.asset — LiquidatorConfig (health, loot of the gunner, keep the body).
 	/// The gunner and the sniper (T-024) are the same body with their own gun, prefab, config and MobConfig.Tint until the
 	/// accessories (M-02) are made: LiquidatorGunner (LiquidatorMG), LiquidatorSniper (LiquidatorRifle, laser = a LineRenderer).
@@ -60,6 +62,7 @@ namespace Crowds.EditorTools
 			("backward", 0f, -1f), ("backward left", -1f, -1f), ("left", -1f, 0f), ("forward left", -1f, 1f),
 		};
 		private const float CrouchSpeed = 2.15f;
+		private const float SprintSpeed = 7.25f * 2f / 1.8f; // "sprint forward", the same measure as RunSpeed
 		private const string CrouchClip = RiflePack + "idle crouching.fbx";
 		// In the order of Liquidator's death variants.
 		private static readonly string[] Deaths =
@@ -88,7 +91,6 @@ namespace Crowds.EditorTools
 				return;
 			// 7 damage: the player has 100, a whole burst hurts, one shot doesn't. 22 m/s: visible tracers, a step aside dodges them.
 			var gun = SetupGun(AllyGunPath, GunPath, "LiquidatorAR", 7f, 22f, 0.13f, 0.9f, 1.5f);
-			var prefab = BuildPrefab(controller, avatar, PrefabPath, "Liquidator", LiquidatorRole.Rifleman);
 			var mg = SetupGun(MachineGunPath, GunnerGunPath, "LiquidatorMG", 6f, 24f, 0.1f, 0.93f, 1.4f);
 			// After every hit the player is untouchable for 0.4 s (a rule for crowds of zombies): it would swallow most of a burst.
 			foreach (var one in new[] { gun, mg, AssetDatabase.LoadAssetAtPath<GunConfig>(SniperGunPath) })
@@ -97,6 +99,7 @@ namespace Crowds.EditorTools
 					continue;
 				var oneSo = new SerializedObject(one);
 				oneSo.FindProperty("_ignoresInvulnerability").boolValue = true;
+				oneSo.FindProperty("_bulletColor").colorValue = new Color(1f, 0.1f, 0.1f, 1f); // red tracers like the zombie gunner's: whatever is red flies at the player
 				oneSo.ApplyModifiedPropertiesWithoutUndo();
 			}
 			if (mg != null)
@@ -105,11 +108,17 @@ namespace Crowds.EditorTools
 				mgSo.FindProperty("_fireSoundId").stringValue = CombatSoundSetup.MachineGunShot;
 				mgSo.ApplyModifiedPropertiesWithoutUndo();
 			}
-			var gunner = BuildPrefab(controller, avatar, GunnerLiquidatorPrefabPath, "LiquidatorGunner", LiquidatorRole.Gunner);
 			// The damage is LiquidatorConfig.DamageShare of the player's health, not the gun's.
 			var rifle = SetupGun(RiflePath, SniperGunPath, "LiquidatorRifle", 80f, 80f, 0.7f, 1f, 1f);
-			var sniper = BuildPrefab(controller, avatar, SniperPrefabPath, "LiquidatorSniper", LiquidatorRole.Sniper);
-			if (prefab == null || gun == null || gunner == null || mg == null || sniper == null || rifle == null)
+			if (gun == null || mg == null || rifle == null)
+				return;
+			// The body, the role's gear and the gun become one mesh, one atlas serves all three.
+			var baker = new LiquidatorBaker(AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath).GetComponentInChildren<SkinnedMeshRenderer>().sharedMesh,
+				SkinMaterial("Liquidator", 1f), LiquidatorGearBuilder.Material(), new[] { gun, mg, rifle }, NightVisor);
+			var prefab = BuildPrefab(controller, avatar, PrefabPath, "Liquidator", LiquidatorRole.Rifleman, gun, baker);
+			var gunner = BuildPrefab(controller, avatar, GunnerLiquidatorPrefabPath, "LiquidatorGunner", LiquidatorRole.Gunner, mg, baker);
+			var sniper = BuildPrefab(controller, avatar, SniperPrefabPath, "LiquidatorSniper", LiquidatorRole.Sniper, rifle, baker);
+			if (prefab == null || gunner == null || sniper == null)
 				return;
 			BuildConfig(ConfigPath, "Liquidator", prefab, gun, LiquidatorRole.Rifleman, 420f, 1f, true, Color.white); // six AR hits (70)
 			SetupGunner(BuildConfig(GunnerLiquidatorConfigPath, "LiquidatorGunner", gunner, mg, LiquidatorRole.Gunner, 1200f, 1.12f, false, Color.white));
@@ -191,17 +200,15 @@ namespace Crowds.EditorTools
 				Debug.LogError($"{Log} {AllyControllerPath} not found: run Tools ▸ Crowds ▸ Content ▸ Build Ally Soldier first.");
 				return null;
 			}
-			// Only runtime-spawned prefabs reference it, so it can be replaced whole.
-			if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath) != null)
-				AssetDatabase.DeleteAsset(ControllerPath);
-			if (!AssetDatabase.CopyAsset(AllyControllerPath, ControllerPath))
-			{
-				Debug.LogError($"{Log} Can't copy {AllyControllerPath}.");
-				return null;
-			}
+			// Over the old file: the guid stays, the actors standing in the levels (Roll Call, "Пит-стоп") keep their controller.
+			AssetDatabase.SaveAssets();
+			System.IO.File.Copy(AllyControllerPath, ControllerPath, true);
+			AssetDatabase.ImportAsset(ControllerPath, ImportAssetOptions.ForceUpdate);
 			var c = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
 			if (c.parameters.All(p => p.name != Liquidator.CrouchParam))
 				c.AddParameter(Liquidator.CrouchParam, AnimatorControllerParameterType.Bool);
+			if (c.parameters.All(p => p.name != Liquidator.SprintParam))
+				c.AddParameter(Liquidator.SprintParam, AnimatorControllerParameterType.Bool);
 			if (c.parameters.All(p => p.name != PlayerAnimator.ThrowParam))
 				c.AddParameter(PlayerAnimator.ThrowParam, AnimatorControllerParameterType.Trigger);
 
@@ -259,6 +266,29 @@ namespace Crowds.EditorTools
 				low2.AddChild(clip, new Vector2(x, y).normalized * CrouchSpeed);
 			}
 			crouch.motion = low2;
+
+			// Flight in a scene: the whole body from one clip (Liquidator.SetSprint fades the arms' layer out).
+			var flight = Import(RiflePack + "sprint forward.fbx", Kind.Loop, avatar);
+			if (flight == null)
+				return null;
+			var sprint = baseMachine.AddState("Sprint");
+			sprint.motion = flight;
+			sprint.speed = AllySoldierBuilder.RunClipSpeed / SprintSpeed; // MoveSpeed = m/s ÷ RunClipSpeed
+			sprint.speedParameter = PlayerAnimator.MoveSpeedParam;
+			sprint.speedParameterActive = true;
+			foreach (var from in new[] { rifle, low })
+			{
+				if (from == null)
+					continue;
+				var go = from.AddTransition(sprint);
+				go.hasExitTime = false;
+				go.duration = 0.15f;
+				go.AddCondition(AnimatorConditionMode.If, 0f, Liquidator.SprintParam);
+			}
+			var stop = sprint.AddTransition(low != null ? low : rifle);
+			stop.hasExitTime = false;
+			stop.duration = 0.2f;
+			stop.AddCondition(AnimatorConditionMode.IfNot, 0f, Liquidator.SprintParam);
 
 			for (int i = 0; i < Deaths.Length; i++)
 			{
@@ -365,7 +395,8 @@ namespace Crowds.EditorTools
 
 		// ------------------------------------------------------------------ prefab, config
 
-		private static GameObject BuildPrefab(AnimatorController controller, Avatar avatar, string path, string name, LiquidatorRole role)
+		private static GameObject BuildPrefab(AnimatorController controller, Avatar avatar, string path, string name, LiquidatorRole role,
+			GunConfig gun, LiquidatorBaker baker)
 		{
 			var gunner = AssetDatabase.LoadAssetAtPath<GameObject>(GunnerPrefabPath);
 			var gunnerMob = gunner != null ? gunner.GetComponent<Mob>() : null;
@@ -425,11 +456,12 @@ namespace Crowds.EditorTools
 				so.FindProperty("_agent").objectReferenceValue = agent;
 				so.FindProperty("_collider").objectReferenceValue = capsule;
 				so.FindProperty("_skin").objectReferenceValue = body.GetComponentInChildren<SkinnedMeshRenderer>();
-				so.FindProperty("_nightMaterial").objectReferenceValue = SkinMaterial("Liquidator_Night", NightVisor);
+				so.FindProperty("_nightMaterial").objectReferenceValue = baker.Night;
 				so.FindProperty("_visorGlow").objectReferenceValue = LiquidatorGearBuilder.Visor(body.transform, ModelPath, GlowMaterial(), role == LiquidatorRole.Sniper);
 				if (role == LiquidatorRole.Sniper)
 					so.FindProperty("_laser").objectReferenceValue = AddLaser(root.transform);
 				so.ApplyModifiedPropertiesWithoutUndo();
+				baker.Bake(body, gun, name);
 
 				var saved = PrefabUtility.SaveAsPrefabAsset(root, path, out bool ok);
 				if (!ok)

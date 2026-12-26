@@ -131,6 +131,7 @@ Number / Integer). `PerkConfig.ValueAt(stacks)` считает итог (ValuePe
   разбитого ящика или контейнера: шанс `CardBreakableChance` (35 %) на каждый разбитый объект.
 - **Как устроено:** это отдельный запрос лута с источником `Quest`, поэтому карточка не исчезает со временем, а моб
   или ящик сохраняют свой обычный дроп. Логика — в `PerkCardSystem` (после `BreakableSystem`, перед `LootSystem`).
+- Отряд ликвидаторов — тоже волна, хотя квоты у этапа нет: карточку роняет последний убитый боец отряда (`LiquidatorSystem.Die` → `SquadFallenComponent`; отряд = посты с одним `LiquidatorPost.Stage`).
 - **Подбор:** `CollisionSystem` создаёт `RequestPerkOfferComponent`. В момент подбора звучит звук бонуса «Collect»
   (`PerkChoiceWindow.PlayPickupCue`, 2D, играет и в паузе; при появлении окна он не повторяется). `PerkSystem` через
   0.25 с открывает то же окно с тремя карточками (переброс за рекламу тоже работает). `PerkStateComponent` в кампании создаётся, только если

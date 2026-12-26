@@ -761,7 +761,7 @@ namespace Crowds.EditorTools
 			return old;
 		}
 
-		private static Material Material()
+		internal static Material Material()
 		{
 			const string path = Folder + "/Liquidator_Gear.mat";
 			var mat = AssetDatabase.LoadAssetAtPath<Material>(path);

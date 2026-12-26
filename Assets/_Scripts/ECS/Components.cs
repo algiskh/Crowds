@@ -398,6 +398,12 @@ public struct BulletOverlapComponent
 #endregion
 
 
+/// <summary>The last fighter of a liquidators' squad has just died here (LiquidatorSystem.Die → PerkCardSystem).</summary>
+public struct SquadFallenComponent
+{
+	public Vector3 Position;
+}
+
 public struct RequestLootSpawn
 {
 	public int SourceEntity;
@@ -1659,6 +1665,7 @@ public struct LiquidatorComponent
 {
 	public Liquidator View;
 	public LiquidatorConfig Config;
+	public DifficultyLevel Squad;  // the stage he came with (LiquidatorPost.Stage)
 	public LiquidatorState State;
 	public float Timer;            // state timer
 	public LiquidatorCover Cover;  // claimed cover spot, null = fights where it stands
