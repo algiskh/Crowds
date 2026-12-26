@@ -1170,6 +1170,7 @@ namespace Crowds.EditorTools
 			m.Box(Sw.Black, new Vector3(-0.92f, 1.4f, -2.05f), new Vector3(0.07f, 0.07f, 0.07f));
 			m.Cyl(Sw.Black, null, new Vector3(-0.92f, 1.95f, -2.05f), 0.012f, 1.1f, Vector3.up, 4);
 
+			m.MapPanels(HumveeSkin.Map);
 			var mesh = SaveMesh(m, "Humvee");
 			vehicles["Humvee_Olive"] = SaveVehicle("Humvee_Olive", mesh, Variant("Humvee_Olive", new()
 			{
@@ -1508,7 +1509,8 @@ namespace Crowds.EditorTools
 		{
 			string matName = $"Veh_{name}";
 			BuiltMaterials.Add(matName);
-			return VehicleMesh.PaletteMaterial(MatFolder, PaletteFolder, matName, BasePalette(), overrides, rust, rim, liveries);
+			return VehicleMesh.PaletteMaterial(MatFolder, PaletteFolder, matName, BasePalette(), overrides, rust, rim, liveries,
+				name == "Humvee_Olive" ? HumveeSkin.Paint : null);
 		}
 
 		/// <summary>

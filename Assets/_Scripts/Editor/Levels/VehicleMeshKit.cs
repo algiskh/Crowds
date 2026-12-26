@@ -135,6 +135,9 @@ namespace Crowds.EditorTools
 
 		public int Triangles => _t.Count / 3;
 
+		public void MapPanels(Action<IList<Vector3>, IList<Vector3>, IList<Vector2>, IList<int>> map) =>
+			map(_v, _n, _uv, _t);
+
 		public static Vector2 SlotUV(Sw s)
 		{
 			int i = (int)s;
