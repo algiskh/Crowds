@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Run perks in the pause menu (Docs/PerkFeature.md): a panel to the left of the pause card titled УЛУЧШЕНИЯ, one
-/// row per taken perk in pick order — round badge with the icon in the rarity colour (cyan common, pink rare), the
+/// row per taken perk in pick order — round badge with the full-colour icon and rarity border (cyan common, pink rare), the
 /// title, and "ур. 2 / 3 · +56 % к магазину" (the perk's current value, PerkConfig.DescribeCurrent). More than
 /// <see cref="OneColumnMax"/> perks → two narrower columns. Hidden when the run has no perks. Display only (no
 /// focusable elements: gamepad navigation stays on the card). Rebuilt on every pause open.
@@ -116,7 +116,7 @@ public sealed class PausePerksPanel
 			icon.sprite = sprite;
 			icon.preserveAspect = true;
 			icon.raycastTarget = false;
-			icon.color = accentLight;
+			icon.color = Color.white;
 			NeonUi.Stretch(icon.rectTransform, 9f);
 		}
 

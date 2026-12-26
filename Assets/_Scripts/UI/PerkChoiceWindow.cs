@@ -216,7 +216,7 @@ public sealed class PerkChoiceWindow : MonoBehaviour
 		var icon = perk.IconAt(Mathf.Min(taken + 1, perk.MaxStacks)); // the level this pick gives
 		card.Icon.sprite = icon;
 		card.Icon.enabled = icon != null;
-		card.Icon.color = accentLight;
+		card.Icon.color = Color.white;
 		card.Title.Text = perk.Title;
 		card.Description.Text = perk.Stat == PerkStat.FavoriteWeapon && !string.IsNullOrEmpty(heldGun)
 			? $"{heldGun} — твоё любимое оружие: другое больше не выпадает до конца забега"

@@ -7,14 +7,14 @@ namespace Crowds.EditorTools
 {
 	/// <summary>
 	/// Tools ▸ Crowds ▸ Content ▸ Build Perks (Docs/PerkFeature.md): creates/refreshes Assets/_Data/PerkConfigHolder.asset with
-	/// the starting catalogue (icons from the Modern GDR white atlas and the Navidtbt white weapon icons) and assigns it
+	/// the starting catalogue (level icons from PerksNeon.png) and assigns it
 	/// to MainHolder. Re-running replaces the perk list (offer settings on the holder are kept).
 	/// </summary>
 	public static class PerkConfigBuilder
 	{
 		private const string HolderPath = "Assets/_Data/PerkConfigHolder.asset";
 		private const string MainHolderPath = "Assets/_Data/MainHolder.asset";
-		private const string GdrAtlas = "Assets/Modern GDR - Free icons pack/00_Atlas/BrightIcons.png";
+		private const string PerkAtlas = "Assets/Sprites/Perks/PerksNeon.png";
 		private const string WeaponIcons = "Assets/Sprites/External/Navidtbt/Game Weapon Icon Pack/Single Icons/PNG";
 		private const string ShrapnelGunPath = "Assets/_Data/Weapons/SMGConfig.asset";
 		private const string FanGunPath = "Assets/_Data/Weapons/ARConfig.asset";
@@ -30,7 +30,15 @@ namespace Crowds.EditorTools
 			}
 
 			BurnEffectBuilder.Build(); // the flames of the Passive Aggression burn (FxHolder "burnDamage")
-			holder.SetPerks(Catalogue());
+			var perks = Catalogue();
+			var icons = AssetDatabase.LoadAllAssetsAtPath(PerkAtlas).OfType<Sprite>().ToDictionary(s => s.name);
+			foreach (var perk in perks)
+			{
+				perk.IconPerLevel = Enumerable.Range(1, perk.MaxStacks)
+					.Select(level => icons[$"{perk.Id}_{level}"]).ToArray();
+				perk.Icon = perk.IconPerLevel[0];
+			}
+			holder.SetPerks(perks);
 			var smg = AssetDatabase.LoadAssetAtPath<GunConfig>(ShrapnelGunPath);
 			if (smg == null)
 				Debug.LogError($"[Perks] {ShrapnelGunPath} not found: the Shrapnel perk has no bullets.");
@@ -67,16 +75,6 @@ namespace Crowds.EditorTools
 		{
 			"Assets/_Data/Levels/Configs/Level_Tunnel.asset",
 		};
-
-		private const string FlameIconPath = "Assets/Sprites/Perks/Flame.png"; // ArtSource/make_perk_icons.py
-		private const string FavoriteIconPath = "Assets/Sprites/Perks/FavoriteGun.png"; // ArtSource/make_perk_icons.py
-		private const string ArmorIconPath = "Assets/Sprites/Perks/Armor1.png";         // plate carrier
-		private const string ArmorFullIconPath = "Assets/Sprites/Perks/Armor2.png";     // full body armour (level 2+)
-		private const string BlastIconPath = "Assets/Sprites/Perks/Blast1.png";         // explosion
-		private const string BlastBigIconPath = "Assets/Sprites/Perks/Blast2.png";      // bigger explosion (level 2)
-
-		private static Sprite Icon(string path) =>
-			LoadSprite(path, $"[Perks] icon {path} not found (run ArtSource/make_perk_icons.py).");
 
 		private static Sprite LoadSprite(string path) =>
 			LoadSprite(path, $"[Perks] {path} not found: the perk card loot falls back to SpriteHolder 'PerkCard'.");
@@ -121,67 +119,67 @@ namespace Crowds.EditorTools
 		private static List<PerkConfig> Catalogue() => new()
 		{
 			Line(Perk("long_mag", "Длинный магазин", "Больше патронов в магазине любого оружия",
-				PerkRarity.Common, 3, PerkStat.MagazineSize, 1.25f, Weapon("Bullet", "50BMG", "Vert")), "{0} к магазину"),
+				PerkRarity.Common, 3, PerkStat.MagazineSize, 1.25f), "{0} к магазину"),
 			Line(Perk("fast_hands", "Быстрые руки", "Перезарядка быстрее",
-				PerkRarity.Common, 3, PerkStat.ReloadTime, 0.85f, Gdr("Reload")), "{0} к времени перезарядки"),
+				PerkRarity.Common, 3, PerkStat.ReloadTime, 0.85f), "{0} к времени перезарядки"),
 			Line(Perk("heavy_bullet", "Тяжёлая пуля", "Больше урона по мобам",
-				PerkRarity.Common, 3, PerkStat.DamageDealt, 1.12f, Gdr("Aim01")), "{0} урона"),
+				PerkRarity.Common, 3, PerkStat.DamageDealt, 1.12f), "{0} урона"),
 			Line(Perk("rapid_fire", "Скорострел", "Стреляешь чаще из любого оружия",
-				PerkRarity.Common, 3, PerkStat.FireRate, 1.1f, Gdr("Thunder")), "{0} к скорострельности"),
+				PerkRarity.Common, 3, PerkStat.FireRate, 1.1f), "{0} к скорострельности"),
 			Line(Perk("piercing", "Бронебойные", "Пуля пробивает мобов насквозь",
-				PerkRarity.Rare, 2, PerkStat.Pierce, 1f, Weapon("Bullet", "308 caliber", "Horiz")),
+				PerkRarity.Rare, 2, PerkStat.Pierce, 1f),
 				"пробивает мобов: {0}", PerkValueStyle.Integer),
 			Line(Perk("thick_skin", "Толстая кожа", "Больше максимум здоровья, прибавка сразу лечится",
-				PerkRarity.Common, 3, PerkStat.MaxHealth, 1.2f, Gdr("Heart01")), "{0} к максимуму HP"),
-			Line(Icons(Perk("armor", "Бронежилет", "Получаешь меньше урона",
-				PerkRarity.Rare, 3, PerkStat.DamageTaken, 0.9f, Icon(ArmorIconPath)), Icon(ArmorIconPath), Icon(ArmorFullIconPath)),
+				PerkRarity.Common, 3, PerkStat.MaxHealth, 1.2f), "{0} к максимуму HP"),
+			Line(Perk("armor", "Бронежилет", "Получаешь меньше урона",
+				PerkRarity.Rare, 3, PerkStat.DamageTaken, 0.9f),
 				"{0} получаемого урона"),
 			Line(Perk("field_medic", "Полевой медик", "Аптечки лечат больше",
-				PerkRarity.Common, 2, PerkStat.HealthPickup, 1.4f, Gdr("Potion01")), "{0} к лечению аптечек"),
+				PerkRarity.Common, 2, PerkStat.HealthPickup, 1.4f), "{0} к лечению аптечек"),
 			Line(Perk("light_step", "Лёгкий шаг", "Бегаешь быстрее",
-				PerkRarity.Common, 3, PerkStat.MoveSpeed, 1.08f, Gdr("Skip")), "{0} к скорости"),
+				PerkRarity.Common, 3, PerkStat.MoveSpeed, 1.08f), "{0} к скорости"),
 			Line(Perk("magnet", "Магнит", "Лут подбирается издалека",
-				PerkRarity.Common, 2, PerkStat.PickupRadius, 1.5f, Gdr("Coin")), "{0} к радиусу подбора"),
+				PerkRarity.Common, 2, PerkStat.PickupRadius, 1.5f), "{0} к радиусу подбора"),
 			Line(Perk("scavenger", "Сборщик гильз", "Больше патронов из коробок",
-				PerkRarity.Common, 2, PerkStat.AmmoPickup, 1.3f, Weapon("Bullet", "Bird shot", "0°")), "{0} патронов из коробок"),
+				PerkRarity.Common, 2, PerkStat.AmmoPickup, 1.3f), "{0} патронов из коробок"),
 			Line(Perk("energy_drink", "Энергетик", "Подобранные бонусы действуют дольше",
-				PerkRarity.Common, 2, PerkStat.BonusDuration, 1.5f, Gdr("Watch")), "{0} к длительности бонусов"),
+				PerkRarity.Common, 2, PerkStat.BonusDuration, 1.5f), "{0} к длительности бонусов"),
 			Line(Perk("heavy_fist", "Тяжёлый кулак", "Больше урона в ближнем бою",
-				PerkRarity.Common, 2, PerkStat.MeleeDamage, 1.5f, Weapon("HandGun", "Knife", "0°")), "{0} урона кулаком"),
+				PerkRarity.Common, 2, PerkStat.MeleeDamage, 1.5f), "{0} урона кулаком"),
 			Perk("grenadier", "Гренадёр", "+2 гранаты прямо сейчас",
-				PerkRarity.Rare, 5, PerkStat.Grenades, 2f, Weapon("Grenade", "M-67", "0°")),
+				PerkRarity.Rare, 5, PerkStat.Grenades, 2f),
 			Line(Levels(Perk("grenade_bag", "Подсумок для гранат", "Носишь больше гранат",
-				PerkRarity.Common, 2, PerkStat.GrenadeCapacity, 0f, Weapon("Grenade", "MK-3 High Explosive", "30°")), 2f, 4f),
+				PerkRarity.Common, 2, PerkStat.GrenadeCapacity, 0f), 2f, 4f),
 				"×{0} к запасу гранат", PerkValueStyle.Integer),
-			Line(Icons(Levels(Perk("grenade_power", "Мощные гранаты", "Твои гранаты бьют сильнее и накрывают большую площадь",
-				PerkRarity.Common, 2, PerkStat.GrenadePower, 0f, Icon(BlastIconPath)), 1.2f, 1.4f), Icon(BlastIconPath), Icon(BlastBigIconPath)),
+			Line(Levels(Perk("grenade_power", "Мощные гранаты", "Твои гранаты бьют сильнее и накрывают большую площадь",
+				PerkRarity.Common, 2, PerkStat.GrenadePower, 0f), 1.2f, 1.4f),
 				"{0} к урону и радиусу взрыва"),
 			Line(Levels(Perk("shrapnel", "Осколочные гранаты", "Взрыв твоей гранаты выпускает пули SMG во все стороны",
-				PerkRarity.Rare, 2, PerkStat.Shrapnel, 0f, Weapon("Grenade", "Pineapple", "0°")), 5f, 10f),
+				PerkRarity.Rare, 2, PerkStat.Shrapnel, 0f), 5f, 10f),
 				"{0} пуль из каждой гранаты", PerkValueStyle.Integer),
 			Line(Levels(Perk("dodge", "Уворот", "Шанс полностью отразить атаку (яд не считается)",
-				PerkRarity.Rare, 3, PerkStat.Dodge, 0f, Gdr("Rewind")), 0.05f, 0.1f, 0.2f),
+				PerkRarity.Rare, 3, PerkStat.Dodge, 0f), 0.05f, 0.1f, 0.2f),
 				"шанс {0}", PerkValueStyle.Percent),
 			Line(Levels(Perk("regeneration", "Регенерация", "Восстанавливает здоровье, если 3 с не получать урон",
-				PerkRarity.Rare, 3, PerkStat.Regeneration, 0f, Gdr("Heart02")), 0.5f, 1f, 2f),
+				PerkRarity.Rare, 3, PerkStat.Regeneration, 0f), 0.5f, 1f, 2f),
 				"{0} HP в секунду", PerkValueStyle.Number),
 			Line(Levels(Perk("bullet_fan", "Веер пуль", "Когда тебя бьют, во все стороны вылетает веер пуль. Не чаще раза в 15 с",
-				PerkRarity.Rare, 2, PerkStat.BulletFan, 0f, Weapon("Bullet", "45GAP", "X Shape")), 24f, 40f),
+				PerkRarity.Rare, 2, PerkStat.BulletFan, 0f), 24f, 40f),
 				"{0} пуль в веере", PerkValueStyle.Integer),
 			Line(Levels(Perk("passive_aggression", "Пассивная агрессия",
 				"Когда к оружию в руках кончился запас патронов, враги рядом с тобой горят. 2-й уровень: горят всегда",
-				PerkRarity.Rare, 2, PerkStat.PassiveAggression, 0f, Icon(FlameIconPath)), 3f, 5f),
+				PerkRarity.Rare, 2, PerkStat.PassiveAggression, 0f), 3f, 5f),
 				"горят в радиусе {0} м", PerkValueStyle.Number),
 			Line(Perk("favorite_gun", "Любимое оружие",
 				"Оружие в руках становится любимым: другое оружие больше не выпадает до конца забега",
-				PerkRarity.Rare, 1, PerkStat.FavoriteWeapon, 1.1f, Icon(FavoriteIconPath)),
+				PerkRarity.Rare, 1, PerkStat.FavoriteWeapon, 1.1f),
 				"{0} к магазину и скорости перезарядки"),
 			Line(Levels(Perk("precision", "Точность", "Меньше разброс пуль у оружия в руках, у дробовика тоже",
-				PerkRarity.Common, 2, PerkStat.Spread, 0f, Gdr("Aim02")), 0.85f, 0.67f), "{0} к разбросу"),
+				PerkRarity.Common, 2, PerkStat.Spread, 0f), 0.85f, 0.67f), "{0} к разбросу"),
 			Grant(Perk("supply_mg", "Поставка: пулемёт", "Сразу в руки пулемёт с полным магазином и ещё 3 магазина к нему",
-				PerkRarity.Rare, 1, PerkStat.WeaponGrant, 0f, Weapon("Heavy Gun", "M240", "0°")), "MachineGunConfig", 3),
+				PerkRarity.Rare, 1, PerkStat.WeaponGrant, 0f), "MachineGunConfig", 3),
 			Grant(Perk("supply_shotgun", "Поставка: дробовик", "Сразу в руки дробовик с полным магазином и ещё 3 магазина к нему",
-				PerkRarity.Common, 1, PerkStat.WeaponGrant, 0f, Weapon("Heavy Gun", "Benalli M4", "0°")), "ShotgunConfig", 3),
+				PerkRarity.Common, 1, PerkStat.WeaponGrant, 0f), "ShotgunConfig", 3),
 		};
 
 		// Card line with the actual value per level (PerkConfig.LevelFormat, {0} = value).
@@ -204,13 +202,6 @@ namespace Crowds.EditorTools
 			return perk;
 		}
 
-		// Icon per level (level 1, 2, …); later levels keep the last one.
-		private static PerkConfig Icons(PerkConfig perk, params Sprite[] icons)
-		{
-			perk.IconPerLevel = icons;
-			return perk;
-		}
-
 		private static PerkConfig Levels(PerkConfig perk, params float[] values)
 		{
 			perk.ValuePerLevel = values;
@@ -218,21 +209,11 @@ namespace Crowds.EditorTools
 		}
 
 		private static PerkConfig Perk(string id, string title, string description, PerkRarity rarity, int maxStacks,
-			PerkStat stat, float value, Sprite icon) => new()
+			PerkStat stat, float value) => new()
 		{
 			Id = id, Title = title, Description = description, Rarity = rarity, MaxStacks = maxStacks,
-			Stat = stat, Value = value, Icon = icon,
+			Stat = stat, Value = value,
 		};
-
-		// Sub-sprite "<name>_Bright" of the white Modern GDR atlas.
-		private static Sprite Gdr(string name)
-		{
-			string full = name + "_Bright";
-			var sprite = AssetDatabase.LoadAllAssetsAtPath(GdrAtlas).OfType<Sprite>().FirstOrDefault(s => s.name == full);
-			if (sprite == null)
-				Debug.LogWarning($"[Perks] icon '{full}' not found in {GdrAtlas}");
-			return sprite;
-		}
 
 		// HUD grenade counter icons come from the gray Navidtbt sheet (Gray_38 = M-67, Gray_40 = pineapple).
 		private const string GraySheetPath = "Assets/Sprites/External/Navidtbt/Game Weapon Icon Pack/Optimized Atlases/Sprite sheet Gray.png";
