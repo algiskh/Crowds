@@ -217,7 +217,7 @@ namespace Crowds.EditorTools
 				return false;
 			if (p.x <= YardX0 && Mathf.Abs(p.y - ExitZ) < ExitHalf + 2.2f || FromTrail(p) < TrailHalf + 1.1f)
 				return false;
-			if ((p - new Vector2(-42.4f, 25)).magnitude < 3.6f || (p - new Vector2(-31.4f, 12.6f)).magnitude < 3.4f) // the pickup, the thrown wreck
+			if ((p - new Vector2(-42.4f, 25)).magnitude < 3.6f || OnWreckWay(p)) // the pickup, the burning car
 				return false;
 			foreach (float x in RoadHoles)
 				if (Mathf.Abs(p.x - x) < 3 && p.y < 0 && p.y > -15.5f)
@@ -280,6 +280,15 @@ namespace Crowds.EditorTools
 			last.rotation = Quaternion.Euler(0, 0, 7);
 			last.gameObject.AddComponent<MeshFilter>().sharedMesh = pines[0];
 			last.gameObject.AddComponent<MeshRenderer>().sharedMaterial = pine;
+			// And the one that stops the burning car.
+			var (stop, nose) = WreckAt(WreckWay);
+			var trunk = stop + nose * 2.75f;
+			var stopper = Child(cells[new Vector2Int(-1, 0)].transform, "Pine");
+			stopper.position = Ground(trunk.x, trunk.y) - Vector3.up * .08f;
+			stopper.localScale = Vector3.one * 6.5f;
+			stopper.rotation = Quaternion.Euler(-4, 40, 3);
+			stopper.gameObject.AddComponent<MeshFilter>().sharedMesh = pines[0];
+			stopper.gameObject.AddComponent<MeshRenderer>().sharedMaterial = pine;
 			var wood = Child(l.Props, "Wood");
 			foreach (var pair in cells)
 			{
@@ -369,7 +378,7 @@ namespace Crowds.EditorTools
 			TornRail(decor, BreachX + BreachHalf + .2f, rail, -1, 2.3f, 118);
 			TornRail(decor, BreachX - BreachHalf - .6f, rail, 1, 3.4f, 96);
 			// A length of it went down the slope with the car.
-			var torn = new[] { new Vector2(-40.9f, 12.4f), new(-40.4f, 13.5f), new(-40.3f, 14.7f), new(-40.8f, 15.8f), new(-41.7f, 16.6f) };
+			var torn = new[] { new Vector2(-43.4f, 11.2f), new(-42.9f, 12.3f), new(-42.8f, 13.5f), new(-43.3f, 14.6f), new(-44.2f, 15.4f) };
 			for (int i = 1; i < torn.Length; i++)
 				Rail(decor, Ground(torn[i - 1].x, torn[i - 1].y) + Vector3.up * (.1f + .06f * i), Ground(torn[i].x, torn[i].y) + Vector3.up * (.16f + .06f * i), 70 - i * 12);
 			float start = -.4f;
@@ -437,33 +446,83 @@ namespace Crowds.EditorTools
 			lights.transform.SetLocalPositionAndRotation(new Vector3(0, .9f, nose + .2f), Quaternion.Euler(6, 0, 0));
 		}
 
-		// The car on fire in the hole of the guardrail. The blast flings it down the slope to the side, where it burns on: the gate's
-		// panel turns around a pivot behind the car instead of sinking.
+		const float WreckRollTime = 2.8f, WreckWay = 12.6f;
+
+		// The way of the burning car: from the hole of the guardrail down the slope into the trees, left of the path. Centre and heading (from +Z to −X).
+		static (Vector2 at, Vector2 ahead) WreckAt(float way)
+		{
+			var at = new Vector2(BreachX + .4f, RoadHalf + .3f);
+			Vector2 Ahead(float s)
+			{
+				float yaw = Mathf.Lerp(33, 40, s / WreckWay) * Mathf.Deg2Rad;
+				return new Vector2(-Mathf.Sin(yaw), Mathf.Cos(yaw));
+			}
+			const float step = .1f;
+			float gone = 0;
+			for (; gone < way - step * .5f; gone += step)
+				at += Ahead(gone) * step;
+			return (at, Ahead(gone));
+		}
+
+		static bool OnWreckWay(Vector2 p)
+		{
+			for (float s = 0; s <= WreckWay; s += 1.5f)
+				if ((WreckAt(s).at - p).magnitude < 2.7f)
+					return true;
+			return false;
+		}
+
+		// The car on fire in the hole of the guardrail, its nose out of the road. When the player comes near, the fire flares up and the
+		// car rolls down the slope to a pine (LevelGate._rollPath), where it burns on.
 		static void Wreck(Level l)
 		{
-			var at = V(BreachX, RoadHalf - .4f);
 			var wreck = Child(l.Mission, "Wreck");
-			wreck.position = at;
-			Solid(wreck.gameObject, Vector3.up, new Vector3(BreachHalf * 2 + .5f, 2, 2), false);
+			wreck.position = V(BreachX, RoadHalf + .2f);
+			Solid(wreck.gameObject, Vector3.up, new Vector3(BreachHalf * 2 + 1, 2, 2), false);
+			// The bent ends of the rail are in the way for good.
+			foreach (float side in new[] { -1f, 1f })
+			{
+				var bent = Child(l.Mission, "BentRail");
+				bent.position = V(BreachX + side * 2.8f, RoadHalf + .9f);
+				Solid(bent.gameObject, Vector3.up * .5f, new Vector3(2.6f, 1, 1.6f), false);
+			}
+			const int poses = 13;
+			const float axles = 1.35f;
+			var path = new Transform[poses];
+			var way = Child(wreck, "Way");
+			for (int i = 0; i < poses; i++)
+			{
+				var (at, ahead) = WreckAt(WreckWay * i / (poses - 1));
+				Vector2 f = at + ahead * axles, r = at - ahead * axles;
+				Vector3 front = Ground(f.x, f.y), rear = Ground(r.x, r.y);
+				path[i] = Child(way, $"Pose_{i}");
+				path[i].SetPositionAndRotation((front + rear) * .5f, Quaternion.LookRotation(front - rear));
+			}
 			var panel = Child(wreck, "BurningCar");
-			panel.position = V(BreachX + 4.1f, RoadHalf + .7f);
-			var car = Car(panel, "Sedan_Red", at.x, at.z, 262);
-			car.GetComponent<NavMeshObstacle>().enabled = false;
-			Fx(panel, Smoke, at + Vector3.up, .9f, true);
-			for (int i = -1; i <= 1; i++)
-				Fx(panel, "Environment/Fire/Cartoon/Tall/ToonTallFireRed", at + new Vector3(i, 1.15f, 0), .95f, true);
-			PointLight(panel, "FireLight", at + Vector3.up * 2.2f, new Color(1, .45f, .13f), 14, 11);
-			var blast = Fx(wreck, "Combat/Explosions/StarIntenseExplosion/StarIntenseExplosionOrange", at + Vector3.up, 1.6f, false);
+			panel.SetPositionAndRotation(path[0].position, path[0].rotation);
+			var start = WreckAt(0).at;
+			Car(panel, "Sedan_Red", start.x, start.y, path[0].eulerAngles.y); // its own obstacle goes with it
+			Vector3 On(float x, float y, float z) => panel.TransformPoint(new Vector3(x, y, z));
+			const string flame = "Environment/Fire/Cartoon/Tall/ToonTallFireRed";
+			Fx(panel, Smoke, On(0, 1, 1.2f), .9f, true);
+			Fx(panel, flame, On(0, .95f, 1.5f), .7f, true);
+			PointLight(panel, "FireLight", On(0, 2.2f, .8f), new Color(1, .45f, .13f), 12, 10);
+			var flare = Child(panel, "Flare");
+			foreach (var (x, y, z, size) in new[] { (-.4f, 1f, 1.3f, 1.05f), (.35f, 1.25f, .2f, 1.25f), (-.15f, 1.15f, -1.1f, 1f) })
+				Fx(flare, flame, On(x, y, z), size, true);
+			Fx(flare, Smoke, On(0, 1.8f, -.4f), 1.2f, true);
+			PointLight(flare, "FlareLight", On(0, 2.6f, 0), new Color(1, .5f, .16f), 16, 13);
+			flare.gameObject.SetActive(false);
 			var gate = wreck.gameObject.AddComponent<LevelGate>();
 			SetField(gate, "_id", "hw_breach");
 			SetField(gate, "_openOnStage", D.level3);
 			SetField(gate, "_panel", panel);
 			SetField(gate, "_obstacle", wreck.GetComponent<NavMeshObstacle>());
 			SetField(gate, "_openMessage", "");
-			SetField(gate, "_openTime", .55f);
-			SetField(gate, "_swingAngles", new Vector3(0, 112, 15));
-			SetField(gate, "_openEffect", blast);
-			SetField(gate, "_openSound", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/Boss/vehicle_explosion.wav"));
+			SetField(gate, "_openTime", WreckRollTime);
+			SetField(gate, "_rollPath", path);
+			SetField(gate, "_flare", flare.gameObject);
+			SetField(gate, "_openSound", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/Level/wreck_roll.wav"));
 		}
 
 		// ================================================================== container yard

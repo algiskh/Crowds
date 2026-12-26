@@ -125,7 +125,8 @@ Ray standing: `Ray_Stand` (`CalmStand`, made by Build Cutscene Characters from a
 trigger guard, the left one round the forend from below. Ray's lowered gun lies as in the clip, moved so that the stock goes inside the arm (`LowShift`), the elbow over it. Jody's is put
 by the line of her shoulders (`LowGrip`, `LowBarrel`: low ready, the butt at the shoulder, the elbow down at the ribs; her arms are short, 33 cm, so the gun can't go lower: the left
 hand would lose the forend). The numbers are in `CutsceneCharacters.RayHold` / `JodyHold` (axes of the gun; fitted so that the fingers touch the mesh and at most 6–7 mm of a
-knuckle is inside). Another gun needs a hold of its own. A planted cue: `Spread` = how far apart the feet, `Knees` = the knees look ahead instead of apart.
+knuckle is inside). Ray's model has all the fingers, so his hold is `Posed`: the fingers come from `HandPoser` (thumb over the stock by `ThumbUnder`, the rest in a fist).
+Another gun needs a hold of its own. A planted cue: `Spread` = how far apart the feet, `Knees` = the knees look ahead instead of apart.
 
 K1's mug on Ray's table and the crockery of the diner come from `DinerProps` (Docs/DinerLevelFeature.md ▸ Props).
 
@@ -150,7 +151,7 @@ K1's mug on Ray's table and the crockery of the diner come from `DinerProps` (Do
   `Hale_Walk`, `Hale_InjuredWalk`; sheet: **Debug ▸ Render Hale Sheet**). He sits in `Hale_Sit`, the case at his right with the right hand
   on its lid, the left forearm on the table; the shot «Over» (from Hale's «Материалы ищите…» to Hale's «Я учёный…», `T.Over`–`T.Back`) shows
   Ray once from above and behind Hale's seat (his back, the case on the right, Jody at the left edge), lit by a fill lamp shown only then; while he speaks he straightens up and turns head and chest to Ray (`CutsceneActor.LookAt`: target, spans, yaw
-  limit, raise, chest share).
+  limit, raise, chest share). Hale's chest share is 0 = only the head turns: his hand lies on the case, and a turning chest took the arm along and tipped the hand up.
 - The crates of the level (on the lot and in the pickup beds) are switched off in the set: blown up in the fight.
 - Jody's shotgun: `CutsceneActor.Carry` with `CutsceneCharacters.LongGun`: a fist round the grip (finger joints bent from the T-pose), the left wrist always
   on the forend; lowered = the barrel goes between the hands of `Jody_RifleIdle`, aimed = the chest turns until the barrel points at the target (Ray, the dead Hale). The spans of `Aim` repeat the times of her cues.

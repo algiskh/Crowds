@@ -553,6 +553,8 @@ namespace Crowds.EditorTools
 			internal Vector3 AimElbow, LowElbow; // where the elbow points, in the axes of the character / of the shoulders
 			internal Vector3 Thumb, Index, Middle, Others; // bends of the joints, degrees
 			internal Vector3 LeftKnuckle, LeftAlong, LeftPalm, LeftThumb, LeftOthers; // the same of the left hand, under the forend
+			internal bool Posed; // the thumbs bend round the axes of the hand itself (HandPoser), for a model whose thumbs lie along the fingers
+			internal float ThumbUnder; // Posed: the right thumb goes over to the palm side, degrees
 		}
 
 		internal static void Grasp(GameObject owner, CutsceneActor.LongGun held, Hold hold)
@@ -574,6 +576,16 @@ namespace Crowds.EditorTools
 						var axis = finger == "Thumb" ? body.right : body.forward * (left ? 1f : -1f);
 						fingers.Add(new CutsceneActor.Finger { Bone = bone, Turn = Quaternion.Inverse(flat.parent.rotation) * (Quaternion.AngleAxis(angle, axis) * flat.rotation) });
 					}
+			if (hold.Posed)
+			{
+				fingers.Clear();
+				string model = AssetDatabase.GetAssetPath(rest);
+				var actor = owner.GetComponent<CutsceneActor>();
+				using (var right = new HandPoser(model, true))
+					fingers.AddRange(right.Curl(hold.Thumb, hold.Index, hold.Middle, hold.Others).Thumb(hold.ThumbUnder).For(actor));
+				using (var left = new HandPoser(model, false))
+					fingers.AddRange(left.Curl(hold.LeftThumb, hold.LeftOthers, hold.LeftOthers, hold.LeftOthers).For(actor));
+			}
 			if (fingers.Count == 0)
 				Debug.LogError($"[CutsceneCharacters] {owner.name} has no fingers.");
 			held.Fingers = fingers.ToArray();
@@ -593,12 +605,12 @@ namespace Crowds.EditorTools
 
 		internal static readonly Hold RayHold = new()
 		{
-			// The thumb has no bones and all the fingers are one chain (Index).
-			Knuckle = new Vector3(0.0326f, -0.0179f, -0.0568f), Along = new Vector3(-0.145f, -0.623f, 0.873f), Palm = new Vector3(-0.95f, -0.1f, -0.3f),
-			LowShift = new Vector3(-0.04f, 0f, 0.08f), AimElbow = new Vector3(1f, -0.8f, 0f), LowElbow = new Vector3(0.22f, -0.95f, -0.25f),
-			Index = new Vector3(36f, 65f, 40f),
+			// The cutscene model has all the fingers: a fist round the small of the stock, the thumb over it.
+			Posed = true, Knuckle = new Vector3(0.032f, -0.02f, -0.06f), Along = new Vector3(-0.15f, 0.55f, 0.82f), Palm = new Vector3(-0.98f, 0f, -0.18f),
+			LowShift = new Vector3(-0.04f, 0f, 0.08f), AimElbow = new Vector3(0.5f, -1f, -0.2f), LowElbow = new Vector3(0.22f, -0.95f, -0.25f),
+			Thumb = new Vector3(20f, 20f, 20f), ThumbUnder = 20f, Index = new Vector3(40f, 35f, 20f), Middle = new Vector3(62f, 62f, 45f), Others = new Vector3(62f, 62f, 45f),
 			LeftKnuckle = new Vector3(-0.0053f, -0.021f, 0.2957f), LeftAlong = new Vector3(0.587f, 0.107f, 0.836f), LeftPalm = new Vector3(-0.097f, 1.192f, -0.079f),
-			LeftOthers = new Vector3(23f, 50f, 15f),
+			LeftThumb = new Vector3(12f, 14f, 10f), LeftOthers = new Vector3(23f, 50f, 15f),
 		};
 
 		internal static readonly Hold JodyHold = new()

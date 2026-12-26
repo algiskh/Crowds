@@ -322,9 +322,11 @@ public sealed class CutsceneActor : MonoBehaviour
 			{
 				var to = Quaternion.Inverse(transform.rotation) * (_lookAt.position - _head.position);
 				float yaw = Mathf.Clamp(Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, -_lookYaw, _lookYaw) * look, raise = _lookRaise * look;
-				if (_chest != null)
+				// Without a share in the turn the chest keeps still altogether: hands that lie on something stay as they lie.
+				bool chest = _chest != null && _lookChest > 0f;
+				if (chest)
 					_chest.rotation = Quaternion.AngleAxis(yaw * _lookChest, up) * Quaternion.AngleAxis(-raise * 0.5f, right) * _chest.rotation;
-				_head.rotation = Quaternion.AngleAxis(yaw * (_chest != null ? 1f - _lookChest : 1f), up) * Quaternion.AngleAxis(-raise * 0.5f, right) * _head.rotation;
+				_head.rotation = Quaternion.AngleAxis(yaw * (chest ? 1f - _lookChest : 1f), up) * Quaternion.AngleAxis(-raise * (_lookChest > 0f ? 0.5f : 1f), right) * _head.rotation;
 			}
 		}
 		foreach (var span in _bows)

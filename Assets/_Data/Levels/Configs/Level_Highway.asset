@@ -103,6 +103,10 @@ MonoBehaviour:
     - Name: 
       Entry: 8
       Data: 
+  _iceArenaMusic: {fileID: 0}
+  _trailerParkMusic: {fileID: 0}
+  _dineryMusic: {fileID: 0}
+  _pitStopMusic: {fileID: 0}
   _difficultyStages:
   - DifficultyLevel: 0
     DifficultyTimer: 4
@@ -201,7 +205,7 @@ MonoBehaviour:
     MobQuota: []
     NoLootDrops: 0
     Dialogue: {fileID: 11400000, guid: fc9fa48d74d65d749b9e3d97395af274, type: 2}
-    DialogueDelay: 1.1
+    DialogueDelay: 3
     ShotDialogue: {fileID: 0}
     DialogueAsBark: 0
     NearMobDialogue: {fileID: 0}

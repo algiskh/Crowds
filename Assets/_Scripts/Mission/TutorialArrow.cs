@@ -28,6 +28,8 @@ public sealed class TutorialArrow : MonoBehaviour
 	private float _speed = 1.2f;
 	[SerializeField, Min(0f), Tooltip("Floor: forward slide of the pulse, m. Marker: bob height, m.")]
 	private float _amplitude = 0.35f;
+	[SerializeField, Tooltip("Points at this object: gone once it is broken.")]
+	private Breakable _target;
 
 	private Vector3 _basePosition;
 	private Vector3 _baseScale;
@@ -72,6 +74,11 @@ public sealed class TutorialArrow : MonoBehaviour
 
 	private void Update()
 	{
+		if (_target != null && _target.IsBroken)
+		{
+			Dismiss();
+			return;
+		}
 		if (_visual == null)
 			return;
 		Cache();

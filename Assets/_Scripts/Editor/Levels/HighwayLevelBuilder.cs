@@ -22,7 +22,7 @@ namespace Crowds.EditorTools
 		const float RoadEnd = -49, RoadHalf = 8;                                     // where the player can walk
 		const float YardX0 = -74, YardX1 = -20, YardZ0 = 48, YardZ1 = 76;
 		const float ExitZ = 62, ExitHalf = 4, ExitEnd = -87;
-		const float BreachX = -36.5f, BreachHalf = 3.5f;                             // the hole in the guardrail
+		const float BreachX = -36.5f, BreachHalf = 2.45f;                            // the hole in the guardrail
 		const float HoleX = -37, HoleHalf = 2.6f;                                    // the hole in the yard fence
 		const float TrailHalf = 3.3f;
 		const float SmgX = -54, SmgZ = 60.7f;
@@ -93,7 +93,7 @@ namespace Crowds.EditorTools
 				new[] { Condition<PlayerInZoneConditionWrapper>("PlayerInZone_Highway_" + id, "_zoneId", id) }, hint);
 			var path = Reach(D.level3, "hw_yard", "Спустись через пролом и иди по тропе к контейнерам");
 			path.Dialogue = RayLines("Highway_Shortcut", "О! Так даже лучше, можно сократить");
-			path.DialogueDelay = 1.1f;
+			path.DialogueDelay = WreckRollTime + .2f; // the car is down in the wood
 			// The SMG lies at the guard from level3 on, so it may be in the player's hands before this stage.
 			var smg = Condition<LootCollectedConditionWrapper>("LootCollected_HighwaySMG", p =>
 			{

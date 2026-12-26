@@ -502,7 +502,7 @@ namespace Crowds.EditorTools
 			// His right arm hangs, the hand in front of the thigh: straight down it would stand in her apron.
 			var hangs = Spot("HandHangs", new Vector3(-0.17f, -0.5f, -0.06f), new Vector3(-0.22f, -1f, -0.1f), new Vector3(-0.75f, 0.15f, 0.65f), true, CutsceneCharacters.RayPrefab);
 			ray.AddHold(hangs, CutsceneCharacters.Bone(ray.gameObject, "RightHand"), Vector3.zero, Quaternion.identity, T.Dawn, 1.3f, T.Part - 0.2f, true, new Vector3(0.8f, -0.4f, 0.25f),
-				CounterCutsceneBuilder.Relaxed(ray, CutsceneCharacters.RayPrefab, true, 0.9f));
+				CounterCutsceneBuilder.Relaxed(ray, CutsceneCharacters.RayPrefab, true, 2.1f));
 			PrefabUtility.RecordPrefabInstancePropertyModifications(ray);
 			jody.LeanOn(new CutsceneActor.Rest { Head = Shoulder(ray.gameObject), From = T.Dawn, To = T.Part + 0.15f, Out = 1.5f, Heels = 36f, Lean = 14f });
 
@@ -652,7 +652,8 @@ namespace Crowds.EditorTools
 					else
 						spans.Add(span);
 				}
-			hale.LookAt(face, spans.ToArray(), 50f, 16f, 0.4f, 0.8f);
+			// Only the head: a turn of the chest pulled the right hand up from the case.
+			hale.LookAt(face, spans.ToArray(), 45f, 16f, 0f, 0.8f);
 			// The left forearm on the table, by his mug.
 			var rest = Child(_room, "HaleLeftHand");
 			rest.SetPositionAndRotation(I(7.02f, TableY + 0.09f, 3.72f), Quaternion.LookRotation(new Vector3(-1f, -0.06f, 0.2f), Vector3.up) * HandRest(CutsceneCharacters.HalePrefab));

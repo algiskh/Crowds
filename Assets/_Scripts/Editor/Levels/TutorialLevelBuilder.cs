@@ -50,21 +50,24 @@ namespace Crowds.EditorTools
 		// ================================================================== arrows
 
 		// Floating arrow above a lesson target, tip ~1.7 m above the floor (over the loot icon).
-		internal static void Marker(GameObject prefab, Transform parent, DifficultyLevel stage, Vector3 target)
+		internal static GameObject Marker(GameObject prefab, Transform parent, DifficultyLevel stage, Vector3 target)
 		{
 			var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
 			go.name = $"Marker_{stage}";
 			go.transform.SetPositionAndRotation(target, Quaternion.identity);
 			SetupArrow(go, stage, 0f);
+			return go;
 		}
 
-		internal static void SetupArrow(GameObject go, DifficultyLevel stage, float phase)
+		/// <param name="target">Gone once this is broken.</param>
+		internal static void SetupArrow(GameObject go, DifficultyLevel stage, float phase, Breakable target = null)
 		{
 			var so = new SerializedObject(go.GetComponent<TutorialArrow>());
 			var stages = so.FindProperty("_stages");
 			stages.arraySize = 1;
 			stages.GetArrayElementAtIndex(0).intValue = (int)stage;
 			so.FindProperty("_phase").floatValue = -phase; // later arrows of the chain pulse later
+			so.FindProperty("_target").objectReferenceValue = target;
 			so.ApplyModifiedPropertiesWithoutUndo();
 			go.SetActive(false); // MissionSystem shows it on its stage
 		}

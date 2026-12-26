@@ -283,6 +283,29 @@ namespace ECS
 					arrow.Dismiss();
 		}
 
+		/// <summary>The main thing of a StageLoot (its first entry) was picked up: a marker right over that spot has nothing to show any more.</summary>
+		internal static void OnLootTaken(EcsWorld world, in LootComponent loot)
+		{
+			if (!world.TryGetAsSingleton<MissionComponent>(out var mission) || mission.StageLoots == null || mission.Arrows == null)
+				return;
+			var position = loot.Loot.transform.position;
+			foreach (var stageLoot in mission.StageLoots)
+			{
+				if (stageLoot == null || stageLoot.Loot == null || stageLoot.Loot.Length == 0 || stageLoot.Loot[0] == null)
+					continue;
+				var main = stageLoot.Loot[0];
+				var spot = stageLoot.transform.position;
+				if (main.LootType != loot.LootType || (main.LootType == LootType.Weapon && main.Id != loot.Id) ||
+				    FlatDistance(spot, position) > stageLoot.Spread + LootMarkerRadius)
+					continue;
+				foreach (var arrow in mission.Arrows)
+					if (arrow != null && arrow.ArrowStyle == TutorialArrow.Style.Marker && FlatDistance(arrow.transform.position, spot) <= LootMarkerRadius)
+						arrow.Dismiss();
+			}
+		}
+
+		private const float LootMarkerRadius = 1f;
+
 		private static void OpenGate(EcsWorld world, ref MissionComponent mission, LevelGate gate)
 		{
 			if (gate.IsOpen)

@@ -103,6 +103,10 @@ MonoBehaviour:
     - Name: 
       Entry: 8
       Data: 
+  _iceArenaMusic: {fileID: 0}
+  _trailerParkMusic: {fileID: 0}
+  _dineryMusic: {fileID: 0}
+  _pitStopMusic: {fileID: 0}
   _difficultyStages:
   - DifficultyLevel: 0
     DifficultyTimer: 0

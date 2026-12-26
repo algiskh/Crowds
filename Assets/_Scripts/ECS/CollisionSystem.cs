@@ -364,6 +364,7 @@ namespace ECS
 					}
 
 					disposable.IsDisposed = true;
+					MissionSystem.OnLootTaken(world, loot);
 
 					ref var logRequest = ref world.CreateSimpleEntity<RequestUILogComponent>();
 					logRequest.Message = LootLogFormatter.Format(loot, muzzle, mainHolder.Value);

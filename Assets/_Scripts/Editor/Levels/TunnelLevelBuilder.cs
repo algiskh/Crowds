@@ -663,8 +663,11 @@ namespace Crowds.EditorTools
 				so.FindProperty("_lootCount").intValue = 0;
 				so.FindProperty("_lootTable").arraySize = 0;
 				so.ApplyModifiedPropertiesWithoutUndo();
-				Primitive(PrimitiveType.Cylinder, "MeleeMark", l.Props, _melee, new Vector3(TruckX + 1.5f, FloorY + 0.02f, z),
-					Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f)).AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+				var mark = Primitive(PrimitiveType.Cylinder, "MeleeMark", l.Props, _melee, new Vector3(TruckX + 1.5f, FloorY + 0.02f, z),
+					Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f));
+				mark.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+				mark.AddComponent<TutorialArrow>(); // a hint like the arrows: only while the stack is to be broken
+				TutorialLevelBuilder.SetupArrow(mark, DifficultyLevel.level5, 0f, go.GetComponent<Breakable>());
 			}
 		}
 
@@ -754,8 +757,13 @@ namespace Crowds.EditorTools
 			Path(DifficultyLevel.level2, (-8.5f, -2f), (-11.5f, -4.5f), (-15f, -3.5f), (-17f, 0.6f), (-19.5f, 3.6f), (-23f, 2.6f));
 			Mark(DifficultyLevel.level4, -33.4f, 3.6f);
 			Path(DifficultyLevel.level5, (-38f, 0f), (-41.5f, 0f), (-45f, 0f));
-			Mark(DifficultyLevel.level5, TruckX, -1.05f, 0.6f);
-			Mark(DifficultyLevel.level5, TruckX, 1.1f, 0.6f);
+			foreach (var parcels in l.Props.GetComponentsInChildren<Breakable>())
+				if (parcels.name.StartsWith("Parcels_"))
+				{
+					var at = parcels.transform.position;
+					TutorialLevelBuilder.SetupArrow(TutorialLevelBuilder.Marker(marker, arrows, DifficultyLevel.level5, new Vector3(at.x, FloorY + 0.6f, at.z)),
+						DifficultyLevel.level5, 0f, parcels);
+				}
 			Path(DifficultyLevel.level6, (-54f, 0.5f), (-57.5f, 1.5f));
 			Path(DifficultyLevel.level7, (-81f, 0f), (-84.5f, 0f));
 			Mark(DifficultyLevel.level7, -87.5f, -1.5f);

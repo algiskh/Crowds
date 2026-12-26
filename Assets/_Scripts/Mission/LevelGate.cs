@@ -14,7 +14,7 @@ using UnityEngine.AI;
 /// Optionally it shuts again for good once the player is deep enough in the next area
 /// (<see cref="CloseWhenPlayerInZone"/>), so the way back is closed.
 /// Instead of sinking the panel may swing (<see cref="_swingAngles"/>, boom barrier) or fold into the walls
-/// (<see cref="_foldLeaves"/>, chain-link fence).
+/// (<see cref="_foldLeaves"/>, chain-link fence) or roll away (<see cref="_rollPath"/>, the burning car of the highway).
 /// Optional open / close sounds play from the gate (own AudioSource, paused with the world via <see cref="SetPaused"/>).
 /// See Docs/KeyLevelFeature.md.
 /// </summary>
@@ -53,6 +53,11 @@ public sealed class LevelGate : MonoBehaviour
 	[SerializeField, BoxGroup("View"), Tooltip("A folding fence: these leaves (under the panel) close up along their local X " +
 	         "toward their pivots, which stand at the walls, instead of the panel sinking.")]
 	private Transform[] _foldLeaves = System.Array.Empty<Transform>();
+	[SerializeField, BoxGroup("View"), Tooltip("Something heavy that rolls away downhill: the panel goes through these poses, slowly at first, " +
+	         "then faster, and bumps to a stop at the last one. The passage opens once it is out of the way.")]
+	private Transform[] _rollPath = System.Array.Empty<Transform>();
+	[SerializeField, BoxGroup("View"), Tooltip("Switched on when the gate opens and stays on (a fire that flares up).")]
+	private GameObject _flare;
 	[SerializeField, BoxGroup("View"), Tooltip("Optional light/marker shown while the gate waits for its key.")]
 	private GameObject _lockedIndicator;
 
@@ -142,8 +147,10 @@ public sealed class LevelGate : MonoBehaviour
 		if (IsOpen || IsSealed)
 			return;
 		_openProgress = 0f;
-		if (_obstacle != null)
+		if (_obstacle != null && _rollPath.Length == 0)
 			_obstacle.enabled = false;
+		if (_flare != null)
+			_flare.SetActive(true);
 		if (_lockedIndicator != null)
 			_lockedIndicator.SetActive(false);
 		PlaySound(_openSound);
@@ -158,6 +165,8 @@ public sealed class LevelGate : MonoBehaviour
 		_openProgress = 1f;
 		if (_obstacle != null)
 			_obstacle.enabled = false;
+		if (_flare != null)
+			_flare.SetActive(true);
 		if (_lockedIndicator != null)
 			_lockedIndicator.SetActive(false);
 		if (_panel != null)
@@ -201,13 +210,30 @@ public sealed class LevelGate : MonoBehaviour
 			if (_sealed || _openProgress >= 1f)
 				return;
 			_openProgress = Mathf.Min(1f, _openProgress + dt / _openTime);
+			if (_rollPath.Length > 0 && _obstacle != null && Rolled(_openProgress) >= RollClear)
+				_obstacle.enabled = false;
 		}
 		PosePanel(_openProgress);
 	}
 
+	private const float RollClear = 0.45f; // this much of the way frees the passage
+	private const float RollStop = 0.9f;   // of the time: it hits the stop, then rocks back a little
+
+	private static float Rolled(float progress) => progress < RollStop
+		? progress * progress / (RollStop * RollStop)
+		: 1f - 0.012f * Mathf.Sin(Mathf.PI * (progress - RollStop) / (1f - RollStop));
+
 	// Panel at the progress 0 (closed) … 1 (open).
 	private void PosePanel(float progress)
 	{
+		if (_rollPath.Length > 0)
+		{
+			float at = Rolled(progress) * (_rollPath.Length - 1);
+			int i = Mathf.Min((int)at, _rollPath.Length - 2);
+			_panel.SetPositionAndRotation(Vector3.Lerp(_rollPath[i].position, _rollPath[i + 1].position, at - i),
+				Quaternion.Slerp(_rollPath[i].rotation, _rollPath[i + 1].rotation, at - i));
+			return;
+		}
 		float t = Mathf.SmoothStep(0f, 1f, progress);
 		if (_swingAngles != Vector3.zero)
 		{
