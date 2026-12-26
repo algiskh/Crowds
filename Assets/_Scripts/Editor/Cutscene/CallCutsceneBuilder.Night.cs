@@ -397,8 +397,10 @@ namespace Crowds.EditorTools
 		}
 
 		// The wheels of a baked car as objects of their own; the car keeps the body.
-		private static Transform[] Wheels(Transform car, out float radius)
+		internal static Transform[] Wheels(Transform car, out float radius, SoftMesh soft = null)
 		{
+			soft ??= _soft;
+			string name = car.name;
 			var filter = car.GetComponentInChildren<MeshFilter>();
 			var mesh = filter.sharedMesh;
 			var wheelOf = VehicleDebrisBuilder.Wheels(mesh);
@@ -426,12 +428,12 @@ namespace Crowds.EditorTools
 				if (wheel >= 0)
 					for (int i = 0; i < v.Count; i++)
 						v[i] -= box.center;
-				var part = new Mesh { name = wheel < 0 ? "Pickup_Body" : $"Pickup_Wheel_{wheel}" };
+				var part = new Mesh { name = wheel < 0 ? name + "_Body" : $"{name}_Wheel_{wheel}" };
 				part.SetVertices(v);
 				part.SetNormals(n);
 				part.SetUVs(0, u);
 				part.SetTriangles(index, 0);
-				return _soft.Keep(part);
+				return soft.Keep(part);
 			}
 			var material = filter.GetComponent<MeshRenderer>().sharedMaterial;
 			var wheels = new Transform[Mathf.Max(wheelOf) + 1];

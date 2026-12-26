@@ -115,6 +115,50 @@ namespace Crowds.EditorTools
 
 		// ================================================================== ground, fence
 
+		private static readonly (float x, float z)[]
+			Drive = { (46f, 14.8f), (30f, 9f), (14f, 2f), (3f, -0.1f), (-9f, -0.5f), (-21f, 1f), (-34f, -0.3f), (-47f, 0.9f), (-56f, 0.1f), (-62.5f, 0f) },
+			RoadOut = { (XEnd, 0f), (-112f, -0.8f), (-124f, -4f), (-137f, -4.6f), (-150f, -3f) };
+
+		private static readonly (float x, float z)[][] Paths =
+		{
+			new[] { (-10.6f, 0f), (-12.6f, -7f), (-12.4f, -15f), (-13.3f, -24f), (-10.5f, -35f), (-13.5f, -48f), (-11f, -69f) },
+			new[] { (-30.6f, 0f), (-33.4f, -7f), (-32.4f, -15f), (-33.2f, -24f), (-36f, -36f), (-33f, -50f), (-37f, -69f) },
+			new[] { (-50f, 0.4f), (-52.6f, -8f), (-52f, -16f), (-50f, -24f), (-52.6f, -34f), (-49f, -48f), (-53f, -69f) },
+			new[] { (-22f, 0.5f), (-24.6f, 8f), (-23.4f, 15f), (-24.2f, 24f), (-21.5f, 36f), (-25f, 50f), (-22f, 69f) },
+			new[] { (-42f, 0.5f), (-45.8f, 7f), (-45.4f, 14f), (-45f, 24f), (-47.5f, 35f), (-44f, 50f), (-46f, 69f) },
+		};
+
+		// The wood round the fence; the drive, the road and the paths go through it.
+		private static void Pines(Transform props)
+		{
+			static Vector2[] Line((float x, float z)[] points) => System.Array.ConvertAll(points, p => new Vector2(p.x, p.z));
+			var clear = new List<(Vector2[], float)> { (Line(Drive), 5.2f), (Line(RoadOut), 6f) };
+			foreach (var path in Paths)
+				clear.Add((Line(path), 1.6f));
+			VenueKit.PineBorder(props, Name, XEnd, XStart, HalfZ, clear.ToArray());
+		}
+
+		/// <summary>Only the pines of the built level, the rest of the prefab stays as it is.</summary>
+		[MenuItem("Tools/Crowds/Level Tools/Refresh Trailer Park Pines")]
+		public static void RefreshPines()
+		{
+			var root = PrefabUtility.LoadPrefabContents(PrefabPath);
+			try
+			{
+				var props = System.Array.Find(root.GetComponentsInChildren<Transform>(true), t => t.name == "Props");
+				if (props.Find("PineBorder"))
+					Object.DestroyImmediate(props.Find("PineBorder").gameObject);
+				Pines(props);
+				PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+			}
+			finally
+			{
+				PrefabUtility.UnloadPrefabContents(root);
+			}
+			AssetDatabase.SaveAssets();
+			Debug.Log($"{Log} Pines refreshed: {PrefabPath}");
+		}
+
 		private static void BuildGround(Level l)
 		{
 			var paint = new GroundPainter();
@@ -126,8 +170,7 @@ namespace Crowds.EditorTools
 				_trails.Add((curve, width * 0.5f + rough));
 			}
 			// The drive: comes from far across the field, winds through the park up to the barrier. Overlapping layers ≥ 1 cm apart.
-			Trail(_gravel, 0.024f, 5.6f, 0.35f, (46f, 14.8f), (30f, 9f), (14f, 2f), (3f, -0.1f), (-9f, -0.5f), (-21f, 1f), (-34f, -0.3f), (-47f, 0.9f),
-				(-56f, 0.1f), (-62.5f, 0f));
+			Trail(_gravel, 0.024f, 5.6f, 0.35f, Drive);
 			// Turn-ins to the pads.
 			foreach (var (_, x, z, _) in Trailers)
 			{
@@ -136,14 +179,11 @@ namespace Crowds.EditorTools
 				Pad(paint, x + 0.3f, z);
 			}
 			// Trodden paths from the drive out through the holes in the fence and on across the field: where the mobs come from.
-			Trail(_soil, 0.012f, 1.7f, 0.22f, (-10.6f, 0f), (-12.6f, -7f), (-12.4f, -15f), (-13.3f, -24f), (-10.5f, -35f), (-13.5f, -48f), (-11f, -69f));
-			Trail(_soil, 0.012f, 1.7f, 0.22f, (-30.6f, 0f), (-33.4f, -7f), (-32.4f, -15f), (-33.2f, -24f), (-36f, -36f), (-33f, -50f), (-37f, -69f));
-			Trail(_soil, 0.012f, 1.7f, 0.22f, (-50f, 0.4f), (-52.6f, -8f), (-52f, -16f), (-50f, -24f), (-52.6f, -34f), (-49f, -48f), (-53f, -69f));
-			Trail(_soil, 0.012f, 1.7f, 0.22f, (-22f, 0.5f), (-24.6f, 8f), (-23.4f, 15f), (-24.2f, 24f), (-21.5f, 36f), (-25f, 50f), (-22f, 69f));
-			Trail(_soil, 0.012f, 1.7f, 0.22f, (-42f, 0.5f), (-45.8f, 7f), (-45.4f, 14f), (-45f, 24f), (-47.5f, 35f), (-44f, 50f), (-46f, 69f));
+			foreach (var path in Paths)
+				Trail(_soil, 0.012f, 1.7f, 0.22f, path);
 			// The lot and the road that leaves it on the far side.
 			paint.Rect(_asphalt, 0.036f, XEnd - 1f, XMid + 1f, -LotZ, LotZ);
-			Trail(_asphalt, 0.036f, 7f, 0.12f, (XEnd, 0f), (-112f, -0.8f), (-124f, -4f), (-137f, -4.6f), (-150f, -3f));
+			Trail(_asphalt, 0.036f, 7f, 0.12f, RoadOut);
 			// Darker grass in the open spots.
 			for (int i = 0; i < 90; i++)
 			{
@@ -174,7 +214,7 @@ namespace Crowds.EditorTools
 			field.Build(l.Props, Name + "_Field");
 
 			Tufts(l);
-			VenueKit.PineBorder(l.Props, Name, XEnd, XStart, HalfZ);
+			Pines(l.Props);
 
 			var trees = new GameObject("Trees");
 			random = new System.Random(62);

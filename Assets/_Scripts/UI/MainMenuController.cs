@@ -263,8 +263,10 @@ public class MainMenuController : MonoBehaviour
 			if (level == null)
 				continue;
 
-			if (progress && CutsceneRow.Available(level))
-				CutsceneRow.Create(container, level, ReplayCutscene);
+			if (progress)
+				foreach (var cutscene in level.Cutscenes)
+					if (CutsceneRow.Available(cutscene))
+						CutsceneRow.Create(container, cutscene, ReplayCutscene);
 
 			var button = Instantiate(_buttonPrefab, container);
 			button.Setup(level, Play, progress, survival);
@@ -383,9 +385,9 @@ public class MainMenuController : MonoBehaviour
 			_bestRunValue.Text = $"{LevelProgress.FormatTime(best.TimeSeconds)} · {best.Kills} убийств";
 	}
 
-	private void ReplayCutscene(LevelDefinition level)
+	private void ReplayCutscene(string scene)
 	{
-		if (LevelLauncher.ReplayCutscene(level.CutsceneBefore))
+		if (LevelLauncher.ReplayCutscene(scene))
 			_launching = true;
 	}
 

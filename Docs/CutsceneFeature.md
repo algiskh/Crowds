@@ -8,6 +8,10 @@ level builder; `AndroidBuild.ApplyScenes` puts the scene into the build list). E
 `LevelLauncher.Load`: it plays the cutscene the first time only (PlayerPrefs `cutscene.v1.<scene>`, set when it ends or is skipped),
 always after the winter level; `CutscenePlayer` then goes on into the level. Started on its own it ends in the main menu.
 
+**Two before one level.** `LevelDefinition` has `_cutsceneEarlier` in front of `CutsceneBefore` (`Cutscenes` = both in order): «Ключи Боба» → «9-й час» → Колонна,
+«Сорок восьмой час» → «Крыша» → Мейпл-Корт. At the end of each one `CutscenePlayer` calls `LevelLauncher.AfterCutscene`, which plays the next or
+loads the level. A builder attaches itself with `CutsceneListing.SetEarlier(level, scene)`. Checked in Play mode for both levels.
+
 **Watching again** (T-014): the campaign list shows a narrow row (`CutsceneRow`: play sign, name, length) over a level whose `CutsceneBefore` was
 watched or skipped (`CutscenePlayer.Seen`); before that there is no row. It calls `LevelLauncher.ReplayCutscene`: no level after it, no progress
 changed. Name (ru / en) and length are on the `LevelDefinition`, filled by `CutsceneListing`: the length on every save of the cutscene scene, all of
@@ -30,7 +34,9 @@ it by **Tools ▸ Crowds ▸ Cutscenes ▸ Update Campaign List (Names + Lengths
 
 - `CutscenePlayer` — shots (`From`/`To` marks, fov, focus, street or room), caption, veil, sound, skip. The picture is a pure function of
   time, `Evaluate(t)`, so scrubbing and filming match Play mode. The caption has its own overlay camera in the stack (no depth of field on it).
-- `CutsceneExhaust` — smoke from the pickup's pipe: puffs (`cloud_2x2_soft` of Epic Toon FX) left where the pipe was, a pure function of time, one mesh.
+- `CutsceneExhaust` — smoke from the pickup's pipe: puffs (`cloud_2x2_soft` of Epic Toon FX) left where the pipe was, a pure function of time, one mesh. Also breath in the cold (`CutscenePlayer._breaths`): `_throw` = the way of a puff, `_beat` = every x s for y s; the mouth is a fixed point, so stop it while the head moves far.
+- `CutsceneBoard` — text on the `ArenaScoreboard` by time.
+- `CutsceneStage` (editor) — what the newer builders share: lines that make the timing (`Say` / `Pause` / `Clock`), people (`Cast`, `Put` behind a cut, `Walk`), hands on things (`Spot` + `Hand`), `Shot`, `Dip`, light, saving. Start a new cutscene from it.
 - `CutsceneLamps` — lamps that go out at given moments (their light + glowing heads through a `MaterialPropertyBlock`, a short warm afterglow), one of them flickering first; sparks thrown ballistically from it, all in one additive mesh, a pure function of time like the exhaust (K2 at dawn).
 - `CutsceneMover` — anything that moves: keys (smooth, `Stop`, `Go` = the first / last key is passed at speed: the car that drives off, the ticks already crawling; `Cut` = a jump hidden by a change of the shot), `Shown` from–to, a shake
   (the buzzing phone), `SetWheels` (they roll by the way driven, summed from the last `Cut`). The pickup is Ray's own, `Pickup_Ray`
@@ -244,6 +250,40 @@ the mountains, then the blocks go dark one after another; two fires with smoke; 
   whole body by its root (`Lean`): straightening the spine alone tips the hips and the body stands up.
 - **No apron:** `CutsceneCharacters.TakeApronOff(jody)` drops the apron submeshes (with the tag and pins) into an own mesh; the T-shirt and
   skirt under it are complete. Also used in «Счётчик» and on the Convoy level.
+
+## Bob's keys («Ключи Боба»)
+
+`Cutscene_Keys.unity`, 99 s, after the trailer park (earlier cutscene of `Level_Convoy`), morning. **Build / Play / Film «Ключи Боба»**, `KeysCutsceneBuilder`;
+the set is the level's prefab without the game in it (`CutsceneStage.Level`). Text: `Docs/Story/Cutscenes.md`.
+
+- **Bob** is `FatmanBoss` at the end of his "die" clip, let into the asphalt by `Sink` (the clip lets him balance on his belly). `Lying`
+  makes `Bob_Lies.anim` of it: the head and every joint of the limbs are turned down until the skin touches the asphalt (logged). He is only in the part with the keys.
+- **The keys** are put on Ray's index finger as the hand is at `T.Tag` and ride on its bone (`Keys`); the ring looks along the finger, the tag at his eyes.
+- Jody keeps her apron on through the whole scene.
+- **The pines** round the park leave the drive, the road and the paths free (`TrailerParkLevelBuilder.Pines`) and have bark on the trunks (`SoftMesh.PineTrunkShape`):
+  **Level Tools ▸ Refresh Trailer Park Pines** redoes only them in the built level.
+- **The motorhome** (`Van`) drives a spline by its front axle, the rear one is pulled behind; the wheels are cut off the baked mesh, and so is the step under the door
+  (`Step`), which is gone when the engine starts.
+- Sounds, the ambience and the tag: `py ArtSource/make_keys_dose_media.py` (for both new cutscenes).
+
+## Hour 48 («Сорок восьмой час»)
+
+`Cutscene_Dose.unity`, 105 s, after the ice arena (earlier cutscene of `Level_CulDeSac`). **Build / Play / Film «Сорок восьмой час»**, `DoseCutsceneBuilder`; the set is
+the arena without the cheerleaders. The scoreboard counts the hours since the bite (`Board`).
+
+- Two sets with their own axes, ahead is +Z, put to their places at the end of the build: `_ice` at the west boards, `_stage` on the front edge of the musicians' stage
+  (`MusicStage` of the level, between the monitor and the guitar; `Edge`, `SeatY` = the deck in the axes of the set). The last shot looks along the edge: the scoreboard is behind them.
+- **The plaid** (`Plaid`) under her has the material of the blanket in the motorhome; its folds lie flat under the skin of whoever is on it.
+- **Breath** tells the story: Ray has it from the start, Jody only after the dose works.
+- **Her pose** `Jody_SitOnIce` = a frozen moment of `Jody_Crawl` with the legs fitted by angles (`Climb`), not by heights: a height has two solutions.
+- **The syringe** is simply in Ray's hand (`Grip`). The injection isn't shown: the shot `Count` is on her face, his hand is under the frame; after it the empty syringe lies in the case.
+
+### Future fixes (Keys, Hour 48)
+
+- [ ] The animations of both scenes are a bit crooked (the user, 2026-12-26): poses, wrists, Jody's hands on the plaid and Ray's grip of the syringe. No detailed action is needed, only cleaner poses.
+- [ ] Jody covers Bob with her apron: taken out, the apron was too big for the moment. Put back later with a smaller one (over his face); then she is without it by the motorhome.
+  Sounds left for it: `cloth.wav`, `sign_down.wav` (the NO PARKING sign at his head went out with it).
+- [ ] Bark on the pines of the other levels (tunnel, highway, diner, convoy, Pit Stop, suburb): so far only the trailer park has it. `VenueKit.PineBorder` gives it to Dinery and the diner at their next rebuild.
 
 ## Counter («Счётчик»)
 

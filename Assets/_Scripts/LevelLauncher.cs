@@ -3,8 +3,8 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Goes into the level picked in <see cref="GameSession"/>: from the menu, from the win window and at the end of the winter
-/// intro. A level with a cutscene (<see cref="LevelDefinition.CutsceneBefore"/>) plays it first; <see cref="CutscenePlayer"/> then
-/// comes back here. Docs/CutsceneFeature.md.
+/// intro. A level with cutscenes (<see cref="LevelDefinition.Cutscenes"/>) plays them first, one after another; at the end of each
+/// <see cref="CutscenePlayer"/> comes back here (<see cref="AfterCutscene"/>). Docs/CutsceneFeature.md.
 /// </summary>
 public static class LevelLauncher
 {
@@ -14,19 +14,41 @@ public static class LevelLauncher
 	/// the caller's picture stays on the screen until its first frame. Otherwise it plays once, after the loading curtain.</param>
 	public static void Load(bool replayCutscene = false)
 	{
+		s_replay = replayCutscene;
+		Next(null, curtain: !replayCutscene);
+	}
+
+	/// <summary>The next cutscene of the picked level, or the level itself.</summary>
+	internal static void AfterCutscene(string scene) => Next(scene, curtain: true);
+
+	private static bool s_replay; // for the whole chain
+
+	private static void Next(string after, bool curtain)
+	{
 		Time.timeScale = 1f;
 		var level = GameSession.SelectedLevel;
-		string cutscene = level != null ? level.CutsceneBefore : null;
-		if (!string.IsNullOrEmpty(cutscene) && (replayCutscene || !CutscenePlayer.Seen(cutscene)) && Crowds.Bench.BenchConfig.Pending == null)
+		if (level != null && Crowds.Bench.BenchConfig.Pending == null)
 		{
-			if (Application.CanStreamedLevelBeLoaded(cutscene))
+			bool passed = after == null;
+			foreach (var cutscene in level.Cutscenes)
 			{
-				if (!replayCutscene)
+				if (!passed)
+				{
+					passed = cutscene.Scene == after;
+					continue;
+				}
+				if (!s_replay && CutscenePlayer.Seen(cutscene.Scene))
+					continue;
+				if (!Application.CanStreamedLevelBeLoaded(cutscene.Scene))
+				{
+					Debug.LogWarning($"[LevelLauncher] Scene {cutscene.Scene} isn't in the build settings — the level starts without it.");
+					continue;
+				}
+				if (curtain)
 					LoadingScreen.Show();
-				CutscenePlayer.PlayBeforeLevel(cutscene);
+				CutscenePlayer.PlayBeforeLevel(cutscene.Scene);
 				return;
 			}
-			Debug.LogWarning($"[LevelLauncher] Scene {cutscene} isn't in the build settings — the level starts without it.");
 		}
 		LoadGameplay();
 	}
@@ -47,7 +69,7 @@ public static class LevelLauncher
 	}
 
 	/// <summary>The level itself, under the loading curtain (EntryPoint lifts it once the level is ready and drawn).</summary>
-	internal static void LoadGameplay()
+	private static void LoadGameplay()
 	{
 		Time.timeScale = 1f;
 		LoadingScreen.Show();

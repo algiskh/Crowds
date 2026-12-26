@@ -319,7 +319,7 @@ namespace Crowds.EditorTools
 		/// <summary>A conifer 1 m tall: a trunk and ragged tiers of branches.</summary>
 		internal Mesh Pine(int seed) => Keep(PineShape(seed));
 
-		internal static Mesh PineShape(int seed)
+		internal static Mesh PineShape(int seed, bool trunk = true)
 		{
 			var random = new System.Random(seed);
 			float R(float min, float max) => min + (float)random.NextDouble() * (max - min);
@@ -349,7 +349,8 @@ namespace Crowds.EditorTools
 					Tri(v, t, f + 3, f + 4, f + 5, Vector3.down);
 				}
 			}
-			Cone(0f, 0.35f, 0.022f, 5, 0f);
+			if (trunk)
+				Cone(0f, 0.35f, 0.022f, 5, 0f);
 			const int tiers = 7;
 			for (int i = 0; i < tiers; i++)
 			{
@@ -359,6 +360,33 @@ namespace Crowds.EditorTools
 			var mesh = new Mesh { name = "Pine_" + seed };
 			mesh.SetVertices(v);
 			mesh.SetUVs(0, uv);
+			mesh.SetTriangles(t, 0);
+			mesh.RecalculateNormals();
+			return mesh;
+		}
+
+		/// <summary>The trunk of a conifer 1 m tall alone, for a bark material (PineShape without its own trunk goes over it).</summary>
+		internal static Mesh PineTrunkShape()
+		{
+			const int sides = 7;
+			var rings = new[] { (y: 0f, r: 0.031f), (y: 0.035f, r: 0.023f), (y: 0.4f, r: 0.012f) }; // wider at the roots
+			var v = new List<Vector3>();
+			var t = new List<int>();
+			foreach (var (y, r) in rings)
+				for (int i = 0; i < sides; i++)
+				{
+					float a = i * Mathf.PI * 2f / sides;
+					v.Add(new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r));
+				}
+			for (int k = 0; k + 1 < rings.Length; k++)
+				for (int i = 0; i < sides; i++)
+				{
+					int a = k * sides + i, b = k * sides + (i + 1) % sides;
+					t.AddRange(new[] { a, a + sides, b, b, a + sides, b + sides });
+				}
+			var mesh = new Mesh { name = "Pine_Trunk" };
+			mesh.SetVertices(v);
+			mesh.SetUVs(0, new Vector2[v.Count]);
 			mesh.SetTriangles(t, 0);
 			mesh.RecalculateNormals();
 			return mesh;

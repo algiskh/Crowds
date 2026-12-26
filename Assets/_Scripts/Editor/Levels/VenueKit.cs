@@ -30,11 +30,25 @@ namespace Crowds.EditorTools
 		private static Material _vestibule;
 
 		// Small batches so the opposite treeline can be culled. Keep camera-facing sides low.
-		internal static void PineBorder(Transform parent, string level, float minX, float maxX, float halfZ)
+		// No tree stands on the roads of clear (centre line, half of the width the crowns stay out of).
+		internal static void PineBorder(Transform parent, string level, float minX, float maxX, float halfZ, params (Vector2[] line, float half)[] clear)
 		{
 			var random = new System.Random(934);
 			float R(float a, float b) => Mathf.Lerp(a,b,(float)random.NextDouble());
-			var shapes = new[] { SoftMesh.PineShape(1), SoftMesh.PineShape(2), SoftMesh.PineShape(3) };
+			var shapes = new[] { SoftMesh.PineShape(1, false), SoftMesh.PineShape(2, false), SoftMesh.PineShape(3, false) };
+			var trunk = SoftMesh.PineTrunkShape();
+			var bark = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/Grave_Bark.mat");
+			bool OnRoad(Vector3 p) => System.Array.Exists(clear, road =>
+			{
+				var at = new Vector2(p.x, p.z);
+				for (int i = 0; i + 1 < road.line.Length; i++)
+				{
+					Vector2 a = road.line[i], along = road.line[i + 1] - a;
+					if ((a + along * Mathf.Clamp01(Vector2.Dot(at - a, along) / along.sqrMagnitude) - at).magnitude < road.half)
+						return true;
+				}
+				return false;
+			});
 			var needles = Mat("Roadside_Pine", new Color(.105f,.236f,.184f), 0, .08f);
 			var tips = Mat("Roadside_Spruce", new Color(.165f,.314f,.217f), 0, .07f);
 			var ground = AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/Tunnel_Grass.mat");
@@ -70,12 +84,22 @@ namespace Crowds.EditorTools
 							tree.localScale = new Vector3(h, near ? Mathf.Min(h,depth * .74f) : h,h);
 							tree.gameObject.AddComponent<MeshFilter>().sharedMesh = shapes[random.Next(3)];
 							tree.gameObject.AddComponent<MeshRenderer>().sharedMaterial = random.Next(3) == 0 ? tips : needles;
+							var stem = Child(tree, "Trunk");
+							stem.gameObject.AddComponent<MeshFilter>().sharedMesh = trunk;
+							stem.gameObject.AddComponent<MeshRenderer>().sharedMaterial = bark;
+							if (OnRoad(tree.position)) // after the random numbers: the others stay where they were
+								Object.DestroyImmediate(tree.gameObject);
 						}
 						Combine(temp,root,$"{level}_Pines_{side}_{from:0}",false);
 					}
 				}
 			}
-			finally { foreach (var shape in shapes) Object.DestroyImmediate(shape); }
+			finally
+			{
+				foreach (var shape in shapes)
+					Object.DestroyImmediate(shape);
+				Object.DestroyImmediate(trunk);
+			}
 		}
 
 		internal static void Init()

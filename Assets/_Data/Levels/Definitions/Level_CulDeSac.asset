@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelDefinition
   _levelPrefab: {fileID: 8596341617803583806, guid: 4ca029aae089dd7439d2a64fe7e8bff8, type: 3}
   _cutsceneBefore: Cutscene_Roof
+  _cutsceneEarlier:
+    Scene: Cutscene_Dose
+    TitleRu: "\u0421\u043E\u0440\u043E\u043A \u0432\u043E\u0441\u044C\u043C\u043E\u0439
+      \u0447\u0430\u0441"
+    TitleEn: Hour 48
+    Seconds: 105.16579
   _cutsceneTitle: "\u041A\u0440\u044B\u0448\u0430"
   _cutsceneTitleEn: The Roof
   _cutsceneSeconds: 44.90579

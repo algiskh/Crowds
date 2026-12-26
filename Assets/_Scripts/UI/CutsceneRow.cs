@@ -12,14 +12,13 @@ public static class CutsceneRow
 	private static readonly Vector2 Size = new(500f, 64f); // as wide as LevelSelectButton
 	private const float IconSize = 20f, Side = 32f, TextLeft = 68f, TimeWidth = 80f;
 
-	/// <summary>Whether the level has a cutscene that may be shown in the list.</summary>
-	public static bool Available(LevelDefinition level) =>
-		!string.IsNullOrEmpty(level.CutsceneBefore) && CutscenePlayer.Seen(level.CutsceneBefore);
+	/// <summary>Whether the cutscene may be shown in the list.</summary>
+	public static bool Available(LevelDefinition.Cutscene cutscene) => CutscenePlayer.Seen(cutscene.Scene);
 
-	public static NeonButton Create(Transform list, LevelDefinition level, System.Action<LevelDefinition> onClick)
+	public static NeonButton Create(Transform list, LevelDefinition.Cutscene cutscene, System.Action<string> onClick)
 	{
-		var row = NeonUi.Button(list, "Cutscene_" + level.Id, level.CutsceneTitle, NeonButton.Variant.Secondary, Size,
-			() => onClick(level), NeonFont.Text, 21f);
+		var row = NeonUi.Button(list, "Row_" + cutscene.Scene, cutscene.Title, NeonButton.Variant.Secondary, Size,
+			() => onClick(cutscene.Scene), NeonFont.Text, 21f);
 		var title = row.Label;
 		title.HorizontalAlignment = HorizontalAlignment.Left;
 		title.WordWrap = false;
@@ -33,9 +32,9 @@ public static class CutsceneRow
 			new Vector2(IconSize, IconSize));
 		icon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -90f); // the triangle points up by itself
 
-		if (level.CutsceneSeconds > 0f)
+		if (cutscene.Seconds > 0f)
 		{
-			var time = NeonUi.Label("Time", row.transform, LevelProgress.FormatTime(level.CutsceneSeconds), NeonFont.TextRegular, 19f,
+			var time = NeonUi.Label("Time", row.transform, LevelProgress.FormatTime(cutscene.Seconds), NeonFont.TextRegular, 19f,
 				NeonPalette.Muted, HorizontalAlignment.Right);
 			NeonUi.Place(time.rectTransform, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-Side, 0f), new Vector2(TimeWidth, Size.y));
 		}

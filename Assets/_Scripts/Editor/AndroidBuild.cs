@@ -36,7 +36,7 @@ namespace Crowds.EditorTools
 
 		// Scene 0 is what the app boots into.
 		private static readonly string[] Scenes = { PreloaderBuilder.ScenePath, "Assets/Scenes/MainMenu.unity", "Assets/Scenes/SampleScene.unity", CallCutsceneBuilder.ScenePath, DinerCutsceneBuilder.ScenePath, NightShiftCutsceneBuilder.ScenePath,
-			CounterCutsceneBuilder.Scene(1), CounterCutsceneBuilder.Scene(2), CounterCutsceneBuilder.Scene(3), CounterCutsceneBuilder.Scene(4), RoofCutsceneBuilder.ScenePath };
+			CounterCutsceneBuilder.Scene(1), CounterCutsceneBuilder.Scene(2), CounterCutsceneBuilder.Scene(3), CounterCutsceneBuilder.Scene(4), RoofCutsceneBuilder.ScenePath, KeysCutsceneBuilder.ScenePath, DoseCutsceneBuilder.ScenePath };
 
 		[MenuItem("Tools/Crowds/Android/Apply Android Settings", priority = 0)]
 		internal static void ApplySettings()

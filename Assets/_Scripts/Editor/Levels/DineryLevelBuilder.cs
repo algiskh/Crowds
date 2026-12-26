@@ -290,26 +290,20 @@ namespace Crowds.EditorTools
 		{
 			Init();
 			CreateDineryMaterials();
-			foreach (string level in new[] { Name, "Level_01b_TrailerPark" })
+			string path = $"{LevelFolder}/{Name}.prefab";
+			var root = PrefabUtility.LoadPrefabContents(path);
+			try
 			{
-				string path = $"{LevelFolder}/{level}.prefab";
-				var root = PrefabUtility.LoadPrefabContents(path);
-				try
-				{
-					var props = System.Array.Find(root.GetComponentsInChildren<Transform>(true), t => t.name == "Props");
-					if (props.Find("PineBorder")) Object.DestroyImmediate(props.Find("PineBorder").gameObject);
-					if (level == Name)
-					{
-						var diner = props.Find("Diner");
-						Object.DestroyImmediate(diner.Find(Name + "_Diner").gameObject);
-						DinerShell(diner);
-						PineBorder(props,Name,-LotX,LotX,LotZ);
-					}
-					else PineBorder(props,level,-104,0,24);
-					PrefabUtility.SaveAsPrefabAsset(root,path);
-				}
-				finally { PrefabUtility.UnloadPrefabContents(root); }
+				var props = System.Array.Find(root.GetComponentsInChildren<Transform>(true), t => t.name == "Props");
+				if (props.Find("PineBorder")) Object.DestroyImmediate(props.Find("PineBorder").gameObject);
+				var diner = props.Find("Diner");
+				Object.DestroyImmediate(diner.Find(Name + "_Diner").gameObject);
+				DinerShell(diner);
+				PineBorder(props,Name,-LotX,LotX,LotZ);
+				PrefabUtility.SaveAsPrefabAsset(root,path);
 			}
+			finally { PrefabUtility.UnloadPrefabContents(root); }
+			TrailerParkLevelBuilder.RefreshPines();
 			AssetDatabase.SaveAssets();
 		}
 

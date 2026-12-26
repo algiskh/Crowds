@@ -212,7 +212,7 @@ namespace Crowds.EditorTools
 			return pose.Save();
 		}
 
-		private static Vector3[] Baked(GameObject who)
+		internal static Vector3[] Baked(GameObject who)
 		{
 			var skin = who.GetComponentInChildren<SkinnedMeshRenderer>();
 			var mesh = new Mesh();
@@ -235,7 +235,7 @@ namespace Crowds.EditorTools
 		}
 
 		// Where Jody's head bone is when her left cheek lies on Ray's right shoulder (he sits posed). Rides on his back.
-		private static Transform Shoulder(GameObject ray)
+		internal static Transform Shoulder(GameObject ray)
 		{
 			Vector3 neck = CutsceneCharacters.Bone(ray, "Neck").position, arm = CutsceneCharacters.Bone(ray, "RightArm").position, at = Vector3.Lerp(neck, arm, 0.8f);
 			at.y = Baked(ray).Where(p => new Vector2(p.x - at.x, p.z - at.z).sqrMagnitude < 0.04f * 0.04f && p.y < at.y + 0.15f).Select(p => p.y).DefaultIfEmpty(at.y).Max();

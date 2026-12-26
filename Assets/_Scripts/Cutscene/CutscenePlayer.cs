@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// Plays a cutscene scene: a list of camera shots, the characters, the television, the caption and the sound. The picture is
 /// a pure function of the time (<see cref="Evaluate"/>): the slider in the inspector scrubs it in edit mode, the recorder
 /// (Tools ▸ Crowds ▸ Cutscenes) films it frame by frame. Not ECS: no game runs here, like in the main menu.
-/// In the campaign it stands before a level (<see cref="LevelDefinition.CutsceneBefore"/>, <see cref="LevelLauncher"/>) and goes on into
+/// In the campaign it stands before a level (<see cref="LevelDefinition.Cutscenes"/>, <see cref="LevelLauncher"/>) and goes on into
 /// it; started on its own it ends in the menu. Built by CallCutsceneBuilder and DinerCutsceneBuilder. Docs/CutsceneFeature.md.
 /// </summary>
 public sealed class CutscenePlayer : MonoBehaviour
@@ -56,6 +56,8 @@ public sealed class CutscenePlayer : MonoBehaviour
 	[SerializeField] private CutsceneMover[] _movers = Array.Empty<CutsceneMover>();
 	[SerializeField] private CutsceneTv _tv;
 	[SerializeField] private CutsceneExhaust _exhaust;
+	[SerializeField, Tooltip("Breath in the cold.")] private CutsceneExhaust[] _breaths = Array.Empty<CutsceneExhaust>();
+	[SerializeField] private CutsceneBoard _board;
 	[SerializeField] private CutsceneFlash _flash;
 	[SerializeField] private CutsceneLamps _lamps;
 	[SerializeField, Tooltip("Drops falling from an edge, only inside.")] private CutsceneDrip _drip;
@@ -258,7 +260,7 @@ public sealed class CutscenePlayer : MonoBehaviour
 		{
 			PlayerPrefs.SetInt(SeenKey(gameObject.scene.name), 1);
 			PlayerPrefs.Save();
-			LevelLauncher.LoadGameplay();
+			LevelLauncher.AfterCutscene(gameObject.scene.name);
 			return;
 		}
 		Time.timeScale = 1f;
@@ -304,6 +306,11 @@ public sealed class CutscenePlayer : MonoBehaviour
 		_camera.fieldOfView = Mathf.Lerp(shot.FovFrom, shot.FovTo, ease);
 		if (_exhaust != null && shot.Outside)
 			_exhaust.Evaluate(time, view);
+		foreach (var breath in _breaths)
+			if (breath != null)
+				breath.Evaluate(time, view);
+		if (_board != null)
+			_board.Evaluate(time);
 		if (_lamps != null)
 			_lamps.Evaluate(time, view);
 		if (_drip != null && !shot.Outside)

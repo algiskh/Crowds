@@ -38,6 +38,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Cutscene_Roof.unity
     guid: 0b791fe141da08a4cb4da4104585d06b
+  - enabled: 1
+    path: Assets/Scenes/Cutscene_Keys.unity
+    guid: b1a5ea141608c254091b8a0b9b617fcb
+  - enabled: 1
+    path: Assets/Scenes/Cutscene_Dose.unity
+    guid: e420ffcadb81cae4592b10aae98bcf39
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

@@ -115,6 +115,18 @@ namespace Crowds.EditorTools
 		[MenuItem("Tools/Crowds/Cutscenes/Film «Счётчик» 4 (frames)")]
 		public static void FilmCounter4() => Film(CounterCutsceneBuilder.Scene(4));
 
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Ключи Боба»")]
+		public static void PlayKeys() => Play(KeysCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Ключи Боба» (frames)")]
+		public static void FilmKeys() => Film(KeysCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Play «Сорок восьмой час»")]
+		public static void PlayDose() => Play(DoseCutsceneBuilder.ScenePath);
+
+		[MenuItem("Tools/Crowds/Cutscenes/Film «Сорок восьмой час» (frames)")]
+		public static void FilmDose() => Film(DoseCutsceneBuilder.ScenePath);
+
 		private static void BuildAndFilm(System.Action build, string scene)
 		{
 			string open = EditorSceneManager.GetActiveScene().path;

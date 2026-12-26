@@ -49,6 +49,14 @@ public sealed class ArenaScoreboard : MonoBehaviour
 		Write(_awaySegments, away, alignRight: false, _awayBlankZero);
 	}
 
+	/// <summary>Digits as they are, leading zeros too (a clock in a cutscene). Empty = a dark side.</summary>
+	public void Show(string home, string away)
+	{
+		_home = _away = -1;
+		Write(_homeSegments, home, alignRight: true);
+		Write(_awaySegments, away, alignRight: false);
+	}
+
 	// No leading zeros: the digits sit against the colon (home right-aligned, away left-aligned), the rest of the
 	// cells are dark. Values that don't fit are clamped to all nines.
 	private void Write(Renderer[] segments, int value, bool alignRight, bool blankZero)
@@ -63,7 +71,12 @@ public sealed class ArenaScoreboard : MonoBehaviour
 		for (int i = 0; i < cells; i++) max *= 10;
 		value = Mathf.Min(value, max - 1);
 
-		string text = blankZero && value == 0 ? string.Empty : value.ToString();
+		Write(segments, blankZero && value == 0 ? string.Empty : value.ToString(), alignRight);
+	}
+
+	private void Write(Renderer[] segments, string text, bool alignRight)
+	{
+		int cells = segments.Length / SegmentsPerDigit;
 		int start = alignRight ? cells - text.Length : 0; // first cell holding a digit
 		for (int cell = 0; cell < cells; cell++)
 		{

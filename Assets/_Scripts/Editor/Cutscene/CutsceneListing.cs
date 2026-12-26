@@ -25,6 +25,8 @@ namespace Crowds.EditorTools
 			["Cutscene_Counter3"] = ("Счётчик: 29-й час", "The Count: Hour 29"),
 			["Cutscene_Counter4"] = ("Счётчик: 41-й час", "The Count: Hour 41"),
 			["Cutscene_Roof"] = ("Крыша", "The Roof"),
+			["Cutscene_Keys"] = ("Ключи Боба", "Bob's Keys"),
+			["Cutscene_Dose"] = ("Сорок восьмой час", "Hour 48"),
 		};
 
 		static CutsceneListing() => EditorSceneManager.sceneSaved += scene => WriteLength(scene);
@@ -37,20 +39,20 @@ namespace Crowds.EditorTools
 		{
 			var report = new List<string>();
 			foreach (var level in Levels())
+			foreach (var entry in new List<LevelDefinition.Cutscene>(level.Cutscenes))
 			{
-				string cutscene = level.CutsceneBefore;
-				if (string.IsNullOrEmpty(cutscene))
-					continue;
+				string cutscene = entry.Scene;
 				if (Titles.TryGetValue(cutscene, out var title))
 				{
 					var so = new SerializedObject(level);
-					Fill(so.FindProperty("_cutsceneTitle"), title.Ru);
-					Fill(so.FindProperty("_cutsceneTitleEn"), title.En);
+					var (ru, en, _) = Fields(so, cutscene);
+					Fill(ru, title.Ru);
+					Fill(en, title.En);
 					if (so.ApplyModifiedPropertiesWithoutUndo())
 						Save(level);
 				}
 				string path = "Assets/Scenes/" + cutscene + ".unity";
-				if ((measureAll || level.CutsceneSeconds <= 0f) && File.Exists(path))
+				if ((measureAll || entry.Seconds <= 0f) && File.Exists(path))
 				{
 					var scene = EditorSceneManager.OpenPreviewScene(path);
 					try
@@ -62,7 +64,9 @@ namespace Crowds.EditorTools
 						EditorSceneManager.ClosePreviewScene(scene);
 					}
 				}
-				report.Add($"{level.name}: {level.CutsceneTitle}, {level.CutsceneSeconds:0.0} s");
+				foreach (var now in level.Cutscenes)
+					if (now.Scene == cutscene)
+						report.Add($"{level.name}: {now.Title}, {now.Seconds:0.0} s");
 			}
 			Debug.Log("[CutsceneListing] " + string.Join("; ", report));
 		}
@@ -78,14 +82,34 @@ namespace Crowds.EditorTools
 				return;
 			foreach (var level in Levels())
 			{
-				if (level.CutsceneBefore != name || Mathf.Approximately(level.CutsceneSeconds, player.Duration))
+				bool here = false;
+				foreach (var cutscene in level.Cutscenes)
+					here |= cutscene.Scene == name && !Mathf.Approximately(cutscene.Seconds, player.Duration);
+				if (!here)
 					continue;
 				var so = new SerializedObject(level);
-				so.FindProperty("_cutsceneSeconds").floatValue = player.Duration;
+				Fields(so, name).seconds.floatValue = player.Duration;
 				so.ApplyModifiedPropertiesWithoutUndo();
 				Save(level);
 			}
 		}
+
+		/// <summary>Puts a cutscene that ends the previous level in front of the one the level has already.</summary>
+		internal static void SetEarlier(string definition, string scenePath)
+		{
+			var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>($"Assets/_Data/Levels/Definitions/{definition}.asset");
+			var so = new SerializedObject(level);
+			so.FindProperty("_cutsceneEarlier.Scene").stringValue = Path.GetFileNameWithoutExtension(scenePath);
+			so.ApplyModifiedPropertiesWithoutUndo();
+			Save(level);
+			Apply();
+		}
+
+		// The first of the two cutscenes a level may have is a struct, the second lies in the fields that were there before it.
+		private static (SerializedProperty ru, SerializedProperty en, SerializedProperty seconds) Fields(SerializedObject level, string scene) =>
+			level.FindProperty("_cutsceneEarlier.Scene").stringValue == scene
+				? (level.FindProperty("_cutsceneEarlier.TitleRu"), level.FindProperty("_cutsceneEarlier.TitleEn"), level.FindProperty("_cutsceneEarlier.Seconds"))
+				: (level.FindProperty("_cutsceneTitle"), level.FindProperty("_cutsceneTitleEn"), level.FindProperty("_cutsceneSeconds"));
 
 		private static void Fill(SerializedProperty text, string value)
 		{
