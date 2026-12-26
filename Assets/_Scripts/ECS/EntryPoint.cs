@@ -845,7 +845,9 @@ namespace ECS
 				.Add(new PauseMenuSystem())
 				.Add(new PauseSystem())
 				.Add(new IceArenaMusicSystem(_activeLevelConfig.IceArenaMusic, _activeLevelConfig.TrailerParkMusic,
-					_activeLevelConfig.DineryMusic, _activeLevelConfig.PitStopMusic))
+					_activeLevelConfig.DineryMusic, _activeLevelConfig.PitStopMusic,
+					dinerCampaign: _activeLevelConfig.DineryMusic && _activeLevelConfig.Stages.Count > 0 &&
+						_activeLevelConfig.Stages[0].DifficultyLevel == DifficultyLevel.tutorial))
 				.Add(new WorldFreezeSystem())
 				.Add(new CameraShakeSystem(apply: true)) // last: the frame renders shaken
 				.Add(new SeeThroughSystem()) // after the final camera position: hole in occluders around the player

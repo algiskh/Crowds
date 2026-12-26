@@ -17,6 +17,7 @@ namespace ECS
 		private enum Cue { Opening, First, Rest, Return, Climax, Boss, Victory, SecondRest, ThirdRest, Yard }
 		private readonly bool _pitStop;
 		private readonly bool _dinery;
+		private readonly bool _dinerCampaign;
 		private readonly bool _trailerPark;
 
 		// Start samples and rendered lengths from ArtSource/Sounds/mus_pit_stop.json.
@@ -81,10 +82,12 @@ namespace ECS
 		private bool _pending, _failed;
 		private float _gain;
 
-		public IceArenaMusicSystem(AudioClip clip, AudioClip trailerPark = null, AudioClip dinery = null, AudioClip pitStop = null)
+		public IceArenaMusicSystem(AudioClip clip, AudioClip trailerPark = null, AudioClip dinery = null, AudioClip pitStop = null,
+			bool dinerCampaign = false)
 		{
 			_pitStop = pitStop;
 			_dinery = !_pitStop && dinery;
+			_dinerCampaign = _dinery && dinerCampaign;
 			_trailerPark = trailerPark;
 			_clip = pitStop ? pitStop : dinery ? dinery : trailerPark ? trailerPark : clip;
 		}
@@ -133,6 +136,17 @@ namespace ECS
 			{
 				if (!_current) return Cue.Opening;
 				bool rest = difficulty.Stage.IsResting(difficulty.DifficultyTimer - (float)QueueWindow);
+				// Campaign starts with a combat tutorial and ends with a walk to the door.
+				if (_dinerCampaign)
+					return difficulty.Stage.DifficultyLevel switch
+					{
+						DifficultyLevel.tutorial => Cue.First,
+						DifficultyLevel.level1 => rest ? Cue.Rest : Cue.Return,
+						DifficultyLevel.level2 => rest ? Cue.SecondRest : Cue.Return,
+						DifficultyLevel.level3 => rest ? Cue.SecondRest : Cue.Climax,
+						DifficultyLevel.level4 => rest ? Cue.ThirdRest : Cue.Boss,
+						_ => Cue.Victory
+					};
 				return difficulty.Stage.DifficultyLevel switch
 				{
 					DifficultyLevel.level1 or DifficultyLevel.level2 => Cue.First,

@@ -152,6 +152,7 @@ namespace Crowds.EditorTools
 			SetField(config, "_bloodBlobsFrom", D.level3);
 			SetField(config, "_startGun", AssetDatabase.LoadAssetAtPath<GunConfig>("Assets/_Data/Weapons/ShotgunConfig.asset"));
 			SetField(config, "_startGunAmmo", 30);
+			SetField(config, "_dineryMusic", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_Sounds/Level/mus_dinery.mp3"));
 			EditorUtility.SetDirty(config);
 			return config;
 		}
