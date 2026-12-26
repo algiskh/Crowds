@@ -56,7 +56,7 @@ namespace ECS
 			if (!visible)
 				return;
 
-			_controls.SetArmed(!world.IsUnarmed());
+			_controls.SetArmed(!world.IsUnarmed() || world.IsCarrying()); // any of the buttons drops the load
 			var autoAim = _playerConfig.Value.AutoAim;
 			_controls.SetAimLocked(GameSettings.AutoAim && autoAim != null && autoAim.Enabled && autoAim.LockOnTouch);
 			if (world.TryGetAsSingleton<GrenadeStateComponent>(out var grenades))

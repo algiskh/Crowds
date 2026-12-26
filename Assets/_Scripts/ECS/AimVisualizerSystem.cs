@@ -59,7 +59,7 @@ namespace ECS
 			// Player dead: the fail window may open over a still-running world (friendly NPCs alive → no pause),
 			// so death alone must also give the cursor back and hide the crosshair.
 			bool playerDown = world.TryGetAsSingleton<FailSequenceComponent>(out var fail) && fail.Phase != FailSequencePhase.Inactive;
-			bool unarmed = world.IsUnarmed(); // intro level: nothing to aim yet
+			bool unarmed = world.IsUnarmed() && !world.IsCarrying(); // intro level: nothing to aim yet; with a load the next shot is still aimed
 			bool talking = world.IsDialogueActive() || world.IsStoryScene();
 			if (pauseState.IsPaused || playerDown || unarmed || talking)
 			{

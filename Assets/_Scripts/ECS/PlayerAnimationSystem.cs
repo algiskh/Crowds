@@ -33,6 +33,7 @@ namespace ECS
 		private const float PushStart = 0.45f, PushStop = 0.2f;
 		private const float PushSmoothing = 0.12f;
 		private const float MaxPushSpeed = 12f;
+		private const float CarryStride = 0.6f; // length of the steps with a load in the hands (world.IsCarrying)
 		private Vector3 _lastPosition, _push;
 		private bool _pushed;
 
@@ -107,12 +108,18 @@ namespace ECS
 				localMove = new Vector2(side.x, side.z).normalized * length;
 				speed = walk.magnitude / length;
 			}
+			else if (world.IsCarrying() && speed > 0f)
+			{
+				// A heavy load: the same short steps, not a run in slow motion.
+				localMove *= CarryStride;
+				speed /= CarryStride;
+			}
 			view.SetLocomotion(localMove, speed);
 
 			view.SetCrouched(world.TryGetAsSingleton<CrouchComponent>(out var crouch) && crouch.Down);
 
 			// --- Weapon set / firing ---
-			view.SetUnarmed(world.IsUnarmed(), speed > 0f ? 1f : 0f); // the intro starts with empty hands
+			view.SetUnarmed(world.IsUnarmed(), speed > 0f ? 1f : 0f, armedLegs: world.IsCarrying()); // the intro starts with empty hands
 			view.SetWeapon(weapon.GunConfig);
 
 			view.SetFiring(weapon.IsFiring);

@@ -54,9 +54,9 @@ namespace ECS
 
 	public static class UnarmedExtensions
 	{
-		/// <summary>The player has no gun yet: no fire, melee, grenades or aiming; the hands are empty.</summary>
+		/// <summary>The player has no gun yet or both hands are busy (world.IsCarrying): no fire, melee, grenades or aiming; the hands are empty.</summary>
 		public static bool IsUnarmed(this EcsWorld world) =>
-			world.TryGetAsSingleton<UnarmedComponent>(out _) ||
+			world.TryGetAsSingleton<UnarmedComponent>(out _) || world.IsCarrying() ||
 			world.TryGetAsSingleton<IntroComponent>(out var intro) && intro.Unarmed;
 	}
 }

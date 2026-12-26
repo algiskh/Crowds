@@ -116,6 +116,65 @@ namespace Crowds.EditorTools
 			LiquidatorProbeBuilder.CoverAround(_covers, solid, center, size);
 		}
 
+		// The liquidators' equipment: long steel transport cases, stacked on a pallet or one big locker. The size of a concrete block.
+		private static void SteelCases(Level l, Transform parent, float x, float z, float yaw, int number)
+		{
+			Material olive = Mat("PitStop_CaseOlive", new Color(0.3f, 0.34f, 0.2f), 0.2f, 0.35f), grey = Mat("PitStop_CaseGrey", new Color(0.36f, 0.4f, 0.43f), 0.3f, 0.4f),
+				steel = Surface("Tunnel_Guardrail"), dark = Surface("Level_TunnelBlack"), yellow = Surface("Town_LineYellow"), white = Surface("Town_LineWhite");
+			var size = LiquidatorProbeBuilder.BlockSize;
+			var t = Child(parent, "Cases");
+			t.SetPositionAndRotation(V(x, z), Quaternion.Euler(0f, yaw, 0f));
+			var random = new System.Random(number * 13 + 5);
+
+			// A case: body, seam of the lid, steel corners, latches and a label on both long sides.
+			void Case(Vector3 at, Vector3 s, float turn, Material color, int latches)
+			{
+				var c = Child(t, "Case");
+				c.localPosition = at;
+				c.localRotation = Quaternion.Euler(0f, turn, 0f);
+				Box(c, "Body", color, Vector3.zero, s - Vector3.up * 0.04f);
+				Box(c, "Lid", color, Vector3.up * (s.y * 0.5f - 0.035f), new Vector3(s.x + 0.03f, 0.07f, s.z + 0.03f));
+				Box(c, "Foot", dark, Vector3.down * (s.y * 0.5f - 0.025f), new Vector3(s.x + 0.02f, 0.05f, s.z + 0.02f));
+				float seam = s.y * 0.22f;
+				Box(c, "Seam", dark, Vector3.up * seam, new Vector3(s.x + 0.012f, 0.025f, s.z + 0.012f));
+				foreach (float a in new[] { -1f, 1f })
+				{
+					foreach (float b in new[] { -1f, 1f })
+						Box(c, "Corner", steel, new Vector3(a * (s.x * 0.5f - 0.02f), 0.006f, b * (s.z * 0.5f - 0.02f)), new Vector3(0.09f, s.y, 0.09f));
+					for (int i = 0; i < latches; i++)
+						Box(c, "Latch", steel, new Vector3(a * (s.x * 0.5f + 0.015f), seam, ((i + 0.5f) / latches - 0.5f) * s.z), new Vector3(0.05f, 0.15f, 0.1f));
+					Box(c, "Label", white, new Vector3(a * (s.x * 0.5f + 0.004f), -s.y * 0.14f, -s.z * 0.22f), new Vector3(0.012f, s.y * 0.3f, s.y * 0.46f));
+				}
+			}
+
+			Material first = number % 2 == 0 ? olive : grey, second = number % 3 == 0 ? grey : olive;
+			if (number % 3 == 2)
+			{
+				// One big locker on skids with a warning band.
+				foreach (float s in new[] { -1f, 0f, 1f })
+					Box(t, "Skid", dark, new Vector3(0f, 0.05f, s * 1.15f), new Vector3(0.74f, 0.1f, 0.16f));
+				Case(Vector3.up * (0.1f + (size.y - 0.1f) * 0.5f), new Vector3(size.x - 0.06f, size.y - 0.1f, size.z - 0.06f), 0f, first, 4);
+				foreach (float a in new[] { -1f, 1f })
+				{
+					foreach (float s in new[] { -1.25f, -0.2f, 0.4f, 1f })
+						Box(t, "Rib", first, new Vector3(a * (size.x * 0.5f - 0.01f), 0.55f, s), new Vector3(0.05f, 0.75f, 0.09f));
+					Box(t, "Band", yellow, new Vector3(a * 0.2f, size.y + 0.006f, 0f), new Vector3(0.09f, 0.03f, size.z - 0.3f));
+				}
+			}
+			else
+			{
+				foreach (float s in new[] { -1.2f, -0.4f, 0.4f, 1.2f })
+					Box(t, "Pallet", Get<Material>("Assets/_Materials/Suburb/Suburb_PorchWood.mat"), new Vector3(0f, 0.06f, s), new Vector3(size.x, 0.12f, 0.2f));
+				Case(Vector3.up * 0.43f, new Vector3(size.x - 0.06f, 0.62f, size.z - 0.06f), 0f, first, 3);
+				foreach (float s in new[] { -1f, 1f })
+					Case(new Vector3(0f, 1.02f, s * 0.735f), new Vector3(size.x - 0.12f, 0.56f, 1.38f), ((float)random.NextDouble() - 0.5f) * 5f, second, 2);
+			}
+			var solid = Child(l.Walls, "Cases");
+			solid.SetPositionAndRotation(V(x, z), Quaternion.Euler(0f, yaw, 0f));
+			Solid(solid.gameObject, Vector3.up * size.y * 0.5f, size, true);
+			LiquidatorProbeBuilder.CoverAround(_covers, solid, Vector3.up * size.y * 0.5f, size);
+		}
+
 		private static void Heap(Level l, Transform parent, Vector2 at, float radius, int seed)
 		{
 			var random = new System.Random(seed);

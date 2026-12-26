@@ -92,6 +92,8 @@ Other rules:
 
 `EscortNpc` (view + settings, on `_Prefabs/Npc/JodyEscort.prefab`, **Tools ▸ Crowds ▸ Content ▸ Build Jody Escort**) and `EscortSystem` (after `AllySystem`); the level part is `KeyLevelBuilder.Jody.cs`. Start the level alone: **Levels ▸ Play Key Level**.
 
+A level that places and poses her itself sets `_placed` (Pit Stop, `Docs/LiquidatorLevelFeature.md`): then only health, targets and death work, from `_guardStage` until `_enterStage`.
+
 | State | What she does |
 |---|---|
 | Working | At the lock, 300 HP, a target for mobs (`ZombieTargetComponent`); healed at every new stage |

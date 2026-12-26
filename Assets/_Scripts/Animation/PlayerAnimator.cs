@@ -185,6 +185,11 @@ public class PlayerAnimator : MonoBehaviour
 	private float _armedWeight = 1f;
 	private bool _crouched;
 	private float _bend;
+	private Transform _carried;
+	private float _carriedRadius, _carriedHalfWidth;
+	// A wheel in the hands, its flat side to the front and a little up (or it is a black plank for the camera): its middle below the
+	// chest, gap to the body; the hands at its sides this many degrees below the middle; the back leans back.
+	private const float CarryUp = -0.2f, CarryGap = 0.2f, CarryTilt = 0.45f, CarryHandAngle = 28f, CarryLean = -9f;
 
 	public Animator Animator => _animator;
 	/// <summary>The gun model shown in the hand right now (GunConfig.Model), or null.</summary>
@@ -246,6 +251,36 @@ public class PlayerAnimator : MonoBehaviour
 
 		AimBarrel(r, _isPaused ? 0f : Time.deltaTime);
 		UpdateShellHand(dt);
+		HoldCarried(axis);
+	}
+
+	/// <summary>A wheel-like load held in front with both hands (CarrySystem moves it when it isn't held); null = let go.</summary>
+	public void SetCarried(Transform load, float radius, float halfWidth)
+	{
+		_carried = load;
+		_carriedRadius = radius;
+		_carriedHalfWidth = halfWidth;
+	}
+
+	private void HoldCarried(Vector3 right)
+	{
+		if (_carried == null || _chest == null || _rHand == null || _lHand == null)
+			return;
+		Rotate(_spine, right, CarryLean);
+		Vector3 up = Vector3.up, forward = transform.forward;
+		Vector3 middle = transform.position + up * (Vector3.Dot(_chest.position - transform.position, up) + CarryUp) + forward * (CarryGap + _carriedHalfWidth);
+		Vector3 axis = (forward + up * CarryTilt).normalized, side = Vector3.Cross(axis, right); // side: up along the wheel's face
+		_carried.SetPositionAndRotation(middle, Quaternion.FromToRotation(right, axis) * transform.rotation);
+		Hold(_rUpperArm, _rHand, 1f);
+		Hold(_lUpperArm, _lHand, -1f);
+
+		void Hold(Transform upper, Transform hand, float sign)
+		{
+			float a = CarryHandAngle * Mathf.Deg2Rad;
+			Vector3 outward = right * (sign * Mathf.Cos(a)) - side * Mathf.Sin(a);
+			WeaponHandIK.Solve(upper, hand.parent, hand, middle + outward * (_carriedRadius + 0.04f) - axis * (_carriedHalfWidth * 0.6f), 1f);
+			hand.rotation = Quaternion.FromToRotation(hand.up, axis) * hand.rotation; // fingers along the tread
+		}
 	}
 
 	/// <summary>True when the current gun reloads procedurally (shell by shell, left-hand IK) instead of a clip.</summary>
@@ -421,7 +456,8 @@ public class PlayerAnimator : MonoBehaviour
 	/// Empty hands (the intro level): idle / walk instead of the aim-and-strafe set, no gun model, no upper-body layer.
 	/// Call before SetWeapon every frame; SetWeapon brings the gun back. <paramref name="walk"/>: 0 = standing, 1 = walking.
 	/// </summary>
-	public void SetUnarmed(bool unarmed, float walk = 0f)
+	/// <param name="armedLegs">Keeps the running legs instead of the walk (a load in the hands).</param>
+	public void SetUnarmed(bool unarmed, float walk = 0f, bool armedLegs = false)
 	{
 		if (!unarmed && !_unarmed && _armedWeight >= 1f)
 			return; // the usual case: armed all along
@@ -440,7 +476,7 @@ public class PlayerAnimator : MonoBehaviour
 		_unarmed = unarmed;
 		if (!unarmed)
 			_armedWeight = Mathf.MoveTowards(_armedWeight, 1f, ArmFade * Time.deltaTime);
-		if (Has(Unarmed)) _animator.SetBool(Unarmed, unarmed);
+		if (Has(Unarmed)) _animator.SetBool(Unarmed, unarmed && !armedLegs);
 		if (Has(Walk)) _animator.SetFloat(Walk, walk, _moveDamping, Time.deltaTime);
 		if (_upperBodyLayer >= 0) _animator.SetLayerWeight(_upperBodyLayer, _armedWeight);
 	}

@@ -93,6 +93,8 @@ namespace ECS
 					bool visible = key != null && key.IsAvailable;
 					_view.SetKey(i, visible, visible ? Floor(_map.WorldToTexel(key.transform.position)) : default);
 				}
+			if (world.TryGetAsSingleton<CarryComponent>(out var load))
+				_view.SetKey(mission.Keys != null ? mission.Keys.Count : 0, load.Waiting, load.Waiting ? Floor(_map.WorldToTexel(load.Position)) : default);
 			if (mission.Gates != null)
 				for (int i = 0; i < mission.Gates.Count; i++)
 				{

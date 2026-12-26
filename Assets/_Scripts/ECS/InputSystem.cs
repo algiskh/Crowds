@@ -125,6 +125,10 @@ namespace ECS
 
 			// No gun yet (intro level): only walking.
 			bool unarmed = world.IsUnarmed();
+			// A load in the hands: any attack of the player's own (not auto-fire) drops it, the gun is back next frame.
+			if (world.IsCarrying() && (isFiring && !isAutoFire || isMeleeing || MobileInput.Enabled && MobileInput.ThrowHeld ||
+			                           inputActions.ThrowAction != null && inputActions.ThrowAction.ReadValue<float>() > 0.5f))
+				world.CreateSimpleEntity<RequestDropLoadComponent>();
 			input.Move = moveDir;
 			input.IsFiring = isFiring && !unarmed;
 			input.IsAutoFire = isAutoFire;

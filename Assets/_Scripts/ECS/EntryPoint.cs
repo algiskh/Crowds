@@ -775,6 +775,7 @@ namespace ECS
 				.Add(new WheelStorySystem()) // "Пит-стоп": the opening and the end played inside the level, Jody at the wheel
 				.Add(new LevelSceneSystem()) // story scenes between the fights (LevelScenes, "Перекличка"): overrides the camera
 				.Add(new UnarmedSystem()) // empty hands until the first weapon (LevelConfig.StartUnarmed): walking pace, no weapon panel
+				.Add(new CarrySystem()) // a load in the player's hands (the wheel of "Пит-стоп"): slow, no gun until it is dropped
 				.Add(new LookAtCameraSystem())
 				.Add(new LookAtCursorSystem())
 

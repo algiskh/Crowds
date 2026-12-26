@@ -382,7 +382,7 @@ namespace ECS
 							var newConfig = mainHolder.Value.GunConfigHolder.GetConfig(loot.Id);
 							if (newConfig == null) continue;
 							// Empty hands (LevelConfig.StartUnarmed): the first gun, whichever it is, comes with its full magazine.
-							if (muzzle.GunConfig == newConfig && !world.IsUnarmed())
+							if (muzzle.GunConfig == newConfig && (!world.IsUnarmed() || world.IsCarrying()))
 							{
 								// The same gun as in hands: its magazine goes into the reserve. The magazine in hands and a
 								// reload in progress stay as they are (a full magazine here skipped the reload for free).

@@ -11,6 +11,8 @@ namespace ECS
 	///  • Entering — from EnterStage: walks to WaitSpot, nobody's target any more.
 	///  • Talking  — the player is in the room as well: the briefing.
 	///  • Waiting  — safe until the end; at ExitStage she stands at ExitSpot.
+	/// A "placed" one (EscortNpc.Placed, Jody at the wheel of "Пит-стоп") stays where WheelStorySystem puts her: Working from GuardStage
+	/// until EnterStage, Waiting otherwise.
 	/// EscortBriefedCondition ends the stage. A checkpoint respawn after EnterStage finds her already waiting.
 	/// Registered after AllySystem, before DamageSystem. See Docs/KeyLevelFeature.md.
 	/// </summary>
@@ -31,8 +33,12 @@ namespace ECS
 			int entity = world.NewEntity();
 			ref var escort = ref world.GetPool<EscortComponent>().Add(entity);
 			escort.View = view;
-			escort.State = EscortState.Working;
+			escort.State = view.Placed ? EscortState.Waiting : EscortState.Working;
 			escort.Facing = view.transform.rotation;
+			if (view.Indicator != null)
+				view.Indicator.Setup(view.MaxHealth);
+			if (view.Placed)
+				return;
 
 			int mobOnly = NavMesh.GetAreaFromName("MobOnly");
 			if (mobOnly >= 0)
@@ -40,9 +46,12 @@ namespace ECS
 			view.Agent.updateRotation = false;
 			Place(view, view.transform.position);
 			view.Play(EscortNpc.WorkState, 0f);
-			if (view.Indicator != null)
-				view.Indicator.Setup(view.MaxHealth);
+			Expose(world, entity, view);
+		}
 
+		// Mobs go for her and can hurt her.
+		private static void Expose(EcsWorld world, int entity, EscortNpc view)
+		{
 			ref var health = ref world.GetPool<HealthComponent>().Add(entity);
 			health.MaxHealth = health.CurrentHealth = view.MaxHealth;
 			health.TargetType = TargetType.Player; // melee strikes hit her like the player
@@ -69,7 +78,7 @@ namespace ECS
 			{
 				_frozen = paused;
 				view.SetPaused(paused);
-				if (view.Agent.isOnNavMesh)
+				if (!view.Placed && view.Agent.isOnNavMesh)
 				{
 					view.Agent.isStopped = paused;
 					if (paused)
@@ -137,12 +146,23 @@ namespace ECS
 					}
 					break;
 			}
-			view.transform.rotation = Quaternion.RotateTowards(view.transform.rotation, escort.Facing, TurnSpeed * dt);
+			if (!view.Placed)
+				view.transform.rotation = Quaternion.RotateTowards(view.transform.rotation, escort.Facing, TurnSpeed * dt);
 		}
 
 		private static void OnStage(EcsWorld world, int entity, ref EscortComponent escort, DifficultyLevel level, bool first)
 		{
 			var view = escort.View;
+			if (view.Placed)
+			{
+				bool guarded = level >= view.GuardStage && level < view.EnterStage;
+				if (escort.State == EscortState.Working)
+					Safe(world, entity, view);
+				if (guarded)
+					Expose(world, entity, view);
+				escort.State = guarded ? EscortState.Working : EscortState.Waiting;
+				return;
+			}
 			if (level < view.EnterStage)
 			{
 				ref var health = ref world.GetPool<HealthComponent>().Get(entity);
@@ -203,7 +223,8 @@ namespace ECS
 		{
 			Safe(world, entity, escort.View);
 			escort.State = EscortState.Dead;
-			escort.View.Agent.enabled = false;
+			if (!escort.View.Placed)
+				escort.View.Agent.enabled = false;
 			escort.View.Play(EscortNpc.DeathState, 0.15f);
 			Blood(world, escort.View.transform.position, -escort.View.transform.forward);
 			world.CreateSimpleEntity<EndGameComponent>().isWin = false;

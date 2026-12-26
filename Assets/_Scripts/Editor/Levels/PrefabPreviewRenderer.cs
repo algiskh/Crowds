@@ -353,7 +353,7 @@ namespace Crowds.EditorTools
 			}
 		}
 
-		private static void Save(Texture2D tex, string name)
+		internal static void Save(Texture2D tex, string name)
 		{
 			tex.Apply();
 			File.WriteAllBytes($"{OutDir}/{name}.png", tex.EncodeToPNG());

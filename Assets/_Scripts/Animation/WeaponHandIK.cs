@@ -161,7 +161,7 @@ public class WeaponHandIK : MonoBehaviour
 	}
 
 	/// <summary>Analytic two-bone IK (same math as Animation Rigging's TwoBoneIK), bend plane from the current pose.</summary>
-	private static void Solve(Transform root, Transform mid, Transform tip, Vector3 targetPos, float weight)
+	internal static void Solve(Transform root, Transform mid, Transform tip, Vector3 targetPos, float weight)
 	{
 		Vector3 a = root.position;
 		Vector3 b = mid.position;

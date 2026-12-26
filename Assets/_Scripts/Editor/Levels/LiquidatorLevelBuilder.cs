@@ -22,13 +22,13 @@ namespace Crowds.EditorTools
 	{
 		private const string Log = "[LiquidatorLevel]", Name = "Level_Liquidators";
 		private const string LevelPath = LevelFolder + "/" + Name + ".prefab";
-		private const string WheelPath = PropFolder + "/WheelPickup.prefab", WheelId = "wheel";
+		private const string WheelId = "wheel";
 		private const string Dialogues = "Assets/_Data/Dialogues/";
 
 		// Yard: YardX…0. Legs: CampX…YardX on both sides of the depot. Camp: X0…CampX.
 		private const float X0 = -84f, CampX = -60f, YardX = -24f, HalfZ = 32f, CoreZ = 12f, LegZ = 22f;
 		private const float FenceH = 2.4f, GateHalf = 4f, GapW = 4f, ApronDepth = 5f, RoadHalf = 3.6f;
-		private const float VanX = -9f;
+		private const float VanX = -9f, BoomAhead = 1.15f;
 		private static readonly Vector2 WheelPlace = new(-71.5f, 17.5f);
 
 		private static T Get<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>(path) ?? throw new System.Exception(path);
@@ -47,6 +47,7 @@ namespace Crowds.EditorTools
 			Fences(l);
 			Depot(l);
 			Cover(l);
+			Sandbags(l);
 			PitStop(l);
 			Camp(l);
 			Pines(l);
@@ -103,9 +104,17 @@ namespace Crowds.EditorTools
 				(jody, "Это колесо? Настоящее, круглое? Рэй, я сейчас заплачу. Давай сюда."),
 				(ray, "Сколько тебе надо?"),
 				(jody, "Шесть гаек. Две я уже ненавижу."),
-				(ray, "Стрельбу слышал весь город. Лезь под машину и крути."),
+				(ray, "Стрельбу слышал весь город. Крути, а я тебя прикрою."),
 				(jody, "Обожаю, когда ты командуешь. Нет."));
 			wave.DialogueDelay = 0.3f;
+
+			// The wheel in the hands: CarryLoad / CarrySystem.
+			const string drop = "бросить и взять оружие", fire = "кнопка огня";
+			var carry = Step(D.level6, 0f, new[] { Condition<KeyCollectedConditionWrapper>("Liquidators_WheelHome", "_keyId", "wheel_home") },
+				$"Отнесите колесо Джоди ({drop}: {{Attack}})");
+			carry.ObjectiveTouch = $"Отнесите колесо Джоди ({drop}: {fire})";
+			var fight = Kill(D.level5, $"Несите колесо к шлагбауму, там отряд ({drop}: {{Attack}})");
+			fight.ObjectiveTouch = $"Несите колесо к шлагбауму, там отряд ({drop}: {fire})";
 
 			// The motorhome drives off for this long, then the win.
 			var leave = Step(D.level10, 5.5f, null, "");
@@ -120,12 +129,12 @@ namespace Crowds.EditorTools
 					(jody, "Рэй, у машины кто-то ходит. А, нет. Это я."), (ray, "Экономь рацию.")),
 				Bark(Kill(D.level3, "Зачистите лагерь"), "Gunner",
 					(ray, "Пулемётчик. Долго за одним укрытием не посидишь.")),
-				Bark(Step(D.level4, 0f, new[] { Condition<KeyCollectedConditionWrapper>("Liquidators_Wheel", "_keyId", WheelId) }, "Снимите колесо с фургона"), "Wheel",
-					(ray, "Колёса один в один. Спасибо, коллеги.")),
-				Bark(Kill(D.level5, "Прорвитесь к воротам"), "Sniper",
-					(jody, "За воротами зашевелились. У одного какая-то указка."), (ray, "Это прицел. Красная точка на мне, и я шагаю в сторону.")),
-				Bark(Reach(D.level6, "Van", V(VanX + 1f, 25.5f), new Vector3(15f, 3f, 9f), "Ворота открыты. Несите колесо Джоди"), "Back",
-					(ray, "Джоди, открываю ворота. Не стреляй."), (jody, "Из чего?!")),
+				Bark(Step(D.level4, 0f, new[] { Condition<KeyCollectedConditionWrapper>("Liquidators_Wheel", "_keyId", WheelId) }, "Поднимите колесо у фургона: его придётся нести в руках"), "Wheel",
+					(ray, "Колёса один в один. Спасибо, коллеги."), (ray, "Катить нельзя, тут везде их шипы. Понесу на руках.")),
+				Bark(fight, "Sniper",
+					(jody, "За шлагбаумом зашевелились. У одного какая-то указка."), (ray, "Это прицел. Красная точка на мне, и я шагаю в сторону.")),
+				Bark(carry, "Back",
+					(ray, "Джоди, поднимаю шлагбаум. Не стреляй."), (jody, "Из чего?!")),
 				wave,
 				Bark(Kill(D.level8, "Остались две гайки. Отбейте последний отряд"), "Last",
 					(ray, "Вернулись остальные. С двух сторон."), (jody, "Две гайки, Рэй! Займи их чем-нибудь!")),
@@ -143,7 +152,7 @@ namespace Crowds.EditorTools
 			At("Patrol", -51f, -24f, D.level2, 1.2f, Ammo(Caliber.Cal556, 60), KeyLevelBuilder.Health(40));
 			At("Camp", -70f, -4f, D.level4, 1.5f, Ammo(Caliber.Cal556, 90), KeyLevelBuilder.Health(50), KeyLevelBuilder.Grenade());
 			At("BeforeSniper", -64f, 27f, D.level5, 0.8f, Bonus("shield"));
-			At("Gate", -30f, 18f, D.level6, 1.3f, Ammo(Caliber.Cal556, 90), KeyLevelBuilder.Health(50));
+			At("Gate", -30f, 18f, D.level6, 1.3f, Ammo(Caliber.Cal556, 150), KeyLevelBuilder.Health(50), KeyLevelBuilder.Grenade());
 			At("Yard", -15.5f, 17f, D.level7, 1.2f, Ammo(Caliber.Cal556, 60), KeyLevelBuilder.Grenade());
 			At("LastSquad", -5f, 14f, D.level8, 1.6f, Ammo(Caliber.Cal556, 120), KeyLevelBuilder.Health(50), KeyLevelBuilder.Grenade(), Bonus("shield"));
 		}
@@ -186,11 +195,14 @@ namespace Crowds.EditorTools
 		// Zombies only come in the wave at the motorhome: the road and the holes in the yard's fence.
 		private static readonly float[] EastGaps = { -20f, 0f };
 		private const float SideGapX = -13f;
+		// Holes in the fence of the right leg: zombies come out of them once the wheel is here and the squad is dead.
+		private static readonly float[] LegGaps = { -40.5f, -29f };
+		private static readonly Vector2 WheelRest = new(-52f, 21.6f); // behind the camp's barrier: here after a checkpoint respawn
 
 		private static void Spawns(Level l)
 		{
 			var aprons = Child(l.Walls, "Aprons");
-			void Hole(string name, Vector2 mouth, Vector2 outward, float width, Material ground)
+			Transform Hole(string name, Vector2 mouth, Vector2 outward, float width, Material ground, bool wave = true)
 			{
 				var apron = Primitive(PrimitiveType.Cube, "Apron_" + name, aprons, ground, To3(mouth + outward * (ApronDepth * 0.5f - 0.02f)) + Vector3.down * 0.025f,
 					Quaternion.LookRotation(new Vector3(outward.x, 0f, outward.y)), new Vector3(width, 0.05f, ApronDepth));
@@ -198,14 +210,27 @@ namespace Crowds.EditorTools
 				var modifier = apron.AddComponent<NavMeshModifier>();
 				modifier.overrideArea = true;
 				modifier.area = HockeyLevelBuilder.MobOnlyAreaIndex;
-				Spawn(l.Spawns, name, To3(mouth + outward * (ApronDepth * 0.65f)), new[] { Mob("Slow", 3f, (D.level7, 2.2f)), Mob("Fast", 2f, (D.level7, 2.8f)) });
+				Vector3 at = To3(mouth + outward * (ApronDepth * 0.65f));
+				if (wave)
+					Spawn(l.Spawns, name, at, new[] { Mob("Slow", 3f, (D.level7, 2.2f)), Mob("Fast", 2f, (D.level7, 2.8f)) });
+				var point = Child(l.Spawns, "Ambush_" + name); // CarryLoad
+				point.SetPositionAndRotation(at, Quaternion.LookRotation(new Vector3(-outward.x, 0f, -outward.y)));
+				return point;
 			}
 			Material grass = Surface("Trailer_Grass"), asphalt = Surface("Tunnel_Asphalt");
-			foreach (float z in EastGaps)
-				Hole("East", new Vector2(0f, z), Vector2.right, GapW, grass);
-			Hole("Road", new Vector2(0f, LegZ), Vector2.right, GateHalf * 2f, asphalt);
+			var east = EastGaps.Select(z => Hole("East", new Vector2(0f, z), Vector2.right, GapW, grass)).ToArray();
+			var road = Hole("Road", new Vector2(0f, LegZ), Vector2.right, GateHalf * 2f, asphalt);
 			Hole("South", new Vector2(SideGapX, -HalfZ), Vector2.down, GapW, grass);
-			Hole("North", new Vector2(SideGapX, HalfZ), Vector2.up, GapW, grass);
+			var north = Hole("North", new Vector2(SideGapX, HalfZ), Vector2.up, GapW, grass);
+			var leg = LegGaps.Select(x => Hole("Leg", new Vector2(x, HalfZ), Vector2.up, GapW, grass, wave: false)).ToArray();
+			// The way is ~48 m (from x −60 or, after a respawn, −52), 22 s without a stop. Mobs go for the nearest of Ray and Jody, and nobody can cover her from the
+			// leg: a hole is used only once he is nearer to it than she is, and the yard wakes when he is at the gates and sees her.
+			// The fat ones are the reason to drop the wheel.
+			Transform[] first = { leg[0] }, twice = { leg[0], leg[0] }, second = { leg[1] }, secondTwice = { leg[1], leg[1] };
+			Wheel(l,
+				(0f, "Slow", twice), (2f, "Fast", twice), (5f, "Toxic", first), (7f, "Slow", twice), (9f, "Fast", first), (10f, "Fatman", first), (13f, "Toxic", first),
+				(16f, "Toxic", second), (16.5f, "Fast", secondTwice), (18f, "Slow", secondTwice), (20f, "Fatman", second), (23f, "Toxic", first), (24f, "Slow", twice), (26f, "Fast", secondTwice),
+				(31f, "Slow", new[] { north, road }), (34f, "Fast", new[] { east[1] }), (37f, "Toxic", new[] { road }), (40f, "Slow", new[] { east[1] }), (40f, "Fast", new[] { north }));
 			Loot(l);
 		}
 
@@ -255,9 +280,9 @@ namespace Crowds.EditorTools
 			Fence(new Vector2(0f, -HalfZ), new Vector2(0f, LegZ - GateHalf), GapW, EastGaps.Select(z => z + HalfZ).ToArray());
 			Fence(new Vector2(0f, LegZ + GateHalf), new Vector2(0f, HalfZ), GapW);
 			foreach (float side in new[] { -HalfZ, HalfZ })
-				Fence(new Vector2(X0, side), new Vector2(0f, side), GapW, SideGapX - X0);
-			Fence(new Vector2(X0, -HalfZ), new Vector2(X0, HalfZ), GapW);
-			// Between the parts; the left leg stays open, the right one has gates.
+				Fence(new Vector2(X0, side), new Vector2(0f, side), GapW, (side > 0f ? LegGaps.Append(SideGapX) : new[] { SideGapX }).Select(x => x - X0).ToArray());
+			Fence(new Vector2(X0, -HalfZ), new Vector2(X0, HalfZ), GateHalf * 2f, LegZ + HalfZ); // the road goes on
+			// Between the parts; the left leg stays open, the road has barriers.
 			foreach (float x in new[] { CampX, YardX })
 			{
 				Fence(new Vector2(x, -HalfZ), new Vector2(x, -CoreZ), GateHalf * 2f, HalfZ - LegZ);
@@ -270,9 +295,13 @@ namespace Crowds.EditorTools
 			TownLevelBuilder.FenceSign(signs, new Vector2(YardX, -HalfZ), new Vector2(YardX, -LegZ - GateHalf), 0.5f, new Vector2(0f, -LegZ), WarningKit.Sign.Caution, -3f);
 			signs.Emit(l.Props, Name + "_Signs");
 
-			var gate = Get<GameObject>(TownLevelBuilder.ChainGatePath);
-			Gate(gate, l.Mission, "CampGate", V(CampX, LegZ), 90f, "liq_camp", LevelGate.OpenMode.OnStage, D.level5, "", "Ликвидаторы открывают ворота", "", "");
-			Gate(gate, l.Mission, "HomeGate", V(YardX, LegZ), 90f, "liq_home", LevelGate.OpenMode.OnStage, D.level6, "", "Ворота к дому на колёсах открыты", "", "");
+			// The posts stand on the far side of the road, so a raised boom doesn't cross the picture.
+			// The home one is double: chain-link gates in the line of the fence, the boom before them on the side of the yard.
+			var gate = RoadBarrier();
+			Gate(Get<GameObject>(TownLevelBuilder.ChainGatePath), l.Mission, "HomeFence", V(YardX, LegZ), -90f, "liq_home_fence", LevelGate.OpenMode.OnStage, D.level6, "", "", "", "");
+			Gate(gate, l.Mission, "CampGate", V(CampX, LegZ), -90f, "liq_camp", LevelGate.OpenMode.OnStage, D.level5, "", "Ликвидаторы поднимают шлагбаум", "", "");
+			Gate(gate, l.Mission, "HomeGate", V(YardX + BoomAhead, LegZ), -90f, "liq_home", LevelGate.OpenMode.OnStage, D.level6, "", "Ворота к дому на колёсах открыты", "", "");
+			Gate(gate, l.Mission, "RoadGate", V(X0, LegZ), -90f, "liq_road", LevelGate.OpenMode.OnStage, D.level10, "", "", "", "");
 		}
 
 		private static void Pines(Level l)
@@ -289,7 +318,8 @@ namespace Crowds.EditorTools
 					float outX = Mathf.Max(X0 - p.x, p.x), outZ = Mathf.Abs(p.y) - HalfZ, depth = Mathf.Max(outX, outZ);
 					if (depth < 2.5f || Mathf.Abs(p.y - LegZ) < RoadHalf + 2f && outX > 0f)
 						continue;
-					bool hole = p.x > 0f && EastGaps.Any(g => Mathf.Abs(p.y - g) < 3.6f) || Mathf.Abs(p.x - SideGapX) < 3.6f;
+					bool hole = p.x > 0f && EastGaps.Any(g => Mathf.Abs(p.y - g) < 3.6f) || Mathf.Abs(p.x - SideGapX) < 3.6f ||
+					            p.y > HalfZ && LegGaps.Any(g => Mathf.Abs(p.x - g) < 3.6f);
 					if (hole && depth < 9f || random.NextDouble() < 0.22)
 						continue;
 					bool near = p.x > 0f || p.y > HalfZ; // on the camera's side: low, or they hide the yard
@@ -415,28 +445,32 @@ namespace Crowds.EditorTools
 				LiquidatorProbeBuilder.CoverAround(_covers, car.transform, obstacle.center, obstacle.size);
 		}
 
-		// Concrete blocks and cars with cover spots round each, for both sides: nobody has to cross more than ~8 m in the open.
+		// Tyre walls round the shop, the liquidators' steel cases on their ground, and cars, with cover spots round each, for both sides: nobody has to cross more than ~8 m in the open.
 		private static void Cover(Level l)
 		{
 			_covers = Child(l.Root.transform, "Covers");
-			var concrete = Surface("Probe_Concrete");
-			var blocks = Child(l.Props, "Blocks");
+			GameObject cases = null;
+			int number = 0;
 			void Block(float x, float z, float yaw = 0f)
 			{
-				var size = LiquidatorProbeBuilder.BlockSize;
-				var block = Primitive(PrimitiveType.Cube, "Block", blocks, concrete, V(x, z) + Vector3.up * (size.y * 0.5f), Quaternion.Euler(0f, yaw, 0f), size);
-				Solid(block, Vector3.zero, Vector3.one, true);
-				LiquidatorProbeBuilder.CoverAround(_covers, block.transform, Vector3.zero, Vector3.one);
+				if (cases == null)
+					cases = new GameObject("Cases");
+				SteelCases(l, cases.transform, x, z, yaw, number++);
+			}
+			void Save(string part)
+			{
+				Combine(cases, l.Props, $"{Name}_Cases_{part}", true);
+				cases = null;
 			}
 			// The yard. The lane of the motorhome (z 19…25) stays free up to the gate and behind it.
-			Block(-14.2f, 13.6f);
-			Block(-19f, 28f);
-			Block(-3.5f, 17f, 90f);
-			Block(-12f, 5f, 15f);
+			TyreWall(l, -14.2f, 13.6f);
+			TyreWall(l, -19f, 28f);
+			TyreWall(l, -3.5f, 17f, 90f);
+			TyreWall(l, -12f, 5f, 15f);
 			TyreWall(l, -13.8f, -4.2f);
 			TyreWall(l, -6.5f, -15.8f, 90f);
-			Block(-17f, -20f);
-			Block(-19f, -27f);
+			TyreWall(l, -17f, -20f);
+			TyreWall(l, -19f, -27f);
 			Vehicle(l, "Sedan_Silver", -7f, -8f, 24f);
 			Vehicle(l, "Pickup_Teal", -9f, -24f, -70f);
 			// The left leg.
@@ -447,6 +481,7 @@ namespace Crowds.EditorTools
 			Block(-45.5f, -27.5f);
 			Vehicle(l, "Truck_Mail", -53f, -18.5f, 86f);
 			Block(-54f, -27f);
+			Save("Left");
 			// The camp.
 			Block(-65f, -16f, 90f);
 			Block(-66f, -26f);
@@ -456,6 +491,7 @@ namespace Crowds.EditorTools
 			Block(-79f, -2f, 90f);
 			Block(-66f, 6f, 90f);
 			Block(-73f, 9f, 90f);
+			Save("Camp");
 			// The right leg.
 			Block(-54f, 16f);
 			Block(-55f, 28f);
@@ -465,6 +501,7 @@ namespace Crowds.EditorTools
 			Block(-37f, 28f);
 			Block(-34.5f, 29.6f, 90f);
 			Block(-29.5f, 14.8f);
+			Save("Right");
 		}
 
 		private static void Camp(Level l)
@@ -480,15 +517,43 @@ namespace Crowds.EditorTools
 			foreach (var (x, z, yaw) in new[] { (-62.5f, 0f, 8f), (-62.7f, 1.6f, -14f), (-82.5f, 13f, 5f), (-57f, -30f, 20f), (-25.8f, 30f, -8f), (-21.5f, -13f, 12f) })
 				((GameObject)PrefabUtility.InstantiatePrefab(crate, l.Props)).transform.SetPositionAndRotation(V(x, z), Quaternion.Euler(0f, yaw, 0f));
 
-			var wheel = (GameObject)PrefabUtility.InstantiatePrefab(WheelPickup(), l.Mission);
-			wheel.transform.position = To3(WheelPlace);
-			wheel.SetActive(false); // appears with its stage
-
 			var marker = Get<GameObject>(TutorialLevelBuilder.ArrowMarkerPath);
 			TutorialLevelBuilder.Marker(marker, l.Mission, D.tutorial, V(YardX, -LegZ));
-			TutorialLevelBuilder.Marker(marker, l.Mission, D.level4, To3(WheelPlace));
-			TutorialLevelBuilder.Marker(marker, l.Mission, D.level6, V(VanX + 2.2f, 24.6f));
 			TutorialLevelBuilder.Marker(marker, l.Mission, D.level9, V(VanX - 1.5f, 24.6f));
+		}
+
+		// The wheel off the van: Ray carries it by hand all the way from there to the motorhome (CarryLoad).
+		private static void Wheel(Level l, params (float metres, string mob, Transform[] points)[] ambushes)
+		{
+			var root = Child(l.Mission, "Wheel");
+			root.gameObject.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+			var load = root.gameObject.AddComponent<CarryLoad>();
+			var model = Child(root, "Model");
+			WheelModel(model);
+			model.gameObject.SetActive(false);
+			Transform place = Child(root, "Place"), rest = Child(root, "CheckpointPlace");
+			place.SetPositionAndRotation(To3(WheelPlace), Quaternion.Euler(0f, 70f, 0f));
+			rest.SetPositionAndRotation(To3(WheelRest), Quaternion.Euler(0f, 90f, 0f));
+			var arrow = Get<GameObject>(TutorialLevelBuilder.ArrowMarkerPath);
+			var ground = Child(root, "GroundMark");
+			ground.position = To3(WheelPlace);
+			Primitive(PrimitiveType.Cylinder, "Glow", ground, Surface("Level_KeyGlow"), new Vector3(0f, 0.045f, 0f), Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f));
+			Stages(TutorialLevelBuilder.Marker(arrow, ground, D.level4, To3(WheelPlace)), D.level4, D.level5, D.level6);
+			var goal = Child(root, "GoalMark");
+			TutorialLevelBuilder.Marker(arrow, goal, D.level6, Vector3.zero); // Story puts it at the wheel being changed
+			ground.gameObject.SetActive(false);
+			goal.gameObject.SetActive(false);
+			SetField(load, "_model", model);
+			SetField(load, "_place", place);
+			SetField(load, "_checkpointPlace", rest);
+			SetField(load, "_ambushArea", Rect.MinMaxRect(CampX, CoreZ, YardX, HalfZ)); // the squad's ground behind the barrier
+			SetField(load, "_takenMessage", "Колесо тяжёлое: идёте медленно, руки заняты");
+			SetField(load, "_droppedMessage", "Оружие в руках. Подойдите к колесу, чтобы поднять его снова");
+			SetField(load, "_groundMark", ground.gameObject);
+			SetField(load, "_goalMark", goal.gameObject);
+			SetField(load, "_goal", goal);
+			var mobs = AssetDatabase.FindAssets("t:MobConfig").Select(g => AssetDatabase.LoadAssetAtPath<MobConfig>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
+			SetField(load, "_ambushes", ambushes.Select(a => new CarryLoad.Ambush { Metres = a.metres, Mob = mobs.First(m => m.Id == a.mob), Points = a.points }).ToArray());
 		}
 
 		// A truck wheel standing upright, its axis along X.
@@ -501,24 +566,7 @@ namespace Crowds.EditorTools
 			Primitive(PrimitiveType.Cylinder, "Hub", root, rubber, Vector3.zero, side, new Vector3(0.17f, 0.31f, 0.17f));
 		}
 
-		private static GameObject WheelPickup() => SavePrefab(WheelPath, root =>
-		{
-			root.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-			var pickup = root.AddComponent<LevelKeyPickup>();
-			var visual = Child(root.transform, "Visual");
-			visual.localPosition = new Vector3(0f, 0.75f, 0f);
-			WheelModel(visual);
-			Primitive(PrimitiveType.Cylinder, "Glow", root.transform, Surface("Level_KeyGlow"), new Vector3(0f, 0.02f, 0f), Quaternion.identity, new Vector3(1.6f, 0.01f, 1.6f));
-			var so = new SerializedObject(pickup);
-			so.FindProperty("_keyId").stringValue = WheelId;
-			so.FindProperty("_appearOnStage").intValue = (int)D.level4;
-			so.FindProperty("_pickupRadius").floatValue = 1.6f;
-			so.FindProperty("_pickupMessage").stringValue = "Колесо снято";
-			so.FindProperty("_visual").objectReferenceValue = visual;
-			so.FindProperty("_spinSpeed").floatValue = 60f;
-			so.FindProperty("_bobAmplitude").floatValue = 0.08f;
-			so.ApplyModifiedPropertiesWithoutUndo();
-		});
+		private static void Stages(GameObject arrow, params D[] stages) => SetField(arrow.GetComponent<TutorialArrow>(), "_stages", stages);
 
 		// ================================================================== the scenes
 
@@ -616,6 +664,7 @@ namespace Crowds.EditorTools
 			WheelModel(spare);
 			spare.gameObject.SetActive(false);
 			SetField(story, "_spare", spare.gameObject);
+			l.Root.GetComponentInChildren<CarryLoad>(true).Goal.position = V(spare.position.x, spare.position.z + 0.6f);
 
 			// --- the spikes, across the road where the front wheels burst
 			var spikes = new GameObject("Spikes");
@@ -636,21 +685,49 @@ namespace Crowds.EditorTools
 			if (!her.TryGetComponent<Animator>(out var jody))
 				jody = her.gameObject.AddComponent<Animator>();
 			jody.avatar = AssetDatabase.LoadAllAssetsAtPath(CutsceneCharacters.JodyModel).OfType<Avatar>().First();
-			jody.runtimeAnimatorController = Controller("WheelJody", ("idle", CutsceneCharacters.Jody("Jody_Idle")), ("kneel", CutsceneCharacters.Jody("Jody_Kneel")));
 			jody.applyRootMotion = false;
 			var stand = Child(scene, "JodyStands");
 			stand.SetPositionAndRotation(V(VanX - 0.8f, 25.2f), Quaternion.Euler(0f, 70f, 0f));
 			var work = Child(scene, "JodyWorks");
 			work.SetPositionAndRotation(V(rear.position.x, LegZ + 2.1f), Quaternion.Euler(0f, 180f, 0f));
+			// Her work: at the nut on the top of the hub, the wrench just before the face of the wheel.
+			float face = near.GetComponent<MeshRenderer>().bounds.max.z;
+			work.position = V(hub.x - 0.12f, face + 0.07f + 0.46f); // the arm's length, the nut a little to her left
+			root.SetPositionAndRotation(work.position, work.rotation);
+			var wrench = Wrench(her, new Vector3(hub.x, hub.y + 0.2f, face + 0.07f));
+			var working = WorkClip(jody, wrench);
+			var death = AssetDatabase.LoadAllAssetsAtPath(JodyEscortBuilder.DeathClip).OfType<AnimationClip>().First(c => !c.name.StartsWith("__"));
+			jody.runtimeAnimatorController = Controller("WheelJody", ("idle", CutsceneCharacters.Jody("Jody_Idle")), ("work", working), (EscortNpc.DeathState, death));
+			SetField(story, "_wrench", wrench.gameObject);
+			wrench.gameObject.SetActive(false);
 			root.SetPositionAndRotation(stand.position, stand.rotation);
+			// Covered like in "Запертая дверь", from the first zombies until the last of them.
+			var npc = root.gameObject.AddComponent<EscortNpc>();
+			var indicator = AllySoldierBuilder.BuildIndicator(root);
+			indicator.transform.localPosition = Vector3.up * 1.95f; // she kneels
+			SetField(npc, "_animator", jody);
+			SetField(npc, "_indicator", indicator);
+			SetField(npc, "_placed", true);
+			SetField(npc, "_guardStage", D.level6);
+			SetField(npc, "_enterStage", D.level8);
 			SetField(story, "_jody", jody);
 			SetField(story, "_standPlace", stand);
 			SetField(story, "_workPlace", work);
 
-			// --- the gate, shown while Ray and Jody get out
+			// --- the barrier, shown while Ray and Jody get out
 			var focus = Child(scene, "Focus");
 			focus.position = V(-25.5f, 23f);
 			SetField(story, "_focus", focus);
+
+			// --- the lookout behind it: peers at the road, then runs to the camp for the others
+			var lookout = Questioner(scene, V(-25.3f, 21.4f), 78f);
+			lookout.name = "Lookout";
+			lookout.gameObject.SetActive(false);
+			var goal = Child(scene, "LookoutGoal");
+			goal.position = V(CampX + 1.5f, 21f);
+			SetField(story, "_lookout", lookout);
+			SetField(story, "_lookoutGun", Get<GunConfig>(LiquidatorBuilder.GunPath));
+			SetField(story, "_lookoutGoal", goal);
 
 			// --- sound
 			AudioSource Source(string name, AudioClip clip)
@@ -687,7 +764,7 @@ namespace Crowds.EditorTools
 				(ray, "Была. На ней и ехали."),
 				(she, "Рэй, мы сломались у «Пит-стопа». Тут покрышек до неба!"),
 				(ray, "Легковые и лысые. Ни одна не выдержит наш дом."),
-				(ray, "У их фургона колёса такие же. Обойду склад слева, сниму одно и вернусь к тебе через эти ворота."),
+				(ray, "У их фургона колёса такие же. Обойду склад слева, сниму одно и вернусь к тебе через этот шлагбаум."),
 				(she, "А я?"),
 				(ray, "Ты с домом. Мотор не глуши: дозы в холодильнике."),
 				(she, "Ладно. Захвати два. Я не жадная, я опытная.")));

@@ -36,8 +36,15 @@ public sealed class WheelStory : MonoBehaviour
 
 	[BoxGroup("Jody"), Required] [SerializeField] private Animator _jody;
 	[BoxGroup("Jody")] [SerializeField] private Transform _standPlace, _workPlace;
+	[BoxGroup("Jody"), Tooltip("The lug wrench, moved by the clip of her work. Shown only while she kneels at the wheel.")] [SerializeField] private GameObject _wrench;
 
 	[BoxGroup("Gate"), Tooltip("What the camera looks at.")] [SerializeField] private Transform _focus;
+
+	[BoxGroup("Gate"), Tooltip("Stands behind the gate looking at the motorhome, then runs off. Only in the opening; hidden in the prefab.")]
+	[SerializeField] private Liquidator _lookout;
+	[BoxGroup("Gate")] [SerializeField] private GunConfig _lookoutGun;
+	[BoxGroup("Gate"), Tooltip("Where he runs, in a straight line. He is gone as soon as he is out of the picture.")]
+	[SerializeField] private Transform _lookoutGoal;
 
 	[BoxGroup("Sound")] [SerializeField] private AudioSource _engine, _noise;
 	[BoxGroup("Sound"), Tooltip("Loop at the wheel while Jody works, silent without a clip.")] [SerializeField] private AudioSource _nuts;
@@ -72,7 +79,11 @@ public sealed class WheelStory : MonoBehaviour
 	public Animator Jody => _jody;
 	public Transform StandPlace => _standPlace;
 	public Transform WorkPlace => _workPlace;
+	public GameObject Wrench => _wrench;
 	public Transform Focus => _focus;
+	public Liquidator Lookout => _lookout;
+	public GunConfig LookoutGun => _lookoutGun;
+	public Transform LookoutGoal => _lookoutGoal;
 	public AudioSource Engine => _engine;
 	public AudioSource Noise => _noise;
 	public AudioSource Nuts => _nuts;

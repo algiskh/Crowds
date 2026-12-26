@@ -24,6 +24,10 @@ public sealed class EscortNpc : MonoBehaviour
 	private float _walkClipSpeed = 1.5f;
 	[SerializeField, BoxGroup("Stats"), Tooltip("Under the title of the fail window.")] private string _deathTitle = "ДЖОДИ ПОГИБЛА";
 
+	[SerializeField, BoxGroup("Level"), Tooltip("Another system places and poses her (WheelStorySystem): she can be hurt from GuardStage until EnterStage " +
+	         "and walks nowhere. No agent, no room, no briefing.")]
+	private bool _placed;
+	[SerializeField, BoxGroup("Level")] private DifficultyLevel _guardStage = DifficultyLevel.tutorial;
 	[SerializeField, BoxGroup("Level")] private DifficultyLevel _enterStage = DifficultyLevel.level3;
 	[SerializeField, BoxGroup("Level"), Tooltip("Where she waits, looking along +Z.")] private Transform _waitSpot;
 	[SerializeField, BoxGroup("Level"), Tooltip("LevelZone of the room: she talks once the player is in it too.")] private string _roomZone;
@@ -39,6 +43,8 @@ public sealed class EscortNpc : MonoBehaviour
 	public float HitInvulnerability => _hitInvulnerability;
 	public float WalkSpeed => _walkSpeed;
 	public string DeathTitle => _deathTitle;
+	public bool Placed => _placed;
+	public DifficultyLevel GuardStage => _guardStage;
 	public DifficultyLevel EnterStage => _enterStage;
 	public Transform WaitSpot => _waitSpot;
 	public string RoomZone => _roomZone;

@@ -511,6 +511,19 @@ public struct UnarmedComponent
 {
 }
 
+/// <summary>Singleton on levels with a CarryLoad (the wheel of "Пит-стоп"): CarrySystem, world.IsCarrying().</summary>
+public struct CarryComponent
+{
+	public bool Carrying;
+	public bool Waiting;     // lies on the ground and must be brought: shown on the minimap
+	public Vector3 Position; // of the waiting load
+}
+
+/// <summary>The player pressed fire / melee / grenade with the load in the hands (InputSystem): CarrySystem drops it.</summary>
+public struct RequestDropLoadComponent
+{
+}
+
 #region Dialogue
 /// <summary>Singleton while a dialogue runs (DialogueSystem, world.StartDialogue).</summary>
 public struct DialogueComponent

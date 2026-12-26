@@ -16,7 +16,7 @@ namespace Crowds.EditorTools
 	{
 		internal const string PrefabPath = "Assets/_Prefabs/Npc/JodyEscort.prefab";
 		private const string ControllerPath = "Assets/_Animations/Npc/JodyEscort.controller";
-		private const string DeathClip = "Assets/Model/SoldierUCP/Animations/SoldierUCP@Death From The Back.fbx";
+		internal const string DeathClip = "Assets/Model/SoldierUCP/Animations/SoldierUCP@Death From The Back.fbx";
 		private const float PlayerScale = 2f / 1.72f; // the player is 2 m tall in the game, 1.72 m in the cutscenes
 
 		[MenuItem("Tools/Crowds/Content/Build Jody Escort")]
